@@ -13,7 +13,7 @@
  *           statische Assets -> stale-while-revalidate (frisch beim nächsten Load).
  */
 
-const CACHE_VERSION = 'v311';
+const CACHE_VERSION = 'v312';
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter,
@@ -184,6 +184,10 @@ const CORE_ASSETS = [
   './src/ai/kiVorbereitung.js',
   './src/ai/mistral.js',
   './src/ai/speech.js',
+  './src/vendor/sprachkern/sprache.mjs',
+  './src/vendor/sprachkern/spracherkennung.mjs',
+  './src/vendor/sprachkern/modellablage.mjs',
+  './src/ui/spracherkennung.js',
   './src/ai/berater.js',
   './src/ai/pseudonym.js',
   './src/ai/anker.js',

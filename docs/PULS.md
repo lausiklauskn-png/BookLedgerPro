@@ -1,5 +1,14 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: 0.1.20 vorbereitet, 1. Dezember 2026 (Nachtsitzung Whisper + gemeinsame Ablage; nicht veröffentlicht)
+
+**BookLedgerPro 0.1.20** (Android Code 21, Windows gleich, `sw.js` v312): Einstellungen → „Spracherkennung“ (Google oder Whisper auf dem Gerät,
+Stufen, Testfeld), gemeinsame Ablage `KI-Modelle/` (nur APK), Bedeutungsmodell e5-small aus `KI-Modelle/Bedeutungsmodelle`. Sprach-Kern byte-gleich
+aus Mein Rezeptbuch @ `43f935b` (`src/vendor/sprachkern/`, `tools/sprachkern-nachziehen.mjs`). Signierte APK nur als Lauf-Anhang
+(`android-release.yml` mit `nur_anhang`), kein Release, kein Update-Server. Einzelheiten: CLAUDE.md „Whisper und gemeinsame Ablage“.
+**Nächste Schritte:** Klaus am Tab S6: Ordner `KI-Modelle` wählen (derselbe wie Mixarium), Mittel übernommen ohne Download?, Testfeld, Mikrofon an einer
+Notiz, Sinn-Suche der Belege lädt nicht neu. Danach 0.1.20 ausgeben (Tag `v0.1.20`, ohne `nur_anhang`). ⚠ Nicht am Gerät.
+
 ## Stand: 0.1.19 veröffentlicht, 27. November 2026 (Klaus 27.11.: Pro-Apps mit DeX-Reparatur ausgeben)
 
 **BookLedgerPro 0.1.19** (Android Code 20, Windows gleich; main `15e79df`, #483/#484): Kopf und Seitenleiste halten oben den Abstand

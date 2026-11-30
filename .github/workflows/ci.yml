@@ -20,5 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Sprach-Kern gleich dem Pin
+        run: node tools/sprachkern-nachziehen.mjs --pruefen
       - name: Logik-Smoke-Test (Krypto + Shamir)
         run: node tests/run.mjs

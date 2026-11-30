@@ -26,6 +26,7 @@ import { setLang } from './ui/i18n.js';   // i18n zieht das Deckblatt ohnehin (t
 import { ladeSymbole } from './ui/icons.js';
 import { strichBeobachten } from './ui/strich.js';
 import { schlankBeobachten } from './ui/schlank.js';
+import { spracherkennungStart } from './ui/spracherkennung.js';
 
 const root = document.getElementById('app-root');
 
@@ -43,6 +44,7 @@ async function registerSW() {
 async function boot() {
   // Strichgrafiken statt Emojis ab dem ersten Bild, auch Deckblatt und Anmeldung (Pro-Umbau 4, Leitfaden § 5).
   try { ladeSymbole(); strichBeobachten(document.body); schlankBeobachten(document.body); } catch { /* ohne Beobachter bleibt der Text */ }
+  try { spracherkennungStart(); } catch { /* ohne Whisper bleibt Google */ }
   applyGemerktesThema();    // zuletzt gewähltes Thema (localStorage), bis die Tresor-Einstellungen geladen sind
   await requestPersistence(); // so früh wie möglich (Browser-Lehre 2)
   registerSW();

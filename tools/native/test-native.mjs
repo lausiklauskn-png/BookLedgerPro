@@ -76,8 +76,23 @@ ok('Updates: BlpUpdatesPlugin angemeldet, REQUEST_INSTALL_PACKAGES, eddsa, gleic
   && am.includes('android.permission.REQUEST_INSTALL_PACKAGES"') && lies('android/app/build.gradle').toString('utf8').includes('"net.i2p.crypto:eddsa:0.3.0"')
   && (lies('android/app/src/main/java/de/familyprojekt/bookledgerpro/UpdateFeed.java').toString('utf8').match(/SCHLUESSEL = "([^"]+)"/) || [])[1]
      === (lies('windows/engine/src/DesktopUpdates.java').toString('utf8').match(/SCHLUESSEL = "([^"]+)"/) || [])[1]);
-ok('Spracheingabe: BlpSpeechPlugin angemeldet, Androids Sprachfenster sichtbar (queries), kein Mikrofon-Recht', lies('android/app/src/main/java/de/familyprojekt/bookledgerpro/MainActivity.java').toString('utf8').includes('registerPlugin(BlpSpeechPlugin.class);')
-  && am.includes('android.speech.action.RECOGNIZE_SPEECH') && !am.includes('RECORD_AUDIO'));
+// Tafel-Evolution, benannt (01.12.2026): bis 0.1.19 hieß es hier „kein Mikrofon-Recht“ — Androids Sprachfenster braucht keins. Whisper auf
+// dem Gerät nimmt in der Seite selbst auf (getUserMedia); dafür braucht die App RECORD_AUDIO. Gefragt wird erst beim ersten Whisper-Mikrofon.
+ok('Spracheingabe: BlpSpeechPlugin angemeldet, Androids Sprachfenster sichtbar (queries)', lies('android/app/src/main/java/de/familyprojekt/bookledgerpro/MainActivity.java').toString('utf8').includes('registerPlugin(BlpSpeechPlugin.class);')
+  && am.includes('android.speech.action.RECOGNIZE_SPEECH'));
+{
+  const ma = lies('android/app/src/main/java/de/familyprojekt/bookledgerpro/MainActivity.java').toString('utf8');
+  const pl = lies('android/app/src/main/java/de/familyprojekt/bookledgerpro/ModellAblagePlugin.java').toString('utf8');
+  const gr = lies('android/app/build.gradle').toString('utf8');
+  ok('Whisper: RECORD_AUDIO und MODIFY_AUDIO_SETTINGS im Manifest', am.includes('android.permission.RECORD_AUDIO') && am.includes('android.permission.MODIFY_AUDIO_SETTINGS'));
+  ok('Ablage: ModellAblagePlugin angemeldet, androidx.webkit im Bau', ma.includes('registerPlugin(ModellAblagePlugin.class);') && /androidx\.webkit:webkit:/.test(gr));
+  ok('Ablage: Plugin „ModellAblage“ mit Erlaubnis „mikrofon“, Schreibkanal MxAblageSchreiben, Lesen unter /_modellablage/',
+    pl.includes('@CapacitorPlugin(name = "ModellAblage"') && pl.includes('alias = "mikrofon"') && pl.includes('"MxAblageSchreiben"') && pl.includes('PFAD = "/_modellablage/"'));
+  ok('Ablage: kein zweiter WebViewClient im Plugin; die MainActivity fängt /_modellablage/ in IHREM Client ab und isoliert',
+    !pl.split('\n').filter((z) => !/^\s*(\/\/|\*|\/\*)/.test(z)).join('\n').includes('setWebViewClient') && /shouldInterceptRequest[\s\S]{0,400}ablage\.abfangen\(request\)[\s\S]{0,300}ablage\.isolieren\(request, w\)/.test(ma));
+  ok('Ablage: COEP credentialless auf jeder eigenen HTML-Seite (Rahmen), COOP nur Hauptseite', pl.includes('"Cross-Origin-Embedder-Policy", "credentialless"') && /if \(r\.isForMainFrame\(\)\) k\.put\("Cross-Origin-Opener-Policy"/.test(pl));
+  ok('Ablage: kein call.getLong (Capacitor gibt Integer für kleine Zahlen)', !pl.includes('call.getLong('));
+}
 const java = (n) => lies('android/app/src/main/java/de/familyprojekt/bookledgerpro/' + n + '.java').toString('utf8');
 const mainA = java('MainActivity');
 ok('MainActivity meldet beide Brücken an', mainA.includes('registerPlugin(BlpIncomingPlugin.class)') && mainA.includes('registerPlugin(BlpFilesPlugin.class)'));

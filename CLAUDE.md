@@ -599,3 +599,31 @@ Klaus: „arbeitsplatzübergreifend Dokumente und Notizen in den Programmen im N
 - „Mit Ausschnitt antworten“ hängt weiter an `imEigenenNetz` (unverändert).
 - 0.1.8 (Android Code 9, Windows gleich), nicht veröffentlicht. Proben `smoke_umbau13` **57** (neu: ab Werk kein Code-Feld, Chef-Ablauf) · `run.mjs` 2638/0 ·
   `test-native` 52. Ausführlich und Gegenprobe (8/8): Private Brain Pro `docs/UEBERALL-SUCHEN.md`. ⚠ Nicht am Gerät, kein Relais.
+
+## 🎙 Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026, Freibrief; 0.1.20 / Code 21, nicht veröffentlicht)
+
+Nach Sage `docs/BAUREGEL_WHISPER_ABLAGE.md`, Vorbild Mein Mixarium. Einstellungen → **„Spracherkennung“** (nach dem Mikrofon-Abschnitt): Google (ab Werk =
+das bisherige Mikrofon, in der App Androids Sprachfenster) oder **„Auf dem Gerät“** (erst wählbar mit einer Stufe), Stufen Klein/Mittel/Groß mit Größe,
+„Herunterladen“, Mülleimer, „Dieses Gerät“ (Speicher-Urteil, in der App ohne das Wort Browser), **Testfeld** (Sprache, Beispiel/Anderer/Eigener Satz,
+Knöpfe Google und Whisper nacheinander bis „Fertig“, Karten mit Dauer, Trefferquote, Kerne, Platz, „Diese Stufe nehmen“). Wahl in `settings.spracherkennung`.
+- **Sprach-Kern byte-gleich** aus Mein Rezeptbuch @ `43f935b` unter `src/vendor/sprachkern/` (`sprache.mjs`, `spracherkennung.mjs`, `modellablage.mjs`, Pin
+  `HERKUNFT.json`); **nie von Hand ändern**, nur `node tools/sprachkern-nachziehen.mjs --quelle ../Mein-Rezeptbuch [--stand <commit>]`; `--pruefen` in CI und `run.mjs`.
+- Oberfläche `src/ui/spracherkennung.js` (zeichnet sich selbst neu, kein `paint()`); `mikro.js` fragt `geraetErkenner()` zuerst, null → wie bisher (fail-soft);
+  „Modell lädt / erkennt … N s“ mit drei Punkten im Status des Mikrofons. Whisper rechnet lokal und ist darum auch bei EU-Politik „bindend“ erlaubt.
+- **Entscheidung transformers.js:** wie beim Bedeutungsmodell (`src/sbkim/embed.js`, 2.17.2) kommt die Bibliothek (hier 4.3.2, `TRANSFORMERS_URL` des Kerns)
+  erst auf ausdrücklichen Wunsch von jsDelivr, die Modelle von Hugging Face mit festem Stand und SHA-256; nichts davon im Repo.
+- **Gemeinsame Ablage (nur Android-APK):** `ModellAblagePlugin.java` aus Mixarium `paket/android/ModellAblagePlugin.java.vorlage` @ `76326c5`. ⚠ Abweichung:
+  BookLedgerPro ersetzt den WebViewClient in der MainActivity selbst; das Plugin setzt darum keinen eigenen, die MainActivity ruft `abfangen()` (Lesen unter
+  `https://localhost/_modellablage/`) und `isolieren()` (COOP nur Hauptseite, **COEP credentialless auf jeder eigenen HTML-Seite**, weil die Rahmen Angebotsplaner,
+  Bedarfsanalyse, Verbund-Karte, Discovery sonst in einer isolierten Seite nicht laden). RECORD_AUDIO + MODIFY_AUDIO_SETTINGS (Tafel-Evolution: bis 0.1.19 „kein
+  Mikrofon-Recht“), `androidx.webkit`. Satz vor der Wahl: „Lege einen Ordner „KI-Modelle“ an und wähle ihn. Alle Apps wählen denselben.“
+- **Bedeutungsmodell:** `embed.js` fragt `BEDEUTUNG_ABLAGE.bereit` (gesetzt nur in der APK): mit Ablage liegt e5-small in `KI-Modelle/Bedeutungsmodelle/` (übernommen,
+  umgezogen aus dem App-Speicher, sonst dorthin geladen, Prüfsumme aus `BEDEUTUNG`) und wird ohne Browser-Zwischenspeicher gelesen; ohne Ablage wie bisher.
+- **Benannte Grenzen:** Windows und PWA ohne Ablage (Whisper im Speicher der WebView, Gruppe ohne „Ablage wählen“; unter Windows Mikrofon der WebView2 ungeprüft) ·
+  transformers 2.17.2 lädt e5-small ohne Ablage von „main“ (Umzug prüft gegen den festen Stand) · COOP/COEP am Gerät ungeprüft (Rahmen, fremde Skripte) ·
+  Basic (PWA) nicht nachgezogen · echtes Whisper in der Sitzung nicht gelaufen, Gradle nur in der CI.
+- **Proben:** `run.mjs` Abschnitt „Sprach-Kern“ (2984/0) · `tests/smoke_spracherkennung.mjs` 19 grün (transformers, Plugin, Erkennung, Mikrofon gestellt; 360 px,
+  Kontrast ≥ 4,5); Gegenproben: Whisper im Mikrofon weg 4 ROT · Ablage in embed.js weg 1 ROT · Erlaubnis/Punkte weg 2 ROT · ohne Ablage 5 ROT ·
+  ein Byte im Kern → `--pruefen` 1 · `setWebViewClient` im Plugin → `test-native` 1 ROT. `test-native` 68.
+- **Signiert ohne Veröffentlichen:** `android-release.yml` mit `nur_anhang = true` → signierte, im Emulator geprüfte APK nur als Lauf-Anhang
+  `BookLedgerPro-signiert-<tag>`; kein Release, kein Update-Server.
