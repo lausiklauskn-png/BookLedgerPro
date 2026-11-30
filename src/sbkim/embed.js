@@ -108,6 +108,12 @@ export const EMBED_PASSAGE_PREFIX = 'passage: ';
 
 let _embedderPromise = null;
 
+/** Gemeinsame Ablage der KI-Modelle (Nachtsitzung 01.12.2026, Bauregel Sage docs/BAUREGEL_WHISPER_ABLAGE.md): in der Android-APK setzt
+ *  src/ui/spracherkennung.js hier `bereit` ein. Ist ein Ordner „KI-Modelle“ gewählt, liegt e5-small (fester Stand, SHA-256 im Sprach-Kern)
+ *  in KI-Modelle/Bedeutungsmodelle/ — übernommen, aus dem App-Speicher umgezogen oder dorthin geladen —, und transformers.js liest es von
+ *  dort ohne Zwischenspeicher des Browsers. Ohne Ablage oder bei einem Fehler: wie bisher (Hugging Face, Speicher der App). */
+export const BEDEUTUNG_ABLAGE = { bereit: null };
+
 /**
  * Lädt EINMALIG (opt-in) transformers.js + e5-small und liefert wiederverwendbare
  * Einbettungs-Funktionen (`embedQuery`, `embedPassage`), jeweils L2-normiert (384-dim).
@@ -126,6 +132,13 @@ export async function loadEmbedder(opts = {}) {
     const tf = await import(/* @vite-ignore */ url);
     const pipeline = tf.pipeline || (tf.default && tf.default.pipeline);
     if (typeof pipeline !== 'function') throw new Error('transformers.js: pipeline() nicht gefunden');
+    if (typeof BEDEUTUNG_ABLAGE.bereit === 'function') {
+      try {
+        const wurzel = await BEDEUTUNG_ABLAGE.bereit({ onProgress: opts.onProgress });
+        const env = tf.env || (tf.default && tf.default.env);
+        if (wurzel && env) { env.allowLocalModels = false; env.useBrowserCache = false; env.remoteHost = wurzel; env.remotePathTemplate = '{model}/'; say('Modell aus der gemeinsamen Ablage …'); }
+      } catch { say('Ablage nicht nutzbar, lädt wie bisher …'); }
+    }
     say('lädt Modell (einmalig) …');
     // Fortschritt (Befund Tablet 2026-10-28: „steht nur ‚Modell lädt‘, nichts bewegt sich“): transformers.js meldet je Datei
     // {status:'progress', file, loaded, total}. Summiert über alle Dateien → onProgress({geladen, gesamt}) in Bytes;

@@ -70,6 +70,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Kamera nur für den Scanner (Dateiwahl mit Aufnahme); nicht nötig zum Installieren. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Spracherkennung auf dem Gerät (Whisper, Nachtsitzung 01.12.2026): die Seite nimmt selbst auf (getUserMedia). Androids Sprachfenster
+         (Google) braucht das nicht; gefragt wird erst beim ersten Whisper-Mikrofon (Plugin ModellAblage, Erlaubnis „mikrofon“). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <queries>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>

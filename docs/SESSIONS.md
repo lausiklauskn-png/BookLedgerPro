@@ -1,5 +1,15 @@
 # Sitzungs-Log
 
+## 2026-12-01 — Whisper auf dem Gerät und gemeinsame Ablage der KI-Modelle (Nachtsitzung, Freibrief)
+
+**Was getan:** Sprach-Kern byte-gleich mit Pin (`src/vendor/sprachkern/`, Werkzeug `tools/sprachkern-nachziehen.mjs`, `--pruefen` in CI und `run.mjs`);
+`src/ui/spracherkennung.js` (Gruppe, Testfeld, Ablage, `geraetErkenner` fürs Mikrofon, `bedeutungBereit` für embed.js); `mikro.js` nimmt bei „Auf dem
+Gerät“ Whisper; Android: `ModellAblagePlugin` (aus der Vorlage des Mixariums, ohne eigenen WebViewClient), MainActivity fängt `/_modellablage/` ab und
+isoliert eigene Seiten, RECORD_AUDIO, androidx.webkit; `android-release.yml` mit `nur_anhang`. Fassung 0.1.20 / Code 21, `sw.js` v312.
+**Stand:** `run.mjs` 2984/0 · `smoke_spracherkennung` 19 grün (Gegenproben 4/4 rot) · `test-native` 68 · `smoke_mikro` 19 · `smoke_design` 92 · `smoke_befunde` 52 ·
+`smoke_befunde10` 54 · `smoke_umbau4` 23 · `smoke_belegsuche` 18 · `smoke_ohne_web` 26/2 (die 2 ROT „4 · Übernehmen“ auch auf main).
+**Nächstes:** Gerätetest am Tab S6, dann ausgeben. **Offen/ungeprüft:** kein Gerät, Gradle nur in der CI, echtes Whisper nicht in der Sitzung gelaufen.
+
 ## 2026-11-15 — Discovery in der Hilfe (Seite des Datei-Organizers, byte-gleich)
 
 **Was getan:** `assets/discovery/` (Seite, three.js, Film, Bild, 13 Tonspuren) byte-gleich aus Datei-Organizer `c251510` mit Pin und Werkzeug

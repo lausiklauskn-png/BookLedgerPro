@@ -28,6 +28,7 @@ import { el } from './dom.js';
 import { t, getLang } from './i18n.js';
 import { getSettings, updateSettings, getRoute } from '../state.js';
 import { getAiConfig } from '../ai/aiConfig.js';
+import { geraetErkenner } from './spracherkennung.js';
 import { makeBrowserRecognizer, startRecording, recognizeEU, policyEngines, pickEngine, browserSpeechSupported, speechFehlerHinweis } from '../ai/speech.js';
 
 /** Angebotene Sprachen: Code, Name, Marke. (Web Speech und Google Speech kennen alle.) */
@@ -239,14 +240,18 @@ function anbringen(feld) {
     let cfg = {};
     try { cfg = await getAiConfig(); } catch { /* Tresor zu */ }
     const engine = pickEngine(cfg.speechPolicy === 'bindend' ? 'bindend' : 'frei', 'browser', browserSpeechSupported());
-    if (engine === 'browser') {
+    // „Auf dem Gerät“ (Whisper, Nachtsitzung 01.12.2026): rechnet im Gerät, nichts geht hinaus — erlaubt auch bei EU-Politik „bindend“.
+    // Fehlt die Stufe oder ist Google gewählt, gibt geraetErkenner null zurück und es geht wie bisher weiter (fail-soft).
+    let geraet = null;
+    if (!aktiv && !aufnahme) { try { geraet = await geraetErkenner(code, status); } catch { status.textContent = t('speech.micDenied'); return; } }
+    if (geraet || engine === 'browser') {
       if (aktiv) { aktiv.stop(); return; }
-      const rec = makeBrowserRecognizer({ lang: code });
+      const rec = geraet || makeBrowserRecognizer({ lang: code });
       if (!rec) { status.textContent = t('speech.unsupported'); return; }
       aktiv = rec; knopf.textContent = '⏹'; knopf.classList.add('mikro-an'); knopf.title = t('speech.listening') + ' · ' + t('mikro.hinweisBrowser');
       rec.onresult = (e) => { const tx = (((e.results || [])[0] || [])[0] || {}).transcript || ''; if (tx) { einsetzen(feld, tx); merkeWert(); } };
       // Jeder Fehler setzt den Knopf zurück (Befund Tablet 2026-10-28: blaues Feld blieb stehen, onend kam nie).
-      rec.onerror = (e) => { status.textContent = speechFehlerHinweis(e && e.error) || t('speech.error').replace('%E%', String((e && e.error) || '')); aktiv = null; ruhe(); };
+      rec.onerror = (e) => { status.textContent = (geraet && e && e.error === 'geraet') ? t('mikro.geraetFehler') : (speechFehlerHinweis(e && e.error) || t('speech.error').replace('%E%', String((e && e.error) || ''))); aktiv = null; ruhe(); };
       rec.onend = () => { aktiv = null; ruhe(); };
       try { rec.start(); } catch { aktiv = null; ruhe(); }
       return;

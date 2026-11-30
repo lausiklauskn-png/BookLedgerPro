@@ -7702,7 +7702,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.19 · Code 20 (Android), Windows gleich', /versionCode 20\b/.test(gr) && /versionName "0\.1\.19"/.test(gr) && tc.version === '0.1.19');
+    ok('Version 0.1.20 · Code 21 (Android), Windows gleich', /versionCode 21\b/.test(gr) && /versionName "0\.1\.20"/.test(gr) && tc.version === '0.1.20');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
@@ -8141,6 +8141,35 @@ await section('Portemonnaie-Monat Fassung 1: schreiben, lesen, Entwürfe (erfund
   ok('Saldo laut Auszug weicht ab: Warnung mit Differenz', P.lesePortemonnaieMonat(auszug).warnungen.some((w) => w.code === 'saldo-auszug-differenz' && w.differenzCent === -800));
   let wurf = ''; try { P.baueMonatsdatei({ monat: '2026-13', faecher: [] }); } catch (e) { wurf = e.message; }
   ok('Monat 2026-13 wird abgelehnt', wurf === 'monat-ungueltig');
+});
+
+await section('Sprach-Kern (Whisper, gemeinsame Ablage) byte-gleich mit Pin, Nachtsitzung 01.12.2026', async () => {
+  const { readFileSync, existsSync } = await import('node:fs'); const { createHash } = await import('node:crypto'); const { execFileSync } = await import('node:child_process');
+  const u = (f) => new URL('../' + f, import.meta.url);
+  const pin = JSON.parse(readFileSync(u('src/vendor/sprachkern/HERKUNFT.json'), 'utf8'));
+  ok('Pin nennt Commit und drei Dateien (Mein Rezeptbuch kern/oberflaeche)', /^[0-9a-f]{40}$/.test(pin.commit) && Object.keys(pin.dateien).sort().join() === 'modellablage.mjs,sprache.mjs,spracherkennung.mjs');
+  ok('sprache.mjs, spracherkennung.mjs, modellablage.mjs gleich dem Pin', Object.entries(pin.dateien).every(([f, h]) => existsSync(u('src/vendor/sprachkern/' + f)) && createHash('sha256').update(readFileSync(u('src/vendor/sprachkern/' + f))).digest('hex') === h));
+  let rc = 0; try { execFileSync(process.execPath, [new URL('../tools/sprachkern-nachziehen.mjs', import.meta.url).pathname, '--pruefen'], { stdio: 'pipe' }); } catch (e) { rc = e.status; }
+  ok('tools/sprachkern-nachziehen.mjs --pruefen: 0', rc === 0);
+  const K = await import('../src/vendor/sprachkern/spracherkennung.mjs');
+  const A = await import('../src/vendor/sprachkern/modellablage.mjs');
+  ok('Ablage-Namen wortgleich: Whisper-Sprachmodelle, Bedeutungsmodelle, e5-small mit festem Stand', A.WHISPER_ORDNER === 'Whisper-Sprachmodelle' && A.BEDEUTUNG_ORDNER === 'Bedeutungsmodelle' && A.BEDEUTUNG.modell === 'Xenova/multilingual-e5-small' && /^[0-9a-f]{40}$/.test(A.BEDEUTUNG.revision));
+  ok('Weg: ohne geladene Stufe immer Google, Paschtu von Haus aus Google', K.wegFuer('de-DE', { weg: 'geraet' }, false) === 'google' && K.wegFuer('de-DE', { weg: 'geraet' }, true) === 'geraet' && K.wegFuer('ps', { weg: 'geraet' }, true) === 'google');
+  ok('Stille geht nie ans Modell', K.istStille(new Float32Array(16000)) === true);
+  const S = readFileSync(u('src/ui/spracherkennung.js'), 'utf8');
+  ok('Gruppe: Wahl ab Werk Google, „Auf dem Gerät“ erst mit Stufe, Ablage nur mit Plugin', /weg: e\.weg === 'geraet' \? 'geraet' : 'google'/.test(S) && /disabled: !irgendeine\(\)/.test(S) && /if \(nativ\) \{\s*teile\.push/.test(S));
+  ok('Ablage-Satz wortgleich: „Lege einen Ordner „KI-Modelle“ an und wähle ihn. Alle Apps wählen denselben.“', S.includes('Lege einen Ordner „KI-Modelle“ an und wähle ihn. Alle Apps wählen denselben.'));
+  ok('Google im Testfeld über denselben Weg wie das Mikrofon (makeBrowserRecognizer)', /function googleEinmal[\s\S]{0,120}makeBrowserRecognizer\(\{ lang \}\)/.test(S));
+  const M = readFileSync(u('src/ui/mikro.js'), 'utf8');
+  ok('Mikrofon: „Auf dem Gerät“ vor Google, fail-soft (null → wie bisher)', /geraet = await geraetErkenner\(code, status\)/.test(M) && /const rec = geraet \|\| makeBrowserRecognizer/.test(M));
+  const E = readFileSync(u('src/sbkim/embed.js'), 'utf8');
+  ok('Bedeutungsmodell: embed.js fragt die Ablage, liest ohne Browser-Zwischenspeicher', /BEDEUTUNG_ABLAGE\.bereit/.test(E) && /env\.useBrowserCache = false; env\.remoteHost = wurzel; env\.remotePathTemplate = '\{model\}\/'/.test(E));
+  const sw = readFileSync(u('sw.js'), 'utf8');
+  ok('sw.js hält Sprach-Kern und Gruppe vor', ['sprache.mjs', 'spracherkennung.mjs', 'modellablage.mjs'].every((f) => sw.includes("'./src/vendor/sprachkern/" + f + "'")) && sw.includes("'./src/ui/spracherkennung.js'"));
+  const ci = readFileSync(u('.github/workflows/ci.yml'), 'utf8');
+  ok('CI prüft den Pin', ci.includes('node tools/sprachkern-nachziehen.mjs --pruefen'));
+  const i18 = readFileSync(u('src/ui/i18n.js'), 'utf8');
+  ok('i18n DE/EN: mikro.geraetFehler zweimal', (i18.match(/'mikro\.geraetFehler'/g) || []).length === 2);
 });
 
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);

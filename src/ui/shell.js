@@ -105,6 +105,7 @@ import { mountSbkimSuche } from './views/sbkimsuche.js';
 import { mountTresorordner, tresorordnerVerfuegbar, neuImTresorordner } from './views/tresorordner.js';
 import { woLiegtWas } from './woLiegtWas.js';
 import { mikrofonBeobachten, SPRACHEN as MIKRO_SPRACHEN, wortSpeicherZahl } from './mikro.js';
+import { spracherkennungSection } from './spracherkennung.js';
 import { mountSafebox } from './views/safebox.js';
 import { mountDashboard } from './views/dashboard.js';
 import { wirtschaftsjahrVon } from '../domain/geschaeftsjahr.js';
@@ -810,6 +811,8 @@ function viewSettings() {
     zeige(EINSTELLUNG.RECHNUNGSSTELLE, rechnungsstelleSection(s)),
 
     mikroSection(s, seg),
+
+    spracherkennungSection(),
 
     scanSection(s, seg),
 

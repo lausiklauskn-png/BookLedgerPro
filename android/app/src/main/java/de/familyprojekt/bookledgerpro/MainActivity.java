@@ -50,6 +50,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BlpTresorPlugin.class);
         registerPlugin(BlpSpeechPlugin.class);
         registerPlugin(BlpUpdatesPlugin.class);
+        registerPlugin(ModellAblagePlugin.class);   // gemeinsame Ablage der KI-Modelle (Whisper, Bedeutungsmodell), Nachtsitzung 01.12.2026
         registerPlugin(de.familyprojekt.hintergrund.ProHintergrundPlugin.class);
         super.onCreate(state);
         if (bridge == null) return;
@@ -67,6 +68,16 @@ public class MainActivity extends BridgeActivity {
                 catch (Exception egal) { /* weiter mit Neuaufbau */ }
                 runOnUiThread(MainActivity.this::recreate);
                 return true;
+            }
+            // Gemeinsame Ablage der KI-Modelle (ModellAblagePlugin): Dateien unter https://localhost/_modellablage/… kommen aus dem gewählten
+            // Ordner; eigene Seiten werden „cross-origin isolated“ (Whisper auf mehreren Kernen). Hier statt im Plugin, weil dieser Client
+            // den des Plugins sonst ersetzen würde.
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                ModellAblagePlugin ablage = ablage();
+                if (ablage != null) { android.webkit.WebResourceResponse eigen = ablage.abfangen(request); if (eigen != null) return eigen; }
+                android.webkit.WebResourceResponse w = super.shouldInterceptRequest(view, request);
+                if (ablage != null) ablage.isolieren(request, w);
+                return w;
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -88,6 +99,12 @@ public class MainActivity extends BridgeActivity {
                 if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
             }
         });
+    }
+
+    private ModellAblagePlugin ablage() {
+        if (bridge == null) return null;
+        com.getcapacitor.PluginHandle h = bridge.getPlugin("ModellAblage");
+        return h != null && h.getInstance() instanceof ModellAblagePlugin ? (ModellAblagePlugin) h.getInstance() : null;
     }
 
     /** Nimmt eine Teilen-/Öffnen-Anfrage aus einer zweiten Kopie an (gleicher Prozess). fertig läuft, sobald sie im Eingang liegt. */

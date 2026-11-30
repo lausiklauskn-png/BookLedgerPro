@@ -20,6 +20,11 @@ on:
         required: false
         type: boolean
         default: false
+      nur_anhang:
+        description: Signieren und prüfen, aber NICHT veröffentlichen (kein Release, kein Update-Server) – die APK nur als Lauf-Anhang
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
   checks: read
@@ -167,7 +172,18 @@ jobs:
             release-files/*.json
             release-files/probe-*
           if-no-files-found: ignore
+      # Nachtsitzung 01.12.2026 (Klaus: „updatefähig signiert bauen, nicht veröffentlichen“): mit nur_anhang endet der Lauf hier;
+      # die signierte APK liegt nur als Anhang des Laufs. Kein Release, kein Update-Server, kein Tag.
+      - name: Signierte APK als Lauf-Anhang (nur_anhang)
+        if: ${{ inputs.nur_anhang }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: BookLedgerPro-signiert-${{ inputs.tag }}
+          path: release-files/*.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Veröffentlichen und Download prüfen
+        if: ${{ !inputs.nur_anhang }}
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
@@ -178,6 +194,7 @@ jobs:
       # Updates vom eigenen Server (Klaus 2026-10-28): dieselbe APK zusätzlich nach family-projekt.de/updates/bookledgerpro/,
       # unterschrieben (Ed25519) und gegen den in der App eingebauten Schlüssel geprüft. Nur Android-Dateien werden abgeglichen.
       - name: Update-Datei bauen, unterschreiben, gegen den Schlüssel der App prüfen
+        if: ${{ !inputs.nur_anhang }}
         env:
           SIGNIERSCHLUESSEL: ${{ secrets.BLP_UPDATE_SIGNING_KEY }}
           RELEASE_TAG: ${{ inputs.tag }}
@@ -195,6 +212,7 @@ jobs:
           { echo '-----BEGIN PUBLIC KEY-----'; echo "$PUB"; echo '-----END PUBLIC KEY-----'; } > "$RUNNER_TEMP/pub.pem"
           openssl pkeyutl -verify -rawin -pubin -inkey "$RUNNER_TEMP/pub.pem" -in hoch/aktuell-android.json -sigfile "$RUNNER_TEMP/sig.bin"
       - name: Auf family-projekt.de hochladen und von außen prüfen
+        if: ${{ !inputs.nur_anhang }}
         env:
           HOCHLADESCHLUESSEL: ${{ secrets.BLP_UPDATE_UPLOAD_KEY }}
         shell: bash
