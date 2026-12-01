@@ -1,6 +1,16 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## Stand: 0.1.20 vorbereitet, 1. Dezember 2026 (Nachtsitzung Whisper + gemeinsame Ablage; nicht veröffentlicht)
+## Stand: 0.1.20 veröffentlicht, 1. Dezember 2026 (Klaus: „Ja, alle sechs veröffentlichen“)
+
+**BookLedgerPro 0.1.20** (Android Code 21, Windows gleich; main `aae4faa`, #486): Whisper auf dem Gerät und gemeinsame Ablage der KI-Modelle.
+Android: Lauf 46592250539, Release `v0.1.20`, `BookLedgerPro-0.1.20.apk`, 90 296 646 B, SHA-256
+`272260521ae61aa0da46b0aa2fde2cabf595d8d5f20dcca50e9d8ae5416940a3`, anonym geladen und gleich der `.sha256`; Update-Feed `aktuell-android.json` und
+APK auf family-projekt.de vom Lauf von außen nachgeladen und gleich. Windows: Lauf 46593365665 auf den eigenen Server,
+`BookLedgerPro-Windows-0.1.20-x64-setup.exe`, 103 395 717 B, SHA-256 `b12de645cac8ddf7aeb1354dd02ad47e94711058086eca37dfb64a852e66efba`,
+`aktuell-windows.json` 0.1.20, vom Lauf von außen geprüft (family-projekt.de ist aus der Sitzung nicht erreichbar). Nicht erneut auslösen;
+nächste freie Fassung **0.1.21**. ⚠ Nicht am Gerät.
+
+## Stand: 0.1.20 vorbereitet, 1. Dezember 2026 (Nachtsitzung Whisper + gemeinsame Ablage)
 
 **BookLedgerPro 0.1.20** (Android Code 21, Windows gleich, `sw.js` v312): Einstellungen → „Spracherkennung“ (Google oder Whisper auf dem Gerät,
 Stufen, Testfeld), gemeinsame Ablage `KI-Modelle/` (nur APK), Bedeutungsmodell e5-small aus `KI-Modelle/Bedeutungsmodelle`. Sprach-Kern byte-gleich

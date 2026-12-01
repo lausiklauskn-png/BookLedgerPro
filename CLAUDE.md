@@ -600,7 +600,7 @@ Klaus: „arbeitsplatzübergreifend Dokumente und Notizen in den Programmen im N
 - 0.1.8 (Android Code 9, Windows gleich), nicht veröffentlicht. Proben `smoke_umbau13` **57** (neu: ab Werk kein Code-Feld, Chef-Ablauf) · `run.mjs` 2638/0 ·
   `test-native` 52. Ausführlich und Gegenprobe (8/8): Private Brain Pro `docs/UEBERALL-SUCHEN.md`. ⚠ Nicht am Gerät, kein Relais.
 
-## 🎙 Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026, Freibrief; 0.1.20 / Code 21, nicht veröffentlicht)
+## 🎙 Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026, Freibrief; 0.1.20 / Code 21, **veröffentlicht 01.12.2026** Android + Windows, Nachweis `docs/PULS.md`, nicht erneut auslösen; nächste Fassung 0.1.21)
 
 Nach Sage `docs/BAUREGEL_WHISPER_ABLAGE.md`, Vorbild Mein Mixarium. Einstellungen → **„Spracherkennung“** (nach dem Mikrofon-Abschnitt): Google (ab Werk =
 das bisherige Mikrofon, in der App Androids Sprachfenster) oder **„Auf dem Gerät“** (erst wählbar mit einer Stufe), Stufen Klein/Mittel/Groß mit Größe,
