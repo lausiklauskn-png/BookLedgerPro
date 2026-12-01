@@ -2,6 +2,8 @@
 
 # CLAUDE.md — Leitfaden für Mehr-Sitzungs-Arbeit
 
+**Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** die Private Akte legt die Monatsdatei `portemonnaie-JJJJ-MM.json` ins Fach `Eingang-BookLedgerPro`, der Tresorordner hier erkennt sie (über `portemonnaieImport.js`) und öffnet das vorhandene Einlese-Fenster; Quittung erst nach den Entwürfen. Plan im Repo Private-Akte: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
+
 **0.1.19 (Klaus 27.11.2026, Bilder am DeX-Monitor; PR #483):** Kopf und Seitenleiste halten oben den Abstand `env(safe-area-inset-top)` (lagen in der App unter der Fensterleiste); Android Code 20, Windows gleich, `sw.js` v311. Nicht am Gerät.
 
 **Bank-CSV, Excel, Portemonnaie-Monat (Klaus 18.11., Plan in Private-Akte `docs/PLAN_2026-11-18_PORTEMONNAIE-BANK-BOOKLEDGER.md` Abschnitt 6 B; Zweig `ccr-22eefaa0-k8wt64`):**
