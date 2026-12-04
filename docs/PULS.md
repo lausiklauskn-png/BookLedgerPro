@@ -1,5 +1,11 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: 0.1.21 vorbereitet, 4. Dezember 2026 (Klaus: „Hiermit gebe ich dir die Genehmigung für die Freigabe oder für die Veröffentlichung.“)
+
+**BookLedgerPro 0.1.21** (Android Code 22, Windows gleich, `sw.js` bleibt v313): bringt „Ein Arbeitsplatz, zwei Fragen“ (#489: fester Tresor-Name
+`Family_Projekt_de`, Sicherung nur mit Speicherwahl in den festen Ordner `BookLedgerPro Backup`, Einlesen ergänzt nur, Freigaben nur geprüft zurück) in die App.
+Nur die Fassung erhöht (`build.gradle`, `version.json`, `windows/`, Wächter in `tests/run.mjs`). `run.mjs` 2991/0.
+
 ## Stand: Ein Arbeitsplatz, zwei Fragen, 4. Dezember 2026 (Sitzungskette Klaus 03.12., Welle A2, Ende dieser Kette)
 
 Umgesetzt nach dem Plan in Privat-Brain-Pro (`docs/PLAN_2026-12-03_EIN-ARBEITSPLATZ-ZWEI-FRAGEN.md`): fester Tresor-Name `Family_Projekt_de`,
