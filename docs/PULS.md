@@ -1,5 +1,14 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: 0.1.21 veröffentlicht, 4. Dezember 2026 (Klaus: „Hiermit gebe ich dir die Genehmigung für die Freigabe oder für die Veröffentlichung.“)
+
+**BookLedgerPro 0.1.21** (Android Code 22, Windows gleich; main `4e1c297`, #491; Inhalt #489 „Ein Arbeitsplatz, zwei Fragen“, `sw.js` v313).
+Android: Lauf 47281131911, Release `v0.1.21`, `BookLedgerPro-0.1.21.apk`, 90 309 020 B, SHA-256
+`34671471af41c79c502de393ccad69b3f54324eef4b8320900d8f4be9f1ff8f8`, anonym geladen und gleich der `.sha256`. Windows: Lauf 47281135105 auf den eigenen
+Server, `BookLedgerPro-Windows-0.1.21-x64-setup.exe`, 103 431 433 B, SHA-256 `921bcc8475070b6f5d9a7c6c60e585c989d148a1828c3e42234112570f20945d`
+(aus dem Lauf; family-projekt.de ist aus der Sitzung nicht erreichbar). Doppelung vermieden: ein Helfer der Hauptsitzung hatte parallel #490 angelegt,
+geschlossen; ausgegeben genau einmal. Nicht erneut auslösen; nächste freie Fassung **0.1.22**. ⚠ Nicht am Gerät.
+
 ## Stand: Ein Arbeitsplatz, zwei Fragen, 4. Dezember 2026 (Sitzungskette Klaus 03.12., Welle A2, Ende dieser Kette)
 
 Umgesetzt nach dem Plan in Privat-Brain-Pro (`docs/PLAN_2026-12-03_EIN-ARBEITSPLATZ-ZWEI-FRAGEN.md`): fester Tresor-Name `Family_Projekt_de`,
