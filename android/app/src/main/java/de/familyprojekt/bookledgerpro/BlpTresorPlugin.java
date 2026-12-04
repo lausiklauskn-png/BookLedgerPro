@@ -230,11 +230,19 @@ public final class BlpTresorPlugin extends Plugin {
                 getContext().getContentResolver().takePersistableUriPermission(baum, f);
                 SafAblage s = new SafAblage(getContext().getContentResolver(), baum);
                 String id = android.provider.DocumentsContract.getTreeDocumentId(baum);
-                Hauptordner.Ergebnis e = TresorEinrichtung.pruefen(s, id);
-                if (Hauptordner.ANLEGEN_DARIN.equals(e.art)) getActivity().runOnUiThread(() -> einrichtenName(call, baum, s, e, merken, false));
-                else getActivity().runOnUiThread(() -> einrichtenPasswort(call, baum, s, e, null, merken));
+                final Hauptordner.Ergebnis e = pruefenOderZurueck(s, id, baum);
+                // Ein Arbeitsplatz (Klaus 2026-12-03): der Nutzer wählt nur den Speicher; der Hauptordner heißt fest „Family_Projekt_de“.
+                // Nur wenn dieser Name dort schon mit fremdem Inhalt belegt ist, fragt die App nach einem anderen Namen.
+                final String fest = Hauptordner.ANLEGEN_DARIN.equals(e.art) ? TresorEinrichtung.festerName(s) : null;
+                if (Hauptordner.ANLEGEN_DARIN.equals(e.art) && fest == null) getActivity().runOnUiThread(() -> einrichtenName(call, baum, s, e, merken, true));
+                else getActivity().runOnUiThread(() -> einrichtenPasswort(call, baum, s, e, fest, merken));
             } catch (Exception e) { call.reject(code(e)); }
         });
+    }
+    /** Abgewiesene Wahl behält keine Freigabe – außer ein Teil der App benutzt den Ordner (Befund Private Brain Pro 1.0.67). */
+    private Hauptordner.Ergebnis pruefenOderZurueck(SafAblage s, String id, Uri baum) throws IOException {
+        try { return TresorEinrichtung.pruefen(s, id); }
+        catch (IOException abgewiesen) { Freigaben.zurueckgeben(getContext(), baum); throw abgewiesen; }
     }
     private LinearLayout kasten(Context c) {
         LinearLayout box = new LinearLayout(c); box.setOrientation(LinearLayout.VERTICAL);
@@ -245,9 +253,9 @@ public final class BlpTresorPlugin extends Plugin {
     /** Name des neuen Hauptordners, nur wenn im Speicher schon anderes liegt. UI-Thread. */
     private void einrichtenName(PluginCall call, Uri baum, SafAblage s, Hauptordner.Ergebnis e, boolean merken, boolean falsch) {
         Context c = getActivity(); LinearLayout box = kasten(c);
-        TextView hilfe = new TextView(c); hilfe.setText("Im gewählten Speicher entsteht ein Ordner für alle Pro-Apps. Name frei wählbar:"); box.addView(hilfe);
-        EditText feld = new EditText(c); feld.setSingleLine(true); feld.setText(Hauptordner.VORSCHLAG); feld.selectAll(); box.addView(feld);
-        TextView status = new TextView(c); if (falsch) status.setText(NAME_GEHT_NICHT); box.addView(status);
+        TextView hilfe = new TextView(c); hilfe.setText("Im gewählten Speicher ist der Name „" + TresorEinrichtung.HAUPTORDNER + "“ (oder der eingegebene) schon mit anderem Inhalt belegt. Bitte einen anderen Namen für den Ordner aller Pro-Apps:"); box.addView(hilfe);
+        EditText feld = new EditText(c); feld.setSingleLine(true); feld.setText(falsch ? "" : TresorEinrichtung.HAUPTORDNER); feld.selectAll(); box.addView(feld);
+        TextView status = new TextView(c); box.addView(status);
         AlertDialog d = new AlertDialog.Builder(c).setTitle("Neuer Tresor-Hauptordner").setView(box)
             .setNegativeButton("Abbrechen", (x, w) -> call.resolve(abgebrochen())).setPositiveButton("Weiter", null).create();
         d.setOnCancelListener(x -> call.resolve(abgebrochen()));
@@ -258,7 +266,7 @@ public final class BlpTresorPlugin extends Plugin {
             worker.submit(call, () -> {
                 try {
                     boolean belegt = s.gibtEs(n) && (!s.istOrdner(n) || !s.liste(n).isEmpty());
-                    getActivity().runOnUiThread(() -> { if (belegt) einrichtenName(call, baum, s, e, merken, true); else einrichtenPasswort(call, baum, s, e, n, merken); });
+                    getActivity().runOnUiThread(() -> { if (belegt) { einrichtenName(call, baum, s, e, merken, true); } else einrichtenPasswort(call, baum, s, e, n, merken); });
                 } catch (Exception f) { call.reject(code(f)); }
             });
         }));
@@ -618,5 +626,137 @@ public final class BlpTresorPlugin extends Plugin {
     @PluginMethod public void uebergabeStand(PluginCall call) {
         worker.submit(call, () -> { try { call.resolve(new JSObject().put("bestaetigt", uebergaben(call.getString("vaultId", "")).bestaetigt(call.getString("ziel", ""), call.getString("entryId", "")))); } catch (Exception e) { call.reject(code(e)); } });
     }
+    // ---------- „Wohin sicherst du?“ (Klaus 2026-12-03, Plan „Ein Arbeitsplatz, zwei Fragen“) ----------
+    // Der Nutzer wählt nur den Speicher; die App legt darin den festen Ordner „BookLedgerPro Backup“ an (SicherungsOrt) und schreibt
+    // jede Sicherung dorthin – nie überschrieben, nachgelesen. Der Inhalt ist die passwortverschlüsselte Sicherung der Seite (.blpr.json).
+    @Override public void load() { Freigaben.modellwahlNachher(getContext()); }
+    private SharedPreferences sicherungPrefs() { return getContext().getSharedPreferences(SicherungsOrt.PREFS, Context.MODE_PRIVATE); }
+    private final Map<String, File> sicherungen = new HashMap<>();
+    private static String sicherungCode(Exception e) {
+        String m = e.getMessage();
+        if (m != null && m.matches("(SICHERUNG|TRESOR)_[A-Z_]+")) return m;
+        return e instanceof SecurityException || e instanceof java.io.FileNotFoundException ? "SICHERUNG_ORT_NICHT_ERREICHBAR" : "SICHERUNG_FEHLER";
+    }
+    private static String baumKennung(String uri) {
+        try { return android.provider.DocumentsContract.getTreeDocumentId(Uri.parse(uri)); } catch (Exception keine) { return ""; }
+    }
+    private JSObject sicherungZustand() {
+        SharedPreferences p = sicherungPrefs();
+        String baum = p.getString("baum", null);
+        JSObject o = new JSObject().put("gewaehlt", baum != null).put("ordnerName", SicherungsOrt.ORDNER);
+        if (baum == null) return o;
+        String kennung = baumKennung(baum), ordner = p.getString("ordner", SicherungsOrt.ORDNER), ort = p.getString("ort", "");
+        String tresor = prefs().getString("baum", null);
+        boolean frei = false;
+        for (android.content.UriPermission u : getContext().getContentResolver().getPersistedUriPermissions()) frei |= u.getUri().toString().equals(baum) && u.isWritePermission();
+        String sp = "primary".equals(SicherungsOrt.datentraeger(kennung)) ? "Gerät" : "Speicher " + SicherungsOrt.datentraeger(kennung);
+        o.put("speicher", "primary".equals(SicherungsOrt.datentraeger(kennung)) ? "geraet" : "extern");
+        o.put("pfad", sp + "/" + (ort.isEmpty() ? "" : ort + (ordner.isEmpty() ? "" : "/")) + ordner);
+        o.put("gleicherDatentraeger", tresor != null && SicherungsOrt.gleicherDatentraeger(kennung, baumKennung(tresor))).put("erreichbar", frei);
+        return o;
+    }
+    /** Eingesteckte Speicher (Gerät, SD-Karte, USB-SSD …) für je einen Knopf; ab Android 10 öffnet die Wahl direkt dort. */
+    @PluginMethod public void speicherListe(PluginCall call) {
+        JSArray liste = new JSArray();
+        try {
+            android.os.storage.StorageManager sm = (android.os.storage.StorageManager) getContext().getSystemService(Context.STORAGE_SERVICE);
+            if (sm != null) for (android.os.storage.StorageVolume v : sm.getStorageVolumes()) {
+                if (!android.os.Environment.MEDIA_MOUNTED.equals(v.getState())) continue;
+                String id = v.isPrimary() ? "primary" : String.valueOf(v.getUuid());
+                liste.put(new JSONObject().put("id", id).put("name", v.getDescription(getContext())).put("extern", !v.isPrimary()));
+            }
+        } catch (Exception keine) { /* dann ein allgemeiner Knopf */ }
+        call.resolve(new JSObject().put("speicher", liste));
+    }
+    @PluginMethod public void sicherungsOrt(PluginCall call) { worker.submit(call, () -> call.resolve(sicherungZustand())); }
+    @PluginMethod public void sicherungsOrtWaehlen(PluginCall call) {
+        Intent i = null; String gewaehlt = call.getString("volume", "");
+        if (android.os.Build.VERSION.SDK_INT >= 29 && !gewaehlt.isEmpty()) {
+            android.os.storage.StorageManager sm = (android.os.storage.StorageManager) getContext().getSystemService(Context.STORAGE_SERVICE);
+            if (sm != null) for (android.os.storage.StorageVolume v : sm.getStorageVolumes()) if (gewaehlt.equals(v.isPrimary() ? "primary" : String.valueOf(v.getUuid()))) i = v.createOpenDocumentTreeIntent();
+        }
+        if (i == null) i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        try { startActivityForResult(call, i, "sicherungsOrtGewaehlt"); } catch (Exception keine) { call.reject("SICHERUNG_WAHL_FEHLT"); }
+    }
+    @ActivityCallback private void sicherungsOrtGewaehlt(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Intent data = result.getData();
+        if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) { call.resolve(sicherungZustand().put("abgebrochen", true)); return; }
+        Uri baum = data.getData(); int f = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+        worker.submit(call, () -> {
+            try {
+                if (!"content".equals(baum.getScheme()) || (data.getFlags() & f) != f) throw new SecurityException();
+                getContext().getContentResolver().takePersistableUriPermission(baum, f);
+                SafAblage s = new SafAblage(getContext().getContentResolver(), baum);
+                // Der Tresor selbst ist kein Sicherungsort. Die eben genommene Freigabe geht nur zurück, wenn sie niemand sonst braucht.
+                if (SicherungsOrt.istTresor(s)) { Freigaben.zurueckgeben(getContext(), baum); throw new IOException("SICHERUNG_IM_TRESOR"); }
+                String name = baum.getLastPathSegment() == null ? "" : baum.getLastPathSegment();
+                if (name.contains(":")) name = name.substring(name.indexOf(':') + 1);
+                if (name.contains("/")) name = name.substring(name.lastIndexOf('/') + 1);
+                String ordner = SicherungsOrt.ordnerPfad(name);
+                if (!ordner.isEmpty()) s.ordner(ordner);
+                String alt = sicherungPrefs().getString("baum", null);
+                if (!sicherungPrefs().edit().putString("baum", baum.toString()).putString("ordner", ordner).putString("ort", name).commit()) throw new IOException("SICHERUNG_ORT_NICHT_ERREICHBAR");
+                // Befund Private Brain Pro 1.0.67: die alte Freigabe nur zurückgeben, wenn kein anderer Teil der App sie benutzt.
+                if (alt != null && !alt.equals(baum.toString())) Freigaben.zurueckgeben(getContext(), Uri.parse(alt));
+                call.resolve(sicherungZustand());
+            } catch (Exception e) { String c = sicherungCode(e); call.reject(c, c); }
+        });
+    }
+    @PluginMethod public void sicherungBeginnen(PluginCall call) {
+        worker.submit(call, () -> {
+            try {
+                File dir = new File(getContext().getCacheDir(), "sicherung");
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("SICHERUNG_FEHLER");
+                String ticket = UUID.randomUUID().toString();
+                File datei = new File(dir, ticket);
+                new FileOutputStream(datei).close();
+                synchronized (sicherungen) { sicherungen.put(ticket, datei); }
+                datei.deleteOnExit();
+                sicherungNamen.put(ticket, NativeUtil.filename(call.getString("name", "Sicherung.blpr.json")));
+                call.resolve(new JSObject().put("ticket", ticket));
+            } catch (Exception e) { String c = sicherungCode(e); call.reject(c, c); }
+        });
+    }
+    private final Map<String, String> sicherungNamen = new java.util.concurrent.ConcurrentHashMap<>();
+    @PluginMethod public void sicherungTeil(PluginCall call) {
+        worker.submit(call, () -> {
+            File datei; synchronized (sicherungen) { datei = sicherungen.get(call.getString("ticket", "")); }
+            try {
+                if (datei == null) throw new IOException("SICHERUNG_FEHLER");
+                byte[] b = Base64.decode(call.getString("data", ""), Base64.DEFAULT);
+                try (FileOutputStream out = new FileOutputStream(datei, true)) { out.write(b); }
+                call.resolve();
+            } catch (Exception e) { String c = sicherungCode(e); call.reject(c, c); }
+        });
+    }
+    @PluginMethod public void sicherungFertig(PluginCall call) {
+        worker.submit(call, () -> {
+            String ticket = call.getString("ticket", "");
+            File datei; synchronized (sicherungen) { datei = sicherungen.remove(ticket); }
+            String name = sicherungNamen.remove(ticket);
+            try {
+                if (datei == null || datei.length() == 0) throw new IOException("SICHERUNG_FEHLER");
+                String baum = sicherungPrefs().getString("baum", null);
+                if (baum == null) throw new IOException("SICHERUNG_KEIN_ORT");
+                SafAblage s = new SafAblage(getContext().getContentResolver(), Uri.parse(baum));
+                String frei = SicherungsOrt.speichern(s, sicherungPrefs().getString("ordner", SicherungsOrt.ORDNER), name == null ? "Sicherung.blpr.json" : name, datei);
+                call.resolve(sicherungZustand().put("gespeichert", true).put("name", frei));
+            } catch (Exception e) { String c = sicherungCode(e); call.reject(c, c); }
+            finally { if (datei != null) datei.delete(); }
+        });
+    }
+    @PluginMethod public void sicherungAbbrechen(PluginCall call) {
+        File datei; String ticket = call.getString("ticket", "");
+        synchronized (sicherungen) { datei = sicherungen.remove(ticket); }
+        sicherungNamen.remove(ticket);
+        if (datei != null) datei.delete();
+        call.resolve();
+    }
+    /** Vor und nach der Wahl der Modellablage (src/ui/spracherkennung.js): schützt eine Freigabe, die Tresor oder Sicherung brauchen. */
+    @PluginMethod public void modellwahlVorher(PluginCall call) { call.resolve(new JSObject().put("geschuetzt", Freigaben.modellwahlVorher(getContext()))); }
+    @PluginMethod public void modellwahlNachher(PluginCall call) { Freigaben.modellwahlNachher(getContext()); call.resolve(new JSObject().put("fertig", true)); }
+
     @Override protected void handleOnDestroy() { worker.close(this::schliessen); }
 }

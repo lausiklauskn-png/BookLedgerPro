@@ -3,12 +3,14 @@
 // Pages-spore.json ist KEIN Backup (Browser-Lehre 2) — DIES ist der echte Schutz
 // vor IndexedDB-Verlust. Onboarding erzwingt den ersten Export.
 
-import { encryptWithPassword, decryptWithPassword } from './crypto.js';
-import { dumpAll, kvSet, recPut, filePut } from './db.js';
+import { encryptWithPassword, decryptWithPassword, decryptWithKey } from './crypto.js';
+import { dumpAll, kvSet, recPut, filePut, recKeys, fileKeys } from './db.js';
+import { getSessionKey } from './vault.js';
 import { downloadText, supportsDirectoryPicker, ensureRwPermission, writeTextToDirectory } from './files.js';
 import { markBackupDone } from './durability.js';
 import { ladeBackupOrdner } from './backupOrdner.js';
 import { backupZiel, backupDateiname, normalizeBackupStrategie } from '../domain/backupStrategie.js';
+import { BACKUP_ORDNER, backupOrdnerPfad, freierName, ergaenzungsPlan } from '../domain/arbeitsplatz.js';
 
 const MAGIC = 'BLPR-BACKUP';
 const FORMAT_VERSION = 1;
@@ -57,6 +59,18 @@ export async function exportBackupSmart(password, strategie) {
   const text = await buildBackup(password);
   const name = backupDateiname();
 
+  // „Wohin sicherst du?“ in der App (Klaus 2026-12-03): nur den Speicher wählen, die Hülle legt den festen Ordner
+  // „BookLedgerPro Backup“ an und schreibt dort, nie überschrieben, nachgelesen. Ältere Hülle/Windows ohne diesen Weg → wie bisher.
+  const nativ = typeof window !== 'undefined' && window.BLPNative && window.BLPNative.tresor;
+  if (nativ && typeof nativ.sicherungSpeichern === 'function') {
+    const ort = await nativ.sicherungsOrt().catch(() => null);
+    if (ort && ort.gewaehlt) {
+      const r = await nativ.sicherungSpeichern(new Blob([text], { type: 'application/json' }), name);
+      await markBackupDone();
+      return { ziel: 'ordner', name: r.name || name, ordner: r.pfad || BACKUP_ORDNER, gleicherDatentraeger: !!r.gleicherDatentraeger };
+    }
+  }
+
   const handle = normalizeBackupStrategie(strategie) === 'ordner' ? await ladeBackupOrdner() : null;
   const ziel = backupZiel({
     strategie,
@@ -66,9 +80,13 @@ export async function exportBackupSmart(password, strategie) {
 
   if (ziel === 'ordner' && handle) {
     if (await ensureRwPermission(handle)) {
-      await writeTextToDirectory(handle, name, text);
+      // Fester Ordner „BookLedgerPro Backup“ im gewählten Ort; vorhandene Sicherungen werden nie überschrieben.
+      const unter = backupOrdnerPfad(handle.name);
+      const dir = unter ? await handle.getDirectoryHandle(unter, { create: true }) : handle;
+      const frei = freierName(await dateienIn(dir), name);
+      await writeTextToDirectory(dir, frei, text);
       await markBackupDone();
-      return { ziel: 'ordner', name, ordner: handle.name };
+      return { ziel: 'ordner', name: frei, ordner: unter ? `${handle.name}/${unter}` : handle.name };
     }
     // Schreibrecht abgelehnt → Download-Fallback statt stiller Fehlschlag.
   }
@@ -76,6 +94,12 @@ export async function exportBackupSmart(password, strategie) {
   downloadText(name, text, 'application/json');
   await markBackupDone();
   return { ziel: 'download', name };
+}
+
+async function dateienIn(dir) {
+  const namen = new Set();
+  try { if (typeof dir.keys === 'function') for await (const n of dir.keys()) namen.add(n); } catch { /* unbekannt → nur die eigene Prüfung unten */ }
+  return namen;
 }
 
 /**
@@ -99,21 +123,46 @@ export async function readBackup(password, fileText) {
 
 /**
  * Importiert einen Snapshot in die lokale DB.
- * @param mode 'replace' überschreibt, 'merge' ergänzt (id-basiert, letzter gewinnt).
+ * @param mode 'replace' überschreibt (Einstellungen und Einträge, „Einspielen (ersetzen)“);
+ *             'merge' ERGÄNZT NUR (Klaus 2026-12-03, „Ein Arbeitsplatz“): gleiche Kennung = derselbe Eintrag, der Eintrag auf dem
+ *             Gerät bleibt unverändert; nur fehlende Einträge kommen dazu. Zweimal einlesen ändert nichts.
+ * @returns {{records:number, files:number, uebersprungen?:{records:number, files:number}}}
  */
 export async function importSnapshot(snapshot, mode = 'merge') {
   const { kv = {}, records = [], files = [] } = snapshot.data || {};
-  // KV (Settings/Meta): bei replace komplett, bei merge nur fehlende Schlüssel? —
-  // Sicherheitshalber Settings/Meta nur bei 'replace' übernehmen, sonst Identität schützen.
-  for (const [k, v] of Object.entries(kv)) {
-    if (mode === 'replace') await kvSet(k, v);
+  if (mode === 'replace') {
+    for (const [k, v] of Object.entries(kv)) await kvSet(k, v);
+    for (const r of records) await recPut(r);
+    for (const f of files) await filePut(f);
+    meldeBelege(files.length);
+    return { records: records.length, files: files.length };
   }
-  for (const r of records) await recPut(r);
-  for (const f of files) await filePut(f);
-  // Pro-Umbau 14 A2: eingespielte Belege → das Mycel baut seinen Antwort-Korpus neu (src/sbkim/netz.js).
-  try { if (files.length && typeof window !== 'undefined' && window.dispatchEvent) window.dispatchEvent(new CustomEvent('blp-belege-geaendert', { detail: { id: null } })); } catch { /* fail-soft */ }
-  return { records: records.length, files: files.length };
+  // Ergänzen: Einstellungen/Identität bleiben (wie bisher). Einträge eines ANDEREN Tresors (anderer Datenschlüssel) wären
+  // hier unlesbar – dann nichts schreiben, sondern beim Namen nennen.
+  await pruefeGleicherSchluessel(records);
+  const plan = ergaenzungsPlan({ vorhandeneRecords: await recKeys(), vorhandeneFiles: await fileKeys(), snapshot });
+  for (const r of plan.records) await recPut(r);
+  for (const f of plan.files) await filePut(f);
+  meldeBelege(plan.files.length);
+  return { records: plan.records.length, files: plan.files.length, uebersprungen: plan.uebersprungen };
 }
+
+function meldeBelege(n) {
+  // Pro-Umbau 14 A2: eingespielte Belege → das Mycel baut seinen Antwort-Korpus neu (src/sbkim/netz.js).
+  try { if (n && typeof window !== 'undefined' && window.dispatchEvent) window.dispatchEvent(new CustomEvent('blp-belege-geaendert', { detail: { id: null } })); } catch { /* fail-soft */ }
+}
+
+/** Ein verschlüsselter Eintrag aus dem Backup muss sich mit dem Schlüssel dieses Tresors lesen lassen (Stichprobe ≤ 3). */
+async function pruefeGleicherSchluessel(records) {
+  const key = getSessionKey();
+  const probe = records.filter((r) => r && r.enc).slice(0, 3);
+  if (!key || !probe.length) return;
+  for (const r of probe) {
+    try { await decryptWithKey(key, r.enc); return; } catch { /* nächster */ }
+  }
+  throw new Error(BACKUP_FREMDER_TRESOR);
+}
+export const BACKUP_FREMDER_TRESOR = 'Diese Sicherung stammt aus einem anderen Tresor. Ergänzen geht nur mit einer Sicherung dieses Tresors – es wurde nichts eingelesen.';
 
 // ---- Backup→Restore-Roundtrip-Selbsttest (rein, ohne IndexedDB) -------------
 // Datendurabilität ist Pflicht-Feature #1: die Rettung muss BEWIESEN sein, nicht

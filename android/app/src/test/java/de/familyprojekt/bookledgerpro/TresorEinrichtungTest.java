@@ -80,4 +80,22 @@ public final class TresorEinrichtungTest {
         assertEquals("TRESOR_ORDNER_MEHRERE", code(() -> TresorEinrichtung.pruefen(new DateiAblage(zwei), "zwei")));
         assertEquals(0, anzahl(fach)); assertEquals(0, anzahl(eingang));
     }
+
+    /** Ein Arbeitsplatz (Klaus 2026-12-03): fester Name „Family_Projekt_de“; nur wenn er mit Inhalt belegt ist, fragt die App. */
+    @Test public void festerNameFamilyProjektDe() throws Exception {
+        File d = leer(); DateiAblage a = new DateiAblage(d);
+        assertEquals("Family_Projekt_de", TresorEinrichtung.HAUPTORDNER);
+        assertEquals("Frei → fester Name", TresorEinrichtung.HAUPTORDNER, TresorEinrichtung.festerName(a));
+        new File(d, TresorEinrichtung.HAUPTORDNER).mkdir();
+        assertEquals("Leerer Ordner dieses Namens → fester Name", TresorEinrichtung.HAUPTORDNER, TresorEinrichtung.festerName(a));
+        Files.write(new File(new File(d, TresorEinrichtung.HAUPTORDNER), "fremd.txt").toPath(), new byte[] {1});
+        assertNull("Belegt → nachfragen", TresorEinrichtung.festerName(a));
+        File d2 = leer(); Files.write(new File(d2, "Urlaub.txt").toPath(), "erfunden".getBytes(StandardCharsets.UTF_8));
+        DateiAblage b = new DateiAblage(d2);
+        Hauptordner.Ergebnis e = TresorEinrichtung.pruefen(b, "SD-Karte");
+        assertEquals(Hauptordner.ANLEGEN_DARIN, e.art);
+        TresorEinrichtung.Ergebnis r = TresorEinrichtung.einrichten(b, e, TresorEinrichtung.festerName(b), PW);
+        try { assertEquals(TresorEinrichtung.HAUPTORDNER, r.pfad); assertTrue(new File(new File(d2, TresorEinrichtung.HAUPTORDNER), TresorOrdner.KOPF).isFile()); }
+        finally { r.tresor.close(); }
+    }
 }

@@ -15,6 +15,23 @@ import { exportBackupSmart, readBackup, importSnapshot } from '../core/backup.js
 import { pickFile, readFileText, supportsDirectoryPicker, pickDirectory } from '../core/files.js';
 import { merkeBackupOrdner, ladeBackupOrdner, vergissBackupOrdner } from '../core/backupOrdner.js';
 import { BACKUP_STRATEGIEN, normalizeBackupStrategie, istBackupDatei } from '../domain/backupStrategie.js';
+import { BACKUP_ORDNER, backupOrdnerPfad } from '../domain/arbeitsplatz.js';
+
+/** „Wohin sicherst du?“ in der App (Klaus 2026-12-03): die Hülle kennt Speicher und festen Backup-Ordner. Sonst null (PWA, Windows,
+ *  ältere Hülle) – dann gilt der bisherige Weg. */
+function nativSicherung() {
+  const b = typeof window !== 'undefined' && window.BLPNative && window.BLPNative.tresor;
+  return b && typeof b.sicherungsOrt === 'function' && typeof b.sicherungSpeichern === 'function' ? b : null;
+}
+/** Ohne gewählten Speicher fragt „Jetzt sichern“ zuerst danach (ein eingesteckter anderer Speicher zuerst angeboten). Abbruch →
+ *  wie bisher über das Speichern-Fenster (nie blockieren, Regel #2). */
+async function ortSicherstellen(n) {
+  const ort = await n.sicherungsOrt().catch(() => null);
+  if (!ort || ort.gewaehlt) return;
+  const liste = await n.speicher().catch(() => []);
+  const extern = (liste || []).find((v) => v && v.extern);
+  await n.sicherungsOrtWaehlen(extern ? extern.id : '').catch(() => null);
+}
 
 // Nach einer Sicherung/Wiederherstellung aufzurufen (z. B. Durabilitäts-Banner/Ansicht
 // auffrischen). Die Shell registriert ihren refreshDurability hier.
@@ -28,9 +45,12 @@ export async function backupJetzt() {
   const pwd = prompt(t('lock.password'));
   if (!pwd) return;
   try {
+    const n = nativSicherung();
+    if (n) await ortSicherstellen(n);
     const r = await exportBackupSmart(pwd, getSettings().backupStrategie);
     if (r.ziel === 'ordner') {
-      alert(t('backup.savedFolder').replace('{ordner}', r.ordner).replace('{name}', r.name));
+      alert(t('backup.savedFolder').replace('{ordner}', r.ordner).replace('{name}', r.name)
+        + (r.gleicherDatentraeger ? '\n\n' + t('backup.gleicherDatentraeger') : ''));
     } else {
       alert(t('backup.savedDownload').replace('{name}', r.name));
     }
@@ -53,7 +73,9 @@ export async function restoreAusDatei(file) {
   try {
     const snap = await readBackup(pwd, text);
     const res = await importSnapshot(snap, 'merge');
-    alert(t('backup.restoreOk').replace('{records}', String(res.records)).replace('{files}', String(res.files)));
+    const ueb = res.uebersprungen ? res.uebersprungen.records + res.uebersprungen.files : 0;
+    alert(t('backup.restoreOk').replace('{records}', String(res.records)).replace('{files}', String(res.files))
+      + (ueb ? ' ' + t('backup.restoreSchonDa').replace('{n}', String(ueb)) : ''));
     _onAfter();
   } catch (e) { alert(String((e && e.message) || e)); }
 }
@@ -109,8 +131,9 @@ export function datensicherungKarte() {
  * Zielordner-Wahl (nur wenn File System Access verfügbar) und die Standard-Knöpfe.
  */
 export function backupEinstellungen() {
-  const host = el('div', { class: 'setting' });
+  const host = el('div', { class: 'setting', 'data-backup-einstellungen': '' });
   const apiDa = supportsDirectoryPicker();
+  const nativ = nativSicherung();
 
   const seg = (current, onPick) => el('div', { class: 'segmented' },
     BACKUP_STRATEGIEN.map((val) => el('button', {
@@ -119,11 +142,45 @@ export function backupEinstellungen() {
       onClick: () => onPick(val),
     })));
 
+  // App: „Wohin sicherst du?“ – ein Knopf je Speicher, der Ordner ist fest. Kein Kasten im Kasten: Zeilen in derselben Sektion.
+  const renderNativ = async () => {
+    let ort = {}, liste = [];
+    try { ort = (await nativ.sicherungsOrt()) || {}; } catch { ort = {}; }
+    try { liste = (await nativ.speicher()) || []; } catch { liste = []; }
+    const meldung = host.querySelector('[data-backup-meldung]');
+    const waehlen = (id) => async () => {
+      let r = null, fehler = '';
+      try { r = await nativ.sicherungsOrtWaehlen(id); } catch (e) { fehler = String((e && (e.code || e.message)) || e); }
+      await renderNativ();
+      const m = fehler ? (/SICHERUNG_IM_TRESOR/.test(fehler) ? t('backup.imTresor') : fehler) : '';
+      if (m) host.querySelector('[data-backup-meldung]').textContent = m;
+      return r;
+    };
+    host.replaceChildren(...[
+      el('div', { class: 'setting-label', text: t('settings.backup.title') }),
+      el('p', { class: 'small', 'data-backup-frage': '', text: t('backup.wohin') }),
+      el('p', { class: 'small', 'data-backup-ort': '', text: ort.gewaehlt
+        ? (ort.erreichbar === false ? '○ ' : '● ') + t('backup.ortAktuell').replace('{pfad}', ort.pfad || BACKUP_ORDNER)
+        : '○ ' + t('backup.ortKeiner') }),
+      ort.gewaehlt && ort.erreichbar === false ? el('p', { class: 'small', 'data-backup-nicht-erreichbar': '', text: t('backup.ortFehlt') }) : null,
+      ort.gewaehlt && ort.gleicherDatentraeger ? el('p', { class: 'small', 'data-backup-gleich': '', text: t('backup.gleicherDatentraeger') }) : null,
+      el('div', { class: 'btn-row', 'data-backup-speicher': '' }, (liste.length ? liste : [{ id: '', name: t('backup.speicherAndere') }]).map((v) =>
+        el('button', { class: 'btn btn-sm', 'data-backup-speicher-knopf': v.id || '', text: t('backup.speicherKnopf').replace('{name}', v.name || '?'), onClick: waehlen(v.id || '') }))),
+      el('p', { class: 'muted small', 'data-backup-erklaerung': '', text: t('backup.wohinErklaerung').replace('{ordner}', BACKUP_ORDNER) }),
+      el('div', { class: 'btn-row' }, [
+        el('button', { class: 'btn' + (ort.gewaehlt ? ' btn-primary' : ''), text: t('backup.now'), onClick: async () => { await backupJetzt(); renderNativ(); } }),
+        el('button', { class: 'btn', text: t('backup.restore'), onClick: restoreWaehlen }),
+      ]),
+      el('p', { class: 'small', role: 'status', 'data-backup-meldung': '', text: meldung ? meldung.textContent : '' }),
+    ].filter(Boolean));
+  };
+
   const render = async () => {
     const s = getSettings();
     const strategie = normalizeBackupStrategie(s.backupStrategie);
     let ordnerName = null;
     try { const h = await ladeBackupOrdner(); ordnerName = h ? h.name : null; } catch { ordnerName = null; }
+    const anzeige = ordnerName ? (backupOrdnerPfad(ordnerName) ? `${ordnerName}/${BACKUP_ORDNER}` : ordnerName) : null;
 
     const kinder = [
       el('div', { class: 'setting-label', text: t('settings.backup.title') }),
@@ -137,8 +194,8 @@ export function backupEinstellungen() {
         kinder.push(el('p', { class: 'muted small', text: t('backup.noApiHint') }));
       } else {
         kinder.push(el('div', { class: 'backup-folder' }, [
-          el('span', { class: 'muted small', text: ordnerName
-            ? t('backup.folderCurrent').replace('{ordner}', ordnerName)
+          el('span', { class: 'muted small', 'data-backup-ort': '', text: anzeige
+            ? t('backup.folderCurrent').replace('{ordner}', anzeige)
             : t('backup.folderNone') }),
           el('div', { class: 'btn-row' }, [
             el('button', {
@@ -154,6 +211,7 @@ export function backupEinstellungen() {
             }) : null,
           ]),
         ]));
+        kinder.push(el('p', { class: 'muted small', 'data-backup-erklaerung': '', text: t('backup.wohinErklaerung').replace('{ordner}', BACKUP_ORDNER) }));
       }
     }
 
@@ -165,6 +223,6 @@ export function backupEinstellungen() {
     host.replaceChildren(...kinder.filter(Boolean));
   };
 
-  render();
+  if (nativ) renderNativ(); else render();
   return host;
 }

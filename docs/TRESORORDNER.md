@@ -44,3 +44,23 @@ cd android && ./gradlew testDebugUnitTest   # TresorOrdnerTest (Paket) — in Gi
   (`verschluesselung: "app"` → hier nur die Zeile). Private Brain legt Rechnungsmails auf Wunsch als `.eml` nach
   `Eingang-BookLedgerPro/Mails/`; „Als Beleg übernehmen“ nimmt sie über denselben Weg wie geteilte Mails (Mail-Beleg + Anhänge),
   ohne Code-Änderung hier. ⚠ Mit echtem Eingang am Gerät noch nicht gefahren.
+
+## Ein Arbeitsplatz, zwei Fragen (Klaus 2026-12-03)
+
+Plan: Privat-Brain-Pro `docs/PLAN_2026-12-03_EIN-ARBEITSPLATZ-ZWEI-FRAGEN.md`. **Ein Gerät, ein Arbeitsplatz. Jede Kopie auf einem anderen Datenträger.
+Von Gerät zu Gerät über das Backup.** Der Nutzer wählt nur den Speicher.
+
+- **Wo arbeitest du?** „Tresor einrichten – nur Speicher wählen“ legt den Hauptordner mit dem festen Namen `Family_Projekt_de` an
+  (`TresorEinrichtung.HAUPTORDNER`, `festerName`); nur wenn dort schon ein Ordner dieses Namens mit fremdem Inhalt liegt, fragt die App. Ältere Tresore
+  unter anderem Namen werden weiter am Inhalt erkannt. Das Paket `de.familyprojekt.tresor` ist unverändert (sein `Hauptordner.VORSCHLAG` heißt weiter
+  „Family-Projekt“ und gilt nur noch, wenn jemand den Namen leer lässt). BookLedgerPros eigener Unterordner ist `BookLedgerPro/` wie bisher; eine Ablage
+  außerhalb des Tresors gibt es in BookLedgerPro nicht (die Buchhaltung liegt verschlüsselt im Speicher der App) – „In den Tresor umziehen“ entfällt hier.
+- **Wohin sicherst du?** Einstellungen → Datensicherung: ein Knopf je eingestecktem Speicher (`speicherListe`, ab Android 10 öffnet die Wahl direkt dort),
+  fester Ordner `BookLedgerPro Backup` (`SicherungsOrt`), nie überschrieben, nachgelesen, Tresor abgewiesen (`SICHERUNG_IM_TRESOR`), gleicher Datenträger
+  ruhig gewarnt. Die automatische Sicherung nach `BookLedgerPro/Sicherung` im Tresor bleibt daneben (sie schützt vor Verlust der App-Daten, nicht vor Verlust
+  der Karte).
+- **Einlesen** ergänzt nur (gleiche Kennung = derselbe Eintrag, der auf dem Gerät bleibt), auch beim „Einspielen (ergänzen)“ aus dem Fach.
+- **Freigaben:** `Freigaben.zurueckgeben` gibt nur frei, was weder Tresor, Sicherungsort noch Modellablage halten; um das gepinnte `ModellAblagePlugin`
+  (gibt ungeprüft zurück) legt die App vorher `modellwahlVorher` / nachher `modellwahlNachher`.
+
+Proben: `tests/smoke_arbeitsplatz.mjs`, Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs`. ⚠ Nicht am Gerät.

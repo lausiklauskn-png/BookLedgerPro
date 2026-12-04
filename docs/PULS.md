@@ -1,5 +1,15 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: Ein Arbeitsplatz, zwei Fragen, 4. Dezember 2026 (Sitzungskette Klaus 03.12., Welle A2, Ende dieser Kette)
+
+Umgesetzt nach dem Plan in Privat-Brain-Pro (`docs/PLAN_2026-12-03_EIN-ARBEITSPLATZ-ZWEI-FRAGEN.md`): fester Tresor-Name `Family_Projekt_de`,
+„Wohin sicherst du?“ mit festem Ordner `BookLedgerPro Backup` (App: Knopf je Speicher; PWA: fester Unterordner im gewählten Ort), Einlesen ergänzt nur
+(gleiche Kennung bleibt, fremder Tresor abgewiesen), Android-Freigaben nur geprüft zurück, Modellablage-Wahl geschützt. Einzelheiten: CLAUDE.md „Ein
+Arbeitsplatz“. App-Fassung bleibt 0.1.20 (nächste freie 0.1.21), `sw.js` v313, nichts veröffentlicht.
+**Nächste Schritte:** Klaus am Gerät: USB-SSD einstecken → Einstellungen → Datensicherung „Auf … sichern“ → „Jetzt sichern“; Sicherung am anderen Gerät
+„Wiederherstellen“. Basic (PWA) nachziehen (Datensicherung, `arbeitsplatz.js`, `importSnapshot`). Mein Mixarium: `ModellAblagePlugin.wahlFertig` alte Freigabe
+nur zurückgeben, wenn nicht in Gebrauch. ⚠ Nicht am Gerät.
+
 ## Stand: 0.1.20 veröffentlicht, 1. Dezember 2026 (Klaus: „Ja, alle sechs veröffentlichen“)
 
 **BookLedgerPro 0.1.20** (Android Code 21, Windows gleich; main `aae4faa`, #486): Whisper auf dem Gerät und gemeinsame Ablage der KI-Modelle.

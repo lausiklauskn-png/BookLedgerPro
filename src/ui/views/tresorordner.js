@@ -232,7 +232,9 @@ async function einspielen(fach, e, mitEinstellungen) {
   const datei = await brueckeVon().lesen(fach, e.id);
   const s = sicherungLesen(await datei.text());
   const r = await importSnapshot(s, mitEinstellungen ? 'replace' : 'merge');
-  _meldung = t('tresor.eingespielt').replace('{records}', String(r.records)).replace('{files}', String(r.files));
+  const ueb = r.uebersprungen ? r.uebersprungen.records + r.uebersprungen.files : 0;
+  _meldung = t('tresor.eingespielt').replace('{records}', String(r.records)).replace('{files}', String(r.files))
+    + (ueb ? ' ' + t('backup.restoreSchonDa').replace('{n}', String(ueb)) : '');
 }
 
 function eintragZeile(f, e, ausschnittText) {
