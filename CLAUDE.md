@@ -21,6 +21,8 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.21 (Klaus 04.12.2026: Freigabe zur Veröffentlichung):** Inhalt „Ein Arbeitsplatz, zwei Fragen“ (#489); Android Code 22, Windows gleich, `sw.js` v313. Nachweis der Ausgabe in `docs/PULS.md`; nicht erneut auslösen.
+
 **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** die Private Akte legt die Monatsdatei `portemonnaie-JJJJ-MM.json` ins Fach `Eingang-BookLedgerPro`, der Tresorordner hier erkennt sie (über `portemonnaieImport.js`) und öffnet das vorhandene Einlese-Fenster; Quittung erst nach den Entwürfen. Plan im Repo Private-Akte: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
 **0.1.19 (Klaus 27.11.2026, Bilder am DeX-Monitor; PR #483):** Kopf und Seitenleiste halten oben den Abstand `env(safe-area-inset-top)` (lagen in der App unter der Fensterleiste); Android Code 20, Windows gleich, `sw.js` v311. Nicht am Gerät.
