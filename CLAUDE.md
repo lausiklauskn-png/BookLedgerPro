@@ -2,6 +2,25 @@
 
 # CLAUDE.md — Leitfaden für Mehr-Sitzungs-Arbeit
 
+**🏠 Regel: Ein Arbeitsplatz, zwei Fragen (Klaus 2026-12-03, gilt für alle Pro-Apps; Plan Privat-Brain-Pro `docs/PLAN_2026-12-03_EIN-ARBEITSPLATZ-ZWEI-FRAGEN.md`):**
+**Ein Gerät, ein Arbeitsplatz. Jede Kopie auf einem anderen Datenträger. Von Gerät zu Gerät über das Backup.** Der Nutzer wählt nur den **Speicher**, nie einen Ordner.
+„Wo arbeitest du?“ → „Tresor einrichten – nur Speicher wählen“ legt den Pro-Tresor mit dem **festen Namen `Family_Projekt_de`** an (`TresorEinrichtung.HAUPTORDNER`;
+Namensfrage nur, wenn der Name mit fremdem Inhalt belegt ist; erkannt wird ein Tresor weiter am Inhalt), darin der eigene Unterordner `BookLedgerPro/` (Sicherungen,
+Beleg-Originale). Die Buchhaltung selbst liegt verschlüsselt im Speicher der App – **es gibt hier keine Ablage außerhalb des Tresors, also nichts umzuziehen**.
+„Wohin sicherst du?“ → Einstellungen → Datensicherung: in der App ein Knopf je eingestecktem Speicher, die Hülle legt den festen Ordner **`BookLedgerPro Backup`**
+an (`SicherungsOrt.java`, Methoden `speicherListe/sicherungsOrt/sicherungsOrtWaehlen/sicherungBeginnen…Fertig` in `BlpTresorPlugin`), nie überschrieben
+(„… (2).blpr.json“), nachgelesen (SHA-256), Tresor als Ziel abgewiesen, gleicher Datenträger ruhig gewarnt, Erklärung hinter ⓘ; PWA: Strategie „Ordner“ legt im
+gewählten Ort denselben festen Unterordner an, nie überschrieben. Windows/ältere Hülle: weiter Speichern-Fenster (benannt). **Einlesen ergänzt nur**
+(`importSnapshot(…, 'merge')` über `ergaenzungsPlan` in `src/domain/arbeitsplatz.js`): gleiche Kennung = derselbe Eintrag, der Eintrag auf dem Gerät bleibt
+(eine stornierte Buchung wird nie von einer älteren Fassung ersetzt), zweimal einlesen ändert nichts; eine Sicherung eines **anderen Tresors** (anderer
+Datenschlüssel) wird beim Ergänzen abgewiesen statt unlesbar eingetragen – Gerätewechsel mit eigenem Tresor nur über „Einspielen (ersetzen)“ (benannte Grenze).
+**Freigaben (Befund Private Brain Pro 1.0.67):** nur `Freigaben.zurueckgeben` gibt eine Android-Ordnerfreigabe zurück, und nur, wenn weder Tresor, Sicherungsort
+noch Modellablage dieselbe Adresse halten. Das **gepinnte `ModellAblagePlugin`** (Mixarium @ `76326c5`) gibt bei neuer Wahl die alte Freigabe ungeprüft zurück –
+nicht geändert; `spracherkennung.js` ruft davor `modellwahlVorher` und danach `modellwahlNachher` (auch beim Start, `BlpTresorPlugin.load`). Bedarf für Mein Mixarium
+notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `SicherungsOrtTest`/`TresorEinrichtungTest`, echter Browser mit gestellter Brücke) ·
+Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
+⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
+
 **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** die Private Akte legt die Monatsdatei `portemonnaie-JJJJ-MM.json` ins Fach `Eingang-BookLedgerPro`, der Tresorordner hier erkennt sie (über `portemonnaieImport.js`) und öffnet das vorhandene Einlese-Fenster; Quittung erst nach den Entwürfen. Plan im Repo Private-Akte: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
 **0.1.19 (Klaus 27.11.2026, Bilder am DeX-Monitor; PR #483):** Kopf und Seitenleiste halten oben den Abstand `env(safe-area-inset-top)` (lagen in der App unter der Fensterleiste); Android Code 20, Windows gleich, `sw.js` v311. Nicht am Gerät.

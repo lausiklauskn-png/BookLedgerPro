@@ -119,6 +119,10 @@ export async function recPut(record) {
 export async function recGet(id) {
   return wrap((await tx(STORES.RECORDS, 'readonly')).get(id));
 }
+/** Nur die Kennungen (für „Einlesen ergänzt nur“, ohne alle Einträge zu laden). */
+export async function recKeys() {
+  return wrap((await tx(STORES.RECORDS, 'readonly')).getAllKeys());
+}
 export async function recDel(id) {
   geaendert();
   return wrap((await tx(STORES.RECORDS, 'readwrite')).delete(id));
@@ -158,6 +162,9 @@ export async function filePutWennNeu(record, expectedDb = getActiveDbName()) {
 }
 export async function fileGet(id) {
   return wrap((await tx(STORES.FILES, 'readonly')).get(id));
+}
+export async function fileKeys() {
+  return wrap((await tx(STORES.FILES, 'readonly')).getAllKeys());
 }
 export async function fileDel(id) {
   geaendert();

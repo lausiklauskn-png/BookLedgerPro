@@ -1,5 +1,17 @@
 # Sitzungs-Log
 
+## 2026-12-04 — Ein Arbeitsplatz, zwei Fragen (Sitzungskette Klaus 03.12., Welle A2, Ende der Kette)
+
+**Was getan:** `src/domain/arbeitsplatz.js` (Namen, freier Dateiname, `ergaenzungsPlan`); `importSnapshot('merge')` ergänzt nur und weist eine Sicherung eines
+anderen Tresors ab (`recKeys`/`fileKeys` in `db.js`); `exportBackupSmart`: App über die Hülle in den festen Ordner, PWA fester Unterordner, nie überschrieben;
+`datensicherung.js` „Wohin sicherst du?“ (App) bzw. Speicher-Wahl (PWA), Erklärung hinter ⓘ; Android `Freigaben.java`, `SicherungsOrt.java`, `BlpTresorPlugin`
+(Speicher-Liste, Sicherungsort, Stücke, Modellwahl-Schutz, fester Tresor-Name, abgewiesene Wahl gibt Freigabe nur geprüft zurück); `spracherkennung.js` schützt
+die Modellablage-Wahl. `sw.js` v313.
+**Stand:** `smoke_arbeitsplatz` 36 grün · Gegenprobe 11/11 · `run.mjs` 2991/0 · `test-native` 68 · `smoke_tresorordner` 35 · `smoke_tresorplan` 11 · `smoke_design` 92 ·
+`smoke_updatefahne` 34 · `smoke_umbau4` 23 · `smoke_spracherkennung` 18/1 und `smoke_ohne_web` 26/2 (dieselben ROT-Zeilen auf main).
+**Nächstes:** Gerätetest, Basic nachziehen, Mixarium-Vorlage. **Offen/ungeprüft:** kein Gerät, Android nur in der CI übersetzt, Windows ohne Sicherungsort,
+Auto-Backup einmal am Tag nicht gebaut, Gerätewechsel mit eigenem Tresor nur über „Einspielen (ersetzen)“.
+
 ## 2026-12-01 — Whisper auf dem Gerät und gemeinsame Ablage der KI-Modelle (Nachtsitzung, Freibrief)
 
 **Was getan:** Sprach-Kern byte-gleich mit Pin (`src/vendor/sprachkern/`, Werkzeug `tools/sprachkern-nachziehen.mjs`, `--pruefen` in CI und `run.mjs`);

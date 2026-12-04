@@ -8172,5 +8172,20 @@ await section('Sprach-Kern (Whisper, gemeinsame Ablage) byte-gleich mit Pin, Nac
   ok('i18n DE/EN: mikro.geraetFehler zweimal', (i18.match(/'mikro\.geraetFehler'/g) || []).length === 2);
 });
 
+await section('Ein Arbeitsplatz, zwei Fragen (Klaus 2026-12-03)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const u = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const A = await import('../src/domain/arbeitsplatz.js');
+  ok('Namen: Family_Projekt_de · BookLedgerPro · „BookLedgerPro Backup“', A.HAUPTORDNER === 'Family_Projekt_de' && A.APP_ORDNER === 'BookLedgerPro' && A.BACKUP_ORDNER === 'BookLedgerPro Backup');
+  ok('freier Name überschreibt nie', A.freierName(['x.blpr.json'], 'x.blpr.json') === 'x (2).blpr.json' && A.freierName([], 'x.blpr.json') === 'x.blpr.json');
+  const p = A.ergaenzungsPlan({ vorhandeneRecords: ['a'], vorhandeneFiles: [], snapshot: { data: { records: [{ id: 'a', v: 1 }, { id: 'b' }, { id: 'b' }], files: [{ id: 'f' }] } } });
+  ok('Einlesen ergänzt nur: vorhandene Kennung bleibt, jede Kennung einmal', p.records.map((r) => r.id).join() === 'b' && p.files.length === 1 && p.uebersprungen.records === 2);
+  const J = 'android/app/src/main/java/de/familyprojekt/bookledgerpro/';
+  ok('Java und JS: gleicher Backup-Ordner und Tresor-Name', u(J + 'SicherungsOrt.java').includes('ORDNER = "BookLedgerPro Backup"') && u(J + 'TresorEinrichtung.java').includes('HAUPTORDNER = "Family_Projekt_de"'));
+  ok('Freigaben: Rückgabe nur geprüft (Tresor, Sicherung, Modellablage)', /if \(tree == null \|\| inGebrauch\(context, tree\)\) return false;/.test(u(J + 'Freigaben.java')) && !u(J + 'BlpTresorPlugin.java').includes('releasePersistableUriPermission'));
+  ok('Modellwahl geschützt (Spracherkennung, Start)', /modellwahlVorher\(\)[\s\S]{0,200}nativ\.wahl\(\)/.test(u('src/ui/spracherkennung.js')) && u(J + 'BlpTresorPlugin.java').includes('Freigaben.modellwahlNachher(getContext())'));
+  ok('importSnapshot „merge“ über ergaenzungsPlan, Fremd-Tresor-Schutz', /const plan = ergaenzungsPlan\(/.test(u('src/core/backup.js')) && /await pruefeGleicherSchluessel\(records\);/.test(u('src/core/backup.js')));
+});
+
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);
 process.exit(failed ? 1 : 0);

@@ -255,7 +255,14 @@ async function loeschen(x) {
 /* ---------- Gemeinsame Ablage (APK) ---------- */
 async function ablageWaehlen() {
   if (!nativ || laedt) return;
-  let r; try { r = await nativ.wahl(); } catch (f) { const m = String((f && f.message) || f); if (!/abgebrochen|cancel/i.test(m)) melde(m); return; }
+  // Ein Arbeitsplatz (Klaus 2026-12-03): das gepinnte Plugin gibt bei neuer Wahl die alte Freigabe ungeprüft zurück. Braucht der
+  // Tresor oder die Sicherung denselben Ordner, legt die Hülle ihn vorher beiseite und stellt ihn nach Abbruch wieder her.
+  const tb = globalThis.BLPNative && globalThis.BLPNative.tresor;
+  if (tb && tb.modellwahlVorher) await tb.modellwahlVorher().catch(() => {});
+  let r;
+  try { r = await nativ.wahl(); }
+  catch (f) { const m = String((f && f.message) || f); if (!/abgebrochen|cancel/i.test(m)) melde(m); return; }
+  finally { if (tb && tb.modellwahlNachher) await tb.modellwahlNachher().catch(() => {}); }
   ab.gewaehlt = true; ab.ort = r.ort || '';
   try { await eintragen(nativ, WHISPER_ORDNER, APP_NAME); await eintragen(nativ, BEDEUTUNG_ORDNER, APP_NAME); } catch { melde(L('In den Ordner lässt sich nicht schreiben.', 'Cannot write to the folder.')); return; }
   const c = await cache(); let um = 0;

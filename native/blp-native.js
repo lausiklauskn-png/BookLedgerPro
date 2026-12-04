@@ -302,6 +302,26 @@
       ablegen: ablegen,
       sichern: function () { return sichern(true); },
       letzteSicherung: function () { return merkLesen(); },
+      // „Wohin sicherst du?“ (Klaus 2026-12-03, Plan „Ein Arbeitsplatz“): nur den Speicher wählen, die Hülle legt den festen Ordner
+      // „BookLedgerPro Backup“ an und schreibt dort (nie überschrieben, nachgelesen). Ältere Hülle/Windows ohne diesen Weg → null.
+      speicher: typeof T.speicherListe === 'function' ? function () { return T.speicherListe().then(function (r) { return (r && r.speicher) || []; }); } : null,
+      sicherungsOrt: typeof T.sicherungsOrt === 'function' ? function () { return T.sicherungsOrt(); } : null,
+      sicherungsOrtWaehlen: typeof T.sicherungsOrtWaehlen === 'function' ? function (id) { return T.sicherungsOrtWaehlen({ volume: String(id || '') }); } : null,
+      sicherungSpeichern: typeof T.sicherungBeginnen === 'function' ? function (blob, name) {
+        return T.sicherungBeginnen({ name: String(name || 'Sicherung.blpr.json') }).then(function (r) {
+          var ticket = r.ticket, pos = 0, STUECK = 192 * 1024;
+          var weiter = function () {
+            if (pos >= blob.size) return T.sicherungFertig({ ticket: ticket });
+            var teil = blob.slice(pos, pos + STUECK); pos += STUECK;
+            return base64(teil).then(function (d) { return T.sicherungTeil({ ticket: ticket, data: d }); }).then(weiter);
+          };
+          return weiter().catch(function (e) { T.sicherungAbbrechen({ ticket: ticket }).catch(function () {}); throw e; });
+        });
+      } : null,
+      // Befund Private Brain Pro 1.0.67: das gepinnte Plugin „ModellAblage“ gibt bei neuer Wahl die alte Freigabe ungeprüft zurück.
+      // Vor der Wahl legt die Hülle deren Adresse beiseite, wenn Tresor oder Sicherung sie brauchen; danach stellt sie sie wieder her.
+      modellwahlVorher: typeof T.modellwahlVorher === 'function' ? function () { return T.modellwahlVorher(); } : null,
+      modellwahlNachher: typeof T.modellwahlNachher === 'function' ? function () { return T.modellwahlNachher(); } : null,
     });
   }
 

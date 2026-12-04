@@ -9,8 +9,8 @@ import java.io.IOException;
 /**
  * „Tresor einrichten – nur Speicher wählen“ (Klaus 2026-11-04), gerätefrei und ohne Android-Klassen, damit JUnit es prüfen kann.
  * Vorbild Workflow PDF Pro ProVaultPlugin.tresorEinrichten und Familienakte ProTresorAdapter.einrichten.
- * Der Nutzer wählt nur den Speicher; der Tresor-Hauptordner wird am Inhalt gefunden oder (Name frei, Vorschlag
- * „Family-Projekt“) angelegt. Ein falsches Passwort schreibt nichts; ungültige Wahl wird abgewiesen, bevor etwas entsteht.
+ * Der Nutzer wählt nur den Speicher; der Tresor-Hauptordner wird am Inhalt gefunden oder mit dem festen Namen
+ * {@link #HAUPTORDNER} angelegt (nur wenn der belegt ist, fragt die App nach einem anderen). Ein falsches Passwort schreibt nichts; ungültige Wahl wird abgewiesen, bevor etwas entsteht.
  */
 public final class TresorEinrichtung {
     private TresorEinrichtung() { }
@@ -21,6 +21,17 @@ public final class TresorEinrichtung {
         public final String pfad;
         public final boolean angelegt;
         Ergebnis(TresorOrdner tresor, String pfad, boolean angelegt) { this.tresor = tresor; this.pfad = pfad; this.angelegt = angelegt; }
+    }
+
+    /** Fester Name des gemeinsamen Pro-Tresors (Plan „Ein Arbeitsplatz, zwei Fragen“, Klaus 2026-12-03; gleich in Workflow PDF Pro
+     *  ProVaultPlugin.HAUPTORDNER). Erkannt wird ein Tresor weiter am Inhalt; nur beim Anlegen gilt dieser Name. */
+    public static final String HAUPTORDNER = "Family_Projekt_de";
+
+    /** Beim Anlegen im gewählten Speicher: {@link #HAUPTORDNER}, wenn dort frei (oder ein leerer Ordner dieses Namens), sonst null –
+     *  dann fragt die App nach einem anderen Namen. Nur lesend. */
+    public static String festerName(Ablage gewaehlt) throws IOException {
+        if (!gewaehlt.gibtEs(HAUPTORDNER)) return HAUPTORDNER;
+        return gewaehlt.istOrdner(HAUPTORDNER) && gewaehlt.liste(HAUPTORDNER).isEmpty() ? HAUPTORDNER : null;
     }
 
     /** Nur lesend, vor jeder Passwortfrage. */
