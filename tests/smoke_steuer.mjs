@@ -210,6 +210,15 @@ try {
   ok('Herkunft „Private Akte“ in der Meldung und im Kasten-Titel', /Steuermappe 2020 \(Private Akte\)/.test(await page.textContent('[data-steuer-meldung]'))
     && /Kategorien · Private Akte/.test(await page.textContent('[data-steuer-herkunft]')));
 
+  await datei('steuermappe-2020.json', Buffer.from(JSON.stringify({ art: 'steuermappe', fassung: 1, quelle: 'familienakte', jahr: 2020, erstellt: '2026-01-01T00:00:00Z',
+    personen: [{ id: 'p1', rolle: 'steuerpflichtig' }], posten: [{ id: 'fa-9', datum: '2020-05-05', cent: 7700, richtung: 'aus', steuerart: 'werbungskosten', unterart: 'fortbildung', text: 'Kurs' }] })));
+  await page.waitForFunction(() => /1 neu/.test(document.querySelector('[data-steuer-meldung]')?.textContent || ''));
+  await page.click('[data-steuer-kat="arbeit"]').catch(() => {});
+  await page.waitForSelector('[data-steuer-liste="arbeit"]');
+  ok('beide Akten im selben Jahr: eine Ansicht, Titel nennt beide, Posten mit Herkunft', /Kategorien · Private Akte \+ Familienakte/.test(await page.textContent('[data-steuer-herkunft]'))
+    && (await page.getAttribute('[data-steuer-posten="fa-9"] [data-steuer-posten-herkunft]', 'data-steuer-posten-herkunft')) === 'familienakte'
+    && (await page.$$('[data-steuer-liste="arbeit"] [data-steuer-posten-herkunft="private-akte"]')).length === 2);
+
   console.log('— G. Schmal (360 px), 200 % Schrift —');
   await page.setViewportSize({ width: 360, height: 800 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });

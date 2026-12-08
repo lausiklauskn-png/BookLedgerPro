@@ -8230,6 +8230,11 @@ await section('Steuermappe (Klaus 2026-12-08, ROADMAP 7.4)', async () => {
   const g3 = S.leseSteuermappe({ ...mappe, posten: [{ ...mappe.posten[0], cent: 4990 }, { id: 'n1', datum: '2025-10-01', cent: 1000, richtung: 'aus', steuerart: 'spenden' }] });
   const r3 = S.mappeErgaenzen(r1.datensatz, g3);
   ok('gleiche id = derselbe Posten (neue Fassung), neue kommen dazu, nichts fällt weg', r3.geaendert === 1 && r3.neu === 1 && r3.datensatz.posten.length === 10 && r3.datensatz.posten.find((p) => p.id === 'a1').cent === 4990);
+  const fa = S.leseSteuermappe({ ...mappe, quelle: 'familienakte', posten: [{ id: 'fa-1', datum: '2025-02-01', cent: 1000, richtung: 'aus', steuerart: 'spenden' }] });
+  const pa = S.leseSteuermappe({ ...mappe, quelle: 'private-akte', posten: [{ id: 'pa-1', datum: '2025-02-01', cent: 2000, richtung: 'aus', steuerart: 'spenden' }] });
+  const beide = S.mappeErgaenzen(S.mappeErgaenzen(null, fa).datensatz, pa).datensatz;
+  ok('Familienakte + Private Akte im selben Jahr: ein Datensatz, beide Quellen, Herkunft je Posten, Summe beider', beide.quellen.join() === 'familienakte,private-akte'
+    && beide.posten.find((p) => p.id === 'fa-1').quelle === 'familienakte' && beide.posten.find((p) => p.id === 'pa-1').quelle === 'private-akte' && S.summen(beide).kategorien.spenden.ausCent === 3000);
   ok('Beleg-Verknüpfung über dokumentId oder sha256', S.belegZuPosten(g.posten[0], [{ id: 'b9', proUebergabe: { dokumentId: 'x' } }, { id: 'b1', proUebergabe: { dokumentId: 'dok-1' } }]).id === 'b1'
     && S.belegZuPosten(g.posten[0], [{ id: 'b2', proUebergabe: { sha256: sha } }]).id === 'b2' && S.belegZuPosten(g.posten[1], [{ id: 'b1' }]) === null);
   ok('Ansicht steuer: Privat und Berater ja; Selbstständig erst mit eingelesener Mappe', N.zeigeAnsicht({ nutzungsmodus: 'privat' }, 'steuer') && N.zeigeAnsicht({ nutzungsmodus: 'berater' }, 'steuer')

@@ -29,6 +29,8 @@ Inhalt #497 (Sicherungsort auf der Übersicht, Haken „Entsperrt lassen“) und
 (Übersicht, nur App). Belege bleiben beim Haken (ab Werk aus). Quelle `private-akte` in `proUebergabe` zugelassen, Name „Private Akte“; die Herkunft steht in der
 Meldung („Steuermappe 2025 (Private Akte) eingelesen …“) und im Kasten-Titel („Kategorien · Private Akte“). ⚠ Über den Tresor-Eingang kann die Private Akte erst
 schreiben, wenn das gemeinsame Tresor-Paket (Quelle Workflow PDF Pro, `Fach.APPS`) sie kennt – bis dahin als Datei. `smoke_steuer` 34 · Gegenproben 2/2.
+**Beide Akten im selben Jahr:** ein Jahresdatensatz, je Posten `quelle` (Familienakte/Private Akte; Kennungen `fa-…`/`pa-…` fallen nicht zusammen), `quellen` am
+Datensatz; Kasten-Titel „Kategorien · Private Akte + Familienakte“, Herkunft-Marke je Posten nur bei mehreren Quellen. `smoke_steuer` 35 · Gegenprobe 1/1.
 
 **Sicherungsort auf der Übersicht (Klaus' Gerätetest 0.1.22, 08.12.2026: „Kann man hier den Ordner der Datensicherung ändern?“):** Tresor und Sicherung lagen
 auf derselben SD-Karte, ändern ging nur in den Einstellungen. Jetzt zeigt die Karte „Datensicherung“ (Übersicht, nur App) den Ort in ihrer Kopfzeile und den Knopf

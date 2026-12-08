@@ -34,6 +34,7 @@ export async function steuermappeAnnehmen(text, opts = {}) {
 
 const QUELLEN = { familienakte: 'Familienakte', 'private-akte': 'Private Akte' };
 export function quelleName(q) { return QUELLEN[q] || q || ''; }
+const quellenVon = (mappe) => (mappe.quellen && mappe.quellen.length ? mappe.quellen : (mappe.quelle ? [mappe.quelle] : []));
 export function ergebnisText(r) {
   return t('steuer.eingelesen').replace('{jahr}', String(r.jahr) + (r.quelle ? ' (' + quelleName(r.quelle) + ')' : '')).replace('{neu}', String(r.neu))
     .replace('{geaendert}', String(r.geaendert)).replace('{gleich}', String(r.gleich));
@@ -113,7 +114,7 @@ function kategorienKarte(mappe, belege) {
     kacheln.push(kachel);
   }
   return el('div', { class: 'card', 'data-steuer-kategorien': '' }, [
-    el('h2', { class: 'card-title', 'data-steuer-herkunft': mappe.quelle || '', text: t('steuer.kategorien') + (mappe.quelle ? ' · ' + quelleName(mappe.quelle) : '') }),
+    el('h2', { class: 'card-title', 'data-steuer-herkunft': quellenVon(mappe).join(' '), text: t('steuer.kategorien') + (quellenVon(mappe).length ? ' · ' + quellenVon(mappe).map(quelleName).join(' + ') : '') }),
     el('p', { class: 'muted small', text: t('steuer.kategorienHint') }),
     el('div', { class: 'steuer-kats' }, kacheln),
   ]);
@@ -122,10 +123,11 @@ function kategorienKarte(mappe, belege) {
 function postenZeile(mappe, p, belege) {
   const b = belegZuPosten(p, belege);
   const text = p.text || p.absender || (p.beleg && p.beleg.name) || '';
-  const zeile = el('div', { class: 'steuer-zeile', 'data-steuer-posten': p.id, title: [p.absender, p.text].filter(Boolean).join(' · ') }, [
+  const zeile = el('div', { class: 'steuer-zeile', 'data-steuer-posten': p.id, title: [p.absender, p.text, p.quelle ? quelleName(p.quelle) : ''].filter(Boolean).join(' · ') }, [
     el('span', { class: 'steuer-d muted', text: p.datum.slice(8, 10) + '.' + p.datum.slice(5, 7) + '.' }),
     el('span', { class: 'steuer-t', text }),
     p.person ? el('span', { class: 'steuer-p', text: personName(mappe, p.person) }) : null,
+    p.quelle && quellenVon(mappe).length > 1 ? el('span', { class: 'steuer-p', 'data-steuer-posten-herkunft': p.quelle, text: quelleName(p.quelle) }) : null,
     el('span', { class: 'steuer-b', text: (p.richtung === 'ein' ? '+ ' : '') + (p.elster && !p.cent ? t('steuer.elster') : formatEuro(p.cent)) }),
   ].filter(Boolean));
   if (b) {
