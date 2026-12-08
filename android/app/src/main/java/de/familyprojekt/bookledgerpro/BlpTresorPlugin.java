@@ -659,11 +659,15 @@ public final class BlpTresorPlugin extends Plugin {
     @PluginMethod public void speicherListe(PluginCall call) {
         JSArray liste = new JSArray();
         try {
+            // Wo der Tresor liegt (Klaus' Gerätetest 08.12.: Tresor und Sicherung auf derselben SD-Karte): der Knopf wird markiert.
+            String tresor = prefs().getString("baum", null);
+            String tresorTraeger = tresor == null ? "" : SicherungsOrt.datentraeger(baumKennung(tresor));
             android.os.storage.StorageManager sm = (android.os.storage.StorageManager) getContext().getSystemService(Context.STORAGE_SERVICE);
             if (sm != null) for (android.os.storage.StorageVolume v : sm.getStorageVolumes()) {
                 if (!android.os.Environment.MEDIA_MOUNTED.equals(v.getState())) continue;
                 String id = v.isPrimary() ? "primary" : String.valueOf(v.getUuid());
-                liste.put(new JSONObject().put("id", id).put("name", v.getDescription(getContext())).put("extern", !v.isPrimary()));
+                liste.put(new JSONObject().put("id", id).put("name", v.getDescription(getContext())).put("extern", !v.isPrimary())
+                    .put("tresor", !tresorTraeger.isEmpty() && SicherungsOrt.gleicherDatentraeger(id + ":", tresorTraeger + ":")));
             }
         } catch (Exception keine) { /* dann ein allgemeiner Knopf */ }
         call.resolve(new JSObject().put("speicher", liste));

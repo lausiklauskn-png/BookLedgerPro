@@ -471,6 +471,10 @@ const STRINGS = {
     'backup.gleicherDatentraeger': 'Hinweis: Die Sicherung liegt auf demselben Datenträger wie dein Arbeitsplatz. Besser ein anderer Speicher (z. B. USB-SSD).',
     'backup.imTresor': 'Der Pro-Tresor ist kein Sicherungsort. Bitte einen anderen Speicher wählen.',
     'backup.speicherKnopf': 'Auf {name} sichern',
+    'backup.speicherMitTresor': 'dort liegt der Tresor',
+    'backup.gleichKurz': 'gleicher Datenträger wie der Tresor',
+    'backup.anderenSpeicher': 'Anderen Speicher wählen',
+    'backup.speicherWaehlen': 'Speicher wählen',
     'backup.speicherAndere': 'Speicher wählen …',
     'backup.restoreSchonDa': '{n} Einträge waren schon da und bleiben unverändert.',
 
@@ -2405,6 +2409,10 @@ const STRINGS = {
     'backup.gleicherDatentraeger': 'Note: the backup is on the same drive as your workplace. Better use another storage (e.g. USB SSD).',
     'backup.imTresor': 'The Pro vault is not a backup place. Please choose another storage.',
     'backup.speicherKnopf': 'Back up to {name}',
+    'backup.speicherMitTresor': 'the vault is there',
+    'backup.gleichKurz': 'same drive as the vault',
+    'backup.anderenSpeicher': 'Choose another drive',
+    'backup.speicherWaehlen': 'Choose drive',
     'backup.speicherAndere': 'Choose storage …',
     'backup.restoreSchonDa': '{n} entries were already there and stay unchanged.',
 

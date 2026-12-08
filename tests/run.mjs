@@ -8248,5 +8248,19 @@ await section('Steuermappe (Klaus 2026-12-08, ROADMAP 7.4)', async () => {
   ok('kein „Steuerberatung“ auf der Seite', !/Steuerberatung/i.test(V) && !/'steuer\.[^']*': '[^']*Steuerberatung/.test(i18));
 });
 
+await section('Datensicherung auf der Übersicht (Klaus\' Gerätetest 2026-12-08)', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const u = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const D = u('src/ui/datensicherung.js');
+  ok('Karte zeigt in der App den Ort und „Speicher wählen“ / „Anderen Speicher wählen“', /async function ortZeigen\(\)/.test(D) && /gleich \? t\('backup\.anderenSpeicher'\) : t\('backup\.speicherWaehlen'\)/.test(D) && /if \(nativ\) ortZeigen\(\);/.test(D));
+  ok('erste Wahl über vorschlagSpeicher (Speicher ohne Tresor zuerst)', /const v = vorschlagSpeicher\(liste\);/.test(D) && /v\.extern && !v\.tresor\) \|\| l\.find\(\(v\) => !v\.tresor\)/.test(D));
+  ok('Einstellungen und Karte nutzen dieselben Speicher-Knöpfe (Definition + zwei Aufrufe)', (D.match(/speicherKnoepfe\(liste, waehlen\)/g) || []).length === 3);
+  const J = 'android/app/src/main/java/de/familyprojekt/bookledgerpro/BlpTresorPlugin.java';
+  if (existsSync(new URL('../' + J, import.meta.url))) ok('Hülle markiert den Speicher mit dem Tresor', /\.put\("tresor", !tresorTraeger\.isEmpty\(\) && SicherungsOrt\.gleicherDatentraeger\(id \+ ":", tresorTraeger \+ ":"\)\)/.test(u(J)));
+  const i18 = u('src/ui/i18n.js');
+  const keys = ['backup.speicherMitTresor', 'backup.gleichKurz', 'backup.anderenSpeicher', 'backup.speicherWaehlen'];
+  ok('i18n DE/EN: ' + keys.join(', '), keys.every((k) => (i18.match(new RegExp(`'${k.replace(/\./g, '\\.')}'`, 'g')) || []).length === 2));
+});
+
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);
 process.exit(failed ? 1 : 0);
