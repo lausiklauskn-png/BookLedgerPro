@@ -52,6 +52,7 @@ final class DesktopTresor {
             case "wiederherstellen": return wiederherstellen(o.optJSONArray("teile"));
             case "ersatzErstellen": return ersatzErstellen();
             case "sperren": return sperren(o.optBoolean("vergessen",false));
+            case "merkenLoeschen": {prefs().edit(p->{p.remove("merken");p.remove("kennung");});return zustand();}
             case "ablegenBeginnen": return ablegenBeginnen(o);
             case "ablegenTeil": return ablegenTeil(o);
             case "ablegenFertig": return ablegenFertig(o);

@@ -8257,8 +8257,16 @@ await section('Datensicherung auf der Übersicht (Klaus\' Gerätetest 2026-12-08
   ok('Einstellungen und Karte nutzen dieselben Speicher-Knöpfe (Definition + zwei Aufrufe)', (D.match(/speicherKnoepfe\(liste, waehlen\)/g) || []).length === 3);
   const J = 'android/app/src/main/java/de/familyprojekt/bookledgerpro/BlpTresorPlugin.java';
   if (existsSync(new URL('../' + J, import.meta.url))) ok('Hülle markiert den Speicher mit dem Tresor', /\.put\("tresor", !tresorTraeger\.isEmpty\(\) && SicherungsOrt\.gleicherDatentraeger\(id \+ ":", tresorTraeger \+ ":"\)\)/.test(u(J)));
+  const T = u('src/ui/views/tresorordner.js');
+  ok('Tresor: „Gemerktes Passwort löschen“ mit Rückfrage, sperrt nicht (merkenLoeschen), nur wenn gemerkt', /z\.gemerkt \? knopf\(t\('tresor\.merkenLoeschen'\)/.test(T) && /if \(!confirm\(t\('tresor\.merkenLoeschenFrage'\)\)\) return \{ abgebrochen: true \};/.test(T) && /b\.merkenLoeschen \? await b\.merkenLoeschen\(\)/.test(T) && !/t\('tresor\.geraetVergessen'\)/.test(T));
+  ok('Tresor gesperrt: „< Zurück“ und „Passwort vergessen?“ als Knopf', /data-tresor-zurueck/.test(T) && /summary', \{ class: 'btn btn-sm', text: t\('tresor\.vergessen'\)/.test(T));
+  ok('Brücke: merkenLoeschen durchgereicht', /merkenLoeschen: typeof T\.merkenLoeschen === 'function'/.test(u('native/blp-native.js')));
+  if (existsSync(new URL('../' + J, import.meta.url))) {
+    ok('Hülle Android/Windows: merkenLoeschen löscht nur das Gemerkte (kein schliessen)', /public void merkenLoeschen\(PluginCall call\) \{\s*worker\.submit\(call, \(\) -> \{\s*prefs\(\)\.edit\(\)\.remove\("merken"\)\.remove\("kennung"\)\.commit\(\);/.test(u(J))
+      && /case "merkenLoeschen": \{prefs\(\)\.edit/.test(u('windows/engine/src/DesktopTresor.java')) && /"merkenLoeschen"/.test(u('windows/bridge/contracts.json')));
+  }
   const i18 = u('src/ui/i18n.js');
-  const keys = ['backup.speicherMitTresor', 'backup.gleichKurz', 'backup.anderenSpeicher', 'backup.speicherWaehlen'];
+  const keys = ['backup.speicherMitTresor', 'backup.gleichKurz', 'backup.anderenSpeicher', 'backup.speicherWaehlen', 'backup.ortKarte', 'tresor.merkenLoeschen', 'tresor.merkenLoeschenFrage', 'tresor.merkenLoeschenHinweis', 'tresor.merkenGeloescht', 'tresor.zurueck'];
   ok('i18n DE/EN: ' + keys.join(', '), keys.every((k) => (i18.match(new RegExp(`'${k.replace(/\./g, '\\.')}'`, 'g')) || []).length === 2));
 });
 

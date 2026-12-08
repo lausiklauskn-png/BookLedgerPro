@@ -73,7 +73,7 @@ try {
   await page.waitForSelector('[data-backup-karte-waehlen]');
   console.log('— A. Gleicher Datenträger wie der Tresor —');
   const ort = await page.textContent('[data-backup-karte-ort]');
-  ok('Karte zeigt den Sicherungsort', /BLP Arbeitsordner\/BookLedgerPro Backup/.test(ort), ort);
+  ok('Karte zeigt „Hierhin wird gesichert: SD-Karte/…“ (Name statt Kennung)', /Hierhin wird gesichert: SD-Karte\/BLP Arbeitsordner\/BookLedgerPro Backup/.test(ort), ort);
   ok('… und „gleicher Datenträger wie der Tresor“ in derselben Zeile', /gleicher Datenträger wie der Tresor/.test(ort) && !!(await page.$('[data-backup-karte-ort][data-backup-gleich]')));
   ok('Knopf heißt „Anderen Speicher wählen“', (await page.getAttribute('[data-backup-karte-waehlen]', 'data-backup-karte-waehlen')) === 'anders' && /Anderen Speicher wählen/.test(await page.textContent('[data-backup-karte-waehlen]')));
   ok('Speicher-Knöpfe erst nach dem Tipp', await page.$eval('[data-backup-karte-speicher]', (d) => d.hidden));
@@ -83,7 +83,7 @@ try {
   const erkl = await page.evaluate(() => { const p = document.querySelector('[data-backup-erklaerung]'); return { da: !!p, sichtbar: p && p.offsetParent !== null, knopf: !!document.querySelector('.backup-card .erklaer-knopf') }; });
   ok('Erklärung nur hinter ⓘ', erkl.da && !erkl.sichtbar && erkl.knopf, JSON.stringify(erkl));
   await page.click('[data-backup-speicher-knopf="primary"]');
-  await page.waitForFunction(() => /Gerät\/BookLedgerPro Backup/.test(document.querySelector('[data-backup-karte-ort]').textContent));
+  await page.waitForFunction(() => /Hierhin wird gesichert: Gerät\/BookLedgerPro Backup/.test(document.querySelector('[data-backup-karte-ort]').textContent));
   ok('Wahl „Gerät“ geht an die Brücke, Ort neu, kein Hinweis mehr', (await page.evaluate(() => window.__log.join())) === 'primary'
     && !(await page.$('[data-backup-karte-ort][data-backup-gleich]')) && /^Speicher wählen$/.test((await page.textContent('[data-backup-karte-waehlen]')).trim()));
   ok('Speicher-Knöpfe nach der Wahl wieder zu', await page.$eval('[data-backup-karte-speicher]', (d) => d.hidden));

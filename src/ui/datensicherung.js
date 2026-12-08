@@ -44,9 +44,15 @@ function speicherKnoepfe(liste, waehlen) {
     el('button', { class: 'btn btn-sm', 'data-backup-speicher-knopf': v.id || '', ...(v.tresor ? { 'data-backup-speicher-tresor': '' } : {}),
       text: t('backup.speicherKnopf').replace('{name}', v.name || '?') + (v.tresor ? ' · ' + t('backup.speicherMitTresor') : ''), onClick: waehlen(v.id || '') }));
 }
-function ortText(ort) {
+/** Pfad mit dem Namen des Speichers („SD-Karte/…“) statt der Kennung („Speicher 3039-3234/…“), wenn die Hülle ihn kennt. */
+export function pfadMitName(pfad, liste) {
+  const m = /^Speicher ([^/]+)(\/.*)?$/.exec(String(pfad || ''));
+  const v = m && (liste || []).find((x) => x && String(x.id).toUpperCase() === m[1].toUpperCase() && x.name);
+  return v ? v.name + (m[2] || '') : String(pfad || '');
+}
+function ortText(ort, liste = [], schluessel = 'backup.ortAktuell') {
   if (!ort || !ort.gewaehlt) return '○ ' + t('backup.ortKeiner');
-  return (ort.erreichbar === false ? '○ ' : '● ') + t('backup.ortAktuell').replace('{pfad}', ort.pfad || BACKUP_ORDNER);
+  return (ort.erreichbar === false ? '○ ' : '● ') + t(schluessel).replace('{pfad}', pfadMitName(ort.pfad, liste) || BACKUP_ORDNER);
 }
 
 // Nach einer Sicherung/Wiederherstellung aufzurufen (z. B. Durabilitäts-Banner/Ansicht
@@ -138,7 +144,7 @@ export function datensicherungKarte() {
     try { ort = (await nativ.sicherungsOrt()) || {}; } catch { ort = {}; }
     try { liste = (await nativ.speicher()) || []; } catch { liste = []; }
     const gleich = !!(ort.gewaehlt && ort.gleicherDatentraeger);
-    hinweis.textContent = ortText(ort) + (gleich ? ' · ' + t('backup.gleichKurz') : '');
+    hinweis.textContent = ortText(ort, liste, 'backup.ortKarte') + (gleich ? ' · ' + t('backup.gleichKurz') : '');
     hinweis.classList.toggle('warn-text', gleich);
     hinweis.toggleAttribute('data-backup-gleich', gleich);
     const alt = knoepfe.querySelector('[data-backup-karte-waehlen]'); if (alt) alt.remove();
@@ -206,7 +212,7 @@ export function backupEinstellungen() {
     host.replaceChildren(...[
       el('div', { class: 'setting-label', text: t('settings.backup.title') }),
       el('p', { class: 'small', 'data-backup-frage': '', text: t('backup.wohin') }),
-      el('p', { class: 'small', 'data-backup-ort': '', text: ortText(ort) }),
+      el('p', { class: 'small', 'data-backup-ort': '', text: ortText(ort, liste) }),
       ort.gewaehlt && ort.erreichbar === false ? el('p', { class: 'small', 'data-backup-nicht-erreichbar': '', text: t('backup.ortFehlt') }) : null,
       ort.gewaehlt && ort.gleicherDatentraeger ? el('p', { class: 'small', 'data-backup-gleich': '', text: t('backup.gleicherDatentraeger') }) : null,
       el('div', { class: 'btn-row', 'data-backup-speicher': '' }, speicherKnoepfe(liste, waehlen)),

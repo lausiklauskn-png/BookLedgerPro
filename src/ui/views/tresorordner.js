@@ -116,8 +116,9 @@ function statusKarte() {
       el('div', { class: 'btn-row' }, [
         knopf(t('tresor.entsperren'), () => tun(() => b.entsperren(m.box.checked)), { primaer: true, attr: { 'data-tresor-entsperren': '' } }),
         knopf(t('tresor.andererOrdner'), () => tun(() => b.ordnerWaehlen())),
+        knopf(t('tresor.zurueck'), () => navigate('dashboard'), { attr: { 'data-tresor-zurueck': '' } }),
       ]),
-      el('details', {}, [el('summary', { text: t('tresor.vergessen') }),
+      el('details', { 'data-tresor-vergessen': '' }, [el('summary', { class: 'btn btn-sm', text: t('tresor.vergessen') }),
         el('p', { class: 'muted small', text: t('tresor.vergessenHinweis') }), teile,
         el('div', { class: 'btn-row' }, [knopf(t('tresor.wiederherstellen'), () => tun(() => b.wiederherstellen(teile.value.split(/\n+/).map((s) => s.trim()).filter(Boolean))), { attr: { 'data-tresor-wiederherstellen': '' } })])]));
   } else {
@@ -136,8 +137,16 @@ function statusKarte() {
         knopf(t('tresor.ersatzErstellen'), () => tun(async () => { const r = await b.ersatzErstellen(); _teile = r.teile; }), { attr: { 'data-tresor-ersatz': '' } }),
         knopf(t('tresor.passwortAendern'), () => tun(() => b.passwortAendern())),
         knopf(t('tresor.sperren'), () => tun(() => b.sperren(false)), { attr: { 'data-tresor-sperren': '' } }),
-        knopf(t('tresor.geraetVergessen'), () => tun(() => b.sperren(true))),
-      ]));
+        // Klaus' Gerätetest 08.12.: „Auf diesem Gerät vergessen“ las sich wie „Passwort vergessen“ und sperrte sofort. Jetzt klarer Name,
+        // Rückfrage mit Abbrechen, und der Tresor bleibt offen (ältere Hülle ohne merkenLoeschen: wie bisher sperren).
+        z.gemerkt ? knopf(t('tresor.merkenLoeschen'), () => tun(async () => {
+          if (!confirm(t('tresor.merkenLoeschenFrage'))) return { abgebrochen: true };
+          const r = b.merkenLoeschen ? await b.merkenLoeschen() : await b.sperren(true);
+          _meldung = t('tresor.merkenGeloescht');
+          return r;
+        }), { attr: { 'data-tresor-merken-loeschen': '' } }) : null,
+      ].filter(Boolean)),
+      z.gemerkt ? el('p', { class: 'muted small', 'data-tresor-merken-erklaerung': '', text: t('tresor.merkenLoeschenHinweis') }) : null);
   }
   if (_meldung) kinder.push(el('p', { role: 'status', 'data-tresor-meldung': '', text: _meldung }));
   if (_teile) kinder.push(ersatzKarte(_teile));
