@@ -435,6 +435,19 @@ public final class BlpTresorPlugin extends Plugin {
         });
     }
 
+    /** Haken „Entsperrt lassen“ (Klaus 08.12.: ein Haken statt „Auf diesem Gerät vergessen“, gesperrt wie offen an derselben Stelle).
+     *  an: den offenen Tresor auf diesem Gerät merken. aus: das Gemerkte löschen – der Tresor bleibt jetzt offen und fragt erst beim nächsten Start. */
+    @PluginMethod public void entsperrtLassen(PluginCall call) {
+        boolean an = Boolean.TRUE.equals(call.getBoolean("an", false));
+        worker.submit(call, () -> {
+            try {
+                if (an) { if (offen == null) throw new IOException("TRESOR_GESPERRT"); merken(offen); }
+                else prefs().edit().remove("merken").remove("kennung").commit();
+                call.resolve(zustandJetzt());
+            } catch (Exception e) { call.reject(code(e)); }
+        });
+    }
+
     private void uebernehmen(TresorOrdner t, boolean merken) throws Exception {
         schliessen();
         vonHandGesperrt = false;
@@ -659,11 +672,15 @@ public final class BlpTresorPlugin extends Plugin {
     @PluginMethod public void speicherListe(PluginCall call) {
         JSArray liste = new JSArray();
         try {
+            // Wo der Tresor liegt (Klaus' Gerätetest 08.12.: Tresor und Sicherung auf derselben SD-Karte): der Knopf wird markiert.
+            String tresor = prefs().getString("baum", null);
+            String tresorTraeger = tresor == null ? "" : SicherungsOrt.datentraeger(baumKennung(tresor));
             android.os.storage.StorageManager sm = (android.os.storage.StorageManager) getContext().getSystemService(Context.STORAGE_SERVICE);
             if (sm != null) for (android.os.storage.StorageVolume v : sm.getStorageVolumes()) {
                 if (!android.os.Environment.MEDIA_MOUNTED.equals(v.getState())) continue;
                 String id = v.isPrimary() ? "primary" : String.valueOf(v.getUuid());
-                liste.put(new JSONObject().put("id", id).put("name", v.getDescription(getContext())).put("extern", !v.isPrimary()));
+                liste.put(new JSONObject().put("id", id).put("name", v.getDescription(getContext())).put("extern", !v.isPrimary())
+                    .put("tresor", !tresorTraeger.isEmpty() && SicherungsOrt.gleicherDatentraeger(id + ":", tresorTraeger + ":")));
             }
         } catch (Exception keine) { /* dann ein allgemeiner Knopf */ }
         call.resolve(new JSObject().put("speicher", liste));

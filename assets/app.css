@@ -1124,3 +1124,6 @@ input[type="password"], input[type="text"], input[type="number"], input[type="da
 .steuer-p { font-size: .75rem; padding: 0 .45rem; border-radius: 99px; background: var(--surface-2, rgba(127,127,127,.12)); max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
 .steuer-feld { padding-inline: 0; border-top: 1px solid var(--border, rgba(127,127,127,.18)); }
 .steuer-summe { font-weight: 600; }
+/* Datensicherung auf der Übersicht (Klaus' Gerätetest 08.12.): Sicherung auf demselben Datenträger wie der Tresor. */
+.backup-card .warn-text { color: var(--warn-text); }
+.backup-card .btn-warn { border-color: var(--warn-border); }

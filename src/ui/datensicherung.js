@@ -29,8 +29,30 @@ async function ortSicherstellen(n) {
   const ort = await n.sicherungsOrt().catch(() => null);
   if (!ort || ort.gewaehlt) return;
   const liste = await n.speicher().catch(() => []);
-  const extern = (liste || []).find((v) => v && v.extern);
-  await n.sicherungsOrtWaehlen(extern ? extern.id : '').catch(() => null);
+  const v = vorschlagSpeicher(liste);
+  await n.sicherungsOrtWaehlen(v ? v.id : '').catch(() => null);
+}
+/** Welcher Speicher zuerst angeboten wird (Klaus' Gerätetest 08.12.: Tresor und Sicherung landeten auf derselben SD-Karte): ein eingesteckter
+ *  anderer Speicher ohne Tresor, sonst irgendeiner ohne Tresor (auch das Gerät), sonst ein anderer Speicher, sonst keiner (Android fragt). */
+export function vorschlagSpeicher(liste) {
+  const l = (liste || []).filter(Boolean);
+  return l.find((v) => v.extern && !v.tresor) || l.find((v) => !v.tresor) || l.find((v) => v.extern) || null;
+}
+/** Knöpfe je Speicher; der Speicher mit dem Tresor ist markiert. */
+function speicherKnoepfe(liste, waehlen) {
+  return (liste.length ? liste : [{ id: '', name: t('backup.speicherAndere') }]).map((v) =>
+    el('button', { class: 'btn btn-sm', 'data-backup-speicher-knopf': v.id || '', ...(v.tresor ? { 'data-backup-speicher-tresor': '' } : {}),
+      text: t('backup.speicherKnopf').replace('{name}', v.name || '?') + (v.tresor ? ' · ' + t('backup.speicherMitTresor') : ''), onClick: waehlen(v.id || '') }));
+}
+/** Pfad mit dem Namen des Speichers („SD-Karte/…“) statt der Kennung („Speicher 3039-3234/…“), wenn die Hülle ihn kennt. */
+export function pfadMitName(pfad, liste) {
+  const m = /^Speicher ([^/]+)(\/.*)?$/.exec(String(pfad || ''));
+  const v = m && (liste || []).find((x) => x && String(x.id).toUpperCase() === m[1].toUpperCase() && x.name);
+  return v ? v.name + (m[2] || '') : String(pfad || '');
+}
+function ortText(ort, liste = [], schluessel = 'backup.ortAktuell') {
+  if (!ort || !ort.gewaehlt) return '○ ' + t('backup.ortKeiner');
+  return (ort.erreichbar === false ? '○ ' : '● ') + t(schluessel).replace('{pfad}', pfadMitName(ort.pfad, liste) || BACKUP_ORDNER);
 }
 
 // Nach einer Sicherung/Wiederherstellung aufzurufen (z. B. Durabilitäts-Banner/Ansicht
@@ -94,20 +116,51 @@ export async function restoreWaehlen() {
  * Element zurück; mehrfach instanziierbar.
  */
 export function datensicherungKarte() {
+  const nativ = nativSicherung();
+  const hinweis = el('span', { class: 'muted small', 'data-backup-karte-ort': '', text: nativ ? '' : t('backup.cardHint') });
+  const knoepfe = el('div', { class: 'btn-row' }, [
+    el('button', { class: 'btn btn-primary', text: t('backup.now'), onClick: async () => { await backupJetzt(); if (nativ) ortZeigen(); } }),
+    el('button', { class: 'btn', text: t('backup.restore'), onClick: restoreWaehlen }),
+  ]);
+  const wahl = el('div', { class: 'btn-row', 'data-backup-karte-speicher': '', hidden: true });
   const zone = el('div', {
     class: 'card backup-card', 'data-dropzone': '1',
     'aria-label': t('backup.cardTitle'),
   }, [
     el('div', { class: 'backup-card-head' }, [
-      el('strong', { text: '🛟 ' + t('backup.cardTitle') }),
-      el('span', { class: 'muted small', text: t('backup.cardHint') }),
+      el('strong', { class: 'card-title', text: '🛟 ' + t('backup.cardTitle') }),
+      hinweis,
     ]),
-    el('div', { class: 'btn-row' }, [
-      el('button', { class: 'btn btn-primary', text: t('backup.now'), onClick: backupJetzt }),
-      el('button', { class: 'btn', text: t('backup.restore'), onClick: restoreWaehlen }),
-    ]),
+    knoepfe,
+    wahl,
+    nativ ? el('p', { class: 'muted small', 'data-backup-erklaerung': '', text: t('backup.wohinErklaerung').replace('{ordner}', BACKUP_ORDNER) }) : null,
     el('p', { class: 'muted small backup-drop-hint', text: t('backup.dropHint') }),
-  ]);
+  ].filter(Boolean));
+
+  // App (Klaus' Gerätetest 08.12.: „Kann man hier den Ordner der Datensicherung ändern?“): wohin gesichert wird, steht in der Karte,
+  // und der Speicher lässt sich hier wählen – bei gleichem Datenträger wie der Tresor heißt der Knopf „Anderen Speicher wählen“.
+  async function ortZeigen() {
+    let ort = {}, liste = [];
+    try { ort = (await nativ.sicherungsOrt()) || {}; } catch { ort = {}; }
+    try { liste = (await nativ.speicher()) || []; } catch { liste = []; }
+    const gleich = !!(ort.gewaehlt && ort.gleicherDatentraeger);
+    hinweis.textContent = ortText(ort, liste, 'backup.ortKarte') + (gleich ? ' · ' + t('backup.gleichKurz') : '');
+    hinweis.classList.toggle('warn-text', gleich);
+    hinweis.toggleAttribute('data-backup-gleich', gleich);
+    const alt = knoepfe.querySelector('[data-backup-karte-waehlen]'); if (alt) alt.remove();
+    knoepfe.appendChild(el('button', { class: 'btn' + (gleich ? ' btn-warn' : ''), 'data-backup-karte-waehlen': gleich ? 'anders' : '',
+      text: gleich ? t('backup.anderenSpeicher') : t('backup.speicherWaehlen'),
+      onClick: () => { wahl.hidden = !wahl.hidden; } }));
+    const waehlen = (id) => async () => {
+      let fehler = '';
+      try { await nativ.sicherungsOrtWaehlen(id); } catch (e) { fehler = String((e && (e.code || e.message)) || e); }
+      wahl.hidden = true;
+      await ortZeigen();
+      if (fehler) hinweis.textContent = /SICHERUNG_IM_TRESOR/.test(fehler) ? t('backup.imTresor') : fehler;
+    };
+    wahl.replaceChildren(...speicherKnoepfe(liste, waehlen));
+  }
+  if (nativ) ortZeigen();
 
   // Drag-and-drop-Restore: eine Datei in die Karte ziehen → wiederherstellen.
   const enter = (e) => { e.preventDefault(); zone.classList.add('drag-over'); };
@@ -159,13 +212,10 @@ export function backupEinstellungen() {
     host.replaceChildren(...[
       el('div', { class: 'setting-label', text: t('settings.backup.title') }),
       el('p', { class: 'small', 'data-backup-frage': '', text: t('backup.wohin') }),
-      el('p', { class: 'small', 'data-backup-ort': '', text: ort.gewaehlt
-        ? (ort.erreichbar === false ? '○ ' : '● ') + t('backup.ortAktuell').replace('{pfad}', ort.pfad || BACKUP_ORDNER)
-        : '○ ' + t('backup.ortKeiner') }),
+      el('p', { class: 'small', 'data-backup-ort': '', text: ortText(ort, liste) }),
       ort.gewaehlt && ort.erreichbar === false ? el('p', { class: 'small', 'data-backup-nicht-erreichbar': '', text: t('backup.ortFehlt') }) : null,
       ort.gewaehlt && ort.gleicherDatentraeger ? el('p', { class: 'small', 'data-backup-gleich': '', text: t('backup.gleicherDatentraeger') }) : null,
-      el('div', { class: 'btn-row', 'data-backup-speicher': '' }, (liste.length ? liste : [{ id: '', name: t('backup.speicherAndere') }]).map((v) =>
-        el('button', { class: 'btn btn-sm', 'data-backup-speicher-knopf': v.id || '', text: t('backup.speicherKnopf').replace('{name}', v.name || '?'), onClick: waehlen(v.id || '') }))),
+      el('div', { class: 'btn-row', 'data-backup-speicher': '' }, speicherKnoepfe(liste, waehlen)),
       el('p', { class: 'muted small', 'data-backup-erklaerung': '', text: t('backup.wohinErklaerung').replace('{ordner}', BACKUP_ORDNER) }),
       el('div', { class: 'btn-row' }, [
         el('button', { class: 'btn' + (ort.gewaehlt ? ' btn-primary' : ''), text: t('backup.now'), onClick: async () => { await backupJetzt(); renderNativ(); } }),

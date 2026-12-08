@@ -1,5 +1,12 @@
 # Sitzungs-Log
 
+## 2026-12-08 (spät) — Sicherungsort auf der Übersicht (Klaus' Gerätetest 0.1.22)
+
+**Was getan:** Datensicherungs-Karte zeigt in der App den Ort und „Speicher wählen“/„Anderen Speicher wählen“; Speicher mit Tresor markiert (Hülle `speicherListe`);
+erste Wahl bevorzugt einen Speicher ohne Tresor. `sw.js` v315. **Stand:** `run.mjs` 3017/0 · `smoke_sicherungsort` 13 · Gegenproben 4/4 · `smoke_arbeitsplatz` 36 ·
+`smoke_design` 92 · `test-native` 68 · `smoke_ohne_web` 26/2 wie auf main. **Nächstes:** Klaus am Gerät; 0.1.23 nach seinem Wort; Basic nachziehen (PWA unverändert,
+nur Gleichstand). **Offen:** nicht am Gerät, Java nur in der CI.
+
 ## 2026-12-08 — Steuermappe → „Steuer <Jahr>“ (Bausitzung F, Auftrag der Familienakte-Hauptsitzung; ROADMAP 7.4 schlank)
 
 **Was getan:** `src/domain/steuermappe.js` (rein: Erkennen, Lesen, Ergänzen, Summen, Ausfüllhilfe N, Beleg-Verknüpfung), `steuermappe-store.js` (verschlüsselt je

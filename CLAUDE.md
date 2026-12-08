@@ -21,6 +21,20 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**Sicherungsort auf der Übersicht (Klaus' Gerätetest 0.1.22, 08.12.2026: „Kann man hier den Ordner der Datensicherung ändern?“):** Tresor und Sicherung lagen
+auf derselben SD-Karte, ändern ging nur in den Einstellungen. Jetzt zeigt die Karte „Datensicherung“ (Übersicht, nur App) den Ort in ihrer Kopfzeile und den Knopf
+„Speicher wählen“ – bei gleichem Datenträger wie der Tresor „Anderen Speicher wählen“ und „· gleicher Datenträger wie der Tresor“ in derselben Zeile; ein Tipp öffnet
+die Speicher-Knöpfe (dieselben wie in den Einstellungen, `speicherKnoepfe`). Die Hülle markiert den Speicher mit dem Tresor (`speicherListe` → `tresor`, Knopf
+„· dort liegt der Tresor“), die erste Wahl beim ersten „Jetzt sichern“ nimmt `vorschlagSpeicher` (anderer Speicher ohne Tresor, sonst irgendeiner ohne Tresor).
+Kopfzeile „Hierhin wird gesichert: SD-Karte/…“ (`pfadMitName`: Speichername statt Kennung, auch in den Einstellungen). Erklärung hinter ⓘ. „Arbeitsplatz umziehen“ gibt es nicht (die Buchhaltung liegt im App-Speicher, der Tresor gehört allen Pro-Apps). PWA unverändert. `sw.js` v315.
+**Tresorordner (Klaus' Entscheidung 08.12.):** der Knopf „Auf diesem Gerät vergessen“ (las sich wie „Passwort vergessen“ und sperrte sofort) ist **weg**.
+Stattdessen ein Haken **„Entsperrt lassen“** – gesperrt wie offen an derselben Stelle unter der Ordner-Zeile; offen: Haken aus = das Gerät vergisst das Passwort,
+der Tresor bleibt offen und fragt erst beim nächsten Start (keine Rückfrage), Haken an = den offenen Tresor merken. Neue Hülle-Methode `entsperrtLassen({an})`
+(Android `BlpTresorPlugin`, Windows `DesktopTresor` + `contracts.json`; ältere Hülle: kein Haken im offenen Zustand). „Sperren“ bleibt eigener Knopf. Gesperrt:
+„Passwort vergessen?“ als Knopf und „< Zurück“. Erklärung hinter ⓘ. Der Haken ist BLP-eigen (nicht im gemeinsamen Tresor-Paket).
+Proben `run.mjs` Abschnitt „Datensicherung auf der Übersicht“ · `tests/smoke_sicherungsort.mjs` 13 (Brücke gestellt, 360 px/200 %, PWA) · `smoke_tresorordner` 40 (+5) ·
+Gegenproben 7/7 rot · `smoke_arbeitsplatz` 36 · `smoke_design` 92 · `smoke_befunde10` 54. ⚠ Nicht am Gerät; Java nur in der CI übersetzt; nicht veröffentlicht (0.1.23 erst nach Klaus' Wort).
+
 **0.1.22 (Klaus 08.12.2026, Freigabe direkt in der Bausitzung):** Inhalt Steuermappe (#493); Android Code 23, Windows gleich, `sw.js` v314. **veröffentlicht 08.12.2026** (Android `c98a3ab0…a2456`, Windows `37b38907…f71e6d`, eigener Server); Nachweis `docs/PULS.md`; nicht erneut auslösen, nächste Fassung 0.1.23. Neu im Android-Release: `nur_server` holt nur den Update-Server nach (#494), Hochladen wartet bei belegtem Server.
 
 **Steuermappe → „Steuer <Jahr>“ (Klaus 08.12.2026, ROADMAP 7.4 schlank; Plan Meine-Familienakte `docs/PLAN_2026-12-08_STEUERMAPPE.md`, Bausitzung F):**

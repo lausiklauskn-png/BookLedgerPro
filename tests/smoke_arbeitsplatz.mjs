@@ -268,7 +268,7 @@ try {
     await page.waitForSelector('[data-backup-gleich]');
     ok('Interner Speicher = derselbe Datenträger → ruhiger Hinweis', await page.evaluate(() => /demselben Datenträger/.test(document.querySelector('[data-backup-gleich]').textContent)));
     await page.click('[data-backup-speicher-knopf="5E6F-7A8B"]');
-    await page.waitForFunction(() => /Speicher 5E6F-7A8B\/BookLedgerPro Backup/.test(document.querySelector('[data-backup-ort]').textContent));
+    await page.waitForFunction(() => /USB-SSD\/BookLedgerPro Backup/.test(document.querySelector('[data-backup-ort]').textContent));
     ok('USB-SSD gewählt: Pfad mit festem Ordner, kein Hinweis mehr', await page.evaluate(() => !document.querySelector('[data-backup-gleich]')));
     // Jetzt sichern: Passwort-Abfrage (prompt), dann über die Hülle in den festen Ordner – kein Speichern-Fenster.
     const fertig = (n) => page.waitForFunction((n) => window.__log.filter((x) => x[0] === 'sicherungFertig').length >= n || window.__log.some((x) => x[0] === 'save'), n, { timeout: 10000 }).then(() => true, () => false);

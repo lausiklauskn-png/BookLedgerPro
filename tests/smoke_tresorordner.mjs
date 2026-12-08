@@ -35,7 +35,7 @@ window.__log = [];
   const log = (m, a) => window.__log.push([m, JSON.parse(JSON.stringify(a || {}))]);
   const b64 = (s) => btoa(String.fromCharCode(...s));
   const eintrag = (fach, e, bytes) => { faecher[fach].push(e); if (bytes) inhalte.set(fach + '|' + e.id, bytes); };
-  window.__fach = { eintrag, faecher, inhalte };
+  window.__fach = { eintrag, faecher, inhalte, z };
   const zustand = () => ({ ...z, kennung: 'erfundener-pro-tresor', erreichbar: z.gewaehlt, faecher: z.offen ? Object.keys(faecher).map((f) => ({ fach: f })) : undefined,
     ersatz: z.offen ? (z.ersatz ? { vorhanden: true, angelegt: z.ersatz } : { vorhanden: false }) : undefined });
   const T = {
@@ -45,6 +45,7 @@ window.__log = [];
     entsperren: async (a) => { log('entsperren', a); z.offen = true; return zustand(); },
     ...(window.__einrichtenProbe ? { tresorEinrichten: async (a) => { log('tresorEinrichten', a); return { ...zustand(), angelegt: true }; } } : {}),
     sperren: async (a) => { log('sperren', a); z.offen = false; return zustand(); },
+    entsperrtLassen: async (a) => { log('entsperrtLassen', a); z.gemerkt = !!a.an; return zustand(); },
     passwortAendern: async () => (log('passwortAendern'), { geaendert: true }),
     ersatzErstellen: async () => { log('ersatzErstellen'); z.ersatz = Date.now(); return { teile: [1, 2, 3, 4, 5].map((i) => 'FPT1-PROBE-' + i), n: 5, k: 3 }; },
     wiederherstellen: async (a) => { log('wiederherstellen', a); z.offen = true; return zustand(); },
@@ -82,6 +83,8 @@ import { setupVault } from './src/core/vault.js';
 import { hydrateSettings, getRoute, updateSettings } from './src/state.js';
 import { recPut, recGet, recDel, dumpAll } from './src/core/db.js';
 import { mountTresorordner, tresorordnerVerfuegbar } from './src/ui/views/tresorordner.js';
+import { schlankBeobachten } from './src/ui/schlank.js';
+schlankBeobachten(document.body);
 import { sicherungLesen } from './src/domain/tresorordner.js';
 import { saveBeleg, setBelegText } from './src/domain/documents.js';
 await setupVault('probe-passwort-123');
@@ -136,7 +139,8 @@ page.setDefaultTimeout(15000);
 const fehler = [];
 page.on('pageerror', (e) => fehler.push(String(e.message || e)));
 let dialogeAblehnen = 0;   // Rückfrage „neuer, leerer Tresor?“ (Plan 2026-11-03): die ersten N Fragen mit „Abbrechen“ beantworten
-page.on('dialog', (d) => (dialogeAblehnen > 0 ? (dialogeAblehnen--, d.dismiss()) : d.accept()));
+let letzterDialog = '';
+page.on('dialog', (d) => { letzterDialog = d.message(); return dialogeAblehnen > 0 ? (dialogeAblehnen--, d.dismiss()) : d.accept(); });
 await page.goto(BASIS + '/__mit.html'); await page.waitForFunction(() => window.__probeBereit === true);
 ok('mit Brücke verfügbar', await page.evaluate(() => window.__probe.tresorordnerVerfuegbar()));
 await page.evaluate(() => window.__probe.neu());
@@ -261,10 +265,30 @@ await page.setViewportSize({ width: 1280, height: 800 });
 await page.evaluate(() => { document.documentElement.style.fontSize = ''; return window.__probe.neu(); });
 await warte(page, '[data-tresor-sperren]');
 
+console.log('— E0. Haken „Entsperrt lassen“ (Klaus 08.12.) —');
+await page.evaluate(() => { window.__fach.z.gemerkt = true; return window.__probe.neu(); });
+await page.waitForSelector('[data-tresor-offen] + div [data-tresor-merken]', { timeout: 5000 }).catch(() => {});
+ok('offen: Haken „Entsperrt lassen“ direkt unter der Ordner-Zeile, gesetzt; kein „Auf diesem Gerät vergessen“', await page.evaluate(() => {
+  const h = document.querySelector('[data-tresor-offen] + div [data-tresor-merken]');
+  return !!h && h.checked && /^Entsperrt lassen$/.test(h.parentElement.textContent.trim()) && !/vergessen\b(?!\?)/i.test(document.querySelector('[data-tresor-status] .btn-row').textContent);
+}));
+ok('Erklärung hinter ⓘ', await page.evaluate(() => { const p = document.querySelector('[data-tresor-merken-erklaerung]'); return !!p && p.offsetParent === null; }));
+const dialogeVorher = letzterDialog;
+await page.uncheck('[data-tresor-offen] + div [data-tresor-merken]');
+await page.waitForFunction(() => window.__log.some((x) => x[0] === 'entsperrtLassen' || x[0] === 'sperren'), null, { timeout: 5000 }).catch(() => {});
+await page.waitForSelector('[data-tresor-meldung]', { timeout: 5000 }).catch(() => {});
+ok('Haken aus: Gerät vergisst, ohne Rückfrage, Tresor bleibt offen (kein sperren)', await page.evaluate(() => window.__log.some((x) => x[0] === 'entsperrtLassen' && x[1].an === false) && !window.__log.some((x) => x[0] === 'sperren'))
+  && !!(await page.$('[data-tresor-sperren]')) && letzterDialog === dialogeVorher && /nächsten Start/.test((await page.textContent('[data-tresor-meldung]').catch(() => '')) || ''));
+await page.check('[data-tresor-offen] + div [data-tresor-merken]');
+await page.waitForFunction(() => window.__log.some((x) => x[0] === 'entsperrtLassen' && x[1].an === true), null, { timeout: 5000 }).catch(() => {});
+ok('Haken wieder an: Gerät merkt den offenen Tresor', await page.evaluate(() => window.__log.some((x) => x[0] === 'entsperrtLassen' && x[1].an === true) && window.__fach.z.gemerkt === true));
+
 console.log('— E. Sperren —');
 await page.click('[data-tresor-sperren]');
 await warte(page, '[data-tresor-entsperren]');
 ok('gesperrt: keine Fächer mehr sichtbar, „Entsperren“ und „Passwort vergessen?“', await page.evaluate(() => !document.querySelector('[data-tresor-fach]') && !!document.querySelector('[data-tresor-teile]')));
+ok('gesperrt: „Passwort vergessen?“ als Knopf und „< Zurück“', await page.evaluate(() => /Passwort vergessen\?/.test(document.querySelector('[data-tresor-vergessen] > summary.btn')?.textContent || '')
+  && /Zurück/.test(document.querySelector('[data-tresor-zurueck]')?.textContent || '')));
 ok('keine Fehler auf der Seite', fehler.length === 0, fehler.join(' | '));
 const alle = await page.evaluate(() => JSON.stringify(window.__log));
 ok('kein Aufruf an die Brücke trägt ein Passwort', !/pass|kennwort/i.test(alle));
