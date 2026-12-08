@@ -45,7 +45,7 @@ window.__log = [];
     entsperren: async (a) => { log('entsperren', a); z.offen = true; return zustand(); },
     ...(window.__einrichtenProbe ? { tresorEinrichten: async (a) => { log('tresorEinrichten', a); return { ...zustand(), angelegt: true }; } } : {}),
     sperren: async (a) => { log('sperren', a); z.offen = false; return zustand(); },
-    merkenLoeschen: async () => { log('merkenLoeschen'); z.gemerkt = false; return zustand(); },
+    entsperrtLassen: async (a) => { log('entsperrtLassen', a); z.gemerkt = !!a.an; return zustand(); },
     passwortAendern: async () => (log('passwortAendern'), { geaendert: true }),
     ersatzErstellen: async () => { log('ersatzErstellen'); z.ersatz = Date.now(); return { teile: [1, 2, 3, 4, 5].map((i) => 'FPT1-PROBE-' + i), n: 5, k: 3 }; },
     wiederherstellen: async (a) => { log('wiederherstellen', a); z.offen = true; return zustand(); },
@@ -265,24 +265,23 @@ await page.setViewportSize({ width: 1280, height: 800 });
 await page.evaluate(() => { document.documentElement.style.fontSize = ''; return window.__probe.neu(); });
 await warte(page, '[data-tresor-sperren]');
 
-console.log('— E0. Gemerktes Passwort löschen (Gerätetest 08.12.) —');
+console.log('— E0. Haken „Entsperrt lassen“ (Klaus 08.12.) —');
 await page.evaluate(() => { window.__fach.z.gemerkt = true; return window.__probe.neu(); });
-await warte(page, '[data-tresor-merken-loeschen]');
-ok('Knopf heißt „Gemerktes Passwort löschen“ (nicht mehr „Auf diesem Gerät vergessen“)', /^Gemerktes Passwort löschen$/.test((await page.textContent('[data-tresor-merken-loeschen]')).trim())
-  && !/Auf diesem Gerät vergessen/.test(await page.textContent('[data-tresor-status]')));
+await page.waitForSelector('[data-tresor-offen] + div [data-tresor-merken]', { timeout: 5000 }).catch(() => {});
+ok('offen: Haken „Entsperrt lassen“ direkt unter der Ordner-Zeile, gesetzt; kein „Auf diesem Gerät vergessen“', await page.evaluate(() => {
+  const h = document.querySelector('[data-tresor-offen] + div [data-tresor-merken]');
+  return !!h && h.checked && /^Entsperrt lassen$/.test(h.parentElement.textContent.trim()) && !/vergessen\b(?!\?)/i.test(document.querySelector('[data-tresor-status] .btn-row').textContent);
+}));
 ok('Erklärung hinter ⓘ', await page.evaluate(() => { const p = document.querySelector('[data-tresor-merken-erklaerung]'); return !!p && p.offsetParent === null; }));
-dialogeAblehnen = 1;
-await page.click('[data-tresor-merken-loeschen]');
-await page.waitForTimeout(300);
-const frage = letzterDialog;
-ok('Rückfrage mit Abbrechen: nichts gelöscht, nichts gesperrt', /beim nächsten Öffnen wieder nach dem Passwort/.test(frage)
-  && await page.evaluate(() => !window.__log.some((x) => x[0] === 'merkenLoeschen' || x[0] === 'sperren')) && !!(await page.$('[data-tresor-sperren]')), frage);
-await page.click('[data-tresor-merken-loeschen]');
-await page.waitForFunction(() => window.__log.some((x) => x[0] === 'merkenLoeschen' || x[0] === 'sperren'), null, { timeout: 5000 }).catch(() => {});
+const dialogeVorher = letzterDialog;
+await page.uncheck('[data-tresor-offen] + div [data-tresor-merken]');
+await page.waitForFunction(() => window.__log.some((x) => x[0] === 'entsperrtLassen' || x[0] === 'sperren'), null, { timeout: 5000 }).catch(() => {});
 await page.waitForSelector('[data-tresor-meldung]', { timeout: 5000 }).catch(() => {});
-ok('nach „OK“: gelöscht, Tresor bleibt offen (kein sperren), Meldung', await page.evaluate(() => window.__log.some((x) => x[0] === 'merkenLoeschen') && !window.__log.some((x) => x[0] === 'sperren')) && !!(await page.$('[data-tresor-sperren]'))
-  && /Gemerktes Passwort gelöscht/.test((await page.textContent('[data-tresor-meldung]').catch(() => '')) || ''));
-ok('ohne gemerktes Passwort kein Knopf', !(await page.$('[data-tresor-merken-loeschen]')));
+ok('Haken aus: Gerät vergisst, ohne Rückfrage, Tresor bleibt offen (kein sperren)', await page.evaluate(() => window.__log.some((x) => x[0] === 'entsperrtLassen' && x[1].an === false) && !window.__log.some((x) => x[0] === 'sperren'))
+  && !!(await page.$('[data-tresor-sperren]')) && letzterDialog === dialogeVorher && /nächsten Start/.test((await page.textContent('[data-tresor-meldung]').catch(() => '')) || ''));
+await page.check('[data-tresor-offen] + div [data-tresor-merken]');
+await page.waitForFunction(() => window.__log.some((x) => x[0] === 'entsperrtLassen' && x[1].an === true), null, { timeout: 5000 }).catch(() => {});
+ok('Haken wieder an: Gerät merkt den offenen Tresor', await page.evaluate(() => window.__log.some((x) => x[0] === 'entsperrtLassen' && x[1].an === true) && window.__fach.z.gemerkt === true));
 
 console.log('— E. Sperren —');
 await page.click('[data-tresor-sperren]');

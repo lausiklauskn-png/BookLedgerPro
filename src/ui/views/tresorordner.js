@@ -70,6 +70,20 @@ function merkenFeld() {
   return { box, label: el('label', { class: 'small' }, [box, ' ', t('tresor.merken')]) };
 }
 
+// Klaus 08.12.: ein Haken „Entsperrt lassen“ statt „Auf diesem Gerät vergessen“ – gesperrt wie offen an derselben Stelle (unter dem Ordner).
+// Offen: Haken = gemerkt; aus → das Gerät vergisst das Passwort, der Tresor bleibt jetzt offen und fragt erst beim nächsten Start.
+// Ohne entsperrtLassen in der Hülle (älter) gibt es den Haken im offenen Zustand nicht.
+function entsperrtLassenFeld(b, z) {
+  if (!b.entsperrtLassen) return null;
+  const box = el('input', { type: 'checkbox', 'data-tresor-merken': '', checked: !!z.gemerkt, onChange: () => tun(async () => {
+    const r = await b.entsperrtLassen(box.checked);
+    _meldung = box.checked ? t('tresor.merkenAn') : t('tresor.merkenAus');
+    return r;
+  }) });
+  return el('div', {}, [el('label', { class: 'small' }, [box, ' ', t('tresor.merken')]),
+    el('p', { class: 'muted small', 'data-tresor-merken-erklaerung': '', text: t('tresor.merkenHinweis') })]);
+}
+
 function statusKarte() {
   const b = brueckeVon(), z = _zustand || {};
   const kinder = [el('h2', { class: 'card-title', text: t('tresor.titel') }), el('p', { class: 'muted small', text: t('tresor.intro') })];
@@ -113,6 +127,7 @@ function statusKarte() {
     const m = merkenFeld();
     const teile = el('textarea', { rows: '5', 'data-tresor-teile': '', 'data-kein-mikro': '', placeholder: 'FPT1-…' });
     kinder.push(el('p', { text: t('tresor.ordner').replace('{ordner}', z.ordner || '') }), m.label,
+      el('p', { class: 'muted small', 'data-tresor-merken-erklaerung': '', text: t('tresor.merkenHinweis') }),
       el('div', { class: 'btn-row' }, [
         knopf(t('tresor.entsperren'), () => tun(() => b.entsperren(m.box.checked)), { primaer: true, attr: { 'data-tresor-entsperren': '' } }),
         knopf(t('tresor.andererOrdner'), () => tun(() => b.ordnerWaehlen())),
@@ -125,6 +140,7 @@ function statusKarte() {
     const letzte = b.letzteSicherung() || {};
     const ersatz = z.ersatz || {};
     kinder.push(el('p', { 'data-tresor-offen': '', text: t('tresor.offen').replace('{ordner}', z.ordner || '') }),
+      entsperrtLassenFeld(b, z),
       el('p', { class: 'muted small', 'data-tresor-letzte': '', text: letzte.zeit ? t('tresor.letzteSicherung').replace('{zeit}', datum(letzte.zeit)) : t('tresor.nochKeineSicherung') }),
       ersatz.vorhanden ? el('p', { class: 'muted small', text: t('tresor.ersatzDa').replace('{zeit}', datum(ersatz.angelegt)) })
         : el('p', { 'data-tresor-ohne-ersatz': '', text: t('tresor.ersatzFehlt') }),
@@ -137,20 +153,11 @@ function statusKarte() {
         knopf(t('tresor.ersatzErstellen'), () => tun(async () => { const r = await b.ersatzErstellen(); _teile = r.teile; }), { attr: { 'data-tresor-ersatz': '' } }),
         knopf(t('tresor.passwortAendern'), () => tun(() => b.passwortAendern())),
         knopf(t('tresor.sperren'), () => tun(() => b.sperren(false)), { attr: { 'data-tresor-sperren': '' } }),
-        // Klaus' Gerätetest 08.12.: „Auf diesem Gerät vergessen“ las sich wie „Passwort vergessen“ und sperrte sofort. Jetzt klarer Name,
-        // Rückfrage mit Abbrechen, und der Tresor bleibt offen (ältere Hülle ohne merkenLoeschen: wie bisher sperren).
-        z.gemerkt ? knopf(t('tresor.merkenLoeschen'), () => tun(async () => {
-          if (!confirm(t('tresor.merkenLoeschenFrage'))) return { abgebrochen: true };
-          const r = b.merkenLoeschen ? await b.merkenLoeschen() : await b.sperren(true);
-          _meldung = t('tresor.merkenGeloescht');
-          return r;
-        }), { attr: { 'data-tresor-merken-loeschen': '' } }) : null,
-      ].filter(Boolean)),
-      z.gemerkt ? el('p', { class: 'muted small', 'data-tresor-merken-erklaerung': '', text: t('tresor.merkenLoeschenHinweis') }) : null);
+      ].filter(Boolean)));
   }
   if (_meldung) kinder.push(el('p', { role: 'status', 'data-tresor-meldung': '', text: _meldung }));
   if (_teile) kinder.push(ersatzKarte(_teile));
-  return el('div', { class: 'card', 'data-tresor-status': '' }, kinder);
+  return el('div', { class: 'card', 'data-tresor-status': '' }, kinder.filter(Boolean));
 }
 
 function ersatzKarte(teile) {

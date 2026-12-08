@@ -435,12 +435,16 @@ public final class BlpTresorPlugin extends Plugin {
         });
     }
 
-    /** Gemerktes Passwort löschen, ohne zu sperren (Klaus' Gerätetest 08.12.: „Auf diesem Gerät vergessen“ sperrte sofort). Der Tresor bleibt
-     *  offen; beim nächsten Öffnen der App fragt sie wieder nach dem Passwort. */
-    @PluginMethod public void merkenLoeschen(PluginCall call) {
+    /** Haken „Entsperrt lassen“ (Klaus 08.12.: ein Haken statt „Auf diesem Gerät vergessen“, gesperrt wie offen an derselben Stelle).
+     *  an: den offenen Tresor auf diesem Gerät merken. aus: das Gemerkte löschen – der Tresor bleibt jetzt offen und fragt erst beim nächsten Start. */
+    @PluginMethod public void entsperrtLassen(PluginCall call) {
+        boolean an = Boolean.TRUE.equals(call.getBoolean("an", false));
         worker.submit(call, () -> {
-            prefs().edit().remove("merken").remove("kennung").commit();
-            try { call.resolve(zustandJetzt()); } catch (Exception e) { call.reject(code(e)); }
+            try {
+                if (an) { if (offen == null) throw new IOException("TRESOR_GESPERRT"); merken(offen); }
+                else prefs().edit().remove("merken").remove("kennung").commit();
+                call.resolve(zustandJetzt());
+            } catch (Exception e) { call.reject(code(e)); }
         });
     }
 
