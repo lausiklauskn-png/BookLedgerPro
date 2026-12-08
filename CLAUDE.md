@@ -21,6 +21,8 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.22 (Klaus 08.12.2026: „die Apps dann hochzuladen“, Auftrag der Familienakte-Hauptsitzung):** Inhalt Steuermappe (#493); Android Code 23, Windows gleich, `sw.js` v314.
+
 **Steuermappe → „Steuer <Jahr>“ (Klaus 08.12.2026, ROADMAP 7.4 schlank; Plan Meine-Familienakte `docs/PLAN_2026-12-08_STEUERMAPPE.md`, Bausitzung F):**
 die Familienakte sammelt die Steuerbelege eines Jahres, BLP nimmt `steuermappe-<jahr>.json` (Fassung 1, `art: "steuermappe"`) an und rechnet zusammen –
 **nichts wird gebucht, kein Entwurf, keine Steuerberechnung, nichts an ELSTER**. Rein `src/domain/steuermappe.js` (`istSteuermappe`, `leseSteuermappe`,
