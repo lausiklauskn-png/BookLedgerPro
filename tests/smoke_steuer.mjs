@@ -145,7 +145,7 @@ try {
   else await page.click('[data-werkzeug-fenster="bank"] [data-werkzeug-datei]');
   await (await wahl).setFiles({ name: 'steuermappe-2024.json', mimeType: 'application/json', buffer: Buffer.from(MAPPE().replace(/2025/g, '2024')) });
   await page.waitForSelector('[data-steuermappe-erkannt="2024"]');
-  ok('Belegseite: Steuermappe 2024 erkannt, kein Entwurf', /Steuermappe 2024 eingelesen/.test(await page.textContent('[data-steuermappe-erkannt]')) && await page.evaluate(async () => (await window.__p.store.listBuchungen()).length === 0));
+  ok('Belegseite: Steuermappe 2024 erkannt, kein Entwurf', /Steuermappe 2024 \(Familienakte\) eingelesen/.test(await page.textContent('[data-steuermappe-erkannt]')) && await page.evaluate(async () => (await window.__p.store.listBuchungen()).length === 0));
   ok('zwei Jahre gemerkt', await page.evaluate(() => (window.__p.getSettings().steuerJahre || []).join() === '2025,2024'));
 
   console.log('— H. Pro-Tresor: Eingang mit bezug steuermappe-2023 (Brücke gestellt) —');
@@ -179,6 +179,36 @@ try {
   ok('quittiert mit passender Prüfsumme', h.log.length === 1 && h.log[0][0] === 'quittiert' && h.log[0][2] === true, JSON.stringify(h.log));
   ok('die Mappe wird kein Beleg', !h.belegAusMappe);
   ok('Jahr passt nicht zum Bezug → abgewiesen, nicht quittiert', /Jahr in der Datei passt nicht/.test(h.fehler2) && h.log.length === 1, h.fehler2);
+
+  console.log('— I. Automatisch abholen und Herkunft „Private Akte“ (Klaus 08.12.) —');
+  const ia = await page.evaluate(async (mappe) => {
+    const { proHash } = await import('./src/domain/proUebergabe.js');
+    const bytes = new TextEncoder().encode(mappe);
+    const f = new File([bytes], 'steuermappe-2021.json', { type: 'application/json' });
+    const sha = await proHash(bytes);
+    const vertrag = { vertrag: 'familienakte-uebergabe/1', id: 'ueb-sm-2021', quelle: 'familienakte', ziel: 'bookledgerpro', dokumentId: 'mappe-2021', name: f.name, mime: f.type, groesse: f.size, sha256: sha, bezug: 'steuermappe-2021' };
+    const pdf = { id: 'p1', name: 'Rechnung.pdf', art: 'application/pdf', datum: Date.now() + 5, groesse: 10, auszug: '', verweis: 'p1.fpt', schreiber: 'workflow-pdf-pro', verschluesselung: 'fpt1', sha256: 'a'.repeat(64) };
+    const ein = { id: 'e2', name: f.name, art: f.type, datum: Date.now(), groesse: f.size, auszug: JSON.stringify(vertrag), verweis: 'e2.fpt', schreiber: 'familienakte', verschluesselung: 'fpt1', sha256: sha };
+    const gelesen = [];
+    window.BLPNative = { tresor: {
+      zustand: async () => ({ offen: true, kennung: 'k-probe', uebergaben: true }),
+      verzeichnis: async () => ({ eintraege: [pdf, ein], marken: [] }),
+      lesen: async (fach, id) => { gelesen.push(id); return f; },
+      uebergabeBeschreibung: async () => vertrag,
+      uebergabeQuittieren: async () => ({ stand: 'im-eingang' }),
+      markieren: async () => {},
+    } };
+    const host = document.getElementById('content');
+    await (await import('./src/ui/views/steuer.js')).mountSteuer(host);
+    const m = await (await import('./src/domain/steuermappe-store.js')).getSteuermappe(2021);
+    delete window.BLPNative;
+    return { gelesen, posten: m ? m.posten.length : 0, jahre: (window.__p.getSettings().steuerJahre || []).join() };
+  }, MAPPE().replace(/2025/g, '2021'));
+  ok('beim Öffnen von „Steuer“: nur die Steuermappe abgeholt (kein PDF), Jahresdatensatz 2021', ia.gelesen.join() === 'e2' && ia.posten === 5 && /2021/.test(ia.jahre), JSON.stringify(ia));
+  await datei('steuermappe-2020.json', Buffer.from(MAPPE().replace(/2025/g, '2020').replace('"quelle":"familienakte"', '"quelle":"private-akte"')));
+  await page.waitForSelector('[data-steuer="2020"]');
+  ok('Herkunft „Private Akte“ in der Meldung und im Kasten-Titel', /Steuermappe 2020 \(Private Akte\)/.test(await page.textContent('[data-steuer-meldung]'))
+    && /Kategorien · Private Akte/.test(await page.textContent('[data-steuer-herkunft]')));
 
   console.log('— G. Schmal (360 px), 200 % Schrift —');
   await page.setViewportSize({ width: 360, height: 800 });

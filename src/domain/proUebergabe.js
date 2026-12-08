@@ -1,5 +1,5 @@
 // Reine Datenprüfung für den freiwilligen Pro-Verbund. Keine Kontierung aus fremden Metadaten.
-const APPS = ['familienakte', 'workflow-pdf-pro', 'private-brain', 'bookledgerpro'];
+const APPS = ['familienakte', 'workflow-pdf-pro', 'private-brain', 'bookledgerpro', 'private-akte'];
 export async function proHash(bytes) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
 }
