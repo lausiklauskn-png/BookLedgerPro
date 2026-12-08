@@ -163,7 +163,10 @@ export function mappeErgaenzen(alt, gelesen) {
   const bisher = alt && alt.jahr === jahr ? alt : null;
   const nachId = new Map((bisher ? bisher.posten : []).map((p) => [p.id, p]));
   let neu = 0, geaendert = 0, gleich = 0;
-  for (const p of gelesen.posten) {
+  // Herkunft je Posten (Klaus 08.12.: Familienakte UND Private Akte liefern dasselbe Jahr; je Jahr EINE Ansicht, Posten mit Herkunft).
+  const quelle = gelesen.quelle || '';
+  for (const roh of gelesen.posten) {
+    const p = quelle && !roh.quelle ? { ...roh, quelle } : roh;
     const da = nachId.get(p.id);
     if (!da) { neu++; nachId.set(p.id, p); continue; }
     if (JSON.stringify(da) === JSON.stringify(p)) { gleich++; continue; }
@@ -174,6 +177,7 @@ export function mappeErgaenzen(alt, gelesen) {
   const posten = [...nachId.values()].sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : (a.id < b.id ? -1 : 1)));
   const datensatz = {
     id: `steuermappe:${jahr}`, type: 'steuermappe', jahr, quelle: gelesen.quelle || (bisher && bisher.quelle) || '',
+    quellen: [...new Set([...((bisher && bisher.quellen) || (bisher && bisher.quelle ? [bisher.quelle] : [])), ...(gelesen.quelle ? [gelesen.quelle] : [])])],
     erstellt: gelesen.erstellt || (bisher && bisher.erstellt) || '', personen: [...personen.values()], posten,
     eingelesen: [...(bisher ? bisher.eingelesen || [] : []), { erstellt: gelesen.erstellt || '', neu, geaendert, gleich }].slice(-20),
   };
