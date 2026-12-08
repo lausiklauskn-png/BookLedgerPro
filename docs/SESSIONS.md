@@ -1,5 +1,16 @@
 # Sitzungs-Log
 
+## 2026-12-08 — Steuermappe → „Steuer <Jahr>“ (Bausitzung F, Auftrag der Familienakte-Hauptsitzung; ROADMAP 7.4 schlank)
+
+**Was getan:** `src/domain/steuermappe.js` (rein: Erkennen, Lesen, Ergänzen, Summen, Ausfüllhilfe N, Beleg-Verknüpfung), `steuermappe-store.js` (verschlüsselt je
+Jahr), Ansicht `src/ui/views/steuer.js` (Menü Auswerten → Steuer; Privat/Berater, sonst nach erster Mappe), Annahme in Belege → „Bankauszug einlesen“ und im
+Tresorordner-Eingang (`bezug: steuermappe-<jahr>`). Nichts gebucht. `sw.js` v314.
+**Stand:** `run.mjs` 3012/0 · `smoke_steuer` 32 grün · Gegenproben 6/6 (ersetzt, Datei-Import, Verknüpfung, Doppel-Datensatz, Tresor-Weg, Jahr-Prüfung) ·
+`smoke_design` 92 · `smoke_bankcsv` 15 · `smoke_tresorordner` 35 · `smoke_umbau4` 23 · `smoke_buchhaltungen` 9 · `test-native` 68 · `smoke_ohne_web` 26/2 (dieselben
+ROT-Zeilen auf main, im Worktree geprüft).
+**Nächstes:** Format-Brief der Familienakte gegenlesen; Gerätetest; Basic nachziehen. **Offen/ungeprüft:** kein Gerät, keine echte Mappe, Betriebsmodus ohne
+Entwürfe, Ausfüllhilfe nur Anlage N · Werbungskosten, Pauschbeträge nur 2022–2025 hinterlegt.
+
 ## 2026-12-04 — Ein Arbeitsplatz, zwei Fragen (Sitzungskette Klaus 03.12., Welle A2, Ende der Kette)
 
 **Was getan:** `src/domain/arbeitsplatz.js` (Namen, freier Dateiname, `ergaenzungsPlan`); `importSnapshot('merge')` ergänzt nur und weist eine Sicherung eines

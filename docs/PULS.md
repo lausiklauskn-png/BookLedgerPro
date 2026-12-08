@@ -1,5 +1,12 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: Steuermappe → „Steuer <Jahr>“, 8. Dezember 2026 (Klaus 08.12.: Steuermappe freigegeben; Bausitzung F der Familienakte-Kette)
+
+ROADMAP 7.4 schlank: Annahme der Steuermappe (Datei, Belegseite, Tresor-Eingang mit `bezug: steuermappe-<jahr>`), Jahresdatensatz ohne Buchung, Ansicht
+„Steuer <Jahr>“ mit Kategorien, Summen, Belegen und Ausfüllhilfe Anlage N. Einzelheiten CLAUDE.md „Steuermappe“. `sw.js` v314.
+**Nächste Schritte:** Format-Brief der Familienakte (Sitzung D) gegenlesen und `leseSteuermappe` anpassen, falls Feldnamen abweichen; Klaus am Gerät:
+Mappe aus der Familienakte geben → BLP „Steuer“; Basic nachziehen; Pauschbeträge ab 2026 erst nach Prüfung in die Tabelle. ⚠ Nicht am Gerät.
+
 ## Stand: 0.1.21 veröffentlicht, 4. Dezember 2026 (Klaus: „Hiermit gebe ich dir die Genehmigung für die Freigabe oder für die Veröffentlichung.“)
 
 **BookLedgerPro 0.1.21** (Android Code 22, Windows gleich; main `4e1c297`, #491; Inhalt #489 „Ein Arbeitsplatz, zwei Fragen“, `sw.js` v313).

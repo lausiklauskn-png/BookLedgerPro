@@ -163,7 +163,9 @@ Grundlage: `docs/design/SAMMLUNG-DESIGN-2026-10-26.md`, Brief `docs/BRIEF_NACHFO
 - [x] 7.2 Workflow-PDF-Einbindung (Plan mit Klaus abgestimmt; V1 Teilen-Empfang + Textebene + Marke, V2 Knopf +
       Direktstart in Workflow PDF) — 2026-10-26, `docs/WORKFLOW-PDF-EINBINDUNG.md`; am Gerät ungeprüft; V4 (OCR-JSON) später
 - [ ] 7.3 Haushaltsbuch (Beleg-Eingang, automatisch eintragen, Monatsübersicht)
-- [ ] 7.4 Steuer-Zuordnung Privat (N, R, V, KAP, SO, Vorsorge, Sonderausgaben, agB, § 35a)
+- [x] 7.4 Steuer-Zuordnung Privat (N, R, V, KAP, SO, Vorsorge, Sonderausgaben, agB, § 35a) — schlank über die Steuermappe der Familienakte:
+      Ansicht „Steuer <Jahr>“, Summen je Kategorie, Ausfüllhilfe Anlage N · Werbungskosten — 2026-12-08, CLAUDE.md „Steuermappe“; am Gerät ungeprüft;
+      eigene Zuordnung von Belegen in BLP (ohne Familienakte) und Hilfen für R/V/KAP offen
 - [ ] 7.5 ELSTER (nach Entscheidung D14: Ausfüllhilfe / Windows-ERiC / ggf. Server)
 - [ ] 7.2b Bedeutungssuche über Belege ohne KI · Mikrofon an allen Texteingaben · Anonymisierung auch unklarer Namen (Klaus 2026-10-26, Plan vorher)
 - [x] 7.7 Pro-App-Bedienung nach Leitfaden, Schritt 2: „Tresor & Ablage“, keine Web-Reste, Version, Startseite ohne Gruß, Geschäftsjahr in der

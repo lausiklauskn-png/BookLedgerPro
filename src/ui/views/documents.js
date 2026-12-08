@@ -13,6 +13,8 @@ import { validiereBankauszug } from '../../domain/bankschema.js';
 import { errateCsv, leseBankCsv, passtEinstellung, pruefeZuordnung, textAusBytes, istCsvText, DATUMSFORMEN } from '../../domain/bankCsv.js';
 import { xlsxZeilen } from '../../domain/xlsxZeilen.js';
 import { istPortemonnaieMonat, lesePortemonnaieMonat, monatsEntwuerfe } from '../../domain/portemonnaieImport.js';
+import { istSteuermappe } from '../../domain/steuermappe.js';
+import { steuermappeAnnehmen, ergebnisText } from './steuer.js';
 import { offenePosten, findeOffenePosten, findeKandidaten, zahlungsBuchungZeilen, findeSammelzuordnung, verteileSammelzahlung, sammelBuchungZeilen } from '../../domain/zahlungsabgleich.js';
 import { skontoEntwurf } from '../../domain/skonto.js';
 import { offeneVerbindlichkeiten, eingangsrechnungZeilen, extraktionZuEingangsrechnung, validateEingangsrechnung } from '../../domain/payables.js';
@@ -722,6 +724,15 @@ function bankImportKarte() {
         if (bytes[0] === 0xd0 && bytes[1] === 0xcf) { out.appendChild(el('p', { class: 'form-error', text: t('docs.xlsAlt') })); return; }
         const roh = textAusBytes(bytes);
         if (istPortemonnaieMonat(roh)) { portemonnaieKarte(out, roh); return; }
+        // Steuermappe der Familienakte (Klaus 2026-12-08): Jahresdatensatz, keine Buchung — auch kein Entwurf.
+        if (istSteuermappe(roh)) {
+          const r = await steuermappeAnnehmen(roh);
+          out.appendChild(el('div', { class: 'btn-row', 'data-steuermappe-erkannt': String(r.jahr) }, [
+            el('span', { class: 'muted small', text: ergebnisText(r) }),
+            el('button', { class: 'btn btn-sm', type: 'button', text: t('docs.steuermappeOeffnen'), onClick: () => navigate('steuer') }),
+          ]));
+          return;
+        }
         const parsed = parseBankauszug(roh);
         if (!parsed.umsaetze.length && istCsvText(roh)) { csvZuordnungKarte(out, roh); return; }
         // Struktur-/Schema-Validierung (SWIFT-Feldformate / ISO-20022-Nachrichten-Struktur)
