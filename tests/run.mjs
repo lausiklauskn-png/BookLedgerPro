@@ -8173,7 +8173,7 @@ await section('Sprach-Kern (Whisper, gemeinsame Ablage) byte-gleich mit Pin, Nac
 });
 
 await section('Ein Arbeitsplatz, zwei Fragen (Klaus 2026-12-03)', async () => {
-  const { readFileSync } = await import('node:fs');
+  const { readFileSync, existsSync } = await import('node:fs');
   const u = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   const A = await import('../src/domain/arbeitsplatz.js');
   ok('Namen: Family_Projekt_de · BookLedgerPro · „BookLedgerPro Backup“', A.HAUPTORDNER === 'Family_Projekt_de' && A.APP_ORDNER === 'BookLedgerPro' && A.BACKUP_ORDNER === 'BookLedgerPro Backup');
@@ -8181,9 +8181,11 @@ await section('Ein Arbeitsplatz, zwei Fragen (Klaus 2026-12-03)', async () => {
   const p = A.ergaenzungsPlan({ vorhandeneRecords: ['a'], vorhandeneFiles: [], snapshot: { data: { records: [{ id: 'a', v: 1 }, { id: 'b' }, { id: 'b' }], files: [{ id: 'f' }] } } });
   ok('Einlesen ergänzt nur: vorhandene Kennung bleibt, jede Kennung einmal', p.records.map((r) => r.id).join() === 'b' && p.files.length === 1 && p.uebersprungen.records === 2);
   const J = 'android/app/src/main/java/de/familyprojekt/bookledgerpro/';
-  ok('Java und JS: gleicher Backup-Ordner und Tresor-Name', u(J + 'SicherungsOrt.java').includes('ORDNER = "BookLedgerPro Backup"') && u(J + 'TresorEinrichtung.java').includes('HAUPTORDNER = "Family_Projekt_de"'));
-  ok('Freigaben: Rückgabe nur geprüft (Tresor, Sicherung, Modellablage)', /if \(tree == null \|\| inGebrauch\(context, tree\)\) return false;/.test(u(J + 'Freigaben.java')) && !u(J + 'BlpTresorPlugin.java').includes('releasePersistableUriPermission'));
-  ok('Modellwahl geschützt (Spracherkennung, Start)', /modellwahlVorher\(\)[\s\S]{0,200}nativ\.wahl\(\)/.test(u('src/ui/spracherkennung.js')) && u(J + 'BlpTresorPlugin.java').includes('Freigaben.modellwahlNachher(getContext())'));
+  if (existsSync(new URL('../' + J + 'SicherungsOrt.java', import.meta.url))) {   // BookLedger Basic hat keine App-Teile (android/)
+    ok('Java und JS: gleicher Backup-Ordner und Tresor-Name', u(J + 'SicherungsOrt.java').includes('ORDNER = "BookLedgerPro Backup"') && u(J + 'TresorEinrichtung.java').includes('HAUPTORDNER = "Family_Projekt_de"'));
+    ok('Freigaben: Rückgabe nur geprüft (Tresor, Sicherung, Modellablage)', /if \(tree == null \|\| inGebrauch\(context, tree\)\) return false;/.test(u(J + 'Freigaben.java')) && !u(J + 'BlpTresorPlugin.java').includes('releasePersistableUriPermission'));
+    ok('Modellwahl geschützt (Spracherkennung, Start)', /modellwahlVorher\(\)[\s\S]{0,200}nativ\.wahl\(\)/.test(u('src/ui/spracherkennung.js')) && u(J + 'BlpTresorPlugin.java').includes('Freigaben.modellwahlNachher(getContext())'));
+  } else ok('Modellwahl geschützt (Spracherkennung)', /modellwahlVorher\(\)[\s\S]{0,200}nativ\.wahl\(\)/.test(u('src/ui/spracherkennung.js')));
   ok('importSnapshot „merge“ über ergaenzungsPlan, Fremd-Tresor-Schutz', /const plan = ergaenzungsPlan\(/.test(u('src/core/backup.js')) && /await pruefeGleicherSchluessel\(records\);/.test(u('src/core/backup.js')));
 });
 
