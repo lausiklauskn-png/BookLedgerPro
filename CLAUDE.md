@@ -26,7 +26,7 @@ Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „E
 („Maske-Profile“, `Profile.java`) – damit kann die **Private Akte ihre Steuermappe über den Tresor-Eingang** an BLP geben (vorher `TRESOR_APP_UNBEKANNT`).
 `FACH_ORDNER` (Schutz „falscher Ordner gewählt“) auf elf. Probe `tests/smoke_tresor_privateakte.mjs` (übersetzt das Paket mit `javac`, Private Akte legt
 `steuermappe-2025.json` in `eingang-bookledgerpro`, BLP liest Vertrag mit `quelle: private-akte`, quittiert) 5 grün · Gegenprobe altes Paket → ROT.
-Android Code 25, Windows gleich, `sw.js` v317. ⚠ Nicht am Gerät.
+Android Code 25, Windows gleich, `sw.js` v317. **veröffentlicht 08./09.12.2026** (Android `1451cf01…7ca3`, Windows `c3996c61…54ce`, eigener Server); Nachweis `docs/PULS.md`; nicht erneut auslösen, nächste Fassung 0.1.25. ⚠ Nicht am Gerät.
 
 **0.1.23 (Klaus 08.12.2026: „Du bekommst schon jetzt mein Ja für das Hochladen von Book Ledger Pro“, über die Hauptsitzung; in dieser Sitzung Freigabe „um das Projekt zu Ende zu führen“):**
 Inhalt #497 (Sicherungsort auf der Übersicht, Haken „Entsperrt lassen“) und #498 (Steuermappen von selbst abholen, Quelle „Private Akte“); Android Code 24, Windows gleich, `sw.js` v316. **veröffentlicht 08.12.2026** (Android `aec33e45…d4fa`, Windows `3d3ba043…83f2`, eigener Server; mit #499); Nachweis `docs/PULS.md`; nicht erneut auslösen.
