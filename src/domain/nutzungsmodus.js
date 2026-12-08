@@ -122,6 +122,12 @@ export function zeigeAnsicht(settings, key) {
   // BLPs eigene Angebote sind durch Workflow Calculate ersetzt (Klaus 2026-10-26, D15b): nur noch sichtbar, wenn
   // alte Angebote angesehen werden sollen (angeboteAlt, Knopf im Calculate-Rahmen); die Übergabe-Route bleibt erreichbar.
   if (key === 'angebote' && !(settings && settings.angeboteAlt)) return false;
+  // „Steuer <Jahr>“ (Klaus 2026-12-08): private Einkommensteuer — im Modus Privat und für Berater; in den Betriebsmodi erst,
+  // wenn schon eine Steuermappe eingelesen wurde (steuerJahre), damit die Ansicht nicht leer im Menü steht.
+  if (key === 'steuer') {
+    const m = nutzungsmodusVon(settings);
+    return m === NUTZUNGSMODUS.PRIVAT || m === NUTZUNGSMODUS.BERATER || !!(settings && Array.isArray(settings.steuerJahre) && settings.steuerJahre.length);
+  }
   const aus = ANSICHT_AUSGEBLENDET[nutzungsmodusVon(settings)];
   return aus ? !aus.has(key) : true;
 }

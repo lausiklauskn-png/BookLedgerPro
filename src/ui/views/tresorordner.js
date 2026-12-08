@@ -15,7 +15,9 @@ import { FAECHER, eintraegeSuchen, oeffenbar, istSicherung, sicherungLesen, fehl
 import { cosinus } from '../../domain/belegsuche.js';
 import { importSnapshot } from '../../core/backup.js';
 import { proDateiAufnehmen } from './documents.js';
-import { proAltVertrag } from '../../domain/proUebergabe.js';
+import { proAltVertrag, proMerkmale } from '../../domain/proUebergabe.js';
+import { jahrAusBezug } from '../../domain/steuermappe.js';
+import { steuermappeAnnehmen } from './steuer.js';
 import { proAusgaenge, proBestaetigung } from '../../core/proVerbund.js';
 import { belegeInsFach } from '../../core/tresorBelege.js';
 
@@ -179,6 +181,7 @@ async function uebernehmen(fach, e) { return uebernehmenViele([{ fach, eintrag: 
 // Ein späterer Fehler lässt schon gespeicherte Belege bestehen; stabile Kennungen machen den erneuten Versuch sicher.
 async function uebernehmenViele(liste, { weiter = true } = {}) {
   const b = brueckeVon(), dateien = [], z = await b.zustand();
+  let mappen = 0;
   if (!z?.offen || !z.kennung) throw new Error('Bitte den zugehörigen Pro-Tresor verbinden und entsperren.');
   for (const x of liste) {
     try { dateien.push(await b.lesen(x.fach, x.eintrag.id)); }
@@ -192,7 +195,9 @@ async function uebernehmenViele(liste, { weiter = true } = {}) {
       if (x.fach !== 'eingang-bookledgerpro' || !b.uebergabeBeschreibung || !z.uebergaben) throw new Error('Bitte BookLedgerPro aktualisieren, um diese Pro-Übergabe zu prüfen.');
       vertrag = await b.uebergabeBeschreibung(z.kennung, x.eintrag.id);
     } else vertrag = await proAltVertrag(z.kennung, x.fach, x.eintrag, dateien[i]);
-    const quittung = await proDateiAufnehmen(dateien[i], vertrag);
+    const mappe = istSteuermappeDatei(dateien[i], vertrag);
+    if (mappe) mappen++;
+    const quittung = mappe ? await steuermappeAufnehmen(dateien[i], vertrag) : await proDateiAufnehmen(dateien[i], vertrag);
     const aktuell = await b.zustand();
     if (!aktuell?.offen || aktuell.kennung !== z.kennung) throw new Error('Der Pro-Tresor hat gewechselt. Der gespeicherte Beleg bleibt erhalten; die Bestätigung ist noch offen.');
     if (kanonisch) {
@@ -202,8 +207,22 @@ async function uebernehmenViele(liste, { weiter = true } = {}) {
     else await b.markieren(x.fach, x.eintrag.id);
   }
   _wahl.clear();
-  if (weiter) navigate('documents');
+  if (weiter) navigate(mappen === liste.length ? 'steuer' : 'documents');
   return liste.length;
+}
+
+// Steuermappe der Familienakte (Klaus 2026-12-08): Übergabe mit `bezug: "steuermappe-<jahr>"` (oder ein älterer Eintrag
+// namens steuermappe-<jahr>.json) wird kein Beleg, sondern ergänzt den Jahresdatensatz unter „Steuer“. Prüfsumme wie
+// bei jeder Übergabe; das Jahr der Datei muss zum Bezug passen. Die Quittung hat dieselbe Form wie beim Beleg.
+export function istSteuermappeDatei(file, vertrag) {
+  if (jahrAusBezug(vertrag && vertrag.bezug) != null) return true;
+  return /^steuermappe-\d{4}\.json$/i.test(String((file && file.name) || ''));
+}
+async function steuermappeAufnehmen(file, vertrag) {
+  const m = await proMerkmale(file, vertrag);
+  const jahr = jahrAusBezug(m.bezug) ?? Number((/^steuermappe-(\d{4})\.json$/i.exec(file.name) || [])[1]);
+  await steuermappeAnnehmen(await file.text(), { jahr });
+  return { id: m.id, quelle: m.quelle, ziel: 'bookledgerpro', sha256: m.sha256, groesse: m.groesse, belegId: null, stand: 'im-eingang' };
 }
 
 // 3 · „In ‹App› öffnen“: startet die andere Pro-App (feste Liste in Java), übergeben wird nichts.

@@ -21,6 +21,20 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**Steuermappe → „Steuer <Jahr>“ (Klaus 08.12.2026, ROADMAP 7.4 schlank; Plan Meine-Familienakte `docs/PLAN_2026-12-08_STEUERMAPPE.md`, Bausitzung F):**
+die Familienakte sammelt die Steuerbelege eines Jahres, BLP nimmt `steuermappe-<jahr>.json` (Fassung 1, `art: "steuermappe"`) an und rechnet zusammen –
+**nichts wird gebucht, kein Entwurf, keine Steuerberechnung, nichts an ELSTER**. Rein `src/domain/steuermappe.js` (`istSteuermappe`, `leseSteuermappe`,
+`mappeErgaenzen`: gleiche Posten-id = derselbe Posten, `ersetzt` = Korrektur, zweimal einlesen ändert nichts; `summen`, `ausfuellhilfeN`, `belegZuPosten` über
+`dokumentId`/`sha256`; Kategorien = die der Mappe, `steuerart` tolerant (Fachbegriff oder Vorschau-Kürzel), Pauschbetrag-Tabelle je Jahr `PAUSCHBETRAG_ARBEITNEHMER`
+nur 2022–2025). Ablage verschlüsselt je Jahr `steuermappe:<jahr>` (`steuermappe-store.js`). Annahme: Ansicht „Steuer“ (Knopf „Steuermappe einlesen“), Belege →
+„Bankauszug einlesen“ neben dem Portemonnaie-Monat, Tresorordner/Eingang mit `bezug: steuermappe-<jahr>` (Prüfsumme über `proMerkmale`, Jahr muss passen, Quittung wie
+beim Beleg; die Mappe wird kein Beleg). Ansicht `src/ui/views/steuer.js` (Menü „Auswerten“ → „Steuer“): sichtbar im Modus Privat und Berater, sonst erst mit
+`settings.steuerJahre`; Kacheln Alltagswort groß/Fachbegriff klein, Summe, Belege aufklappbar (Tipp öffnet den verknüpften Beleg), Ausfüllhilfe Anlage N ·
+Werbungskosten nur mit Feldnamen (keine Zeilennummern), Erklärsätze hinter ⓘ. Proben `run.mjs` „Steuermappe“ (+22) · `tests/smoke_steuer.mjs` 32 (echter Tresor,
+Tresor-Brücke gestellt, 360 px/200 %) · Gegenproben 6/6 rot · `smoke_design` 92 (Privat jetzt 11 Punkte). `sw.js` v314. ⚠ Format-Brief von Sitzung D lag noch
+nicht vor (gebaut nach Plan, Fassung 1); nicht am Gerät; keine echte Mappe aus der Familienakte; Betriebsmodus ohne Entwürfe (bewusst).
+⚠ Vorbestehend auf main: `smoke_ohne_web` „4 · Übernehmen“ 2 ROT (Probe kennt die Pro-Verbund-Quittung nicht), unberührt.
+
 **0.1.21 (Klaus 04.12.2026: Freigabe zur Veröffentlichung):** Inhalt „Ein Arbeitsplatz, zwei Fragen“ (#489); Android Code 22, Windows gleich, `sw.js` v313. **veröffentlicht 04.12.2026** (Android `34671471…f8f8`, Windows `921bcc84…945d`, eigener Server); Nachweis `docs/PULS.md`; nicht erneut auslösen, nächste Fassung 0.1.22.
 
 **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** die Private Akte legt die Monatsdatei `portemonnaie-JJJJ-MM.json` ins Fach `Eingang-BookLedgerPro`, der Tresorordner hier erkennt sie (über `portemonnaieImport.js`) und öffnet das vorhandene Einlese-Fenster; Quittung erst nach den Entwürfen. Plan im Repo Private-Akte: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.

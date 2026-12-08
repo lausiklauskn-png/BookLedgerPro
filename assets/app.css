@@ -1102,3 +1102,25 @@ input[type="password"], input[type="text"], input[type="number"], input[type="da
 .denkt .punkte b:nth-child(3) { transform: rotate(240deg); transform-origin: 2px 8px; opacity: .5; }
 @keyframes denkt-drehen { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .denkt .punkte { animation-duration: 3s; } }
+
+/* „Steuer <Jahr>“ (Klaus 2026-12-08): Kategorie-Kacheln, aufklappbare Belege, Ausfüllhilfe — eine Zeile je Eintrag, nichts über den Rand. */
+.steuer-kats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: .5rem; align-items: start; }
+.steuer-kat { border: 1px solid var(--border, rgba(127,127,127,.3)); border-radius: 10px; min-width: 0; }
+.steuer-kat.auf { grid-column: 1 / -1; }
+.steuer-kat-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; width: 100%; padding: .45rem .7rem; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.steuer-kat-kopf:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
+.steuer-kat-name, .steuer-kat-zahl { display: flex; flex-direction: column; min-width: 0; }
+.steuer-kat-zahl { align-items: flex-end; flex: 0 0 auto; margin-left: auto; }
+.steuer-kat-name b, .steuer-kat-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steuer-kat-zahl b, .steuer-kat-zahl small { white-space: nowrap; }
+.steuer-liste { border-top: 1px solid var(--border, rgba(127,127,127,.3)); }
+.steuer-zeile, .steuer-feld { display: flex; flex-wrap: wrap; align-items: center; column-gap: .6rem; padding: .3rem .7rem; min-width: 0; font-size: .92rem; }
+.steuer-zeile + .steuer-zeile { border-top: 1px solid var(--border, rgba(127,127,127,.18)); }
+.steuer-zeile.mit-beleg { cursor: pointer; }
+.steuer-zeile.mit-beleg .steuer-t { text-decoration: underline; text-decoration-color: rgba(127,127,127,.5); text-underline-offset: 2px; }
+.steuer-d, .steuer-b, .steuer-p { flex: 0 0 auto; white-space: nowrap; }
+.steuer-t { flex: 1 1 6em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steuer-b { font-variant-numeric: tabular-nums; }
+.steuer-p { font-size: .75rem; padding: 0 .45rem; border-radius: 99px; background: var(--surface-2, rgba(127,127,127,.12)); max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
+.steuer-feld { padding-inline: 0; border-top: 1px solid var(--border, rgba(127,127,127,.18)); }
+.steuer-summe { font-weight: 600; }

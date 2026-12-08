@@ -7147,7 +7147,7 @@ await section('Design-Grundlage: Strichsymbole (PBP-Satz byte-1:1, BLP-Fachsymbo
     .forEach((id) => ok('Fachsymbol ' + id, blpIds.includes(id)));
   const sh = readFileSync(new URL('../src/ui/shell.js', import.meta.url), 'utf8');
   const nav = [...sh.matchAll(/\['([a-z]+)', 'nav\.[a-z]+', '((?:pb|blp)-[a-z-]+)'\]/g)].map((m) => [m[1], m[2]]);
-  ok('jede der 25 Ansichten trägt ein vorhandenes Symbol', nav.length === 25 && nav.every(([, ic]) => pbIds.includes(ic) || blpIds.includes(ic)), nav.filter(([, ic]) => !pbIds.includes(ic) && !blpIds.includes(ic)).join(','));
+  ok('jede der 26 Ansichten trägt ein vorhandenes Symbol', nav.length === 26 && nav.every(([, ic]) => pbIds.includes(ic) || blpIds.includes(ic)), nav.filter(([, ic]) => !pbIds.includes(ic) && !blpIds.includes(ic)).join(','));
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   ok('Sprites und icons.js im Vorrat, Cache ≥ v256', ['./assets/pb-icons.svg', './assets/blp-icons.svg', './src/ui/icons.js'].every((f) => sw.includes(`'${f}'`)) && Number(sw.match(/CACHE_VERSION = 'v(\d+)'/)[1]) >= 256);
 });
@@ -8185,6 +8185,65 @@ await section('Ein Arbeitsplatz, zwei Fragen (Klaus 2026-12-03)', async () => {
   ok('Freigaben: Rückgabe nur geprüft (Tresor, Sicherung, Modellablage)', /if \(tree == null \|\| inGebrauch\(context, tree\)\) return false;/.test(u(J + 'Freigaben.java')) && !u(J + 'BlpTresorPlugin.java').includes('releasePersistableUriPermission'));
   ok('Modellwahl geschützt (Spracherkennung, Start)', /modellwahlVorher\(\)[\s\S]{0,200}nativ\.wahl\(\)/.test(u('src/ui/spracherkennung.js')) && u(J + 'BlpTresorPlugin.java').includes('Freigaben.modellwahlNachher(getContext())'));
   ok('importSnapshot „merge“ über ergaenzungsPlan, Fremd-Tresor-Schutz', /const plan = ergaenzungsPlan\(/.test(u('src/core/backup.js')) && /await pruefeGleicherSchluessel\(records\);/.test(u('src/core/backup.js')));
+});
+
+await section('Steuermappe (Klaus 2026-12-08, ROADMAP 7.4)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const u = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const S = await import('../src/domain/steuermappe.js');
+  const N = await import('../src/domain/nutzungsmodus.js');
+  const sha = 'a'.repeat(64);
+  const mappe = { art: 'steuermappe', fassung: 1, quelle: 'familienakte', jahr: 2025, erstellt: '2026-01-10T08:00:00Z',
+    personen: [{ id: 'p1', rolle: 'steuerpflichtig' }, { id: 'p2', rolle: 'kind', name: 'Kind 1' }],
+    posten: [
+      { id: 'a1', datum: '2025-03-14', cent: 4290, richtung: 'aus', steuerart: 'werbungskosten', anlage: 'N', unterart: 'arbeitsmittel', person: 'p1', text: 'Fachbuch', beleg: { dokumentId: 'dok-1', name: 'fachbuch.pdf', sha256: sha } },
+      { id: 'a2', datum: '2025-09-02', cent: 26900, richtung: 'aus', steuerart: 'arbeit', unterart: 'homeoffice', person: 'p1', text: 'Bürostuhl' },
+      { id: 'a3', datum: '2025-03-01', cent: 5800, richtung: 'aus', steuerart: 'werbungskosten', unterart: 'Monatskarte', person: 'p1', text: 'Monatskarte Bahn' },
+      { id: 'h1', datum: '2025-06-18', cent: 18000, richtung: 'aus', steuerart: 'haushaltsnah', anlage: '35a', text: 'Heizungswartung Lohnanteil' },
+      { id: 'h2', datum: '2025-06-18', cent: 17000, richtung: 'aus', steuerart: 'haushaltsnah', text: 'Heizungswartung korrigiert', ersetzt: 'h1' },
+      { id: 'g1', datum: '2025-07-21', cent: 34900, richtung: 'aus', steuerart: 'gesundheit', person: 'p2', text: 'Brille' },
+      { id: 'g2', datum: '2025-08-01', cent: 4000, richtung: 'ein', steuerart: 'gesundheit', text: 'Erstattung Kasse' },
+      { id: 'k1', datum: '2025-12-31', cent: 186000, richtung: 'aus', steuerart: 'kinder', person: 'p2', text: 'Kita' },
+      { id: 'x1', datum: '2025-01-05', cent: 100, richtung: 'aus', steuerart: 'unbekanntes-ding', text: 'Rätsel' },
+      { id: 'bad', datum: '2025-13', cent: 1, richtung: 'aus' },
+    ],
+    summen: [{ anlage: 'N', steuerart: 'werbungskosten', cent: 36990 }] };
+  ok('istSteuermappe: Text und Objekt; Portemonnaie nicht', S.istSteuermappe(JSON.stringify(mappe)) && S.istSteuermappe(mappe) && !S.istSteuermappe({ art: 'portemonnaie-monat' }) && !S.istSteuermappe('kaputt{'));
+  const g = S.leseSteuermappe(JSON.stringify(mappe));
+  ok('lesen: 9 gültige Posten, unvollständiger gemeldet', g.ok && g.posten.length === 9 && g.warnungen.some((w) => w.code === 'posten-unvollstaendig'));
+  ok('Kategorien: Fachbegriff und Vorschau-Kürzel landen gleich (werbungskosten = arbeit)', g.posten.filter((p) => p.kategorie === 'arbeit').length === 3);
+  ok('unbekannte steuerart → „Noch nicht eingeordnet“ mit Hinweis', g.posten.find((p) => p.id === 'x1').kategorie === 'sonstiges' && g.warnungen.some((w) => w.code === 'kategorie-unbekannt'));
+  ok('mitgelieferte Summe stimmt → kein Summen-Hinweis', !g.warnungen.some((w) => w.code === 'summe-differenz'));
+  ok('falsche Fassung / Jahr passt nicht zum Bezug → Fehler', S.leseSteuermappe({ ...mappe, fassung: 2 }).fehler[0] === 'fassung-unbekannt' && S.leseSteuermappe(mappe, { jahr: 2024 }).fehler[0] === 'jahr-passt-nicht');
+  ok('Bezug steuermappe-<jahr>', S.jahrAusBezug('steuermappe-2025') === 2025 && S.jahrAusBezug('portemonnaie-2025-11') === null);
+  const sm = S.summen(g);
+  ok('Korrektur (ersetzt) gilt, Abgelöstes zählt nicht', sm.kategorien.haus.ausCent === 17000 && sm.kategorien.haus.anzahl === 1);
+  ok('Erstattung steht getrennt, wird nicht abgezogen', sm.kategorien.gesundheit.ausCent === 34900 && sm.kategorien.gesundheit.einCent === 4000);
+  const h = S.ausfuellhilfeN({ ...g, jahr: 2025 });
+  ok('Ausfüllhilfe N: Felder Wege/Arbeitsmittel/Homeoffice, Summe 369,90 €', h.zeilen.map((z) => z.key).join() === 'wege,arbeitsmittel,homeoffice' && h.gesamtCent === 36990);
+  ok('Pauschbetrag 2025 = 1.230 €, unter Pauschbetrag; Jahr ohne Tabelle → keiner', h.pauschbetragCent === 123000 && h.ueberPauschbetrag === false && S.ausfuellhilfeN({ ...g, jahr: 2031 }).pauschbetragCent === null);
+  const r1 = S.mappeErgaenzen(null, g);
+  const r2 = S.mappeErgaenzen(r1.datensatz, g);
+  ok('Jahresdatensatz steuermappe:2025; zweimal einlesen ändert nichts', r1.datensatz.id === 'steuermappe:2025' && r1.neu === 9 && r2.neu === 0 && r2.geaendert === 0 && r2.gleich === 9 && JSON.stringify(r2.datensatz.posten) === JSON.stringify(r1.datensatz.posten));
+  const g3 = S.leseSteuermappe({ ...mappe, posten: [{ ...mappe.posten[0], cent: 4990 }, { id: 'n1', datum: '2025-10-01', cent: 1000, richtung: 'aus', steuerart: 'spenden' }] });
+  const r3 = S.mappeErgaenzen(r1.datensatz, g3);
+  ok('gleiche id = derselbe Posten (neue Fassung), neue kommen dazu, nichts fällt weg', r3.geaendert === 1 && r3.neu === 1 && r3.datensatz.posten.length === 10 && r3.datensatz.posten.find((p) => p.id === 'a1').cent === 4990);
+  ok('Beleg-Verknüpfung über dokumentId oder sha256', S.belegZuPosten(g.posten[0], [{ id: 'b9', proUebergabe: { dokumentId: 'x' } }, { id: 'b1', proUebergabe: { dokumentId: 'dok-1' } }]).id === 'b1'
+    && S.belegZuPosten(g.posten[0], [{ id: 'b2', proUebergabe: { sha256: sha } }]).id === 'b2' && S.belegZuPosten(g.posten[1], [{ id: 'b1' }]) === null);
+  ok('Ansicht steuer: Privat und Berater ja; Selbstständig erst mit eingelesener Mappe', N.zeigeAnsicht({ nutzungsmodus: 'privat' }, 'steuer') && N.zeigeAnsicht({ nutzungsmodus: 'berater' }, 'steuer')
+    && !N.zeigeAnsicht({ nutzungsmodus: 'selbststaendig' }, 'steuer') && N.zeigeAnsicht({ nutzungsmodus: 'selbststaendig', steuerJahre: [2025] }, 'steuer'));
+  const V = u('src/ui/views/steuer.js');
+  ok('Ansicht ohne Soll/Haben-Sprache und ohne Buchen', !/\b(Soll|Haben|saveEntwurf|festschreiben|Buchung)\b/.test(V));
+  const D = u('src/ui/views/documents.js'), T = u('src/ui/views/tresorordner.js');
+  ok('Datei-Import: Steuermappe neben Portemonnaie, ohne Entwurf', /if \(istSteuermappe\(roh\)\) \{\s*const r = await steuermappeAnnehmen\(roh\);/.test(D));
+  ok('Tresorordner: Bezug steuermappe-<jahr> → Jahresdatensatz, Prüfsumme über proMerkmale, Quittung wie beim Beleg', /mappe \? await steuermappeAufnehmen\(dateien\[i\], vertrag\) : await proDateiAufnehmen/.test(T) && /const m = await proMerkmale\(file, vertrag\);/.test(T));
+  const sw = u('sw.js');
+  ok('sw.js hält Steuermappe vor', ["'./src/domain/steuermappe.js'", "'./src/domain/steuermappe-store.js'", "'./src/ui/views/steuer.js'"].every((f) => sw.includes(f)));
+  const i18 = u('src/ui/i18n.js');
+  const keys = [...new Set([...V.matchAll(/t\('(steuer\.[a-zA-Z.]+)'\)/g)].map((m) => m[1]))].concat(['nav.steuer', 'docs.steuermappeOeffnen', 'steuer.fehler.kein-json', 'steuer.fehler.falsche-art', 'steuer.fehler.fassung-unbekannt', 'steuer.fehler.jahr-ungueltig', 'steuer.fehler.jahr-passt-nicht']);
+  const fehlt = keys.filter((k) => (i18.match(new RegExp(`'${k.replace(/\./g, '\\.')}'`, 'g')) || []).length !== 2);
+  ok('i18n DE/EN: alle Steuer-Texte zweimal (' + keys.length + ')', keys.length > 15 && !fehlt.length, fehlt.join(','));
+  ok('kein „Steuerberatung“ auf der Seite', !/Steuerberatung/i.test(V) && !/'steuer\.[^']*': '[^']*Steuerberatung/.test(i18));
 });
 
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);
