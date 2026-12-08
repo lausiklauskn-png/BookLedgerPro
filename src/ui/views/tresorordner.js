@@ -413,7 +413,7 @@ export async function neuImTresorordner() {
 // wie „Übernehmen“ von Hand: lesen, Prüfsumme, dauerhaft speichern, dann quittieren. Übernommen wird als Beleg, gebucht
 // wird nichts (der Buchungsvorschlag kommt wie immer).
 export const EINGANG_FACH = 'eingang-bookledgerpro';
-const APP_NAMEN = { 'workflow-pdf-pro': 'Workflow PDF Pro', 'private-brain': 'Private Brain Pro', familienakte: 'Familienakte', 'private-brain-v3': 'Private Brain V3' };
+const APP_NAMEN = { 'workflow-pdf-pro': 'Workflow PDF Pro', 'private-brain': 'Private Brain Pro', familienakte: 'Familienakte', 'private-brain-v3': 'Private Brain V3', 'private-akte': 'Private Akte' };
 export function quelleName(e) {
   let q = e && e.schreiber;
   try { const v = JSON.parse((e && e.auszug) || ''); if (v && v.quelle) q = v.quelle; } catch { /* kein Vertrag */ }
@@ -440,6 +440,20 @@ export async function eingangUebernehmen() {
     const neu = await eingangNeu();
     return neu.length ? await uebernehmenViele(neu, { weiter: false }) : 0;
   } finally { _eingangLaeuft = false; }
+}
+
+/** Steuermappen im Eingang (Klaus 08.12.: „automatisch in BLP ankommen“): beim Öffnen von „Steuer“ und beim Start von selbst übernehmen,
+ *  unabhängig vom Haken „eingangAutomatisch“ (eine Mappe wird kein Beleg und nichts wird gebucht). Wirft nie; gibt die Zahl zurück. */
+export async function steuermappenAbholen() {
+  if (_eingangLaeuft) return 0;
+  _eingangLaeuft = true;
+  try {
+    const neu = (await eingangNeu()).filter((x) => {
+      let v = null; try { v = JSON.parse(x.eintrag.auszug || ''); } catch { v = null; }
+      return istSteuermappeDatei({ name: x.eintrag.name }, v);
+    });
+    return neu.length ? await uebernehmenViele(neu, { weiter: false }) : 0;
+  } catch { return 0; } finally { _eingangLaeuft = false; }
 }
 
 /** Mit Einstellung „eingangAutomatisch“: übernimmt beim Öffnen von selbst. Wirft nie (Fehler → 0, der Hinweis bleibt). */

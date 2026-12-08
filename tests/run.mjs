@@ -7702,7 +7702,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.22 · Code 23 (Android), Windows gleich', /versionCode 23\b/.test(gr) && /versionName "0\.1\.22"/.test(gr) && tc.version === '0.1.22');
+    ok('Version 0.1.23 · Code 24 (Android), Windows gleich', /versionCode 24\b/.test(gr) && /versionName "0\.1\.23"/.test(gr) && tc.version === '0.1.23');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
@@ -8245,6 +8245,9 @@ await section('Steuermappe (Klaus 2026-12-08, ROADMAP 7.4)', async () => {
   const keys = [...new Set([...V.matchAll(/t\('(steuer\.[a-zA-Z.]+)'\)/g)].map((m) => m[1]))].concat(['nav.steuer', 'docs.steuermappeOeffnen', 'steuer.fehler.kein-json', 'steuer.fehler.falsche-art', 'steuer.fehler.fassung-unbekannt', 'steuer.fehler.jahr-ungueltig', 'steuer.fehler.jahr-passt-nicht']);
   const fehlt = keys.filter((k) => (i18.match(new RegExp(`'${k.replace(/\./g, '\\.')}'`, 'g')) || []).length !== 2);
   ok('i18n DE/EN: alle Steuer-Texte zweimal (' + keys.length + ')', keys.length > 15 && !fehlt.length, fehlt.join(','));
+  ok('Steuermappen von selbst abholen: beim Öffnen von „Steuer“ und beim Start (nur Mappen, unabhängig vom Haken)', /steuermappenAbholen\(\)/.test(V) && /m\.steuermappenAbholen\(\)/.test(u('src/ui/views/dashboard.js'))
+    && /export async function steuermappenAbholen\(\)[\s\S]{0,400}istSteuermappeDatei\(/.test(T));
+  ok('Quelle „private-akte“ zugelassen und als „Private Akte“ benannt', /'private-akte'\]/.test(u('src/domain/proUebergabe.js')) && /'private-akte': 'Private Akte'/.test(V) && /'private-akte': 'Private Akte'/.test(T));
   ok('kein „Steuerberatung“ auf der Seite', !/Steuerberatung/i.test(V) && !/'steuer\.[^']*': '[^']*Steuerberatung/.test(i18));
 });
 

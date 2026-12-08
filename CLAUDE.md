@@ -21,6 +21,15 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.23 (Klaus 08.12.2026: „Du bekommst schon jetzt mein Ja für das Hochladen von Book Ledger Pro“, über die Hauptsitzung; in dieser Sitzung Freigabe „um das Projekt zu Ende zu führen“):**
+Inhalt #497 (Sicherungsort auf der Übersicht, Haken „Entsperrt lassen“) und #498 (Steuermappen von selbst abholen, Quelle „Private Akte“); Android Code 24, Windows gleich, `sw.js` v316.
+
+**Steuermappen von selbst abholen, Quelle „Private Akte“ (Klaus 08.12.):** `steuermappenAbholen()` in `tresorordner.js` übernimmt aus dem Eingang **nur Steuermappen**
+(Bezug `steuermappe-<jahr>` oder Name `steuermappe-<jahr>.json`), unabhängig vom Haken „eingangAutomatisch“ – beim Öffnen von „Steuer“ und einmal beim Start
+(Übersicht, nur App). Belege bleiben beim Haken (ab Werk aus). Quelle `private-akte` in `proUebergabe` zugelassen, Name „Private Akte“; die Herkunft steht in der
+Meldung („Steuermappe 2025 (Private Akte) eingelesen …“) und im Kasten-Titel („Kategorien · Private Akte“). ⚠ Über den Tresor-Eingang kann die Private Akte erst
+schreiben, wenn das gemeinsame Tresor-Paket (Quelle Workflow PDF Pro, `Fach.APPS`) sie kennt – bis dahin als Datei. `smoke_steuer` 34 · Gegenproben 2/2.
+
 **Sicherungsort auf der Übersicht (Klaus' Gerätetest 0.1.22, 08.12.2026: „Kann man hier den Ordner der Datensicherung ändern?“):** Tresor und Sicherung lagen
 auf derselben SD-Karte, ändern ging nur in den Einstellungen. Jetzt zeigt die Karte „Datensicherung“ (Übersicht, nur App) den Ort in ihrer Kopfzeile und den Knopf
 „Speicher wählen“ – bei gleichem Datenträger wie der Tresor „Anderen Speicher wählen“ und „· gleicher Datenträger wie der Tresor“ in derselben Zeile; ein Tipp öffnet

@@ -32,14 +32,21 @@ export async function steuermappeAnnehmen(text, opts = {}) {
   return r;
 }
 
+const QUELLEN = { familienakte: 'Familienakte', 'private-akte': 'Private Akte' };
+export function quelleName(q) { return QUELLEN[q] || q || ''; }
 export function ergebnisText(r) {
-  return t('steuer.eingelesen').replace('{jahr}', String(r.jahr)).replace('{neu}', String(r.neu))
+  return t('steuer.eingelesen').replace('{jahr}', String(r.jahr) + (r.quelle ? ' (' + quelleName(r.quelle) + ')' : '')).replace('{neu}', String(r.neu))
     .replace('{geaendert}', String(r.geaendert)).replace('{gleich}', String(r.gleich));
 }
 
 export async function mountSteuer(host) {
   _host = host;
   await zeichnen();
+  // App: Steuermappen aus dem Tresor-Eingang von selbst abholen (Familienakte, später Private Akte); danach neu zeichnen.
+  if (typeof window !== 'undefined' && window.BLPNative && window.BLPNative.tresor) {
+    const n = await (await import('./tresorordner.js')).steuermappenAbholen();
+    if (n && _host === host) await zeichnen();
+  }
 }
 
 async function einlesen() {
@@ -69,7 +76,7 @@ async function zeichnen() {
       mappen.map((m) => el('option', { value: String(m.jahr), text: String(m.jahr), selected: m.jahr === _jahr }))));
   }
   const teile = [
-    el('h1', { text: titel }),
+    el('h1', { text: titel, ...(mappe && mappe.quelle ? { title: quelleName(mappe.quelle), 'data-steuer-quelle': mappe.quelle } : {}) }),
     el('div', { class: 'btn-row' }, kopf),
   ];
   if (_meldung) teile.push(el('p', { class: _meldung.fehler ? 'form-error' : 'muted small', 'data-steuer-meldung': '', text: _meldung.text }));
@@ -106,7 +113,7 @@ function kategorienKarte(mappe, belege) {
     kacheln.push(kachel);
   }
   return el('div', { class: 'card', 'data-steuer-kategorien': '' }, [
-    el('h2', { class: 'card-title', text: t('steuer.kategorien') }),
+    el('h2', { class: 'card-title', 'data-steuer-herkunft': mappe.quelle || '', text: t('steuer.kategorien') + (mappe.quelle ? ' · ' + quelleName(mappe.quelle) : '') }),
     el('p', { class: 'muted small', text: t('steuer.kategorienHint') }),
     el('div', { class: 'steuer-kats' }, kacheln),
   ]);

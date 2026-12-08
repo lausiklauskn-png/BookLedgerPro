@@ -20,5 +20,5 @@ export async function steuermappeEinlesen(eingabe, opts = {}) {
   const alt = await getSteuermappe(g.jahr);
   const r = mappeErgaenzen(alt, g);
   if (r.neu || r.geaendert || !alt) await encPut(r.datensatz);
-  return { ok: true, fehler: [], warnungen: g.warnungen, jahr: g.jahr, neu: r.neu, geaendert: r.geaendert, gleich: r.gleich };
+  return { ok: true, fehler: [], warnungen: g.warnungen, jahr: g.jahr, quelle: g.quelle, neu: r.neu, geaendert: r.geaendert, gleich: r.gleich };
 }

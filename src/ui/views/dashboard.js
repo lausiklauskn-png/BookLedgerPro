@@ -20,7 +20,13 @@ import { wirtschaftsjahrVon } from '../../domain/geschaeftsjahr.js';
 import { MycelDivider } from '../mycel.js';
 import { datensicherungKarte } from '../datensicherung.js';
 
+let _steuermappenGeholt = false;
 export async function mountDashboard(host) {
+  // Beim Start (erste Übersicht der Sitzung, nur App): Steuermappen aus dem Tresor-Eingang von selbst abholen (Klaus 08.12.). Still, wirft nie.
+  if (!_steuermappenGeholt && typeof window !== 'undefined' && window.BLPNative && window.BLPNative.tresor) {
+    _steuermappenGeholt = true;
+    import('./tresorordner.js').then((m) => m.steuermappenAbholen()).catch(() => {});
+  }
   mount(host, el('section', { class: 'view' }, [el('h1', { text: t('nav.dashboard') }), el('p', { class: 'muted', text: '…' })]));
 
   const s = getSettings();
