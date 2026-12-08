@@ -21,6 +21,13 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.24 (Klaus' Ja für BLP-Hochladen, über die Hauptsitzung):** Tresor-Paket aus Workflow PDF Pro @ `0ea20ad` byte-gleich nachgezogen
+(`tools/native/tresor-nachziehen.mjs`): `Fach.APPS` kennt jetzt `private-akte` und `datei-organizer`, neue Fächer `eingang-private-akte` und `profile`
+(„Maske-Profile“, `Profile.java`) – damit kann die **Private Akte ihre Steuermappe über den Tresor-Eingang** an BLP geben (vorher `TRESOR_APP_UNBEKANNT`).
+`FACH_ORDNER` (Schutz „falscher Ordner gewählt“) auf elf. Probe `tests/smoke_tresor_privateakte.mjs` (übersetzt das Paket mit `javac`, Private Akte legt
+`steuermappe-2025.json` in `eingang-bookledgerpro`, BLP liest Vertrag mit `quelle: private-akte`, quittiert) 5 grün · Gegenprobe altes Paket → ROT.
+Android Code 25, Windows gleich, `sw.js` v317. ⚠ Nicht am Gerät.
+
 **0.1.23 (Klaus 08.12.2026: „Du bekommst schon jetzt mein Ja für das Hochladen von Book Ledger Pro“, über die Hauptsitzung; in dieser Sitzung Freigabe „um das Projekt zu Ende zu führen“):**
 Inhalt #497 (Sicherungsort auf der Übersicht, Haken „Entsperrt lassen“) und #498 (Steuermappen von selbst abholen, Quelle „Private Akte“); Android Code 24, Windows gleich, `sw.js` v316.
 

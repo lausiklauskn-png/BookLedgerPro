@@ -212,8 +212,9 @@ try {
 
   await datei('steuermappe-2020.json', Buffer.from(JSON.stringify({ art: 'steuermappe', fassung: 1, quelle: 'familienakte', jahr: 2020, erstellt: '2026-01-01T00:00:00Z',
     personen: [{ id: 'p1', rolle: 'steuerpflichtig' }], posten: [{ id: 'fa-9', datum: '2020-05-05', cent: 7700, richtung: 'aus', steuerart: 'werbungskosten', unterart: 'fortbildung', text: 'Kurs' }] })));
-  await page.waitForFunction(() => /1 neu/.test(document.querySelector('[data-steuer-meldung]')?.textContent || ''));
-  await page.click('[data-steuer-kat="arbeit"]').catch(() => {});
+  await page.waitForFunction(() => /1 neu/.test(document.querySelector('[data-steuer-meldung]')?.textContent || '') && /Familienakte/.test(document.querySelector('[data-steuer-herkunft]')?.textContent || ''));
+  // Die Ansicht zeichnet nach dem Einlesen neu; die Kategorie erst danach öffnen (und nur, wenn sie noch zu ist).
+  for (let i = 0; i < 3 && !(await page.$('[data-steuer-liste="arbeit"]')); i++) { await page.click('[data-steuer-kat="arbeit"]').catch(() => {}); await page.waitForTimeout(300); }
   await page.waitForSelector('[data-steuer-liste="arbeit"]');
   ok('beide Akten im selben Jahr: eine Ansicht, Titel nennt beide, Posten mit Herkunft', /Kategorien · Private Akte \+ Familienakte/.test(await page.textContent('[data-steuer-herkunft]'))
     && (await page.getAttribute('[data-steuer-posten="fa-9"] [data-steuer-posten-herkunft]', 'data-steuer-posten-herkunft')) === 'familienakte'

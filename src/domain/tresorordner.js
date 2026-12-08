@@ -105,9 +105,10 @@ export function eintraegeSuchen(faecher, frage) {
 /** Für die Bedeutungssuche: ein Text je Eintrag (Name + Auszug), normalisiert gekürzt. */
 export function bedeutungsText(e) { return normalisieren(eintragSuchtext(e)).slice(0, 600); }
 
-/** Alle neun Fach-Ordner des gemeinsamen Tresors (Fach.java im Paket de.familyprojekt.tresor, Stand 01.11.2026). */
+/** Alle elf Fach-Ordner des gemeinsamen Tresors (Fach.java im Paket de.familyprojekt.tresor, Stand Workflow PDF Pro 0ea20ad, 08.12.2026:
+ *  dazu Eingang-Private-Akte und das gemeinsame Fach Maske-Profile). */
 export const FACH_ORDNER = Object.freeze(['Private Brain', 'Workflow PDF Pro', 'BookLedgerPro', 'Familienakte', 'Private Brain V3',
-  'Eingang-BookLedgerPro', 'Eingang-WorkflowPDF', 'Eingang-Familienakte', 'Eingang-Private-Brain']);
+  'Eingang-BookLedgerPro', 'Eingang-WorkflowPDF', 'Eingang-Familienakte', 'Eingang-Private-Brain', 'Eingang-Private-Akte', 'Maske-Profile']);
 /** Der Verwaltungsordner im Tresor (Schlüsselplätze, Verzeichnis, Marken) — nie selbst wählen. */
 export const VERWALTUNG_ORDNER = 'Tresorordner';
 
