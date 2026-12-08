@@ -7702,7 +7702,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.23 · Code 24 (Android), Windows gleich', /versionCode 24\b/.test(gr) && /versionName "0\.1\.23"/.test(gr) && tc.version === '0.1.23');
+    ok('Version 0.1.24 · Code 25 (Android), Windows gleich', /versionCode 25\b/.test(gr) && /versionName "0\.1\.24"/.test(gr) && tc.version === '0.1.24');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
@@ -7719,7 +7719,8 @@ await section('Tresor-Plan 2026-11-03: falscher Ordner, Wo liegt was?, Speichern
   const fachJava = new URL('../android/app/src/main/java/de/familyprojekt/tresor/Fach.java', import.meta.url);
   if (_da(fachJava)) {
     const ordner = [..._readSpore(fachJava, 'utf8').matchAll(/new Fach\("[a-z0-9-]+", "([^"]+)"/g)].map((m) => m[1]);
-    ok('FACH_ORDNER = genau die ' + ordner.length + ' Fächer aus Fach.java (neun, mit Eingang-Private-Brain)', ordner.length === 9 && JSON.stringify([...ordner].sort()) === JSON.stringify([...to.FACH_ORDNER].sort()));
+    ok('Tresor-Paket kennt die Private Akte (PRIVATE_AKTE_APP in Fach.APPS, Eingang-Private-Akte)', /PRIVATE_AKTE_APP = "private-akte"/.test(_readSpore(fachJava, 'utf8')) && /DATEI_ORGANIZER_APP, PRIVATE_AKTE_APP\)\)/.test(_readSpore(fachJava, 'utf8')));
+    ok('FACH_ORDNER = genau die ' + ordner.length + ' Fächer aus Fach.java (elf, mit Eingang-Private-Akte und Maske-Profile)', ordner.length === 11 && JSON.stringify([...ordner].sort()) === JSON.stringify([...to.FACH_ORDNER].sort()));
   }
   const tv = _readSpore(new URL('../src/ui/views/tresorordner.js', import.meta.url), 'utf8');
   ok('Tresorordner-Ansicht: „anlegen“ nur nach confirm(neuAnlegenFrage), nie im Verwaltungs- oder Fachordner', /if \(!confirm\(t\('tresor\.neuAnlegenFrage'\)/.test(tv) && /if \(!z\.istFachOrdner && !art\)/.test(tv));
