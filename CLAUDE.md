@@ -29,7 +29,7 @@ Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „E
 Android Code 25, Windows gleich, `sw.js` v317. ⚠ Nicht am Gerät.
 
 **0.1.23 (Klaus 08.12.2026: „Du bekommst schon jetzt mein Ja für das Hochladen von Book Ledger Pro“, über die Hauptsitzung; in dieser Sitzung Freigabe „um das Projekt zu Ende zu führen“):**
-Inhalt #497 (Sicherungsort auf der Übersicht, Haken „Entsperrt lassen“) und #498 (Steuermappen von selbst abholen, Quelle „Private Akte“); Android Code 24, Windows gleich, `sw.js` v316.
+Inhalt #497 (Sicherungsort auf der Übersicht, Haken „Entsperrt lassen“) und #498 (Steuermappen von selbst abholen, Quelle „Private Akte“); Android Code 24, Windows gleich, `sw.js` v316. **veröffentlicht 08.12.2026** (Android `aec33e45…d4fa`, Windows `3d3ba043…83f2`, eigener Server; mit #499); Nachweis `docs/PULS.md`; nicht erneut auslösen.
 
 **Steuermappen von selbst abholen, Quelle „Private Akte“ (Klaus 08.12.):** `steuermappenAbholen()` in `tresorordner.js` übernimmt aus dem Eingang **nur Steuermappen**
 (Bezug `steuermappe-<jahr>` oder Name `steuermappe-<jahr>.json`), unabhängig vom Haken „eingangAutomatisch“ – beim Öffnen von „Steuer“ und einmal beim Start
