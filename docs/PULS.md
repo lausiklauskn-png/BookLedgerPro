@@ -1,5 +1,17 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: 0.1.22 veröffentlicht, 8. Dezember 2026 (Klaus direkt: „ich gebe dir hiermit die Freigabe“; Inhalt Steuermappe #493)
+
+**BookLedgerPro 0.1.22** (Android Code 23, Windows gleich; main `7f6a365`, #493, `sw.js` v314).
+Android: Lauf 48155106231, Release `v0.1.22`, `BookLedgerPro-0.1.22.apk`, 90 321 566 B, SHA-256
+`c98a3ab02a1d0b22cea380580936d5ce5a101dea0e96471f75bc494a0daa2456`, anonym geladen und gleich der `.sha256` und der Quittung. Das Hochladen auf
+family-projekt.de scheiterte zuerst (rsync Code 12: Windows lud gleichzeitig, rrsync nur einmal je Schlüssel); nachgeholt mit dem neuen Weg
+`nur_server` (#494, Lauf 48157493283: Tag → `7f6a365`, `.sha256` und Quittung geprüft, Update-Datei unterschrieben, von außen geprüft). Seit #494 wartet
+das Hochladen, wenn der Server belegt ist. Windows: Lauf 48155111448 auf den eigenen Server, `BookLedgerPro-Windows-0.1.22-x64-setup.exe`,
+103 438 257 B, SHA-256 `37b389078f754cf4b07a7f79690f87f6e358dba2a9fef631f492cd7566f71e6d` (aus dem Bau-Lauf; family-projekt.de ist aus der Sitzung
+nicht erreichbar, der Lauf prüfte von außen). Doppelte Läufe der Hauptsitzung (48155355128, 48155367304) wurden abgebrochen, bevor sie starteten.
+Nicht erneut auslösen; nächste freie Fassung **0.1.23**. ⚠ Nicht am Gerät.
+
 ## Stand: Steuermappe → „Steuer <Jahr>“, 8. Dezember 2026 (Klaus 08.12.: Steuermappe freigegeben; Bausitzung F der Familienakte-Kette)
 
 ROADMAP 7.4 schlank: Annahme der Steuermappe (Datei, Belegseite, Tresor-Eingang mit `bezug: steuermappe-<jahr>`), Jahresdatensatz ohne Buchung, Ansicht

@@ -98,3 +98,4 @@ werden nicht addiert. Der gemeinsame endgültige Eintrag wird in Kimhub geführt
 | Ein Arbeitsplatz, zwei Fragen in BookLedgerPro (04.12. erste Spur ≈ 00:49 – letzte Spur ≈ 01:40 UTC) | Ein Block, Obergrenze ≈ 1 h inkl. Warten auf CI; Sitzungskette ohne Klaus, aktive Zeit nicht gemessen. PR „Ein Arbeitsplatz“. |
 | Ausgabe 0.1.21 BookLedgerPro (04.12. ≈ 06:05 – ≈ 06:40 UTC) | Ein Block, Obergrenze ≈ 35 min inkl. Warten auf CI und Release-Läufe; aktive Zeit nicht gemessen. |
 | Steuermappe → „Steuer <Jahr>“ in BookLedgerPro (08.12. erste Spur ≈ 18:55 – letzte Spur ≈ 20:00 UTC, Bausitzung F) | Ein Block, Obergrenze ≈ 1 h 5 min inkl. Proben und Warten auf CI; ohne Klaus (Auftrag der Hauptsitzung), aktive Zeit nicht gemessen. |
+| Ausgabe 0.1.22 BookLedgerPro mit Nachholen des Update-Servers (08.12. ≈ 20:30 – ≈ 21:05 UTC) | Ein Block, Obergrenze ≈ 35 min inkl. Warten auf Release-Läufe; Klaus gab die Freigabe direkt, aktive Zeit nicht gemessen. |
