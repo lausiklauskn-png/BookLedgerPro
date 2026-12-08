@@ -1,5 +1,16 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: 0.1.23 veröffentlicht, 8. Dezember 2026 (Klaus' Ja über die Hauptsitzung, ausgelöst von der Hauptsitzung)
+
+**BookLedgerPro 0.1.23** (Android Code 24, Windows gleich; main `6b0490b`, Inhalt #497 Sicherungsort auf der Übersicht + Haken „Entsperrt lassen“,
+#498 Steuermappen von selbst abholen + Quelle „Private Akte“, #499 beide Akten im selben Jahr; `sw.js` v316).
+Android: Lauf 48182773276, Release `v0.1.23`, `BookLedgerPro-0.1.23.apk`, 90 321 566 B, SHA-256
+`aec33e458029a4dd916741e5f028bb3a8eaa0cc8ade9180b835fee4355e6d4fa`, anonym geladen, gleich `.sha256` und Quittung (0.1.23 / 24); im Manifest steht 0.1.23,
+in der APK `sw.js` v316 und die neuen Teile (die Bytezahl gleicht zufällig 0.1.22, die Prüfsumme nicht). Update-Server: vom Lauf hochgeladen und von außen geprüft.
+Windows: Lauf 48184236766, `BookLedgerPro-Windows-0.1.23-x64-setup.exe`, 103 444 149 B, SHA-256
+`3d3ba0433f4f340a8c893f59b0f65a1f844a19425c8d78a5d10fbaa5150f83f2` (aus dem Bau-Lauf; family-projekt.de ist aus der Sitzung nicht erreichbar, der Lauf prüfte von außen).
+Nicht erneut auslösen; vorbereitet ist **0.1.24** (main `50111cd`, #500 Tresor-Paket mit Private Akte). ⚠ Nicht am Gerät.
+
 ## Stand: 0.1.22 veröffentlicht, 8. Dezember 2026 (Klaus direkt: „ich gebe dir hiermit die Freigabe“; Inhalt Steuermappe #493)
 
 **BookLedgerPro 0.1.22** (Android Code 23, Windows gleich; main `7f6a365`, #493, `sw.js` v314).
