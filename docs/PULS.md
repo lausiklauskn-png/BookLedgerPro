@@ -1,5 +1,18 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: 0.1.24 veröffentlicht, 8./9. Dezember 2026 (Klaus' Ja über die Hauptsitzung, ausgelöst von der Hauptsitzung)
+
+**BookLedgerPro 0.1.24** (Android Code 25, Windows gleich; main `9433746`, Inhalt #500 Tresor-Paket aus Workflow PDF Pro @ `0ea20ad` – die Private Akte kann
+ihre Steuermappe über den Tresor-Eingang geben; `sw.js` v317).
+Android: Lauf 48188578682, Release `v0.1.24`, `BookLedgerPro-0.1.24.apk`, 90 325 662 B, SHA-256
+`1451cf01ed8b37b4e93881eb4b96e6c8224afb066f7387278c8290ff227c7ca3`, anonym geladen, gleich `.sha256` und Quittung (0.1.24 / 25); im Manifest steht 0.1.24,
+in der APK `sw.js` v317 und die elf Fach-Ordner. Update-Server: vom Lauf hochgeladen und von außen geprüft.
+Windows: Lauf 48189913285, `BookLedgerPro-Windows-0.1.24-x64-setup.exe`, 103 442 008 B, SHA-256
+`c3996c614a5bb487a254860a4bf953b03c1951e675907d982f3abd562acc54ce` (aus dem Bau-Lauf; family-projekt.de ist aus der Sitzung nicht erreichbar, der Lauf prüfte von außen).
+Nicht erneut auslösen; nächste freie Fassung **0.1.25**. ⚠ Nicht am Gerät.
+**Nächste Schritte:** Klaus am Gerät: Steuermappe aus Familienakte und Privater Akte → BLP „Steuer“; Haken „Entsperrt lassen“; Sicherungsort auf der Übersicht.
+Basic nachziehen (Pro `9433746`). Workflow PDF Pro: Knopf „forget“ wie in BLP durch den Haken ersetzen.
+
 ## Stand: 0.1.23 veröffentlicht, 8. Dezember 2026 (Klaus' Ja über die Hauptsitzung, ausgelöst von der Hauptsitzung)
 
 **BookLedgerPro 0.1.23** (Android Code 24, Windows gleich; main `6b0490b`, Inhalt #497 Sicherungsort auf der Übersicht + Haken „Entsperrt lassen“,
