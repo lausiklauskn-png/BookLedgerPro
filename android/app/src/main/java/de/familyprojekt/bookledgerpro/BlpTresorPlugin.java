@@ -154,7 +154,8 @@ public final class BlpTresorPlugin extends Plugin {
      *  {@link AppAufruf}); ohne Auftrag nur der Start. Ohne installierte App: APP_FEHLT. */
     private static final Map<String, String[]> PRO_APPS = new HashMap<>();
     static {
-        PRO_APPS.put(Fach.PRIVATE_BRAIN_APP, new String[] { "de.familyprojekt.privatebrain.pro", "de.familyprojekt.privatebrain.pro.preview" });
+        // Vertrag Sitzung I (09.12.2026): zuerst die veröffentlichte Fassung (Kanal public, Paket .preview), sonst die Bau-Fassung.
+        PRO_APPS.put(Fach.PRIVATE_BRAIN_APP, new String[] { "de.familyprojekt.privatebrain.pro.preview", "de.familyprojekt.privatebrain.pro" });
         PRO_APPS.put(Fach.WORKFLOW_PDF_APP, new String[] { "de.familyprojekt.workflowpdf.pro" });
     }
     @PluginMethod public void appOeffnen(PluginCall call) {
