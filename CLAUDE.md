@@ -24,10 +24,10 @@ Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „E
 **Mails im Tresorordner (Bausitzung J, Klaus' Gerätetest 09.12.: „wozu gibt es so eine Liste, wenn ich damit nichts weiter machen kann“; nicht veröffentlicht):**
 Tipp auf eine Mail im Tresorordner öffnet sie in BLP (`mailKasten` in `src/ui/views/tresorordner.js`; fpt1-Datei → Kopf/Text/Anhänge über `parseEml`, Zeile „app“ →
 Betreff/Datum/Kurzfassung, Hinweis hinter ⓘ); „Als Beleg übernehmen“ = vorhandener Weg (ohne Doppelte), danach **`abgelegtVermerken()` – die eine Stelle für den
-Vermerk an Private Brain** (⚠ Vertrag aus Sitzung I offen, vorläufig Marke „übernommen“); „In Private Brain Pro öffnen“ gibt bei Mails das String-Extra
+Vermerk an Private Brain** (Vertrag Sitzung I, PB `docs/MAIL-AUFBEWAHRUNG.md`: Marke `marken/bookledgerpro/<fach>--<id>` = Stern in PB, nie gelöscht); „In Private Brain Pro öffnen“ gibt bei Mails das String-Extra
 **`fp_oeffnen`** = `{"art":"mail","datei","messageId","id","verweis"}` mit (`oeffnenAuftrag` rein, `AppAufruf.java` prüft ≤ 4096 Zeichen, gedacht zum Zurückspielen ins
 Tresor-Paket von Workflow PDF Pro); **Papierkorb** (Pfadstück „Papierkorb“) trennt die Brücke ab (`papierkorbTrennen`), Fach zeigt ihn nur eingeklappt.
-⚠ Private Brain legt Mails heute nur als Zeile „app“ ab – ganze Mail/Übernehmen brauchen fpt1-Kopien aus Private Brain. Probe `tests/smoke_tresormails.mjs` 33,
+Private Brain legt künftig je Mail eine fpt1-Kopie `Mail/<uuid>.fpt` ab (PB #212, Nachzug schrittweise); bis dahin Zeile „app“. Paketreihenfolge PB: `.preview` zuerst. Probe `tests/smoke_tresormails.mjs` 33,
 JUnit `AppAufrufTest`. `sw.js` v318. ⚠ Nicht am Gerät.
 
 **0.1.24 (Klaus' Ja für BLP-Hochladen, über die Hauptsitzung):** Tresor-Paket aus Workflow PDF Pro @ `0ea20ad` byte-gleich nachgezogen

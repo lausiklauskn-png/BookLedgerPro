@@ -242,10 +242,10 @@ async function uebernehmenViele(liste, { weiter = true } = {}) {
 }
 
 // Bausitzung J, Punkt 2: Vermerk „abgelegt“ für die Quell-App – Private Brain liest ihn, um die Mail „immer zu behalten“.
-// ⚠ VERTRAG OFFEN (kommt von Sitzung I in Privat-Brain-Pro/docs). Bis dahin ist der Vermerk die vorhandene Marke „übernommen“
-// dieser App (Tresorordner/marken/bookledgerpro/<fach>--<id>.json), die jede App mit marken(fach, "bookledgerpro") lesen kann.
-// Nur diese eine Stelle ändern, wenn der Vertrag da ist.
-export const ABGELEGT_VERMERK = 'vorlaeufig: marke-uebernommen';
+// Vertrag Sitzung I (Privat-Brain-Pro docs/MAIL-AUFBEWAHRUNG.md, 09.12.2026): der Vermerk ist die Marke dieser App
+// (Tresorordner/marken/bookledgerpro/<fach>--<id der Zeile>.json). Private Brain liest marken(slug, app) aller Apps; markiert =
+// Stern, nie automatisch gelöscht, auch aus dem Papierkorb geholt. Gilt für uuid- (fpt1) und PB-Kennungen („app“).
+export const ABGELEGT_VERMERK = 'marke: Tresorordner/marken/bookledgerpro/<fach>--<id>.json';
 async function abgelegtVermerken(b, fach, eintrag) {
   await b.markieren(fach, eintrag.id);
 }

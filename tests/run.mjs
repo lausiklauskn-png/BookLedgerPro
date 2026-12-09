@@ -8312,7 +8312,9 @@ await section('Tresor-Mails, Punkt 2 (Bausitzung J): Als Beleg übernehmen, Verm
   const V = _readSpore(new URL('../src/ui/views/tresorordner.js', import.meta.url), 'utf8');
   ok('Vermerk nur über abgelegtVermerken (eine Stelle), sonst kein markieren in der Ansicht', (V.match(/\.markieren\(/g) || []).length === 1 && /async function abgelegtVermerken\(b, fach, eintrag\) \{\s*await b\.markieren\(fach, eintrag\.id\);/.test(V));
   ok('Vermerk erst nach dem dauerhaften Speichern (proDateiAufnehmen vor abgelegtVermerken)', V.indexOf('await proDateiAufnehmen(dateien[i], vertrag)') < V.indexOf('else await abgelegtVermerken(b, x.fach, x.eintrag);'));
-  ok('Vertrag aus Sitzung I offen benannt', /VERTRAG OFFEN/.test(V) && /ABGELEGT_VERMERK = 'vorlaeufig/.test(V));
+  ok('Vertrag aus Sitzung I (Marke) benannt', /Vertrag Sitzung I/.test(V) && /ABGELEGT_VERMERK = 'marke: Tresorordner\/marken\/bookledgerpro\//.test(V));
+  const P = _readSpore(new URL('../android/app/src/main/java/de/familyprojekt/bookledgerpro/BlpTresorPlugin.java', import.meta.url), 'utf8');
+  ok('Private Brain Pro: veröffentlichte Fassung (.preview) zuerst, dann Bau-Fassung', P.includes('new String[] { "de.familyprojekt.privatebrain.pro.preview", "de.familyprojekt.privatebrain.pro" }'));
 });
 
 await section('Tresor-Mails, Punkt 3 (Bausitzung J): Auftrag fp_oeffnen an Private Brain Pro', async () => {
