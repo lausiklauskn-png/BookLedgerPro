@@ -1,4 +1,4 @@
-// ERZEUGT – nicht von Hand ändern. Quelle: lausiklauskn-png/Meine-Familienakte lib/stapel-kern/lesbar.ts @ cc240f368588748286a7519eb42465b9b7266550
+// ERZEUGT – nicht von Hand ändern. Quelle: lausiklauskn-png/Meine-Familienakte lib/stapel-kern/lesbar.ts @ 880a9dd8b6f328d18f922ad489e216815db91221
 // übersetzt mit tools/stapelkern-nachziehen.mjs (nur Typen entfernt). Pin: stapel-herkunft.json.
 /**
  * Lesbare Kopie (Klaus 09.12.2026 über die Hauptsitzung): zusätzlich zur verschlüsselten Ablage je Brief eine normale PDF in einem Ordner seiner

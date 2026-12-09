@@ -70,8 +70,9 @@ await new Promise((r) => fremd.listen(0, '127.0.0.1', r));
 let browser;
 try { browser = await pw.chromium.launch({ executablePath: CHROMIUM, args: ['--no-sandbox'] }); }
 catch (e) { console.log('nicht lauffähig: Chromium startet nicht — ' + e.message); fremd.close(); process.exit(2); }
-async function seite(srv, breite = 1100) {
+async function seite(srv, breite = 1100, windows = false) {
   const page = await browser.newPage({ viewport: { width: breite, height: 900 } });
+  if (windows) await page.addInitScript(() => { window.BLPNative = { plattform: 'windows' }; }); // Windows-Hülle gestellt (nur die Plattform)
   const fehler = []; page.on('pageerror', (e) => fehler.push(e.message));
   const blockiert = []; page.on('console', (m) => { if (/ERR_BLOCKED|worker-src|Cross-Origin|COEP|Content Security/i.test(m.text())) blockiert.push(m.text().slice(0, 160)); });
   await page.goto(`http://localhost:${srv.address().port}/__probe.html`);
@@ -138,7 +139,9 @@ try {
 
   // ---------- C: Windows-Lage (COOP/COEP auf allen Antworten) ----------
   const s2 = await server(true);
-  const { page: p2, fehler: f2, blockiert } = await seite(s2);
+  const { page: p3 } = await seite(s2); // isolierte PWA: trotzdem „Schnell“ (Klaus: Genau ab Werk nur unter Windows)
+  ok('isolierte PWA (kein Windows): „Schnell“ ab Werk', await p3.evaluate(() => self.crossOriginIsolated && window.WFPLesekern.vorgabe === 'schnell')); await p3.close();
+  const { page: p2, fehler: f2, blockiert } = await seite(s2, 1100, true);
   const c = await p2.evaluate(async ({ fremdUrl }) => {
     const bild = await new Promise((ok) => { const i = new Image(); i.onload = () => ok('geladen'); i.onerror = () => ok('blockiert'); i.src = fremdUrl; });
     const rahmen = async (src) => { const f = document.createElement('iframe'); f.src = src; document.body.append(f); const r = await new Promise((ok) => { f.onload = () => { try { ok(!!f.contentDocument?.body?.innerHTML.length); } catch { ok(false); } }; setTimeout(() => ok(false), 8000); }); f.remove(); return r; };
@@ -152,7 +155,7 @@ try {
   }, { fremdUrl: 'http://127.0.0.1:' + fremd.address().port + '/bild.png' });
   console.log('  Windows-Lage:', JSON.stringify(c));
   ok('isoliert (COOP/COEP wie tauri.conf.json), mehrere Fäden möglich', c.isoliert === true && c.mehrfaden === true);
-  ok('isoliert + mehrere Kerne → „Genau“ ab Werk; PaddleOCR liest mit mehreren Fäden', c.vorgabe === 'genau' && c.leser === 'paddle' && c.threads > 1, JSON.stringify(c));
+  ok('Windows: isoliert + mehrere Kerne → „Genau“ ab Werk; PaddleOCR liest mit mehreren Fäden', c.vorgabe === 'genau' && c.leser === 'paddle' && c.threads > 1, JSON.stringify(c));
   ok('Rahmen Angebotsplaner lädt in der isolierten Seite', c.calc === true);
   ok('fremdes Bild ohne CORP lädt (credentialless)', c.bild === 'geladen');
   ok('keine Blockade durch Isolation (Worker, blob:, Cross-Origin)', blockiert.length === 0, blockiert.join(' | '));

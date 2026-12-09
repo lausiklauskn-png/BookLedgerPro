@@ -8337,7 +8337,7 @@ await section('Lesekern (09.12.2026): byte-gleich aus Workflow PDF Pro, Anschlus
   ok('index.html: Kern, Leser, Anschluss in dieser Reihenfolge vor src/main.js (vor jedem Laden von Tesseract)', iK > 0 && iK < iP && iP < iA && iA < iM);
   const A = R('assets/lesekern-anschluss.js');
   ok('Anschluss: fensterAnbinden mit leser/paddle/auslassen (Prüfkern pruefer-anhang.js ausgelassen)', /Kern\.fensterAnbinden\(window, \{/.test(A) && /leser: function \(\) \{ return wahl\(\) === 'genau' \? 'paddle' : 'tesseract'; \}/.test(A) && /pruefer-anhang\\\.js/.test(A) && /auslassen: function/.test(A));
-  ok('Anschluss: Android ab Werk „Schnell“, Windows (isoliert) „Genau“', /var VORGABE = !android && mehr && .*\(windows \|\| self\.crossOriginIsolated\) \? 'genau' : 'schnell';/.test(A));
+  ok('Anschluss: „Genau“ ab Werk nur unter Windows (Klaus, wie WPP #105), Android/PWA „Schnell“', /var GENAU_AB_WERK = windows;\s*var VORGABE = GENAU_AB_WERK && mehr && \(navigator\.hardwareConcurrency \|\| 1\) >= 2 \? 'genau' : 'schnell';/.test(A));
   const sw = R('sw.js');
   ok('sw.js: eigener Vorrat trägt den Pin-Commit und bleibt beim Versionswechsel', (sw.match(/const LESEKERN_VORRAT = '([^']+)'/) || [])[1] === 'blpr-lesekern-' + pin.commit.slice(0, 7) && /const BLEIBT = \[[^\]]*LESEKERN_VORRAT[^\]]*\]/.test(sw) && /pathname\.includes\('\/assets\/lesekern\/'\)/.test(sw));
   const tc = JSON.parse(R('windows/src-tauri/tauri.conf.json'));
@@ -8361,7 +8361,7 @@ await section('Stapel prüfen (09.12.2026): Stapel-Kern der Familienakte, Vorsch
   const R = (p) => _readSpore(new URL('../' + p, import.meta.url), 'utf8');
   const { pruefen } = await import('../tools/stapelkern-nachziehen.mjs');
   const pin = JSON.parse(R('src/vendor/stapelkern/stapel-herkunft.json'));
-  ok('Stapel-Kern: erkennung.js/lesbar.js = Pin (Quell-SHA + Ergebnis-SHA)', pruefen().length === 0 && Object.values(pin.dateien).every((d) => /^[0-9a-f]{64}$/.test(d.quellSha256) && /^[0-9a-f]{64}$/.test(d.ergebnisSha256)));
+  ok('Stapel-Kern: erkennung.js/lesbar.js = Pin (Familienakte main 880a9dd, Quell-SHA wie von M genannt, Ergebnis-SHA)', pruefen().length === 0 && pin.commit === '880a9dd8b6f328d18f922ad489e216815db91221' && pin.dateien['erkennung.js'].quellSha256 === '98e7a3966c3b71e178f2267cd3f97c12d6b3b196482a0051a569a4d7448825e5' && pin.dateien['lesbar.js'].quellSha256 === '096230aae88a7954404b2ce6887f4a5354a635f010d32805779971278ea7a85c' && Object.values(pin.dateien).every((d) => /^[0-9a-f]{64}$/.test(d.quellSha256) && /^[0-9a-f]{64}$/.test(d.ergebnisSha256)));
   const K = await import('../src/domain/stapel.js');
   // Trennblatt im Bild: QR-Muster gerastert (8 px je Feld, Rand), fremder QR gleicher Größe
   const bild = (m, f = 8, rand = 40) => { const n = m.length, w = n * f + 2 * rand, g = new Uint8Array(w * w).fill(255); for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m[r][c] === '#' || m[r][c] === true) for (let y = 0; y < f; y++) for (let x = 0; x < f; x++) g[(rand + r * f + y) * w + rand + c * f + x] = 0; return { g, w }; };

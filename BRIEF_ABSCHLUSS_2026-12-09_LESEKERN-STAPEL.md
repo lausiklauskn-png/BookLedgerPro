@@ -12,13 +12,12 @@ Auftrag der Leitsitzung M (im Auftrag der Hauptsitzung Familienakte; Klaus: „l
 - Anschluss `assets/lesekern-anschluss.js` (BLP-eigen, Vorlage `native/native-lesekern.js`): `WFPSeitePutzen.fensterAnbinden(window, { leser, paddle, auslassen })`,
   in `index.html` per `defer` vor `src/main.js` (also vor jedem Laden von `tesseract.min.js`). Prüfkern (`assets/pruefer-anhang.js`) ausgelassen. PSM 3 statt 6.
   Einstellungen → Kasten **„Texterkennung“** (Genau/Schnell, „ab Werk“, Lizenzzeile hinter ⓘ), gemerkt `blpr_texterkennung_v1`.
-- Ab Werk: **Windows „Genau“** (Hülle isoliert, mehrere Fäden – so im Auftrag), **Android „Schnell“** (WebView kann nicht isolieren). ⚠ Abweichung zu WPP
-  benannt: dort `GENAU_AB_WERK = false` auch unter Windows (gemessen 2,5×). Umstellen = eine Zeile im Anschluss.
+- Ab Werk (Klaus' Regel, wie WPP #105 @ `dd7f719`): **„Genau“ nur unter Windows** (Hülle isoliert, mehrere Fäden), **Android und PWA „Schnell“**.
 - Hüllen: Windows `tauri.conf.json` → `app.security.headers` COOP `same-origin` + COEP `credentialless` (keine CSP in BLP, also kein `blob:`/WASM-Problem).
   Android `Isolation.java` (+ `IsolationTest`): jede eigene Antwort von localhost trägt COOP/COEP/DIP – vorbereitet, die WebView isoliert trotzdem nicht.
 - `sw.js`: eigener Vorrat `blpr-lesekern-b21607e` (bleibt beim Versionswechsel).
 
-**B – Stapel prüfen** (Familienakte, Zweig `claude/l-stapel-trennen` @ `cc240f368588748286a7519eb42465b9b7266550`, **vorläufiger Pin** – endgültiger nach L's Merge)
+**B – Stapel prüfen** (Familienakte main `880a9dd8b6f328d18f922ad489e216815db91221`, #345; `index.ts` als Vorlage nachgebaut)
 - Kern `lib/stapel-kern/erkennung.ts` + `lesbar.ts` **per Werkzeug** nach JS (`node:module` `stripTypeScriptTypes`, nur Typen entfernt):
   `src/vendor/stapelkern/`, Pin `stapel-herkunft.json` mit Quell-SHA und Ergebnis-SHA; `tools/stapelkern-nachziehen.mjs --pruefen` in der CI.
 - `src/domain/stapel.js` (Vorlage `index.ts`): Analyse Seite für Seite, Zerlegen, **Vorschlag je Beleg** (Datum, Betrag, Lieferant, Art, Konto-Vorschlag) und
@@ -42,15 +41,15 @@ Auftrag der Leitsitzung M (im Auftrag der Hauptsitzung Familienakte; Klaus: „l
 `android-release.yml` nur Wiederholung (Datei geändert, **nicht ausgelöst**).
 
 ## Proben
-Siehe PR-Beschreibung (Zahlen dort aktuell). Kern: `run.mjs` · `smoke_lesekern` · `smoke_stapel` · `gegenprobe_lesekern` · `gegenprobe_stapel` · `test-native` · JUnit `IsolationTest` (nur CI).
+`run.mjs` 3069/0 · `smoke_stapel` 32/0 · `smoke_lesekern` 20/0 · `gegenprobe_lesekern` 9/9 · `gegenprobe_stapel` 5/5 · `test-native` 68/0 · `smoke_windows` 23/0 · `smoke_design` 92/0 · `smoke_umbau4` 23/0 · `smoke_scanner` 13/0 · `smoke_befunde10` 54/0 · `smoke_updatefahne` 34/0 · vorbestehend wie auf main: `smoke_ohne_web` 26/2, `smoke_spracherkennung` 18/1. Dateien: `run.mjs` · `smoke_lesekern` · `smoke_stapel` · `gegenprobe_lesekern` · `gegenprobe_stapel` · `test-native` · JUnit `IsolationTest` (nur CI).
 
 ## Grenzen (ehrlich)
 - Nicht am Gerät: Android-WebView (1 Faden, Paddle ~4× langsamer), Windows-WebView2 mit den neuen Kopfzeilen, Vordergrund-Dienst bei Bildschirm aus.
 - Stapel-Fenster nur Deutsch (wie in der Familienakte); Android: lesbare Kopie über „Speichern unter“ je Datei (keine Ordnerwahl mit Freigabe gebaut).
-- Familienakte-Pin vorläufig (Zweig, nicht main). Java nur in der CI übersetzt.
+- Java nur in der CI übersetzt.
 
 ## Für BookLedger-Basic (geänderte/neue Dateien)
 Siehe Bericht an M und PR-Beschreibung (Liste „Für Basic“).
 
 ## Stundennachweis
-Erste Spur 09.12. ≈ 21:10 UTC (Sitzungsbeginn) – letzte Spur siehe `docs/STUNDENNACHWEIS.md`. Ein Block, ohne Klaus (Auftrag der Leitsitzung), aktive Zeit nicht gemessen.
+Erste Spur 09.12. ≈ 21:10 UTC (Sitzungsbeginn) – letzte Spur ≈ 22:55 UTC; Obergrenze ≈ 1 h 45 min. Ein Block, ohne Klaus (Auftrag der Leitsitzung), aktive Zeit nicht gemessen.

@@ -24,9 +24,9 @@ Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „E
 **0.1.27 – Lesekern + „Stapel prüfen“ (Bausitzung M3, Auftrag der Leitsitzung M 09.12.2026; nicht veröffentlicht):** gemeinsamer Lesekern aus Workflow PDF Pro
 @ `b21607e` **byte-gleich** unter `assets/lesekern/` (Seiten putzen, PaddleOCR „Genau“, onnxruntime; Pin `assets/lesekern-herkunft.json`, nur über
 `node tools/lesekern-nachziehen.mjs --quelle ../workflow-pdf-pro --commit <Hash>`, **nie von Hand**), Anschluss `assets/lesekern-anschluss.js` (defer vor
-`src/main.js`, Prüfkern ausgelassen, PSM 3), Einstellungen → „Texterkennung“; ab Werk Windows „Genau“ (Tauri COOP/COEP), Android „Schnell“ (`Isolation.java`
+`src/main.js`, Prüfkern ausgelassen, PSM 3), Einstellungen → „Texterkennung“; ab Werk „Genau“ nur unter Windows (Klaus, wie WPP #105; Tauri COOP/COEP), Android und PWA „Schnell“ (`Isolation.java`
 vorbereitet). **Stapel prüfen** (Belege → Knopf): Stapel-Kern der Familienakte (`src/vendor/stapelkern/`, nur Typen entfernt, Pin `stapel-herkunft.json`,
-`tools/stapelkern-nachziehen.mjs`; ⚠ Pin vorläufig vom Zweig `claude/l-stapel-trennen` @ `cc240f3`, nach L's Merge nachziehen), `src/domain/stapel.js`,
+`tools/stapelkern-nachziehen.mjs`; Pin Familienakte main `880a9dd` (#345)), `src/domain/stapel.js`,
 `src/ui/stapelLesen.js`/`pdfLeser.js`/`stapelPruefen.js`; Hintergrund ohne Extra-Tipp bis „n Belege bereit zum Prüfen“, abgelegt nur Bestätigtes, Fälligkeit →
 offene Verbindlichkeit, Trennblatt `assets/trennblatt-bookledgerpro.pdf` (QR „FA-TRENNBLATT-1“), Masse mit Abbrechen/Fortsetzen (Seiten verschlüsselt gemerkt),
 lesbare Kopie ab Werk aus. Gradle-429-Schutz aus WPP #100 (`tools/ci/`). Android Code 28, Windows gleich, `sw.js` v320 (Vorrat `blpr-lesekern-b21607e`).

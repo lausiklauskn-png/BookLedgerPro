@@ -17,12 +17,13 @@
   if (!Kern) return;
   var SCHLUESSEL = 'blpr_seite_putzen_v1', LESER = 'blpr_texterkennung_v1';
   var mehr = window.WFPPaddleLeser && window.WFPPaddleLeser.mehrfaden ? window.WFPPaddleLeser.mehrfaden() : !!self.crossOriginIsolated;
-  // Ab Werk (Auftrag der Leitsitzung 09.12.2026): Windows-Hülle (isoliert, COOP/COEP in tauri.conf.json → mehrere Rechenfäden) „Genau“;
-  // Android-Hülle „Schnell“ (die Android-WebView kann sich nicht isolieren → 1 Faden, gemessen in Workflow PDF Pro 4,4× langsamer).
-  // Browser/PWA: „Genau“ nur, wenn die Seite isoliert ist. Wählbar bleibt beides (Einstellungen → Texterkennung).
+  // Ab Werk: Windows-Hülle (isoliert, COOP/COEP in tauri.conf.json → mehrere Rechenfäden) „Genau“; Android-Hülle „Schnell“ (die
+  // Android-WebView kann sich nicht isolieren → 1 Faden, gemessen in Workflow PDF Pro 4,4× langsamer); PWA „Schnell“. Wählbar bleibt beides.
   var plattform = window.BLPNative && window.BLPNative.plattform;   // native/blp-native.js lädt vor dieser Datei (nur in der App)
   var windows = plattform === 'windows', android = plattform === 'android';
-  var VORGABE = !android && mehr && (navigator.hardwareConcurrency || 1) >= 2 && (windows || self.crossOriginIsolated) ? 'genau' : 'schnell';
+  // Klaus' Regel (09.12.2026, wie WPP #105 @ dd7f719): „Genau ab Werk“ nur unter Windows; Android und PWA „Schnell“.
+  var GENAU_AB_WERK = windows;
+  var VORGABE = GENAU_AB_WERK && mehr && (navigator.hardwareConcurrency || 1) >= 2 ? 'genau' : 'schnell';
   function wahl() { try { var w = localStorage.getItem(LESER); return w === 'schnell' || w === 'genau' ? w : VORGABE; } catch (_) { return VORGABE; } }
   var stand = { fassung: Kern.FASSUNG, geputzt: 0, ausgelassen: 0, paddle: 0, ersatz: 0, letzte: null };
   function an() { try { return localStorage.getItem(SCHLUESSEL) !== 'aus'; } catch (_) { return true; } }

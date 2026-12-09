@@ -1,4 +1,4 @@
-// ERZEUGT – nicht von Hand ändern. Quelle: lausiklauskn-png/Meine-Familienakte lib/stapel-kern/erkennung.ts @ cc240f368588748286a7519eb42465b9b7266550
+// ERZEUGT – nicht von Hand ändern. Quelle: lausiklauskn-png/Meine-Familienakte lib/stapel-kern/erkennung.ts @ 880a9dd8b6f328d18f922ad489e216815db91221
 // übersetzt mit tools/stapelkern-nachziehen.mjs (nur Typen entfernt). Pin: stapel-herkunft.json.
 /**
  * Stapel trennen (Klaus 09.12.2026, Bausitzung L, Fassung 2.28.111): ein gescannter Stapel (ein PDF, mehrere Briefe) wird in Briefe geteilt.
