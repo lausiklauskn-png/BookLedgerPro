@@ -8,7 +8,7 @@ on:
   push:
     branches: ['main']
   pull_request:
-    paths: ['android/**', 'native/**', 'tools/native/**', 'capacitor.config.json', 'package.json', 'package-lock.json', '.github/workflows/android.yml']
+    paths: ['android/**', 'native/**', 'tools/native/**', 'tools/ci/**', 'capacitor.config.json', 'package.json', 'package-lock.json', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,6 +32,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle   # Maven Central drosselt (HTTP 429): Abhängigkeiten aus dem Cache (Vorlage Workflow PDF Pro #100)
       - run: npm ci
       - name: Web-Paket und Hülle prüfen (ohne Android)
         run: node tools/native/test-native.mjs
@@ -47,7 +48,7 @@ jobs:
         run: npm run sync:android
       - name: Bauen, Lint und JVM-Proben
         working-directory: android
-        run: ./gradlew --no-daemon --max-workers=2 assembleDebug lintDebug testDebugUnitTest
+        run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleDebug lintDebug testDebugUnitTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:

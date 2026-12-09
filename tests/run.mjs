@@ -7702,7 +7702,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.26 · Code 27 (Android), Windows gleich', /versionCode 27\b/.test(gr) && /versionName "0\.1\.26"/.test(gr) && tc.version === '0.1.26');
+    ok('Version 0.1.27 · Code 28 (Android), Windows gleich', /versionCode 28\b/.test(gr) && /versionName "0\.1\.27"/.test(gr) && tc.version === '0.1.27');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
@@ -8326,6 +8326,75 @@ await section('Tresor-Mails, Punkt 3 (Bausitzung J): Auftrag fp_oeffnen an Priva
   ok('Auftrag bleibt unter der Grenze der Hülle (4096 Zeichen) auch bei langen Namen', to.oeffnenAuftrag({ id: 'x'.repeat(80), name: 'n'.repeat(255) + '.eml', verweis: 'v'.repeat(1000) }, '<' + 'm'.repeat(900) + '>').length < 4096);
   const N = _readSpore(new URL('../native/blp-native.js', import.meta.url), 'utf8');
   ok('Brücke gibt den Auftrag als „oeffnen“ weiter, ohne Auftrag nur „app“', /appOeffnen: typeof T\.appOeffnen === 'function' \? function \(app, oeffnen\) \{\s*var a = \{ app: String\(app \|\| ''\) \}; if \(oeffnen\) a\.oeffnen = String\(oeffnen\);/.test(N));
+});
+
+await section('Lesekern (09.12.2026): byte-gleich aus Workflow PDF Pro, Anschluss vor Tesseract, Hüllen isoliert', async () => {
+  const R = (p) => _readSpore(new URL('../' + p, import.meta.url), 'utf8');
+  const { pruefen } = await import('../tools/lesekern-nachziehen.mjs');
+  const pin = JSON.parse(R('assets/lesekern-herkunft.json'));
+  ok('Pin: ganzer Ordner assets/lesekern/ byte-gleich (Quelle + Commit + SHA-256 je Datei)', pruefen().length === 0 && pin.quelle === 'lausiklauskn-png/Workflow-PDF-Pro' && /^[0-9a-f]{40}$/.test(pin.commit) && Object.keys(pin.dateien).length === 11, pruefen().join(' | '));
+  const html = R('index.html'), iK = html.indexOf('<script src="./assets/lesekern/seite-putzen.js" defer>'), iP = html.indexOf('<script src="./assets/lesekern/paddle-leser.js" defer>'), iA = html.indexOf('<script src="./assets/lesekern-anschluss.js?v=1" defer>'), iM = html.indexOf('<script type="module" src="./src/main.js">');
+  ok('index.html: Kern, Leser, Anschluss in dieser Reihenfolge vor src/main.js (vor jedem Laden von Tesseract)', iK > 0 && iK < iP && iP < iA && iA < iM);
+  const A = R('assets/lesekern-anschluss.js');
+  ok('Anschluss: fensterAnbinden mit leser/paddle/auslassen (Prüfkern pruefer-anhang.js ausgelassen)', /Kern\.fensterAnbinden\(window, \{/.test(A) && /leser: function \(\) \{ return wahl\(\) === 'genau' \? 'paddle' : 'tesseract'; \}/.test(A) && /pruefer-anhang\\\.js/.test(A) && /auslassen: function/.test(A));
+  ok('Anschluss: Android ab Werk „Schnell“, Windows (isoliert) „Genau“', /var VORGABE = !android && mehr && .*\(windows \|\| self\.crossOriginIsolated\) \? 'genau' : 'schnell';/.test(A));
+  const sw = R('sw.js');
+  ok('sw.js: eigener Vorrat trägt den Pin-Commit und bleibt beim Versionswechsel', (sw.match(/const LESEKERN_VORRAT = '([^']+)'/) || [])[1] === 'blpr-lesekern-' + pin.commit.slice(0, 7) && /const BLEIBT = \[[^\]]*LESEKERN_VORRAT[^\]]*\]/.test(sw) && /pathname\.includes\('\/assets\/lesekern\/'\)/.test(sw));
+  const tc = JSON.parse(R('windows/src-tauri/tauri.conf.json'));
+  ok('Windows (Tauri): COOP same-origin + COEP credentialless auf allen Antworten; keine CSP, die blob:/WASM sperrt', tc.app.security.headers?.['Cross-Origin-Opener-Policy'] === 'same-origin' && tc.app.security.headers?.['Cross-Origin-Embedder-Policy'] === 'credentialless' && tc.app.security.csp === null);
+  const M = R('android/app/src/main/java/de/familyprojekt/bookledgerpro/MainActivity.java'), I = R('android/app/src/main/java/de/familyprojekt/bookledgerpro/Isolation.java');
+  ok('Android: jede eigene Antwort trägt COOP/COEP/DIP (Isolation.java, vorbereitet; WebView isoliert nicht → „Schnell“)', /Isolation\.eigeneAntwort\(request\.getUrl\(\)\.getHost\(\)\)\) w\.setResponseHeaders\(Isolation\.mitKopf/.test(M) && /isolate-and-credentialless/.test(I) && /"credentialless"/.test(I));
+  ok('Einstellungen: Kasten „Texterkennung“ nach der Spracherkennung (Lizenzzeile)', /spracherkennungSection\(\),\s*texterkennungSection\(seg\),/.test(R('src/ui/shell.js')) && /'ocr\.lizenz': 'Lizenzen: PaddleOCR-Modelle \(Apache-2\.0\), ONNX Runtime Web \(MIT\), Tesseract \(Apache-2\.0\)/.test(R('src/ui/i18n.js')));
+  // PSM 3 statt PSM 6: Hülle des Kerns mit gestellter Arbeitskraft
+  const { runInNewContext } = await import('node:vm');
+  const c = {}; runInNewContext(R('assets/lesekern/seite-putzen.js'), c); const K = c.WFPSeitePutzen;
+  const gesetzt = []; const w = K.umhuellen({ recognize: async () => ({ data: { blocks: [] } }), setParameters: async (p) => { gesetzt.push(p); } }, {});
+  await w.recognize(new Uint8Array([1, 2, 3]));
+  ok('PSM 3 statt PSM 6 (Seitenaufteilung automatisch)', K.PARAMETER.psm === '3' && gesetzt.length === 1 && gesetzt[0].tessedit_pageseg_mode === '3');
+  const g = await import('node:crypto');
+  const ci = JSON.parse(R('tools/ci/HERKUNFT.json'));
+  ok('Gradle-429-Schutz byte-gleich aus Workflow PDF Pro (#100), android.yml mit cache: gradle + Wiederholung', g.createHash('sha256').update(_readSpore(new URL('../tools/ci/gradle-mit-wiederholung.sh', import.meta.url))).digest('hex') === ci.dateien['gradle-mit-wiederholung.sh']
+    && /cache: gradle/.test(R('.github/workflows/android.yml')) && /gradle-mit-wiederholung\.sh --no-daemon/.test(R('.github/workflows/android.yml')) && /gradle-mit-wiederholung\.sh --no-daemon/.test(R('.github/workflows/android-release.yml')));
+});
+
+await section('Stapel prüfen (09.12.2026): Stapel-Kern der Familienakte, Vorschlag je Beleg, Fälligkeiten', async () => {
+  const R = (p) => _readSpore(new URL('../' + p, import.meta.url), 'utf8');
+  const { pruefen } = await import('../tools/stapelkern-nachziehen.mjs');
+  const pin = JSON.parse(R('src/vendor/stapelkern/stapel-herkunft.json'));
+  ok('Stapel-Kern: erkennung.js/lesbar.js = Pin (Quell-SHA + Ergebnis-SHA)', pruefen().length === 0 && Object.values(pin.dateien).every((d) => /^[0-9a-f]{64}$/.test(d.quellSha256) && /^[0-9a-f]{64}$/.test(d.ergebnisSha256)));
+  const K = await import('../src/domain/stapel.js');
+  // Trennblatt im Bild: QR-Muster gerastert (8 px je Feld, Rand), fremder QR gleicher Größe
+  const bild = (m, f = 8, rand = 40) => { const n = m.length, w = n * f + 2 * rand, g = new Uint8Array(w * w).fill(255); for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m[r][c] === '#' || m[r][c] === true) for (let y = 0; y < f; y++) for (let x = 0; x < f; x++) g[(rand + r * f + y) * w + rand + c * f + x] = 0; return { g, w }; };
+  const tb = bild(K.TRENNBLATT_QR); const t1 = K.trennblattImBild(tb.g, tb.w, tb.w);
+  const { qrMatrix } = await import('../src/core/qr.js');
+  const fr = bild(qrMatrix('FA-TRENNBLATT-2', { ecl: 'Q' }).modules); const t2 = K.trennblattImBild(fr.g, fr.w, fr.w);
+  ok('Trennblatt-QR („FA-TRENNBLATT-1“) erkannt, fremder QR gleicher Größe nicht', t1.gefunden && t1.treffer === 1 && !t2.gefunden && t2.treffer > 0.3, JSON.stringify([t1, t2]));
+  ok('Trennblatt zum Drucken: QR-Inhalt nie geändert, Aufschrift BookLedgerPro', K.TRENNBLATT_INHALT === 'FA-TRENNBLATT-1' && _readSpore(new URL('../assets/trennblatt-bookledgerpro.pdf', import.meta.url)).length > 1000);
+  const z = (t, y) => ({ text: t, y });
+  const brief = (kopf, seite) => [z(kopf, 3), z('12345 Musterstadt', 20), z('Datum: 12.11.2026', 30), z('Sehr geehrte Damen und Herren,', 40), z('Mit freundlichen Grüßen', 80), z(seite, 95)];
+  const seiten = [{ zeilen: brief('Muster GmbH', 'Seite 1 von 1') }, { zeilen: brief('Stadtwerke', 'Seite 1 von 2') }, { zeilen: [z('Weiter im Text', 10), z('Seite 2 von 2', 95)] }, { zeilen: brief('Papierhaus', 'Seite 1 von 1') }];
+  const v = K.schnitteVorschlagen(seiten);
+  ok('ohne Trennblatt: Schnitte als Vorschlag vor Seite 2 und 4', JSON.stringify([...v.schnitte]) === '[[1,"vorschlag"],[3,"vorschlag"]]' && !v.mitTrennblatt);
+  ok('abgewählter Schnitt → weniger Teile', K.teileAusSchnitten(4, [1, 3]).length === 3 && K.teileAusSchnitten(4, [1]).length === 2);
+  const tv = K.schnitteVorschlagen([{ zeilen: seiten[0].zeilen }, { zeilen: null, trennblatt: true }, { zeilen: null, leer: true }, { zeilen: seiten[3].zeilen }]);
+  ok('mit Trennblatt: sicherer Schnitt, Trennblatt und leere Rückseite weg', JSON.stringify([...tv.schnitte]) === '[[3,"sicher"]]' && tv.weg.has(1) && tv.weg.has(2) && tv.mitTrennblatt);
+  const f = K.faelligkeiten('Rechnungsdatum 12.11.2026\nZahlbar bis 26.11.2026 ohne Abzug.\nBei Zahlung bis zum 19.11.2026 2 % Skonto.', '2026-11-12');
+  ok('Fälligkeiten: festes Datum + Skonto mit Textstelle', f.length === 2 && f[0].titel === 'Skonto bis' && f[0].datum === '2026-11-19' && f[1].datum === '2026-11-26' && /Zahlbar bis/.test(f[1].zitat) && f.every((x) => x.stand === 'erkannt'));
+  ok('Fälligkeiten: „innerhalb von 14 Tagen“ ab Belegdatum, ohne Belegdatum keine (nichts erfinden)', K.faelligkeiten('Zahlbar innerhalb von 14 Tagen netto.', '2026-11-20')[0]?.datum === '2026-12-04' && K.faelligkeiten('Zahlbar innerhalb von 14 Tagen netto.', null).length === 0);
+  const bv = K.belegVorschlag('Muster GmbH\nRechnung Nr. RE-2026-17\nRechnungsdatum: 12.11.2026\nGesamtbetrag 119,00 EUR\nZahlungsziel: 30 Tage');
+  ok('Vorschlag je Beleg: Datum, Betrag, Lieferant, Art, Fälligkeit', bv.datum === '2026-11-12' && bv.betragCent === 11900 && bv.lieferant === 'Muster GmbH' && bv.art === 'Rechnung' && bv.termine[0]?.datum === '2026-12-12', JSON.stringify(bv));
+  ok('Gutschrift/Kontoauszug: keine Fälligkeit vorgeschlagen', K.belegVorschlag('Gutschrift Nr. 5 vom 01.12.2026\nZahlbar bis 10.12.2026').termine.length === 0);
+  const k = { lieferant: 'Muster GmbH', datum: '2026-11-12', betragCent: 11900, rechnungsnr: 'RE-1' };
+  const vb = K.verbindlichkeitAusKarte(k, { datum: '2026-11-26', titel: 'Zahlung fällig' }, 'x.pdf');
+  const { validateEingangsrechnung } = await import('../src/domain/payables.js');
+  ok('Fälligkeit → offene Verbindlichkeit (gültig, faelligAm), fehlt Betrag → keine', vb && vb.faelligAm === '2026-11-26' && validateEingangsrechnung(vb).length === 0 && K.verbindlichkeitAusKarte({ ...k, betragCent: null }, { datum: '2026-11-26' }, 'x') === null);
+  ok('unsicher: ohne Trennblatt oder Feld fehlt', K.belegUnsicher({ ...k, termine: [] }, false) && !K.belegUnsicher({ ...k, termine: [] }, true) && K.belegUnsicher({ ...k, lieferant: '' }, true));
+  ok('lesbare Kopie: Name JJJJ-MM-TT_Absender_Titel.pdf, eindeutig', K.lesbarName({ datum: '2026-11-12', absender: 'Muster GmbH', titel: 'Rechnung' }) === '2026-11-12_Muster_Rechnung.pdf' && K.eindeutigerName('a.pdf', ['A.pdf']) === 'a_2.pdf');
+  const korr = K.wortKorrigieren({ text: 'Drucker papier', y: 1, unsicher: [{ s: 0, l: 7 }, { s: 8, l: 6 }] }, 0, 7, 'Kopierer');
+  ok('Korrektur eines unsicheren Worts ändert den Text, Rest verschoben', korr.text === 'Kopierer papier' && JSON.stringify(korr.unsicher) === '[{"s":9,"l":6}]');
+  const ui = R('src/ui/stapelPruefen.js');
+  ok('Nichts ohne Bestätigung: zerlegt und gespeichert wird nur in ablegenLos (bestätigte Karten)', (ui.match(/saveBeleg\(/g) || []).length === 1 && /const bestaetigt = S\.karten\.filter\(\(k\) => k\.stimmt\)/.test(ui) && ui.indexOf('stapelTeilen(') > ui.indexOf('async function ablegenLos'));
+  ok('Start ohne Extra-Tipp: Dateiwahl startet sofort den Hintergrund-Lauf', /const dazu = \(files\) => \{[\s\S]{0,300}stapelStarten\(/.test(ui) && /ProHintergrund\.beginnen\(\{ art: 'stapel'/.test(ui));
 });
 
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);

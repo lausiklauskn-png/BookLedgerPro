@@ -1,0 +1,8 @@
+{
+  "_": "Gradle-Schutz gegen Drosselung durch Maven Central (HTTP 429). Byte-gleich aus Workflow PDF Pro (PR #100, Commit adac22f), Stand main b21607e. Nicht von Hand ändern; tests/run.mjs prüft die Prüfsumme.",
+  "quelle": "lausiklauskn-png/Workflow-PDF-Pro",
+  "pr": 100,
+  "commit": "b21607e8f43a8fc27781f921a0fc1b61cf815aaf",
+  "dateien": { "gradle-mit-wiederholung.sh": "c15511b6139ab4b6edf521e669360b598f4f2c338c0b29d308c9094dbe00a327" },
+  "dazu": "android.yml: setup-java cache: gradle + Wiederholung; android-release.yml: nur Wiederholung, kein Cache (wie Workflow PDF Pro)."
+}

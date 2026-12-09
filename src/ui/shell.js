@@ -817,6 +817,8 @@ function viewSettings() {
 
     spracherkennungSection(),
 
+    texterkennungSection(seg),
+
     scanSection(s, seg),
 
     verbundSection(s, seg),
@@ -1243,6 +1245,17 @@ function verbundSection(s, seg) {
     seg(t('settings.workflohZiel'), 'workflohZiel',
       Object.entries(WORKFLOH_ZIELE).map(([k, z]) => [k, z.name]),
       zielKey(s.workflohZiel), (v) => updateSettings({ workflohZiel: v }), t('settings.workflohZiel.hint')),
+  ]);
+}
+
+// Texterkennung (gemeinsamer Lesekern, 09.12.2026): „Genau“ (PaddleOCR) oder „Schnell“ (Tesseract); vor beiden werden die Seiten
+// geputzt (assets/lesekern-anschluss.js). Gemerkt auf dem Gerät (localStorage), nicht im Tresor – wie in Workflow PDF Pro.
+function texterkennungSection(seg) {
+  const L = typeof window !== 'undefined' && window.WFPLesekern;
+  if (!L) return null;
+  const opt = [['genau', t('ocr.genau')], ['schnell', t('ocr.schnell')]].map(([v, n]) => [v, v === L.vorgabe ? `${n} · ${t('ocr.abWerk')}` : n]);
+  return el('div', { 'data-texterkennung': '' }, [
+    seg(t('ocr.titel'), 'texterkennung', opt, L.wahl(), (v) => { L.waehlen(v); paint(); }, t('ocr.hint') + ' ' + t('ocr.lizenz')),
   ]);
 }
 

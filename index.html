@@ -160,6 +160,11 @@
   })();
   </script>
 
+  <!-- Gemeinsamer Lesekern „Seiten putzen“ + PaddleOCR (byte-gleich aus Workflow PDF Pro, Pin assets/lesekern-herkunft.json).
+       Reihenfolge zählt: Kern, Leser, dann der Anschluss – alles VOR dem ersten Laden von tesseract.min.js. defer = in dieser Reihenfolge. -->
+  <script src="./assets/lesekern/seite-putzen.js" defer></script>
+  <script src="./assets/lesekern/paddle-leser.js" defer></script>
+  <script src="./assets/lesekern-anschluss.js?v=1" defer></script>
   <!-- Build-frei: native ES-Module, keine CDNs (offline-first). -->
   <script type="module" src="./src/main.js"></script>
 

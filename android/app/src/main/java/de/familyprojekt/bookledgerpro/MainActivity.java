@@ -77,6 +77,8 @@ public class MainActivity extends BridgeActivity {
                 if (ablage != null) { android.webkit.WebResourceResponse eigen = ablage.abfangen(request); if (eigen != null) return eigen; }
                 android.webkit.WebResourceResponse w = super.shouldInterceptRequest(view, request);
                 if (ablage != null) ablage.isolieren(request, w);
+                // Lesekern (09.12.2026): jede eigene Antwort trägt COOP/COEP/DIP, auch Skripte, Worker, .wasm, Modelle (Isolation.java).
+                if (w != null && Isolation.eigeneAntwort(request.getUrl().getHost())) w.setResponseHeaders(Isolation.mitKopf(w.getResponseHeaders()));
                 return w;
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {

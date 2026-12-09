@@ -1133,6 +1133,8 @@ function belegWerkzeuge() {
       wfKnopf,
       el('button', { class: 'btn', text: t('docs.uploadMehrere'), 'data-import-viele': '', onClick: () => viele(false) }),
       el('button', { class: 'btn', text: t('docs.ordner'), 'data-import-ordner': '', onClick: () => viele(true) }),
+      // Stapel prüfen (09.12.2026): ein gescannter Stapel → Belege; Lesen, Trennen und Vorschläge laufen im Hintergrund.
+      el('button', { class: 'btn', text: t('docs.stapel'), title: t('docs.stapelHint'), 'data-stapel-start': '', onClick: async () => (await import('../stapelPruefen.js')).stapelOeffnen() }),
       werkzeugKnopf('text', t('docs.werkzeugText')),
       werkzeugKnopf('erechnung', t('docs.werkzeugERechnung')),
       werkzeugKnopf('bank', t('docs.bankImport')),

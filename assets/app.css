@@ -1127,3 +1127,101 @@ input[type="password"], input[type="text"], input[type="number"], input[type="da
 /* Datensicherung auf der Übersicht (Klaus' Gerätetest 08.12.): Sicherung auf demselben Datenträger wie der Tresor. */
 .backup-card .warn-text { color: var(--warn-text); }
 .backup-card .btn-warn { border-color: var(--warn-border); }
+
+/* ── Stapel prüfen + PDF-Leser (09.12.2026, Vorlage Familienakte, Bausitzung L) ─────────────────────────────── */
+.modal.stapel-pruefen { max-width: min(76rem, 100%); width: 100%; height: 92vh; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; padding: .8rem 1rem; }
+.stapel-pruefen .vorschau-kopf { display: flex; align-items: center; gap: .5rem; }
+.stapel-pruefen .vorschau-titel { flex: 1; margin: 0; font-size: 1.1rem; }
+.stapel-info { position: relative; }
+.stapel-info summary, .stapel-grund summary { cursor: pointer; list-style: none; color: var(--accent); padding: 0 .3rem; }
+.stapel-info[open] .stapel-info-text { position: absolute; right: 0; top: 1.6rem; z-index: 5; width: min(34rem, 86vw); max-height: 60vh; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow); padding: .6rem .8rem; font-size: .88rem; }
+.stapel-info-text p { margin: .25rem 0; }
+.stapel-schritte { display: flex; gap: .8rem; list-style: none; padding: 0; margin: .4rem 0; font-size: .86rem; color: var(--text-muted); flex-wrap: wrap; }
+.stapel-schritte li { display: flex; align-items: center; gap: .3rem; }
+.stapel-schritte b { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 1px solid var(--border); font-size: .75rem; }
+.stapel-schritte li.jetzt { color: var(--text); font-weight: 600; }
+.stapel-schritte li.jetzt b, .stapel-schritte li.fertig b { background: var(--accent-btn, var(--accent)); color: var(--on-accent); border-color: transparent; }
+.stapel-koerper { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.stapel-teil { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .4rem; overflow: auto; }
+.stapel-teil[data-stapel-schritt="trennen"] { overflow: hidden; }
+.stapel-liste { list-style: none; padding: 0; margin: 0; font-size: .9rem; }
+.stapel-liste li { padding: .15rem 0; }
+.stapel-zeile-text { overflow-wrap: anywhere; }
+.stapel-abgelegt { display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
+.stapel-zwischen { font-size: .95rem; margin: .6rem 0 .2rem; }
+.stapel-stand { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; font-size: .9rem; }
+.drehkreis-klein { width: .9rem; height: .9rem; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: stapel-dreh 1s linear infinite; display: inline-block; }
+@keyframes stapel-dreh { to { transform: rotate(360deg); } }
+.stapel-pruefen .text-link, .stapel-meldung .text-link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0 .2rem; font: inherit; text-decoration: underline; min-height: 28px; }
+.stapel-art { margin: 0; font-size: .9rem; }
+.stapel-art.sicher { color: var(--text); }
+.stapel-art.vorschlag { color: var(--warn-text); }
+.stapel-unterzeile { margin: 0; font-size: .88rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.stapel-knoepfe { display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; padding-top: .4rem; }
+.stapel-meldung { position: fixed; z-index: 90; left: 50%; transform: translateX(-50%); bottom: calc(var(--leisten-platz, 0px) + 1rem); display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; max-width: calc(100% - 32px);
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: .4rem .7rem; font-size: .9rem; }
+.stapel-meldung-text { overflow-wrap: anywhere; }
+/* Scrollband */
+.pdf-leser { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.pl-kopf { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; padding: .25rem .4rem; border-bottom: 1px solid var(--border); font-size: .88rem; }
+.pl-suche input { width: 9rem; max-width: 40vw; height: 28px; }
+.pl-seitenfeld { display: inline-flex; align-items: center; gap: .15rem; white-space: nowrap; }
+.pl-seitenfeld input { width: 3rem; height: 28px; text-align: center; }
+.pl-marken { height: 28px; max-width: 14rem; }
+.pl-trefferzahl { background: none; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 .4rem; min-height: 28px; color: var(--text); }
+.pl-zoom { margin-left: auto; display: inline-flex; }
+.pl-zusatz { padding: .2rem .5rem; font-size: .86rem; border-bottom: 1px solid var(--border); display: flex; gap: .3rem; align-items: center; flex-wrap: wrap; }
+.pl-zusatz:empty { display: none; }
+.pl-pruefen { background: var(--warn-bg); color: var(--warn-text); }
+.pl-koerper { flex: 1; min-height: 0; display: flex; }
+.pl-leiste { width: 74px; overflow-y: auto; border-right: 1px solid var(--border); padding: .3rem; display: flex; flex-direction: column; gap: .3rem; flex: none; }
+.pl-leiste button { background: none; border: 2px solid transparent; border-radius: 4px; padding: 0; cursor: pointer; position: relative; }
+.pl-leiste button.jetzt { border-color: var(--accent); }
+.pl-leiste button.weg { opacity: .35; }
+.pl-leiste img { width: 100%; display: block; }
+.pl-leiste small { position: absolute; right: 2px; bottom: 2px; font-size: .65rem; background: var(--surface); padding: 0 2px; border-radius: 2px; }
+.pl-band { flex: 1; min-width: 0; overflow: auto; padding: .5rem; background: var(--bg); overscroll-behavior: contain; touch-action: pan-x pan-y; }
+.pl-platz { display: flex; flex-direction: column; align-items: center; }
+.pl-seite { position: relative; background: #fff; box-shadow: var(--shadow-sm); margin: .3rem auto; flex: none; }
+.pl-seite.weg { opacity: .35; filter: grayscale(1); }
+.pl-seite.teil-1 { outline: 3px solid var(--accent-soft); }
+.pl-seite canvas, .pl-seite .pl-vorbild { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pl-seite canvas:not(.fertig) { visibility: hidden; }
+.pl-ebene { position: absolute; inset: 0; }
+.pl-treffer { position: absolute; background: rgba(255, 213, 0, .45); }
+.pl-treffer.aktiv { background: rgba(255, 140, 0, .55); outline: 2px solid #ff8c00; }
+.pl-unsicher { position: absolute; background: rgba(255, 213, 0, .25); border: 0; border-bottom: 2px solid #e0a800; padding: 0; cursor: pointer; min-height: 0; }
+.pl-unsicher.offen { background: rgba(255, 170, 0, .45); }
+.pl-wortfeld { position: absolute; z-index: 3; display: flex; gap: .2rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: .2rem; box-shadow: var(--shadow); }
+.pl-wortfeld input { width: 9rem; height: 28px; }
+.pl-nr { position: absolute; left: .3rem; bottom: .2rem; font-size: .7rem; color: #555; background: rgba(255,255,255,.8); padding: 0 .2rem; border-radius: 2px; }
+.pl-knoepfe { position: absolute; right: .3rem; top: .3rem; display: flex; gap: .25rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.pl-knoepfe .btn { background: rgba(255,255,255,.9); color: #222; }
+.stapel-seite-knoepfe { display: inline-flex; gap: .25rem; align-items: center; flex-wrap: wrap; }
+.stapel-weg, .stapel-beilage { background: rgba(255,255,255,.92); color: #333; font-size: .78rem; padding: .1rem .35rem; border-radius: 4px; }
+.stapel-spalt { width: 100%; display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 30px; font-size: .84rem; }
+.stapel-spalt.erster { justify-content: flex-start; }
+.stapel-schnitt { flex: 1; background: none; border: 0; border-top: 1px dotted var(--border); color: var(--text-muted); cursor: pointer; min-height: 30px; display: flex; align-items: center; justify-content: center; gap: .3rem; font: inherit; }
+.stapel-spalt.an .stapel-schnitt { color: var(--text); border-top: 3px solid var(--accent); }
+.stapel-spalt.an.vorschlag .stapel-schnitt { border-top: 3px dashed var(--warn-border, #e0a800); }
+.stapel-spalt.an.hand .stapel-schnitt { border-top-style: solid; }
+.stapel-spalt-art { font-size: .78rem; color: var(--text-muted); }
+.stapel-grund[open] > span { display: block; font-size: .82rem; max-width: 22rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: .3rem .5rem; }
+.stapel-briefkopf { overflow-wrap: anywhere; }
+/* Einordnen */
+.stapel-einordnen-kopf { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; font-size: .9rem; }
+.stapel-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .6rem; }
+.stapel-karte { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: .5rem .6rem; display: flex; flex-direction: column; gap: .35rem; }
+.stapel-karte.unsicher { border-color: var(--warn-border); }
+.stapel-karte.stimmt { border-color: var(--accent); background: var(--accent-soft); }
+.stapel-felder { display: grid; grid-template-columns: auto 1fr; gap: .25rem .5rem; align-items: center; }
+.stapel-felder label { display: contents; font-size: .86rem; }
+.stapel-felder input, .stapel-felder select { min-width: 0; width: 100%; height: 30px; }
+.stapel-termin { display: grid; grid-template-columns: 1fr auto; gap: .2rem .4rem; align-items: center; font-size: .86rem; }
+.stapel-termin input[type="date"] { height: 28px; }
+.stapel-zitat { grid-column: 1 / -1; font-size: .8rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.stapel-karte footer { display: flex; justify-content: flex-end; }
+.stapel-kopie { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; font-size: .88rem; border-top: 1px solid var(--border); padding-top: .4rem; }
+.stapel-kopie-ordner { color: var(--text-muted); overflow-wrap: anywhere; }
+.stapel-pruefen .check-row { display: inline-flex; align-items: center; gap: .35rem; min-height: 32px; margin: 0; }
+@media (max-width: 640px) { .pl-leiste { display: none; } .modal.stapel-pruefen { height: 100vh; max-height: 100vh; border-radius: 0; padding: .5rem; } .modal-overlay:has(.stapel-pruefen) { padding: 0; } }
