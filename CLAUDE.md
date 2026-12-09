@@ -21,7 +21,7 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
-**0.1.27 – Lesekern + „Stapel prüfen“ (Bausitzung M3, Auftrag der Leitsitzung M 09.12.2026; nicht veröffentlicht):** gemeinsamer Lesekern aus Workflow PDF Pro
+**0.1.27 – Lesekern + „Stapel prüfen“ (Bausitzung M3, Auftrag der Leitsitzung M 09.12.2026; **veröffentlicht 09.12.2026** – Android `b1816b58…9584`, Windows `e8abab57…135c`, eigener Server; Nachweis `docs/PULS.md`; nicht erneut auslösen, nächste Fassung 0.1.28):** gemeinsamer Lesekern aus Workflow PDF Pro
 @ `b21607e` **byte-gleich** unter `assets/lesekern/` (Seiten putzen, PaddleOCR „Genau“, onnxruntime; Pin `assets/lesekern-herkunft.json`, nur über
 `node tools/lesekern-nachziehen.mjs --quelle ../workflow-pdf-pro --commit <Hash>`, **nie von Hand**), Anschluss `assets/lesekern-anschluss.js` (defer vor
 `src/main.js`, Prüfkern ausgelassen, PSM 3), Einstellungen → „Texterkennung“; ab Werk „Genau“ nur unter Windows (Klaus, wie WPP #105; Tauri COOP/COEP), Android und PWA „Schnell“ (`Isolation.java`
