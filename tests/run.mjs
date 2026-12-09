@@ -8279,5 +8279,19 @@ await section('Datensicherung auf der Übersicht (Klaus\' Gerätetest 2026-12-08
   ok('i18n DE/EN: ' + keys.join(', '), keys.every((k) => (i18.match(new RegExp(`'${k.replace(/\./g, '\\.')}'`, 'g')) || []).length === 2));
 });
 
+await section('Tresor-Mails, Punkt 4 (Bausitzung J, 2026-12-09): Papierkorb fremder Fächer ausgeblendet', async () => {
+  const to = await import('../src/domain/tresorordner.js');
+  const E = (id, verweis) => ({ id, name: id + '.eml', art: 'message/rfc822', verweis, verschluesselung: 'fpt1', schreiber: 'private-brain', datum: 1 });
+  ok('imPapierkorb: Pfadstück „Papierkorb“ (Groß/klein egal), nicht der Dateiname', to.imPapierkorb(E('a', 'Mail/Papierkorb/a.fpt')) && to.imPapierkorb(E('b', 'papierkorb/b.fpt'))
+    && !to.imPapierkorb(E('c', 'Mail/c.fpt')) && !to.imPapierkorb(E('d', 'Papierkorb')) && !to.imPapierkorb({}));
+  const r = to.papierkorbTrennen({ eintraege: [E('m1', 'Mail/m1.fpt'), E('m2', 'Mail/Papierkorb/m2.fpt')], marken: ['m1'] });
+  ok('papierkorbTrennen: Liste ohne, Papierkorb getrennt, Marken bleiben', r.eintraege.map((e) => e.id).join() === 'm1' && r.papierkorb.map((e) => e.id).join() === 'm2' && r.marken[0] === 'm1');
+  ok('papierkorbTrennen: leere/kaputte Antwort → leere Listen', to.papierkorbTrennen(null).eintraege.length === 0 && to.papierkorbTrennen({}).papierkorb.length === 0);
+  const f = [{ fach: 'private-brain', eintraege: [E('m1', 'Mail/m1.fpt'), E('m2', 'Mail/Papierkorb/m2.fpt')], marken: new Set() }];
+  ok('Suche und „Neu“ zeigen den Papierkorb nie', to.eintraegeSuchen(f, 'm2').length === 0 && to.neueEintraege(f).map((x) => x.eintrag.id).join() === 'm1');
+  const N = _readSpore(new URL('../native/blp-native.js', import.meta.url), 'utf8');
+  ok('Brücke trennt den Papierkorb an der einen Stelle, über die alle lesen (verzeichnis)', /verzeichnis: function \(fach\) \{[\s\S]{0,300}papierkorbTrennen/.test(N));
+});
+
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);
 process.exit(failed ? 1 : 0);

@@ -1,0 +1,141 @@
+// tests/smoke_tresormails.mjs — Mails aus dem Fach „Private Brain“ im Tresorordner (Bausitzung J, Klaus' Gerätetest 09.12.2026:
+// „wozu gibt es so eine Liste, wenn ich damit nichts weiter machen kann“). Echter Browser, echte Web-App-Module, echter Tresor der
+// App (IndexedDB), native/blp-native.js. GESTELLT: die Android-Brücke (Capacitor.Plugins.BlpTresor) mit Fächern im Speicher.
+// Ob Android Private Brain Pro wirklich an der richtigen Mail öffnet, misst diese Probe NICHT (nur, was BLP übergibt).
+// Nur erfundene Daten.   node tests/smoke_tresormails.mjs   · Rückgabe: 0 grün · 1 ROT · 2 nicht lauffähig.
+
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { join, extname, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+let pw;
+try { pw = require('playwright-core'); } catch { try { pw = require('playwright'); } catch { console.log('nicht lauffähig: playwright(-core) fehlt'); process.exit(2); } }
+const CHROMIUM = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', process.env.CHROMIUM].find((p) => p && existsSync(p));
+if (!existsSync(join(WURZEL, 'native/blp-native.js'))) { console.log('nur in der Pro-App (native/blp-native.js fehlt) — übersprungen'); process.exit(0); }
+
+let gruen = 0, rot = 0;
+const ok = (name, cond, info) => { if (cond) { gruen++; console.log('  ✓ ' + name); } else { rot++; console.log('  ✗ ROT: ' + name + (info ? '  — ' + info : '')); } };
+
+// Erfundene Mail mit PDF-Anhang (kein echter Mensch, keine echte Firma).
+const PDF = '%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n';
+const EML = [
+  'From: "Muster Strom GmbH" <rechnung@muster-strom.invalid>', 'To: probe@beispiel.invalid', 'Subject: Ihre Rechnung Dezember',
+  'Date: Tue, 08 Dec 2026 10:00:00 +0100', 'Message-ID: <probe-4711@muster-strom.invalid>', 'MIME-Version: 1.0',
+  'Content-Type: multipart/mixed; boundary="GRENZE"', '', '--GRENZE', 'Content-Type: text/plain; charset=utf-8', '',
+  'Guten Tag, anbei die Rechnung über 42,00 EUR. Zauberwortlos.', '--GRENZE', 'Content-Type: application/pdf; name="Rechnung-Dezember.pdf"',
+  'Content-Disposition: attachment; filename="Rechnung-Dezember.pdf"', 'Content-Transfer-Encoding: base64', '', Buffer.from(PDF).toString('base64'), '--GRENZE--', ''].join('\r\n');
+
+const BRUECKE = `
+window.__log = [];
+(function () {
+  const z = { gewaehlt: true, vorhanden: true, offen: true, ordner: 'SD-Karte', gemerkt: false, erreichbar: true };
+  const faecher = { 'bookledgerpro': [], 'eingang-bookledgerpro': [], 'private-brain': [], 'workflow-pdf-pro': [], 'eingang-workflowpdf': [] };
+  const inhalte = new Map(), marken = new Map(), tickets = new Map();
+  const log = (m, a) => window.__log.push([m, JSON.parse(JSON.stringify(a || {}))]);
+  const b64 = (s) => btoa(String.fromCharCode(...s));
+  const sha = async (bytes) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (x) => x.toString(16).padStart(2, '0')).join('');
+  const eintrag = (fach, e, bytes) => { faecher[fach].push(e); if (bytes) inhalte.set(fach + '|' + e.id, bytes); };
+  const weg = (fach, id) => { faecher[fach] = faecher[fach].filter((e) => e.id !== id); inhalte.delete(fach + '|' + id); };
+  window.__fach = { eintrag, weg, faecher, inhalte, marken, z, sha };
+  const zustand = () => ({ ...z, kennung: 'erfundener-pro-tresor', faecher: Object.keys(faecher).map((f) => ({ fach: f })), ersatz: { vorhanden: true, angelegt: 1 } });
+  const T = {
+    zustand: async () => (log('zustand'), zustand()),
+    sperren: async (a) => { z.offen = false; return zustand(); },
+    verzeichnis: async (a) => { log('verzeichnis', a); if (!z.offen) throw new Error('TRESOR_GESPERRT'); return { eintraege: faecher[a.fach] || [], marken: [...(marken.get(a.fach) || [])] }; },
+    lesenOeffnen: async (a) => { log('lesenOeffnen', a); const e = (faecher[a.fach] || []).find((x) => x.id === a.id); if (!e) throw new Error('TRESOR_EINTRAG_FEHLT'); if (e.verschluesselung !== 'fpt1') throw new Error('TRESOR_NUR_IN_DER_APP');
+      tickets.set('l' + a.id, { bytes: inhalte.get(a.fach + '|' + a.id), pos: 0 }); return { ticket: 'l' + a.id, name: e.name, art: e.art, groesse: e.groesse }; },
+    lesenTeil: async (a) => { const t = tickets.get(a.ticket); const stueck = t.bytes.subarray(t.pos, t.pos + 262144); t.pos += stueck.length; return { data: b64(stueck), fertig: t.pos >= t.bytes.length }; },
+    markieren: async (a) => { log('markieren', a); if (!marken.has(a.fach)) marken.set(a.fach, new Set()); marken.get(a.fach).add(a.id); },
+    appOeffnen: async (a) => { log('appOeffnen', a); if (window.__appFehlt) throw new Error('APP_FEHLT'); },
+  };
+  window.Capacitor = { isNativePlatform: () => true, Plugins: { BlpTresor: T } };
+})();`;
+
+const PROBE = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./assets/tokens.css"><link rel="stylesheet" href="./assets/app.css"></head>
+<body><div id="app"></div>
+<script>${BRUECKE}</script><script src="./native/blp-native.js"></script>
+<script type="module">
+import { setupVault } from './src/core/vault.js';
+import { hydrateSettings, getRoute } from './src/state.js';
+import { mountTresorordner } from './src/ui/views/tresorordner.js';
+import { listBelege } from './src/domain/documents.js';
+import { schlankBeobachten } from './src/ui/schlank.js';
+schlankBeobachten(document.body);
+await setupVault('probe-passwort-123');
+await hydrateSettings();
+window.__probe = { getRoute, listBelege, neu: () => mountTresorordner(document.getElementById('app')) };
+window.__probeBereit = true;
+</script></body></html>`;
+
+const TYP = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const server = createServer(async (req, res) => {
+  const pfad = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (pfad === '/__probe.html') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(PROBE); }
+  const datei = join(WURZEL, pfad);
+  if (!datei.startsWith(WURZEL)) { res.writeHead(403); return res.end(); }
+  try { const b = await readFile(datei); res.writeHead(200, { 'content-type': TYP[extname(datei)] || 'application/octet-stream' }); res.end(b); }
+  catch { res.writeHead(404); res.end(); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const BASIS = `http://127.0.0.1:${server.address().port}`;
+let browser;
+try { browser = await pw.chromium.launch(CHROMIUM ? { executablePath: CHROMIUM, args: ['--no-sandbox'] } : { args: ['--no-sandbox'] }); }
+catch (e) { console.log('nicht lauffähig: Chromium startet nicht — ' + e.message); server.close(); process.exit(2); }
+const schluss = async () => { try { await browser.close(); } catch { /* egal */ } server.close(); console.log(`\n${gruen} grün · ${rot} ROT`); process.exitCode = rot ? 1 : 0; };
+process.on('unhandledRejection', async (e) => { rot++; console.log('  ✗ ROT: Probe stürzte ab — ' + ((e && e.message) || e)); await schluss(); process.exit(1); });
+
+const ctx = await browser.newContext({ viewport: { width: 360, height: 800 } });
+const page = await ctx.newPage();
+page.setDefaultTimeout(15000);
+const fehler = [];
+page.on('pageerror', (e) => fehler.push(String(e.message || e)));
+page.on('dialog', (d) => d.accept());
+await page.goto(BASIS + '/__probe.html'); await page.waitForFunction(() => window.__probeBereit === true);
+
+// Fach „Private Brain“ wie heute (Zeilen „app“, nur Kurzfassung), dazu eine Mail im gemeinsamen Format (fpt1) und eine im Papierkorb.
+await page.evaluate(async (eml) => {
+  const F = window.__fach, bytes = new TextEncoder().encode(eml);
+  const zeile = (id, name, verweis, auszug, extra = {}) => ({ id, name, art: 'message/rfc822', datum: 1765184400000, groesse: 2048, auszug, verweis, schreiber: 'private-brain', verschluesselung: 'app', sha256: '', ...extra });
+  F.eintrag('private-brain', zeile('a1b2c3', 'Muster Versand – Lieferung unterwegs.eml', 'Mail/Posteingang/a1b2c3', 'Ihre Bestellung ist unterwegs. Sendungsnummer 0000.'));
+  F.eintrag('private-brain', zeile('d4e5f6', 'Probe Verein – Einladung.eml', 'Mail/Posteingang/d4e5f6', 'Einladung zur Versammlung am Freitag.'));
+  F.eintrag('private-brain', zeile('papier1', 'Alte Werbung.eml', 'Mail/Papierkorb/papier1', 'Zauberwort Rabatt nur heute.'));
+  F.eintrag('private-brain', { ...zeile('8c1d2e3f-0000-4000-8000-000000000001', 'Muster Strom – Ihre Rechnung Dezember.eml', 'Mail/8c1d2e3f-0000-4000-8000-000000000001.fpt', 'Guten Tag, anbei die Rechnung über 42,00 EUR.'),
+    verschluesselung: 'fpt1', groesse: bytes.length, sha256: await F.sha(bytes) }, bytes);
+}, EML);
+const neu = async () => { await page.evaluate(() => window.__probe.neu()); await page.waitForSelector('[data-tresor-fach="private-brain"]'); };
+const fachAuf = async () => page.evaluate(() => { const d = document.querySelector('[data-tresor-fach="private-brain"]'); d.open = true; });
+await neu(); await fachAuf();
+
+console.log('— 4. Papierkorb und verschwundene Dateien —');
+{
+  const s = await page.evaluate(() => ({ summary: document.querySelector('[data-tresor-fach="private-brain"] > summary').textContent,
+    pk: document.querySelector('[data-tresor-fach="private-brain"] [data-tresor-papierkorb]'),
+    pkText: document.querySelector('[data-tresor-fach="private-brain"] [data-tresor-papierkorb] > summary')?.textContent || '',
+    pkOffen: !!document.querySelector('[data-tresor-fach="private-brain"] [data-tresor-papierkorb]')?.open,
+    normal: [...document.querySelectorAll('[data-tresor-fach="private-brain"] [data-tresor-eintrag]')].map((li) => li.dataset.tresorEintrag) }));
+  ok('Fach zählt ohne Papierkorb (3 Mails)', /Private Brain · 3/.test(s.summary), s.summary);
+  ok('Papierkorb nur eingeklappt: „Papierkorb · 1“', !!s.pk && /Papierkorb · 1/.test(s.pkText) && !s.pkOffen, s.pkText);
+  ok('Mail im Papierkorb steht nicht in der normalen Liste', !s.normal.includes('papier1'), s.normal.join());
+  await page.fill('[data-tresor-suche]', 'Zauberwort'); await page.keyboard.press('Enter');
+  await page.waitForSelector('[data-tresor-treffer] p');
+  ok('Suche findet nichts aus dem Papierkorb', await page.evaluate(() => /^0 /.test(document.querySelector('[data-tresor-treffer] p').textContent.trim())),
+    await page.evaluate(() => document.querySelector('[data-tresor-treffer]').textContent));
+  const r = await page.evaluate(() => window.BLPNative.tresor.verzeichnis('private-brain'));
+  ok('Brücke (Weg für „Überall suchen“): Papierkorb getrennt', r.eintraege.every((e) => e.id !== 'papier1') && r.papierkorb.length === 1);
+  await page.fill('[data-tresor-suche]', ''); await page.keyboard.press('Enter');
+  // Datei verschwindet, während die Liste offen ist (in Private Brain endgültig gelöscht).
+  await page.evaluate(() => window.__fach.weg('private-brain', 'd4e5f6'));
+  await neu(); await fachAuf();
+  ok('nach dem Neuladen ist die gelöschte Mail weg, kein Fehler', await page.evaluate(() => !document.querySelector('[data-tresor-eintrag="d4e5f6"]') && !document.querySelector('[data-tresor-problem]')));
+}
+
+console.log('— Allgemein —');
+ok('keine Skriptfehler', fehler.length === 0, fehler.join(' | '));
+ok('nichts läuft bei 360 px über den Rand', await page.evaluate(() => document.documentElement.scrollWidth <= 361), String(await page.evaluate(() => document.documentElement.scrollWidth)));
+await schluss();

@@ -11,7 +11,7 @@ import { el, mount } from '../dom.js';
 import { t } from '../i18n.js';
 import { getSettings, navigate } from '../../state.js';
 import { woLiegtWas } from '../woLiegtWas.js';
-import { FAECHER, eintraegeSuchen, oeffenbar, istSicherung, sicherungLesen, fehlerText, bedeutungsText, uebernehmbar, neueEintraege, unterordnerGruppen, appFuer, ordnerArt } from '../../domain/tresorordner.js';
+import { FAECHER, eintraegeSuchen, oeffenbar, istSicherung, sicherungLesen, fehlerText, bedeutungsText, uebernehmbar, neueEintraege, unterordnerGruppen, appFuer, ordnerArt, imPapierkorb } from '../../domain/tresorordner.js';
 import { cosinus } from '../../domain/belegsuche.js';
 import { importSnapshot } from '../../core/backup.js';
 import { proDateiAufnehmen } from './documents.js';
@@ -45,10 +45,13 @@ async function neuLaden() {
     for (const f of FAECHER) {
       try {
         const r = await b.verzeichnis(f.fach);
-        _faecher.push({ ...f, eintraege: r.eintraege || [], marken: new Set(r.marken || []) });
-      } catch (e) { _faecher.push({ ...f, eintraege: [], marken: new Set(), problem: fehlerText(e) }); }
+        _faecher.push({ ...f, eintraege: (r.eintraege || []).filter((e) => !imPapierkorb(e)), papierkorb: r.papierkorb || (r.eintraege || []).filter(imPapierkorb), marken: new Set(r.marken || []) });
+      } catch (e) { _faecher.push({ ...f, eintraege: [], papierkorb: [], marken: new Set(), problem: fehlerText(e) }); }
     }
   }
+  // Verschwundene Dateien (in ihrer App gelöscht, Papierkorb geleert) hinterlassen keinen Rest in der Bedeutungssuche.
+  const da = new Set(_faecher.flatMap((f) => f.eintraege.map((e) => f.fach + '|' + e.id)));
+  for (const k of [..._vektoren.keys()]) if (!da.has(k)) _vektoren.delete(k);
   zeichnen();
 }
 
@@ -368,6 +371,7 @@ function zeichnen(suchen = false) {
         ...gruppen.flatMap((g) => g.ordner === '' ? liste(g.eintraege)
           : [el('details', { class: 'tresor-unter', 'data-tresor-unter': g.ordner, open: _alleOffen === false ? null : true }, [
               el('summary', { text: `${g.ordner} · ${g.eintraege.length}` }), ...liste(g.eintraege)])]),
+        papierkorbKasten(f),
       ]));
     }
     // 4 · Leiste für die Auswahl: erscheint, sobald etwas gewählt ist.
@@ -375,6 +379,17 @@ function zeichnen(suchen = false) {
   }
   mount(_host, el('div', { class: 'tresorordner', 'data-tresorordner': '' }, teile));
   wahlLeiste();
+}
+
+// Papierkorb eines fremden Fachs (Private Brain, 7 Tage): nur eingeklappt, nur Name und Datum, keine Knöpfe.
+function papierkorbKasten(f) {
+  const pk = f.papierkorb || [];
+  if (!pk.length) return null;
+  return el('details', { class: 'tresor-unter', 'data-tresor-papierkorb': String(pk.length) }, [
+    el('summary', { text: `${t('tresor.papierkorb')} · ${pk.length}` }),
+    el('ul', { class: 'tresor-liste' }, pk.slice(0, 50).map((e) => el('li', { class: 'tresor-eintrag muted', style: 'overflow-wrap:anywhere;min-width:0' }, [
+      el('span', { text: e.name, style: 'overflow-wrap:anywhere' }), ' ', el('span', { class: 'small', text: datum(e.datum) })]))),
+  ]);
 }
 
 function wahlLeiste() {

@@ -96,6 +96,7 @@ export function eintraegeSuchen(faecher, frage) {
   const woerter = suchwoerter(frage);
   const aus = [];
   for (const f of faecher || []) for (const e of f.eintraege || []) {
+    if (imPapierkorb(e)) continue;
     const text = eintragSuchtext(e);
     if (!woerter.length || wortTreffer(text, woerter)) aus.push({ fach: f.fach, eintrag: e, ausschnitt: woerter.length ? ausschnitt(text, woerter) : (e.auszug || '') });
   }
@@ -155,6 +156,7 @@ const FEHLER = {
   TRESOR_ERSATZ_DUPLICATE: 'Ein Teil wurde doppelt eingegeben.',
   TRESOR_FACH_FREMD: 'In dieses Fach schreibt nur seine App. BookLedgerPro liest es nur.',
   TRESOR_NUR_IN_DER_APP: 'Diese Datei öffnet nur ihre eigene App.',
+  TRESOR_EINTRAG_FEHLT: 'Diese Datei ist nicht mehr im Tresorordner (in ihrer App gelöscht). Die Liste ist neu geladen.',
 };
 
 // ---- Tresorordner-Ansicht 1 → 2 → 4 → 3 (Klaus 2026-10-28) ----------------------------------------------------------
@@ -165,7 +167,7 @@ export function uebernehmbar(fach, e) { return !!(fach && fach.fach !== 'bookled
 /** 1 · „Neu im Tresorordner“: übernehmbare Einträge ohne Marke „übernommen“, neueste zuerst. */
 export function neueEintraege(faecher) {
   const aus = [];
-  for (const f of faecher || []) for (const e of f.eintraege || []) if (uebernehmbar(f, e) && !(f.marken && f.marken.has(e.id))) aus.push({ fach: f.fach, eintrag: e });
+  for (const f of faecher || []) for (const e of f.eintraege || []) if (uebernehmbar(f, e) && !imPapierkorb(e) && !(f.marken && f.marken.has(e.id))) aus.push({ fach: f.fach, eintrag: e });
   return aus.sort((a, b) => (b.eintrag.datum || 0) - (a.eintrag.datum || 0));
 }
 
@@ -190,4 +192,18 @@ export const PRO_APPS = Object.freeze({ 'private-brain': 'Private Brain Pro', 'w
 export function appFuer(fach, e) {
   const k = (e && PRO_APPS[e.schreiber]) ? e.schreiber : (fach && PRO_APPS[fach.fach]) ? fach.fach : null;
   return k ? { app: k, name: PRO_APPS[k] } : null;
+}
+
+// ---- Papierkorb in fremden Fächern (Bausitzung J, Klaus' Gerätetest 09.12.2026) -------------------------------------------
+// Private Brain legt gelöschte Mails 7 Tage in einen Papierkorb im eigenen Fach und löscht danach endgültig (Sitzung I dort).
+// BookLedgerPro zeigt den Papierkorb nicht in der normalen Liste, nicht in „Neu“, nicht in der Suche und nicht in „Überall
+// suchen“ – höchstens eingeklappt „Papierkorb · n“. Erkannt am Verweis: ein Pfadstück heißt „Papierkorb“ (Groß/klein egal).
+export const PAPIERKORB_ORDNER = 'Papierkorb';
+export function imPapierkorb(e) {
+  return String((e && e.verweis) || '').split('/').slice(0, -1).some((s) => s.trim().toLowerCase() === 'papierkorb');
+}
+/** Antwort von verzeichnis() aufteilen: { …, eintraege: ohne Papierkorb, papierkorb: [...] }. */
+export function papierkorbTrennen(r) {
+  const alle = (r && Array.isArray(r.eintraege)) ? r.eintraege : [];
+  return { ...(r || {}), eintraege: alle.filter((e) => !imPapierkorb(e)), papierkorb: alle.filter(imPapierkorb) };
 }
