@@ -1,5 +1,11 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: 0.1.26 vorbereitet (9. Dezember 2026, Auftrag der Hauptsitzung; ausgelöst wird von der Hauptsitzung)
+
+Android Code 27, Windows gleich, `sw.js` v319. Tresor-Paket aus Workflow PDF Pro @ `62a9078` (unverändert, nur Pin), Erklärung des Hakens „Entsperrt lassen“
+wortgleich mit WPP. **Was ist neu:** Der Haken „Entsperrt lassen“ im Tresorordner erklärt jetzt wie in Workflow PDF Pro, dass „Sperren“ den Tresor sofort schließt.
+(Der alte Knopf „Auf diesem Gerät vergessen“ ist schon seit 0.1.23 weg – wer ihn noch sieht, hat eine ältere Fassung.)
+
 ## Stand: 0.1.25 vorbereitet (9. Dezember 2026, Klaus' Ja über die Hauptsitzung; ausgelöst wird von der Hauptsitzung)
 
 Android Code 26, Windows gleich, `sw.js` v318, Inhalt #503/#504. **Was ist neu (für Klaus):**
