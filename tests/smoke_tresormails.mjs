@@ -135,7 +135,43 @@ console.log('— 4. Papierkorb und verschwundene Dateien —');
   ok('nach dem Neuladen ist die gelöschte Mail weg, kein Fehler', await page.evaluate(() => !document.querySelector('[data-tresor-eintrag="d4e5f6"]') && !document.querySelector('[data-tresor-problem]')));
 }
 
+console.log('— 1. Mail ansehen —');
+const PB_FPT = '8c1d2e3f-0000-4000-8000-000000000001';
+const mailAuf = async (id) => {
+  try { await page.click(`[data-tresor-fach="private-brain"] [data-tresor-mail-oeffnen="${id}"]`, { timeout: 4000 }); await page.waitForSelector(`[data-tresor-fach="private-brain"] [data-tresor-mail="${id}"]`, { timeout: 6000 }); return true; }
+  catch { ok('Mail ' + id + ' lässt sich per Tipp öffnen', false); return false; }
+};
+if (await mailAuf(PB_FPT)) {
+  await page.waitForFunction((id) => document.querySelector(`[data-tresor-mail="${id}"]`)?.dataset.mailGanz === '1' && /42,00/.test(document.querySelector(`[data-tresor-mail="${id}"] [data-tresor-mail-text]`)?.textContent || ''), PB_FPT, { timeout: 6000 }).catch(() => {});
+  const m = await page.evaluate((id) => { const k = document.querySelector(`[data-tresor-mail="${id}"]`); return { text: k.textContent, anh: k.querySelector('[data-tresor-mail-anhaenge]')?.dataset.tresorMailAnhaenge,
+    anhText: k.querySelector('[data-tresor-mail-anhaenge]')?.textContent || '', titel: k.querySelector('h3')?.textContent }; }, PB_FPT);
+  ok('Tipp auf die Mail (gemeinsames Format) zeigt Kopf: Betreff, Absender, Empfänger', m.titel === 'Ihre Rechnung Dezember' && /Muster Strom GmbH/.test(m.text) && /probe@beispiel\.invalid/.test(m.text), m.text.slice(0, 200));
+  ok('… den Text der Mail', /anbei die Rechnung über 42,00 EUR/.test(m.text));
+  ok('… und die Anhänge mit Namen', m.anh === '1' && /Rechnung-Dezember\.pdf/.test(m.anhText), m.anhText);
+  ok('gelesen wurde über die Brücke (lesenOeffnen), nichts übernommen', await page.evaluate((id) => window.__log.some((x) => x[0] === 'lesenOeffnen' && x[1].id === id) && !window.__log.some((x) => x[0] === 'markieren'), PB_FPT));
+  await page.click(`[data-tresor-mail="${PB_FPT}"] [data-tresor-mail-zu]`);
+  ok('„Schließen“ klappt die Mail wieder zu', await page.evaluate((id) => !document.querySelector(`[data-tresor-mail="${id}"]`), PB_FPT));
+}
+if (await mailAuf('a1b2c3')) {
+  const a = await page.evaluate(() => { const k = document.querySelector('[data-tresor-mail="a1b2c3"]'); const hin = k.querySelector('[data-tresor-mail-nur-auszug]');
+    return { ganz: k.dataset.mailGanz, text: k.querySelector('[data-tresor-mail-text]').textContent, hinSichtbar: !!hin && hin.checkVisibility(), hinDa: !!hin, info: !!k.querySelector('.erklaer-knopf, [data-erklaer], button[aria-label*="Info"], .info-knopf') }; });
+  ok('Mail nur als Zeile (Private Brain heute): Tipp zeigt Betreff, Datum und die Kurzfassung', a.ganz === '0' && /Sendungsnummer 0000/.test(a.text), JSON.stringify(a));
+  ok('… der Satz „nur Kurzfassung, ganze Mail in Private Brain Pro“ steht hinter ⓘ, nicht offen', a.hinDa && !a.hinSichtbar, JSON.stringify(a));
+  await page.click('[data-tresor-mail="a1b2c3"] [data-tresor-mail-info]');
+  ok('… ein Tipp auf ⓘ zeigt ihn', await page.evaluate(() => document.querySelector('[data-tresor-mail="a1b2c3"] [data-tresor-mail-nur-auszug]').checkVisibility()));
+  ok('bei 360 px läuft der geöffnete Kasten nicht über den Rand', await page.evaluate(() => document.documentElement.scrollWidth <= 361 && [...document.querySelectorAll('[data-tresor-mail] *')].every((n) => n.getBoundingClientRect().right <= 361)));
+  await page.click('[data-tresor-mail="a1b2c3"] [data-tresor-mail-zu]');
+}
+
 console.log('— Allgemein —');
+await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+if (await mailAuf(PB_FPT)) {
+await page.waitForFunction((id) => document.querySelector(`[data-tresor-mail="${id}"]`)?.dataset.mailGanz === '1', PB_FPT, { timeout: 6000 }).catch(() => {});
+ok('bei 360 px und 200 % Schrift: offene Mail und Knöpfe bleiben im Fenster', await page.evaluate(() => document.documentElement.scrollWidth <= 361
+  && [...document.querySelectorAll('[data-tresor-mail] *')].every((n) => n.getBoundingClientRect().right <= 361)), String(await page.evaluate(() => document.documentElement.scrollWidth)));
+await page.click(`[data-tresor-mail="${PB_FPT}"] [data-tresor-mail-zu]`);
+}
+await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
 ok('keine Skriptfehler', fehler.length === 0, fehler.join(' | '));
 ok('nichts läuft bei 360 px über den Rand', await page.evaluate(() => document.documentElement.scrollWidth <= 361), String(await page.evaluate(() => document.documentElement.scrollWidth)));
 await schluss();

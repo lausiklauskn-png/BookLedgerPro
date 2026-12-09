@@ -11,7 +11,7 @@ import { el, mount } from '../dom.js';
 import { t } from '../i18n.js';
 import { getSettings, navigate } from '../../state.js';
 import { woLiegtWas } from '../woLiegtWas.js';
-import { FAECHER, eintraegeSuchen, oeffenbar, istSicherung, sicherungLesen, fehlerText, bedeutungsText, uebernehmbar, neueEintraege, unterordnerGruppen, appFuer, ordnerArt, imPapierkorb } from '../../domain/tresorordner.js';
+import { FAECHER, eintraegeSuchen, oeffenbar, istSicherung, sicherungLesen, fehlerText, bedeutungsText, uebernehmbar, neueEintraege, unterordnerGruppen, appFuer, ordnerArt, imPapierkorb, istMailEintrag, mailAnsicht, groesseText } from '../../domain/tresorordner.js';
 import { cosinus } from '../../domain/belegsuche.js';
 import { importSnapshot } from '../../core/backup.js';
 import { proDateiAufnehmen } from './documents.js';
@@ -20,18 +20,29 @@ import { jahrAusBezug } from '../../domain/steuermappe.js';
 import { steuermappeAnnehmen } from './steuer.js';
 import { proAusgaenge, proBestaetigung } from '../../core/proVerbund.js';
 import { belegeInsFach } from '../../core/tresorBelege.js';
+import { parseEml } from '../../domain/mailEml.js';
+import { icon } from '../icons.js';
 
 let _host = null, _zustand = null, _faecher = [], _frage = '', _meldung = '', _teile = null, _laeuft = false;
 const _wahl = new Map();          // 4 · Mehrfach-Übernahme: 'fach|id' → {fach, eintrag}
 let _alleOffen = null;            // 2 · „Alle auf / Alle zu“: null = Vorgabe (Eingang offen)
+// Von Hand auf-/zugeklappte Fächer und Unterordner bleiben so, wenn die Ansicht neu zeichnet (z. B. beim Öffnen einer Mail).
+const _klapp = new Map();
+function klappbar(key, vorgabe, node) {
+  if (_klapp.has(key)) node.open = _klapp.get(key); else if (vorgabe) node.open = true;
+  node.addEventListener('toggle', () => _klapp.set(key, node.open));
+  return node;
+}
 let _proAusgang = [];
 const _vektoren = new Map();   // Eintrags-Kennung → Vektor (nur RAM)
+// Bausitzung J: geöffnete Mail ('fach|id') und ihr gelesener Inhalt (nur RAM, nur für diese Ansicht).
+let _mailOffen = '', _mailDaten = null;
 
 const brueckeVon = () => (typeof window !== 'undefined' && window.BLPNative && window.BLPNative.tresor) || null;
 export function tresorordnerVerfuegbar() { return !!brueckeVon(); }
 
 export async function mountTresorordner(host) {
-  _host = host; _frage = ''; _meldung = ''; _teile = null; _wahl.clear();
+  _host = host; _frage = ''; _meldung = ''; _teile = null; _wahl.clear(); _mailOffen = ''; _mailDaten = null;
   await neuLaden();
 }
 
@@ -66,7 +77,7 @@ async function tun(fn) {
 
 const knopf = (text, onClick, extra = {}) => el('button', { class: 'btn' + (extra.primaer ? ' btn-primary' : ''), text, onClick, ...(extra.attr || {}) });
 const datum = (ms) => { try { return new Date(ms).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
-const groesse = (n) => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const groesse = groesseText;
 
 function merkenFeld() {
   const box = el('input', { type: 'checkbox', 'data-tresor-merken': '' });
@@ -294,11 +305,64 @@ function eintragZeile(f, e, ausschnittText) {
   const key = f.fach + '|' + e.id;
   const wahl = uebernehmbar(f, e) ? el('input', { type: 'checkbox', 'data-tresor-wahl': e.id, 'aria-label': t('tresor.waehlenEintrag').replace('{name}', e.name || ''),
     checked: _wahl.has(key) ? true : null, onChange: (ev) => { if (ev.target.checked) _wahl.set(key, { fach: f.fach, eintrag: e }); else _wahl.delete(key); wahlLeiste(); } }) : null;
+  const mail = istMailEintrag(e), offen = mail && _mailOffen === key;
+  // 1 · Eine Mail öffnet sich per Tipp auf ihren Namen direkt hier (Kopf, Text, Anhänge) – auch wenn sie im Postfach gelöscht ist.
+  const name = mail ? el('button', { type: 'button', class: 'tresor-mail-name', 'data-tresor-mail-oeffnen': e.id, 'aria-expanded': offen ? 'true' : 'false',
+      style: 'all:unset;cursor:pointer;font-weight:600;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px', text: e.name,
+      onClick: () => mailUmschalten(f, e) })
+    : el('strong', { text: e.name, style: 'overflow-wrap:anywhere' });
   return el('li', { class: 'tresor-eintrag', style: 'overflow-wrap:anywhere;min-width:0', 'data-tresor-eintrag': e.id, 'data-fach': f.fach }, [
-    el('div', {}, [wahl, wahl ? ' ' : null, el('strong', { text: e.name, style: 'overflow-wrap:anywhere' }), ' ', el('span', { class: 'muted small', text: `${datum(e.datum)} · ${groesse(e.groesse)}` }),
+    el('div', {}, [wahl, wahl ? ' ' : null, name, ' ', el('span', { class: 'muted small', text: `${datum(e.datum)} · ${groesse(e.groesse)}` }),
       uebernommen ? el('span', { class: 'badge', 'data-tresor-uebernommen': '', text: ' ✓ ' + t('tresor.uebernommen') }) : null]),
-    ausschnittText ? el('div', { class: 'muted small', text: ausschnittText }) : null,
-    knoepfe.length ? el('div', { class: 'btn-row' }, knoepfe) : null,
+    offen ? null : ausschnittText ? el('div', { class: 'muted small', text: ausschnittText }) : null,
+    offen ? mailKasten(f, e, knoepfe) : knoepfe.length ? el('div', { class: 'btn-row' }, knoepfe) : null,
+  ]);
+}
+
+function erklaerKnopf(satz) {
+  const k = el('button', { type: 'button', class: 'erklaer-knopf', 'data-tresor-mail-info': '', 'aria-expanded': 'false', 'aria-label': t('common.erklaerungAuf'), title: t('common.erklaerungAuf') }, [icon('pb-info')]);
+  k.addEventListener('click', (ev) => { ev.preventDefault(); const auf = k.getAttribute('aria-expanded') !== 'true'; satz.hidden = !auf; k.setAttribute('aria-expanded', String(auf));
+    const tt = t(auf ? 'common.erklaerungZu' : 'common.erklaerungAuf'); k.title = tt; k.setAttribute('aria-label', tt); });
+  return k;
+}
+
+async function mailUmschalten(f, e) {
+  const key = f.fach + '|' + e.id;
+  if (_mailOffen === key) { _mailOffen = ''; _mailDaten = null; return zeichnen(); }
+  _mailOffen = key; _mailDaten = { key, laedt: oeffenbar(e) };
+  zeichnen();
+  if (!oeffenbar(e)) return;
+  try {
+    const datei = await brueckeVon().lesen(f.fach, e.id);
+    const m = parseEml(new Uint8Array(await datei.arrayBuffer()));
+    if (_mailOffen === key) _mailDaten = { key, m };
+  } catch (err) {
+    if (_mailOffen !== key) return;
+    if (/TRESOR_EINTRAG_FEHLT/.test(String((err && (err.code || err.message)) || err))) { _mailOffen = ''; _mailDaten = null; _meldung = fehlerText(err); return neuLaden(); }
+    _mailDaten = { key, fehler: fehlerText(err) };
+  }
+  zeichnen();
+}
+
+// Kasten der geöffneten Mail: Kopf, Text, Anhänge, darunter dieselben Knöpfe wie an der Zeile.
+function mailKasten(f, e, knoepfe) {
+  const d = _mailDaten && _mailDaten.key === f.fach + '|' + e.id ? _mailDaten : {};
+  const v = mailAnsicht(e, d.m || null);
+  // Erklärung nur hinter ⓘ (in Listen-Zeilen greift schlank.js nicht, darum hier selbst, gleiche Klasse wie dort).
+  const hinweis = v.ganz ? null : el('p', { class: 'muted small', 'data-tresor-mail-nur-auszug': '', hidden: true, text: t('tresor.mailNurAuszug') });
+  const zeile = (wer, wert) => wert ? el('div', { class: 'small', style: 'overflow-wrap:anywhere' }, [el('span', { class: 'muted', text: wer + ': ' }), wert]) : null;
+  return el('div', { class: 'card', 'data-tresor-mail': e.id, 'data-mail-ganz': v.ganz ? '1' : '0', style: 'min-width:0;margin-top:6px' }, [
+    el('h3', { class: 'card-title', style: 'overflow-wrap:anywhere' }, [v.betreff || e.name, v.ganz ? null : ' ', v.ganz ? null : erklaerKnopf(hinweis)]),
+    hinweis,
+    zeile(t('tresor.mailVon'), v.von), zeile(t('tresor.mailAn'), v.an), zeile(t('tresor.mailDatum'), datum(Date.parse(v.datum) || e.datum)),
+    d.laedt ? el('p', { class: 'muted small', text: '…' }) : null,
+    d.fehler ? el('p', { 'data-tresor-problem': '', text: t('tresor.mailNichtLesbar') + ' ' + d.fehler }) : null,
+    el('div', { 'data-tresor-mail-text': '', style: 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto;margin:8px 0' }, [v.text || '']),
+    v.ganz ? el('div', { 'data-tresor-mail-anhaenge': String(v.anhaenge.length) }, v.anhaenge.length
+      ? [el('div', { class: 'small muted', text: t('tresor.mailAnhaenge').replace('{n}', String(v.anhaenge.length)) }),
+        el('ul', { class: 'tresor-liste' }, v.anhaenge.map((a) => el('li', { class: 'small', style: 'overflow-wrap:anywhere' }, `${a.name} · ${groesseText(a.groesse)}`)))]
+      : [el('div', { class: 'small muted', text: t('tresor.mailKeineAnhaenge') })]) : null,
+    el('div', { class: 'btn-row' }, [...knoepfe, knopf(t('common.close'), () => mailUmschalten(f, e), { attr: { 'data-tresor-mail-zu': '' } })]),
   ]);
 }
 
@@ -357,22 +421,22 @@ function zeichnen(suchen = false) {
     }
     // 2 · Fächer als Baum (Fach › Unterordner › Einträge), „Alle auf / Alle zu“.
     teile.push(el('div', { class: 'btn-row', 'data-tresor-baum-knoepfe': '' }, [
-      knopf(t('tresor.alleAuf'), () => { _alleOffen = true; zeichnen(); }, { attr: { 'data-tresor-alle-auf': '' } }),
-      knopf(t('tresor.alleZu'), () => { _alleOffen = false; zeichnen(); }, { attr: { 'data-tresor-alle-zu': '' } }),
+      knopf(t('tresor.alleAuf'), () => { _alleOffen = true; _klapp.clear(); zeichnen(); }, { attr: { 'data-tresor-alle-auf': '' } }),
+      knopf(t('tresor.alleZu'), () => { _alleOffen = false; _klapp.clear(); zeichnen(); }, { attr: { 'data-tresor-alle-zu': '' } }),
     ]));
     const offenVorgabe = (f) => (_alleOffen === null ? (f.eingang ? true : null) : (_alleOffen ? true : null));
     for (const f of _faecher) {
       const gruppen = unterordnerGruppen(f.eintraege);
       const liste = (eintraege) => [el('ul', { class: 'tresor-liste' }, eintraege.slice(0, 50).map((e) => eintragZeile(f, e, e.auszug))),
         eintraege.length > 50 ? el('p', { class: 'muted small', text: t('tresor.mehr').replace('{n}', String(eintraege.length - 50)) }) : null];
-      teile.push(el('details', { class: 'card', 'data-tresor-fach': f.fach, open: offenVorgabe(f) }, [
+      teile.push(klappbar(f.fach, offenVorgabe(f), el('details', { class: 'card', 'data-tresor-fach': f.fach }, [
         el('summary', { text: `${f.ordner} · ${f.eintraege.length}` + (f.eigen ? ' · ' + t('tresor.eigenesFach') : f.eingang ? ' · ' + t('tresor.eingangFach') : ' · ' + t('tresor.nurLesen')) }),
         f.problem ? el('p', { 'data-tresor-problem': '', text: f.problem }) : null,
         ...gruppen.flatMap((g) => g.ordner === '' ? liste(g.eintraege)
-          : [el('details', { class: 'tresor-unter', 'data-tresor-unter': g.ordner, open: _alleOffen === false ? null : true }, [
-              el('summary', { text: `${g.ordner} · ${g.eintraege.length}` }), ...liste(g.eintraege)])]),
+          : [klappbar(f.fach + '/' + g.ordner, _alleOffen !== false, el('details', { class: 'tresor-unter', 'data-tresor-unter': g.ordner }, [
+              el('summary', { text: `${g.ordner} · ${g.eintraege.length}` }), ...liste(g.eintraege)]))]),
         papierkorbKasten(f),
-      ]));
+      ])));
     }
     // 4 · Leiste für die Auswahl: erscheint, sobald etwas gewählt ist.
     teile.push(el('div', { class: 'card tresor-wahl-leiste', 'data-tresor-wahl-leiste': '', hidden: true }));

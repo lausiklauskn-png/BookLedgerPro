@@ -8293,5 +8293,20 @@ await section('Tresor-Mails, Punkt 4 (Bausitzung J, 2026-12-09): Papierkorb frem
   ok('Brücke trennt den Papierkorb an der einen Stelle, über die alle lesen (verzeichnis)', /verzeichnis: function \(fach\) \{[\s\S]{0,300}papierkorbTrennen/.test(N));
 });
 
+await section('Tresor-Mails, Punkt 1 (Bausitzung J): Mail im Tresorordner ansehen', async () => {
+  const to = await import('../src/domain/tresorordner.js');
+  const { parseEml } = await import('../src/domain/mailEml.js');
+  ok('istMailEintrag: Art message/rfc822 oder Endung .eml', to.istMailEintrag({ art: 'message/rfc822', name: 'x' }) && to.istMailEintrag({ art: '', name: 'A.EML' }) && !to.istMailEintrag({ art: 'application/pdf', name: 'a.pdf' }) && !to.istMailEintrag(null));
+  const eml = ['From: "Muster GmbH" <a@muster.invalid>', 'To: b@beispiel.invalid', 'Subject: Probe', 'Date: Tue, 08 Dec 2026 10:00:00 +0100', 'Message-ID: <m-1@muster.invalid>',
+    'Content-Type: multipart/mixed; boundary="G"', '', '--G', 'Content-Type: text/plain; charset=utf-8', '', 'Hallo Text', '--G', 'Content-Type: application/pdf; name="r.pdf"',
+    'Content-Disposition: attachment; filename="r.pdf"', 'Content-Transfer-Encoding: base64', '', Buffer.from('%PDF-1.4 x').toString('base64'), '--G--', ''].join('\r\n');
+  const v = to.mailAnsicht({ name: 'Probe.eml', datum: 1 }, parseEml(eml));
+  ok('mailAnsicht mit Datei: Kopf, Text, Message-ID, Anhänge', v.ganz && v.betreff === 'Probe' && /Muster GmbH/.test(v.von) && v.text === 'Hallo Text' && v.messageId === '<m-1@muster.invalid>'
+    && v.anhaenge.length === 1 && v.anhaenge[0].name === 'r.pdf' && v.anhaenge[0].groesse > 0, JSON.stringify(v));
+  const z = to.mailAnsicht({ name: 'Nur Zeile.eml', datum: Date.UTC(2026, 11, 8), auszug: 'Kurzfassung' }, null);
+  ok('mailAnsicht ohne Datei (Zeile „app“): Name ohne .eml, Datum, Kurzfassung, keine Message-ID', !z.ganz && z.betreff === 'Nur Zeile' && z.text === 'Kurzfassung' && z.datum.startsWith('2026-12-08') && z.messageId === '');
+  ok('groesseText', to.groesseText(2048) === '2 KB' && to.groesseText(1572864) === '1,5 MB');
+});
+
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);
 process.exit(failed ? 1 : 0);
