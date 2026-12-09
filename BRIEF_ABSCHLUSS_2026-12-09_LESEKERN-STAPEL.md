@@ -52,4 +52,4 @@ Auftrag der Leitsitzung M (im Auftrag der Hauptsitzung Familienakte; Klaus: „l
 Siehe Bericht an M und PR-Beschreibung (Liste „Für Basic“).
 
 ## Stundennachweis
-Erste Spur 09.12. ≈ 21:10 UTC (Sitzungsbeginn) – letzte Spur ≈ 22:55 UTC; Obergrenze ≈ 1 h 45 min. Ein Block, ohne Klaus (Auftrag der Leitsitzung), aktive Zeit nicht gemessen.
+Erste Spur 09.12. ≈ 21:10 UTC (Sitzungsbeginn) – letzte Spur ≈ 22:20 UTC (nach Merge); Obergrenze ≈ 1 h 10 min. Ein Block, ohne Klaus (Auftrag der Leitsitzung), aktive Zeit nicht gemessen.
