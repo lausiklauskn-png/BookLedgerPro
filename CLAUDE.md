@@ -21,6 +21,15 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**Mails im Tresorordner (Bausitzung J, Klaus' Gerätetest 09.12.: „wozu gibt es so eine Liste, wenn ich damit nichts weiter machen kann“; nicht veröffentlicht):**
+Tipp auf eine Mail im Tresorordner öffnet sie in BLP (`mailKasten` in `src/ui/views/tresorordner.js`; fpt1-Datei → Kopf/Text/Anhänge über `parseEml`, Zeile „app“ →
+Betreff/Datum/Kurzfassung, Hinweis hinter ⓘ); „Als Beleg übernehmen“ = vorhandener Weg (ohne Doppelte), danach **`abgelegtVermerken()` – die eine Stelle für den
+Vermerk an Private Brain** (⚠ Vertrag aus Sitzung I offen, vorläufig Marke „übernommen“); „In Private Brain Pro öffnen“ gibt bei Mails das String-Extra
+**`fp_oeffnen`** = `{"art":"mail","datei","messageId","id","verweis"}` mit (`oeffnenAuftrag` rein, `AppAufruf.java` prüft ≤ 4096 Zeichen, gedacht zum Zurückspielen ins
+Tresor-Paket von Workflow PDF Pro); **Papierkorb** (Pfadstück „Papierkorb“) trennt die Brücke ab (`papierkorbTrennen`), Fach zeigt ihn nur eingeklappt.
+⚠ Private Brain legt Mails heute nur als Zeile „app“ ab – ganze Mail/Übernehmen brauchen fpt1-Kopien aus Private Brain. Probe `tests/smoke_tresormails.mjs` 33,
+JUnit `AppAufrufTest`. `sw.js` v318. ⚠ Nicht am Gerät.
+
 **0.1.24 (Klaus' Ja für BLP-Hochladen, über die Hauptsitzung):** Tresor-Paket aus Workflow PDF Pro @ `0ea20ad` byte-gleich nachgezogen
 (`tools/native/tresor-nachziehen.mjs`): `Fach.APPS` kennt jetzt `private-akte` und `datei-organizer`, neue Fächer `eingang-private-akte` und `profile`
 („Maske-Profile“, `Profile.java`) – damit kann die **Private Akte ihre Steuermappe über den Tresor-Eingang** an BLP geben (vorher `TRESOR_APP_UNBEKANNT`).

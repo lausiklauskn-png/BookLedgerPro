@@ -150,7 +150,8 @@ public final class BlpTresorPlugin extends Plugin {
     }
     private static final String APP_ORDNER = "BookLedgerPro";
     /** „In ‹App› öffnen“ (Tresorordner-Ansicht, Schritt 3): startet die andere Pro-App. Feste Liste, kein Paket aus der Seite;
-     *  übergeben wird nichts (die andere App öffnet ihren eigenen Bestand). Ohne installierte App: APP_FEHLT. */
+     *  übergeben wird höchstens ein geprüfter Auftrag „oeffnen“ als String-Extra fp_oeffnen (Bausitzung J: z. B. welche Mail,
+     *  {@link AppAufruf}); ohne Auftrag nur der Start. Ohne installierte App: APP_FEHLT. */
     private static final Map<String, String[]> PRO_APPS = new HashMap<>();
     static {
         PRO_APPS.put(Fach.PRIVATE_BRAIN_APP, new String[] { "de.familyprojekt.privatebrain.pro", "de.familyprojekt.privatebrain.pro.preview" });
@@ -159,9 +160,13 @@ public final class BlpTresorPlugin extends Plugin {
     @PluginMethod public void appOeffnen(PluginCall call) {
         String[] pakete = PRO_APPS.get(call.getString("app", ""));
         if (pakete == null) { call.reject("APP_UNBEKANNT"); return; }
+        String auftrag;
+        try { auftrag = AppAufruf.pruefen(call.getString("oeffnen", "")); }
+        catch (IOException e) { call.reject("APP_AUFTRAG_UNGUELTIG"); return; }
         for (String paket : pakete) {
             Intent start = getContext().getPackageManager().getLaunchIntentForPackage(paket);
             if (start == null) continue;
+            if (auftrag != null) start.putExtra(AppAufruf.EXTRA, auftrag);
             try { getActivity().startActivity(start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); call.resolve(); return; }
             catch (android.content.ActivityNotFoundException weg) { /* nächstes Paket */ }
         }

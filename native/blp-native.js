@@ -283,14 +283,22 @@
       entsperren: function (merken) { return T.entsperren({ merken: !!merken }); },
       sperren: function (vergessen) { return T.sperren({ vergessen: !!vergessen }); },
       entsperrtLassen: typeof T.entsperrtLassen === 'function' ? function (an) { return T.entsperrtLassen({ an: !!an }); } : null,
-      appOeffnen: typeof T.appOeffnen === 'function' ? function (app) { return T.appOeffnen({ app: String(app || '') }); } : null,
+      // Bausitzung J: optional ein Auftrag (JSON-Text), die Hülle gibt ihn als String-Extra fp_oeffnen mit (ältere Hülle: nur Start).
+      appOeffnen: typeof T.appOeffnen === 'function' ? function (app, oeffnen) {
+        var a = { app: String(app || '') }; if (oeffnen) a.oeffnen = String(oeffnen); return T.appOeffnen(a);
+      } : null,
       // Pro-Umbau 6: Scanner von Workflow PDF Pro direkt (Intent SCANNEN); ältere Hülle ohne die Methode → null, dann appOeffnen.
       scanStarten: typeof T.scanStarten === 'function' ? function () { return T.scanStarten(); } : null,
       ordnerOeffnen: function (welcher) { return T.ordnerOeffnen({ welcher: welcher === 'ablage' ? 'ablage' : 'tresor' }); },
       passwortAendern: function () { return T.passwortAendern(); },
       ersatzErstellen: function () { return T.ersatzErstellen(); },
       wiederherstellen: function (teile) { return T.wiederherstellen({ teile: teile }); },
-      verzeichnis: function (fach) { return T.verzeichnis({ fach: fach }); },
+      // Bausitzung J: Einträge im Papierkorb eines Fachs (Private Brain, 7 Tage) kommen getrennt zurück (`papierkorb`), damit
+      // Liste, Suche und „Überall suchen“ sie nie zeigen. Fehlt das Modul, unverändert.
+      verzeichnis: function (fach) {
+        return Promise.all([T.verzeichnis({ fach: fach }), modul('./src/domain/tresorordner.js').catch(function () { return null; })])
+          .then(function (m) { return m[1] && m[1].papierkorbTrennen ? m[1].papierkorbTrennen(m[0]) : m[0]; });
+      },
       lesen: lesenBlob,
       markieren: function (fach, id) { return T.markieren({ fach: fach, id: id }); },
       uebergabeSenden: function (vaultId, vertrag, file) {

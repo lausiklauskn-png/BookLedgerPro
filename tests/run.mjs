@@ -7543,7 +7543,7 @@ await section('Pro-Umbau 2 (Klaus 2026-10-28): Tresorordner-Ansicht 1 → 2 → 
   ok('2 · Unterordner: ohne Ordner vorn, dann alphabetisch, darin neueste zuerst', JSON.stringify(g.map((x) => [x.ordner, x.eintraege.map((e) => e.id)])) === '[["",["a4"]],["Mails",["m5","m3"]]]', JSON.stringify(g));
   ok('3 · In-App-Öffnen: fremdes Format → Private Brain Pro; eigenes Fach/unbekannt → nichts', to.appFuer(faecher[2], faecher[2].eintraege[0])?.name === 'Private Brain Pro' && to.appFuer(faecher[1], E('z', 'z')) === null);
   const ansicht = _readSpore(new URL('../src/ui/views/tresorordner.js', import.meta.url), 'utf8');
-  ok('4 · Mehrfach-Übernahme: erst alle lesen, dann markieren, dann übergeben (eine Fehlschlag-Datei übernimmt nichts)', /for \(const x of liste\) \{\s*try \{ dateien\.push\(await b\.lesen/.test(ansicht) && ansicht.indexOf('dateien.push(await b.lesen') < ansicht.indexOf('await b.markieren(x.fach'));
+  ok('4 · Mehrfach-Übernahme: erst alle lesen, dann markieren, dann übergeben (eine Fehlschlag-Datei übernimmt nichts)', /for \(const x of liste\) \{\s*try \{ dateien\.push\(await b\.lesen/.test(ansicht) && ansicht.indexOf('dateien.push(await b.lesen') < ansicht.indexOf('await abgelegtVermerken(b, x.fach'));
   // Android-Hülle: nur in der Pro (BookLedger Basic hat kein android/ — dort ehrlich übersprungen, nicht grün gezählt).
   const { existsSync: _da } = await import('node:fs');
   const javaUrl = new URL('../android/app/src/main/java/de/familyprojekt/bookledgerpro/BlpTresorPlugin.java', import.meta.url);
@@ -8277,6 +8277,53 @@ await section('Datensicherung auf der Übersicht (Klaus\' Gerätetest 2026-12-08
   const i18 = u('src/ui/i18n.js');
   const keys = ['backup.speicherMitTresor', 'backup.gleichKurz', 'backup.anderenSpeicher', 'backup.speicherWaehlen', 'backup.ortKarte', 'tresor.merkenHinweis', 'tresor.merkenAn', 'tresor.merkenAus', 'tresor.zurueck'];
   ok('i18n DE/EN: ' + keys.join(', '), keys.every((k) => (i18.match(new RegExp(`'${k.replace(/\./g, '\\.')}'`, 'g')) || []).length === 2));
+});
+
+await section('Tresor-Mails, Punkt 4 (Bausitzung J, 2026-12-09): Papierkorb fremder Fächer ausgeblendet', async () => {
+  const to = await import('../src/domain/tresorordner.js');
+  const E = (id, verweis) => ({ id, name: id + '.eml', art: 'message/rfc822', verweis, verschluesselung: 'fpt1', schreiber: 'private-brain', datum: 1 });
+  ok('imPapierkorb: Pfadstück „Papierkorb“ (Groß/klein egal), nicht der Dateiname', to.imPapierkorb(E('a', 'Mail/Papierkorb/a.fpt')) && to.imPapierkorb(E('b', 'papierkorb/b.fpt'))
+    && !to.imPapierkorb(E('c', 'Mail/c.fpt')) && !to.imPapierkorb(E('d', 'Papierkorb')) && !to.imPapierkorb({}));
+  const r = to.papierkorbTrennen({ eintraege: [E('m1', 'Mail/m1.fpt'), E('m2', 'Mail/Papierkorb/m2.fpt')], marken: ['m1'] });
+  ok('papierkorbTrennen: Liste ohne, Papierkorb getrennt, Marken bleiben', r.eintraege.map((e) => e.id).join() === 'm1' && r.papierkorb.map((e) => e.id).join() === 'm2' && r.marken[0] === 'm1');
+  ok('papierkorbTrennen: leere/kaputte Antwort → leere Listen', to.papierkorbTrennen(null).eintraege.length === 0 && to.papierkorbTrennen({}).papierkorb.length === 0);
+  const f = [{ fach: 'private-brain', eintraege: [E('m1', 'Mail/m1.fpt'), E('m2', 'Mail/Papierkorb/m2.fpt')], marken: new Set() }];
+  ok('Suche und „Neu“ zeigen den Papierkorb nie', to.eintraegeSuchen(f, 'm2').length === 0 && to.neueEintraege(f).map((x) => x.eintrag.id).join() === 'm1');
+  const N = _readSpore(new URL('../native/blp-native.js', import.meta.url), 'utf8');
+  ok('Brücke trennt den Papierkorb an der einen Stelle, über die alle lesen (verzeichnis)', /verzeichnis: function \(fach\) \{[\s\S]{0,300}papierkorbTrennen/.test(N));
+});
+
+await section('Tresor-Mails, Punkt 1 (Bausitzung J): Mail im Tresorordner ansehen', async () => {
+  const to = await import('../src/domain/tresorordner.js');
+  const { parseEml } = await import('../src/domain/mailEml.js');
+  ok('istMailEintrag: Art message/rfc822 oder Endung .eml', to.istMailEintrag({ art: 'message/rfc822', name: 'x' }) && to.istMailEintrag({ art: '', name: 'A.EML' }) && !to.istMailEintrag({ art: 'application/pdf', name: 'a.pdf' }) && !to.istMailEintrag(null));
+  const eml = ['From: "Muster GmbH" <a@muster.invalid>', 'To: b@beispiel.invalid', 'Subject: Probe', 'Date: Tue, 08 Dec 2026 10:00:00 +0100', 'Message-ID: <m-1@muster.invalid>',
+    'Content-Type: multipart/mixed; boundary="G"', '', '--G', 'Content-Type: text/plain; charset=utf-8', '', 'Hallo Text', '--G', 'Content-Type: application/pdf; name="r.pdf"',
+    'Content-Disposition: attachment; filename="r.pdf"', 'Content-Transfer-Encoding: base64', '', Buffer.from('%PDF-1.4 x').toString('base64'), '--G--', ''].join('\r\n');
+  const v = to.mailAnsicht({ name: 'Probe.eml', datum: 1 }, parseEml(eml));
+  ok('mailAnsicht mit Datei: Kopf, Text, Message-ID, Anhänge', v.ganz && v.betreff === 'Probe' && /Muster GmbH/.test(v.von) && v.text === 'Hallo Text' && v.messageId === '<m-1@muster.invalid>'
+    && v.anhaenge.length === 1 && v.anhaenge[0].name === 'r.pdf' && v.anhaenge[0].groesse > 0, JSON.stringify(v));
+  const z = to.mailAnsicht({ name: 'Nur Zeile.eml', datum: Date.UTC(2026, 11, 8), auszug: 'Kurzfassung' }, null);
+  ok('mailAnsicht ohne Datei (Zeile „app“): Name ohne .eml, Datum, Kurzfassung, keine Message-ID', !z.ganz && z.betreff === 'Nur Zeile' && z.text === 'Kurzfassung' && z.datum.startsWith('2026-12-08') && z.messageId === '');
+  ok('groesseText', to.groesseText(2048) === '2 KB' && to.groesseText(1572864) === '1,5 MB');
+});
+
+await section('Tresor-Mails, Punkt 2 (Bausitzung J): Als Beleg übernehmen, Vermerk „abgelegt“ an einer Stelle', async () => {
+  const V = _readSpore(new URL('../src/ui/views/tresorordner.js', import.meta.url), 'utf8');
+  ok('Vermerk nur über abgelegtVermerken (eine Stelle), sonst kein markieren in der Ansicht', (V.match(/\.markieren\(/g) || []).length === 1 && /async function abgelegtVermerken\(b, fach, eintrag\) \{\s*await b\.markieren\(fach, eintrag\.id\);/.test(V));
+  ok('Vermerk erst nach dem dauerhaften Speichern (proDateiAufnehmen vor abgelegtVermerken)', V.indexOf('await proDateiAufnehmen(dateien[i], vertrag)') < V.indexOf('else await abgelegtVermerken(b, x.fach, x.eintrag);'));
+  ok('Vertrag aus Sitzung I offen benannt', /VERTRAG OFFEN/.test(V) && /ABGELEGT_VERMERK = 'vorlaeufig/.test(V));
+});
+
+await section('Tresor-Mails, Punkt 3 (Bausitzung J): Auftrag fp_oeffnen an Private Brain Pro', async () => {
+  const to = await import('../src/domain/tresorordner.js');
+  const o = JSON.parse(to.oeffnenAuftrag({ id: 'a1', name: 'Probe.eml', art: 'message/rfc822', verweis: 'Mail/a1' }, '<m@x.invalid>'));
+  ok('Mail: {art, datei, messageId} wie vereinbart, dazu id und verweis', o.art === 'mail' && o.datei === 'Probe.eml' && o.messageId === '<m@x.invalid>' && o.id === 'a1' && o.verweis === 'Mail/a1');
+  ok('ohne Message-ID: leer, nicht weggelassen', JSON.parse(to.oeffnenAuftrag({ id: 'a1', name: 'P.eml' })).messageId === '');
+  ok('keine Mail → kein Auftrag (nur Start)', to.oeffnenAuftrag({ id: 'n', name: 'Notiz.pdf', art: 'application/pdf' }) === '' && to.oeffnenAuftrag(null) === '');
+  ok('Auftrag bleibt unter der Grenze der Hülle (4096 Zeichen) auch bei langen Namen', to.oeffnenAuftrag({ id: 'x'.repeat(80), name: 'n'.repeat(255) + '.eml', verweis: 'v'.repeat(1000) }, '<' + 'm'.repeat(900) + '>').length < 4096);
+  const N = _readSpore(new URL('../native/blp-native.js', import.meta.url), 'utf8');
+  ok('Brücke gibt den Auftrag als „oeffnen“ weiter, ohne Auftrag nur „app“', /appOeffnen: typeof T\.appOeffnen === 'function' \? function \(app, oeffnen\) \{\s*var a = \{ app: String\(app \|\| ''\) \}; if \(oeffnen\) a\.oeffnen = String\(oeffnen\);/.test(N));
 });
 
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);
