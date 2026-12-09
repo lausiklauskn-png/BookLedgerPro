@@ -1,0 +1,26 @@
+{
+  "_": "Stapel-Kern der Familienakte, nur Typen entfernt (node:module stripTypeScriptTypes, mode strip). Nie von Hand ändern; nachziehen mit tools/stapelkern-nachziehen.mjs.",
+  "quelle": "lausiklauskn-png/Meine-Familienakte",
+  "commit": "880a9dd8b6f328d18f922ad489e216815db91221",
+  "zweig": null,
+  "werkzeug": "node v22.23.5 stripTypeScriptTypes(strip)",
+  "dateien": {
+    "erkennung.js": {
+      "quelle": "lib/stapel-kern/erkennung.ts",
+      "quellSha256": "98e7a3966c3b71e178f2267cd3f97c12d6b3b196482a0051a569a4d7448825e5",
+      "ergebnisSha256": "c87b621d861f22e996886bbb72f9ef83dcb79c77f4567b3763bc9b2619c84ce9"
+    },
+    "lesbar.js": {
+      "quelle": "lib/stapel-kern/lesbar.ts",
+      "quellSha256": "096230aae88a7954404b2ce6887f4a5354a635f010d32805779971278ea7a85c",
+      "ergebnisSha256": "1702c9674341a0e7d5b750010ab8fb326d047a86200774c75f6af18ab0295ca4"
+    }
+  },
+  "pr": 345,
+  "vorlage": {
+    "lib/stapel-kern/index.ts": {
+      "quellSha256": "3a03db784fc83b30abacc37828e09bd95836077dbd4bae7f922c0b065ccd2e69",
+      "nachgebaut_in": "src/domain/stapel.js (Datum/Betrag/Lieferant über ai/extract.js, Fälligkeiten eigene Erkennung → offene Verbindlichkeit)"
+    }
+  }
+}

@@ -1,5 +1,14 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: 0.1.27 vorbereitet – Lesekern + „Stapel prüfen“ (9. Dezember 2026, Bausitzung M3, Auftrag der Leitsitzung M; nicht veröffentlicht)
+
+Android Code 28, Windows gleich, `sw.js` v320. Brief: `BRIEF_ABSCHLUSS_2026-12-09_LESEKERN-STAPEL.md`. **Was ist neu (für Klaus):**
+- Belege → „Stapel prüfen“: einen gescannten Stapel (oder einen ganzen Ordner) wählen – die App liest im Hintergrund, trennt und schlägt je Beleg Datum,
+  Betrag, Lieferant und Fälligkeit vor. Erst wenn du bestätigst, wird abgelegt.
+- Texterkennung genauer: Seiten werden vorher geputzt; unter Windows liest ab Werk „Genau“ (PaddleOCR), am Handy „Schnell“ (umstellbar in den Einstellungen).
+- Trennblatt zum Ausdrucken (dasselbe wie in der Familienakte).
+**Nächstes:** BookLedger-Basic nachziehen (eigene Sitzung), Klaus am Gerät, Veröffentlichen nur auf Wort.
+
 ## Stand: 0.1.26 vorbereitet (9. Dezember 2026, Auftrag der Hauptsitzung; ausgelöst wird von der Hauptsitzung)
 
 Android Code 27, Windows gleich, `sw.js` v319. Tresor-Paket aus Workflow PDF Pro @ `62a9078` (unverändert, nur Pin), Erklärung des Hakens „Entsperrt lassen“

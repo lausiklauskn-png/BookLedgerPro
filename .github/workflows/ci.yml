@@ -22,5 +22,11 @@ jobs:
           node-version: '20'
       - name: Sprach-Kern gleich dem Pin
         run: node tools/sprachkern-nachziehen.mjs --pruefen
+      - name: Lesekern gleich dem Pin (byte-gleich aus Workflow PDF Pro)
+        run: node tools/lesekern-nachziehen.mjs --pruefen
+      - name: Stapel-Kern gleich dem Pin (nur Typen entfernt, aus der Familienakte)
+        run: node tools/stapelkern-nachziehen.mjs --pruefen
+      - name: Herkunftsprobe Lesekern – Gegenprobe (ein Byte geändert → muss rot werden)
+        run: node tests/gegenprobe_lesekern.mjs
       - name: Logik-Smoke-Test (Krypto + Shamir)
         run: node tests/run.mjs

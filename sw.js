@@ -13,7 +13,7 @@
  *           statische Assets -> stale-while-revalidate (frisch beim nächsten Load).
  */
 
-const CACHE_VERSION = 'v319';
+const CACHE_VERSION = 'v320';
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter,
@@ -38,7 +38,11 @@ const APPS_VORRAT = 'blpr-apps';
  * gleiche Bytes, also Vorrat zuerst ohne Nachladen; ein neuer Pin gibt einen neuen Vorrat, der alte wird beim Aktivieren
  * weggeraeumt. Ueberlebt ein neues CACHE_VERSION. */
 const DISCOVERY_VORRAT = 'blpr-discovery-b3517cc';
-const BLEIBT = [GETEILT_VORRAT, APPS_VORRAT, DISCOVERY_VORRAT];
+/* Gemeinsamer Lesekern (09.12.2026; assets/lesekern/, byte-gleich aus Workflow PDF Pro, Pin assets/lesekern-herkunft.json): Modelle und
+ * onnxruntime (~27 MB) im eigenen Vorrat, Vorrat zuerst, gefuellt beim ersten Gebrauch. Name traegt den Pin-Commit (tests/run.mjs haelt
+ * beides zusammen) und ueberlebt ein neues CACHE_VERSION – sonst kaeme bei jeder Fassung alles neu. */
+const LESEKERN_VORRAT = 'blpr-lesekern-b21607e';
+const BLEIBT = [GETEILT_VORRAT, APPS_VORRAT, DISCOVERY_VORRAT, LESEKERN_VORRAT];
 
 const CORE_ASSETS = [
   './',
@@ -356,6 +360,17 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.includes('/assets/discovery/') && !url.pathname.endsWith('/HERKUNFT.json')) {
     event.respondWith(discoveryAntwort(event));
+    return;
+  }
+
+  if (url.pathname.includes('/assets/lesekern/')) {
+    event.respondWith(caches.open(LESEKERN_VORRAT).then(async (cache) => {
+      const cached = await cache.match(request, { ignoreSearch: true });
+      if (cached) return cached;
+      const res = await fetch(request).catch(() => null);
+      if (res && res.ok && res.status === 200) await cache.put(request, res.clone()).catch(() => {});
+      return res || new Response('', { status: 504 });
+    }));
     return;
   }
 

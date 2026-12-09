@@ -21,6 +21,17 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.27 – Lesekern + „Stapel prüfen“ (Bausitzung M3, Auftrag der Leitsitzung M 09.12.2026; nicht veröffentlicht):** gemeinsamer Lesekern aus Workflow PDF Pro
+@ `b21607e` **byte-gleich** unter `assets/lesekern/` (Seiten putzen, PaddleOCR „Genau“, onnxruntime; Pin `assets/lesekern-herkunft.json`, nur über
+`node tools/lesekern-nachziehen.mjs --quelle ../workflow-pdf-pro --commit <Hash>`, **nie von Hand**), Anschluss `assets/lesekern-anschluss.js` (defer vor
+`src/main.js`, Prüfkern ausgelassen, PSM 3), Einstellungen → „Texterkennung“; ab Werk „Genau“ nur unter Windows (Klaus, wie WPP #105; Tauri COOP/COEP), Android und PWA „Schnell“ (`Isolation.java`
+vorbereitet). **Stapel prüfen** (Belege → Knopf): Stapel-Kern der Familienakte (`src/vendor/stapelkern/`, nur Typen entfernt, Pin `stapel-herkunft.json`,
+`tools/stapelkern-nachziehen.mjs`; Pin Familienakte main `880a9dd` (#345)), `src/domain/stapel.js`,
+`src/ui/stapelLesen.js`/`pdfLeser.js`/`stapelPruefen.js`; Hintergrund ohne Extra-Tipp bis „n Belege bereit zum Prüfen“, abgelegt nur Bestätigtes, Fälligkeit →
+offene Verbindlichkeit, Trennblatt `assets/trennblatt-bookledgerpro.pdf` (QR „FA-TRENNBLATT-1“), Masse mit Abbrechen/Fortsetzen (Seiten verschlüsselt gemerkt),
+lesbare Kopie ab Werk aus. Gradle-429-Schutz aus WPP #100 (`tools/ci/`). Android Code 28, Windows gleich, `sw.js` v320 (Vorrat `blpr-lesekern-b21607e`).
+Proben `smoke_lesekern`, `smoke_stapel`, `gegenprobe_lesekern` (CI), `gegenprobe_stapel`, `run.mjs` „Lesekern“/„Stapel prüfen“. Brief `BRIEF_ABSCHLUSS_2026-12-09_LESEKERN-STAPEL.md`. ⚠ Nicht am Gerät.
+
 **0.1.26 (Auftrag der Hauptsitzung 09.12.2026):** Tresor-Paket aus Workflow PDF Pro @ `62a9078` (byte-gleich, nur Pin neu), Wortlaut des Hakens „Entsperrt lassen“ wie WPP #93; Android Code 27, Windows gleich, `sw.js` v319. Ausgelöst wird von der Hauptsitzung.
 
 **0.1.25 (Klaus' Ja über die Hauptsitzung, 09.12.2026):** Inhalt Mails im Tresorordner (#503/#504); Android Code 26, Windows gleich, `sw.js` v318. Ausgelöst wird von der Hauptsitzung; „Was ist neu“ in `docs/PULS.md`.

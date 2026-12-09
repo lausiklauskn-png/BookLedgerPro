@@ -1,5 +1,13 @@
 # Sitzungs-Log
 
+## 2026-12-09 (Abend) — Lesekern + „Stapel prüfen“ + Masse (Bausitzung M3, Auftrag der Leitsitzung M)
+
+**Was getan:** Lesekern aus WPP byte-gleich (`assets/lesekern/`, Pin + Werkzeug + CI-Gegenprobe), Anschluss vor Tesseract, Texterkennung Genau/Schnell, Tauri COOP/COEP,
+Android `Isolation.java`; „Stapel prüfen“ mit Stapel-Kern der Familienakte (übersetzt, gepinnt), Scrollband, Einordnen, Ablegen + Fälligkeiten, lesbare Kopie, Masse
+(Abbrechen/Fortsetzen, Vordergrund-Dienst); Gradle-429-Schutz. 0.1.27 (Code 28), `sw.js` v320.
+**Stand:** siehe PR (Proben-Zahlen). **Nächstes:** Familienakte-Pin nach L's Merge; Basic nachziehen; Klaus am Gerät. **Offen:** nicht am Gerät; Stapel-Fenster nur Deutsch;
+Android ohne Ordnerwahl für die lesbare Kopie (Speichern je Datei).
+
 ## 2026-12-09 — Mails im Tresorordner (Bausitzung J, Auftrag der Familienakte-Hauptsitzung)
 
 **Was getan:** Tresorordner: Mail per Tipp ansehen (fpt1: Kopf/Text/Anhänge über `parseEml`; Zeile „app“: Kurzfassung, Hinweis hinter ⓘ), „Als Beleg übernehmen“ mit
