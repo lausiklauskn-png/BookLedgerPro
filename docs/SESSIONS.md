@@ -1,5 +1,15 @@
 # Sitzungs-Log
 
+## 2026-12-09 — Mails im Tresorordner (Bausitzung J, Auftrag der Familienakte-Hauptsitzung)
+
+**Was getan:** Tresorordner: Mail per Tipp ansehen (fpt1: Kopf/Text/Anhänge über `parseEml`; Zeile „app“: Kurzfassung, Hinweis hinter ⓘ), „Als Beleg übernehmen“ mit
+Vermerk über `abgelegtVermerken()` (eine Stelle, Vertrag offen), „In Private Brain Pro öffnen“ mit Extra `fp_oeffnen` (`AppAufruf.java` + `BlpTresorPlugin.appOeffnen`,
+`native/blp-native.js`), Papierkorb getrennt (`papierkorbTrennen` in der Brücke), Klappzustand der Fächer bleibt. `sw.js` v318.
+**Stand:** `run.mjs` 3042/0 · `smoke_tresormails` 33 · Gegenproben 4 Fälle je rot (Papierkorb 5, Mail-Erkennung 3, Vermerk 2, Auftrag 3) · JUnit `AppAufrufTest` 4 ·
+`test-native` 68 · `smoke_tresorordner` 40 · `smoke_tresorfund` 13 · `smoke_tresor_privateakte` 5 · `smoke_design` 92 · `smoke_ohne_web` 26/2 wie auf main.
+**Nächstes:** Vertrag „abgelegt“ und fpt1-Mailkopien aus Sitzung I einbauen; Private Brain wertet `fp_oeffnen` aus; Klaus am Gerät.
+**Offen:** nicht am Gerät; Java nur JVM/CI; Windows startet keine andere App mit Ziel (Auftrag wird dort ignoriert).
+
 ## 2026-12-08 (spät) — Sicherungsort auf der Übersicht (Klaus' Gerätetest 0.1.22)
 
 **Was getan:** Datensicherungs-Karte zeigt in der App den Ort und „Speicher wählen“/„Anderen Speicher wählen“; Speicher mit Tresor markiert (Hülle `speicherListe`);

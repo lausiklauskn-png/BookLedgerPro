@@ -1,5 +1,16 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: Mails im Tresorordner (Bausitzung J, 9. Dezember 2026, nicht veröffentlicht)
+
+Klaus' Gerätetest 0.1.24 (Tresorordner › Private Brain › Mail: Knopf startete nur die App). Zweig `claude/j-tresor-mails`, vier Commits, `sw.js` v318,
+App-Fassung bleibt 0.1.24 (nächste freie 0.1.25, nur nach Klaus' Wort). **Gebaut:** 1 Tipp auf eine Mail öffnet sie in BLP (Kopf, Text, Anhänge, wenn die
+Datei im gemeinsamen Format fpt1 liegt; heutige Private-Brain-Zeilen „app“ nur Betreff/Datum/Kurzfassung, Hinweis hinter ⓘ) · 2 „Als Beleg übernehmen“ (vorhandener
+Weg, ohne Doppelte), danach `abgelegtVermerken()` – ⚠ Vertrag aus Sitzung I offen, vorläufig die Marke „übernommen“ · 3 „In Private Brain Pro öffnen“ mit
+String-Extra `fp_oeffnen` (`AppAufruf.java`, rein, zum Zurückspielen ins Tresor-Paket gedacht) · 4 Papierkorb im Fach nur eingeklappt, nie in Liste/Suche/
+„Überall suchen“; verschwundene Dateien ohne Rest. ⚠ **Befund:** Private Brain legt Mails heute nur als Zeile (`verschluesselung: "app"`) ab – ganze Mail und
+Übernehmen gehen erst, wenn Private Brain (Sitzung I) fpt1-Kopien schreibt; an die Hauptsitzung gemeldet. Proben `tests/smoke_tresormails.mjs` 33 · `run.mjs` 3042/0 ·
+JUnit `AppAufrufTest` 4 · `test-native` 68. ⚠ Nicht am Gerät.
+
 ## Stand: 0.1.24 veröffentlicht, 8./9. Dezember 2026 (Klaus' Ja über die Hauptsitzung, ausgelöst von der Hauptsitzung)
 
 **BookLedgerPro 0.1.24** (Android Code 25, Windows gleich; main `9433746`, Inhalt #500 Tresor-Paket aus Workflow PDF Pro @ `0ea20ad` – die Private Akte kann

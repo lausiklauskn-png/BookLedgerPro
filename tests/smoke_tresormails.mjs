@@ -253,13 +253,21 @@ console.log('— 3. JVM: AppAufrufTest (Extra fp_oeffnen geprüft) —');
   ok('Hülle prüft den Auftrag und setzt ihn als String-Extra', /AppAufruf\.pruefen\(call\.getString\("oeffnen", ""\)\)/.test(P) && /start\.putExtra\(AppAufruf\.EXTRA, auftrag\)/.test(P));
 }
 
+console.log('— 4. Mail verschwindet, während die Liste offen ist —');
+{
+  await page.evaluate((id) => window.__fach.weg('private-brain', id), PB_FPT);
+  await page.click(`[data-tresor-fach="private-brain"] [data-tresor-mail-oeffnen="${PB_FPT}"]`);
+  await page.waitForFunction((id) => !document.querySelector(`[data-tresor-eintrag="${id}"]`), PB_FPT, { timeout: 6000 }).catch(() => {});
+  ok('Tipp auf eine inzwischen gelöschte Mail: ruhiger Satz, Zeile verschwindet, kein Rest', await page.evaluate((id) => /nicht mehr im Tresorordner/.test(document.body.textContent)
+    && !document.querySelector(`[data-tresor-eintrag="${id}"]`) && !document.querySelector('[data-tresor-mail]'), PB_FPT));
+}
+
 console.log('— Allgemein —');
 await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-if (await mailAuf(PB_FPT)) {
-await page.waitForFunction((id) => document.querySelector(`[data-tresor-mail="${id}"]`)?.dataset.mailGanz === '1', PB_FPT, { timeout: 6000 }).catch(() => {});
+if (await mailAuf('a1b2c3')) {
 ok('bei 360 px und 200 % Schrift: offene Mail und Knöpfe bleiben im Fenster', await page.evaluate(() => document.documentElement.scrollWidth <= 361
   && [...document.querySelectorAll('[data-tresor-mail] *')].every((n) => n.getBoundingClientRect().right <= 361)), String(await page.evaluate(() => document.documentElement.scrollWidth)));
-await page.click(`[data-tresor-mail="${PB_FPT}"] [data-tresor-mail-zu]`);
+await page.click('[data-tresor-mail="a1b2c3"] [data-tresor-mail-zu]');
 }
 await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
 ok('keine Skriptfehler', fehler.length === 0, fehler.join(' | '));
