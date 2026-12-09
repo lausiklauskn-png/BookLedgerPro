@@ -234,11 +234,20 @@ async function uebernehmenViele(liste, { weiter = true } = {}) {
       const r = await b.uebergabeQuittieren(z.kennung, x.eintrag.id, quittung.sha256);
       if (r?.stand !== 'im-eingang') throw new Error('Beleg gespeichert; Rückmeldung noch offen. Bitte erneut übernehmen.');
     }
-    else await b.markieren(x.fach, x.eintrag.id);
+    else await abgelegtVermerken(b, x.fach, x.eintrag);
   }
   _wahl.clear();
   if (weiter) navigate(mappen === liste.length ? 'steuer' : 'documents');
   return liste.length;
+}
+
+// Bausitzung J, Punkt 2: Vermerk „abgelegt“ für die Quell-App – Private Brain liest ihn, um die Mail „immer zu behalten“.
+// ⚠ VERTRAG OFFEN (kommt von Sitzung I in Privat-Brain-Pro/docs). Bis dahin ist der Vermerk die vorhandene Marke „übernommen“
+// dieser App (Tresorordner/marken/bookledgerpro/<fach>--<id>.json), die jede App mit marken(fach, "bookledgerpro") lesen kann.
+// Nur diese eine Stelle ändern, wenn der Vertrag da ist.
+export const ABGELEGT_VERMERK = 'vorlaeufig: marke-uebernommen';
+async function abgelegtVermerken(b, fach, eintrag) {
+  await b.markieren(fach, eintrag.id);
 }
 
 // Steuermappe der Familienakte (Klaus 2026-12-08): Übergabe mit `bezug: "steuermappe-<jahr>"` (oder ein älterer Eintrag
@@ -313,7 +322,7 @@ function eintragZeile(f, e, ausschnittText) {
     : el('strong', { text: e.name, style: 'overflow-wrap:anywhere' });
   return el('li', { class: 'tresor-eintrag', style: 'overflow-wrap:anywhere;min-width:0', 'data-tresor-eintrag': e.id, 'data-fach': f.fach }, [
     el('div', {}, [wahl, wahl ? ' ' : null, name, ' ', el('span', { class: 'muted small', text: `${datum(e.datum)} · ${groesse(e.groesse)}` }),
-      uebernommen ? el('span', { class: 'badge', 'data-tresor-uebernommen': '', text: ' ✓ ' + t('tresor.uebernommen') }) : null]),
+      uebernommen ? el('span', { class: 'badge', 'data-tresor-uebernommen': '', text: ' ✓ ' + t(istMailEintrag(e) ? 'tresor.mailAbgelegt' : 'tresor.uebernommen') }) : null]),
     offen ? null : ausschnittText ? el('div', { class: 'muted small', text: ausschnittText }) : null,
     offen ? mailKasten(f, e, knoepfe) : knoepfe.length ? el('div', { class: 'btn-row' }, knoepfe) : null,
   ]);

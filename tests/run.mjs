@@ -7543,7 +7543,7 @@ await section('Pro-Umbau 2 (Klaus 2026-10-28): Tresorordner-Ansicht 1 → 2 → 
   ok('2 · Unterordner: ohne Ordner vorn, dann alphabetisch, darin neueste zuerst', JSON.stringify(g.map((x) => [x.ordner, x.eintraege.map((e) => e.id)])) === '[["",["a4"]],["Mails",["m5","m3"]]]', JSON.stringify(g));
   ok('3 · In-App-Öffnen: fremdes Format → Private Brain Pro; eigenes Fach/unbekannt → nichts', to.appFuer(faecher[2], faecher[2].eintraege[0])?.name === 'Private Brain Pro' && to.appFuer(faecher[1], E('z', 'z')) === null);
   const ansicht = _readSpore(new URL('../src/ui/views/tresorordner.js', import.meta.url), 'utf8');
-  ok('4 · Mehrfach-Übernahme: erst alle lesen, dann markieren, dann übergeben (eine Fehlschlag-Datei übernimmt nichts)', /for \(const x of liste\) \{\s*try \{ dateien\.push\(await b\.lesen/.test(ansicht) && ansicht.indexOf('dateien.push(await b.lesen') < ansicht.indexOf('await b.markieren(x.fach'));
+  ok('4 · Mehrfach-Übernahme: erst alle lesen, dann markieren, dann übergeben (eine Fehlschlag-Datei übernimmt nichts)', /for \(const x of liste\) \{\s*try \{ dateien\.push\(await b\.lesen/.test(ansicht) && ansicht.indexOf('dateien.push(await b.lesen') < ansicht.indexOf('await abgelegtVermerken(b, x.fach'));
   // Android-Hülle: nur in der Pro (BookLedger Basic hat kein android/ — dort ehrlich übersprungen, nicht grün gezählt).
   const { existsSync: _da } = await import('node:fs');
   const javaUrl = new URL('../android/app/src/main/java/de/familyprojekt/bookledgerpro/BlpTresorPlugin.java', import.meta.url);
@@ -8306,6 +8306,13 @@ await section('Tresor-Mails, Punkt 1 (Bausitzung J): Mail im Tresorordner ansehe
   const z = to.mailAnsicht({ name: 'Nur Zeile.eml', datum: Date.UTC(2026, 11, 8), auszug: 'Kurzfassung' }, null);
   ok('mailAnsicht ohne Datei (Zeile „app“): Name ohne .eml, Datum, Kurzfassung, keine Message-ID', !z.ganz && z.betreff === 'Nur Zeile' && z.text === 'Kurzfassung' && z.datum.startsWith('2026-12-08') && z.messageId === '');
   ok('groesseText', to.groesseText(2048) === '2 KB' && to.groesseText(1572864) === '1,5 MB');
+});
+
+await section('Tresor-Mails, Punkt 2 (Bausitzung J): Als Beleg übernehmen, Vermerk „abgelegt“ an einer Stelle', async () => {
+  const V = _readSpore(new URL('../src/ui/views/tresorordner.js', import.meta.url), 'utf8');
+  ok('Vermerk nur über abgelegtVermerken (eine Stelle), sonst kein markieren in der Ansicht', (V.match(/\.markieren\(/g) || []).length === 1 && /async function abgelegtVermerken\(b, fach, eintrag\) \{\s*await b\.markieren\(fach, eintrag\.id\);/.test(V));
+  ok('Vermerk erst nach dem dauerhaften Speichern (proDateiAufnehmen vor abgelegtVermerken)', V.indexOf('await proDateiAufnehmen(dateien[i], vertrag)') < V.indexOf('else await abgelegtVermerken(b, x.fach, x.eintrag);'));
+  ok('Vertrag aus Sitzung I offen benannt', /VERTRAG OFFEN/.test(V) && /ABGELEGT_VERMERK = 'vorlaeufig/.test(V));
 });
 
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);

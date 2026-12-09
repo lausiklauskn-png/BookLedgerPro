@@ -50,7 +50,7 @@ window.__log = [];
     lesenOeffnen: async (a) => { log('lesenOeffnen', a); const e = (faecher[a.fach] || []).find((x) => x.id === a.id); if (!e) throw new Error('TRESOR_EINTRAG_FEHLT'); if (e.verschluesselung !== 'fpt1') throw new Error('TRESOR_NUR_IN_DER_APP');
       tickets.set('l' + a.id, { bytes: inhalte.get(a.fach + '|' + a.id), pos: 0 }); return { ticket: 'l' + a.id, name: e.name, art: e.art, groesse: e.groesse }; },
     lesenTeil: async (a) => { const t = tickets.get(a.ticket); const stueck = t.bytes.subarray(t.pos, t.pos + 262144); t.pos += stueck.length; return { data: b64(stueck), fertig: t.pos >= t.bytes.length }; },
-    markieren: async (a) => { log('markieren', a); if (!marken.has(a.fach)) marken.set(a.fach, new Set()); marken.get(a.fach).add(a.id); },
+    markieren: async (a) => { const { listBelege } = await import('./src/domain/documents.js'); log('markieren', { ...a, belegeVorher: (await listBelege()).length }); if (!marken.has(a.fach)) marken.set(a.fach, new Set()); marken.get(a.fach).add(a.id); },
     appOeffnen: async (a) => { log('appOeffnen', a); if (window.__appFehlt) throw new Error('APP_FEHLT'); },
   };
   window.Capacitor = { isNativePlatform: () => true, Plugins: { BlpTresor: T } };
@@ -162,6 +162,33 @@ if (await mailAuf('a1b2c3')) {
   ok('bei 360 px läuft der geöffnete Kasten nicht über den Rand', await page.evaluate(() => document.documentElement.scrollWidth <= 361 && [...document.querySelectorAll('[data-tresor-mail] *')].every((n) => n.getBoundingClientRect().right <= 361)));
   await page.click('[data-tresor-mail="a1b2c3"] [data-tresor-mail-zu]');
 }
+
+console.log('— 2. Als Beleg übernehmen, Vermerk „abgelegt“ —');
+const belege = () => page.evaluate(async () => (await window.__probe.listBelege()).map((b) => ({ id: b.id, name: b.name, typ: b.typ || b.type, mailId: b.mail && b.mail.mailId })));
+if (await mailAuf(PB_FPT)) {
+  await page.waitForFunction((id) => document.querySelector(`[data-tresor-mail="${id}"]`)?.dataset.mailGanz === '1', PB_FPT, { timeout: 6000 }).catch(() => {});
+  const knopf = await page.$(`[data-tresor-mail="${PB_FPT}"] [data-tresor-uebernehmen="${PB_FPT}"]`);
+  ok('in der geöffneten Mail steht „Als Beleg übernehmen“', !!knopf && /Als Beleg übernehmen/.test(await knopf.textContent()));
+  if (knopf) {
+    await knopf.click();
+    await page.waitForFunction(() => window.__log.some((x) => x[0] === 'markieren'), null, { timeout: 15000 }).catch(() => {});
+    const b1 = await belege();
+    const mailB = b1.find((b) => /\.eml$/.test(b.name || ''));
+    ok('Mail wird Beleg, der PDF-Anhang ein eigener Beleg mit Verweis auf die Mail', b1.length === 2 && !!mailB && b1.some((b) => b.name === 'Rechnung-Dezember.pdf' && b.mailId === mailB.id), JSON.stringify(b1));
+    const mk = await page.evaluate(() => window.__log.filter((x) => x[0] === 'markieren').map((x) => x[1]));
+    ok('Vermerk „abgelegt“ geht an die Brücke (Fach private-brain, diese Mail), erst nach dem Speichern', mk.length === 1 && mk[0].fach === 'private-brain' && mk[0].id === PB_FPT && mk[0].belegeVorher === 2, JSON.stringify(mk));
+    await neu(); await fachAuf();
+    ok('Zeile zeigt „✓ abgelegt“', await page.evaluate((id) => /abgelegt/.test(document.querySelector(`[data-tresor-fach="private-brain"] [data-tresor-eintrag="${id}"] [data-tresor-uebernommen]`)?.textContent || ''), PB_FPT));
+    if (await mailAuf(PB_FPT)) {
+      await page.waitForFunction((id) => document.querySelector(`[data-tresor-mail="${id}"]`)?.dataset.mailGanz === '1', PB_FPT, { timeout: 6000 }).catch(() => {});
+      await page.click(`[data-tresor-mail="${PB_FPT}"] [data-tresor-uebernehmen="${PB_FPT}"]`);
+      await page.waitForFunction(() => window.__log.filter((x) => x[0] === 'markieren').length === 2, null, { timeout: 15000 }).catch(() => {});
+      ok('zweimal übernehmen legt nichts doppelt an', (await belege()).length === 2, JSON.stringify(await belege()));
+    }
+    await neu(); await fachAuf();
+  }
+}
+ok('Zeile nur mit Kurzfassung (Private Brain heute) bietet kein „Als Beleg übernehmen“', await page.evaluate(() => !document.querySelector('[data-tresor-uebernehmen="a1b2c3"]')));
 
 console.log('— Allgemein —');
 await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
