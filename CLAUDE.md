@@ -21,6 +21,8 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.25 (Klaus' Ja über die Hauptsitzung, 09.12.2026):** Inhalt Mails im Tresorordner (#503/#504); Android Code 26, Windows gleich, `sw.js` v318. Ausgelöst wird von der Hauptsitzung; „Was ist neu“ in `docs/PULS.md`.
+
 **Mails im Tresorordner (Bausitzung J, Klaus' Gerätetest 09.12.: „wozu gibt es so eine Liste, wenn ich damit nichts weiter machen kann“; nicht veröffentlicht):**
 Tipp auf eine Mail im Tresorordner öffnet sie in BLP (`mailKasten` in `src/ui/views/tresorordner.js`; fpt1-Datei → Kopf/Text/Anhänge über `parseEml`, Zeile „app“ →
 Betreff/Datum/Kurzfassung, Hinweis hinter ⓘ); „Als Beleg übernehmen“ = vorhandener Weg (ohne Doppelte), danach **`abgelegtVermerken()` – die eine Stelle für den
