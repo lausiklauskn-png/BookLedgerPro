@@ -1,5 +1,14 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: 0.1.25 vorbereitet (9. Dezember 2026, Klaus' Ja über die Hauptsitzung; ausgelöst wird von der Hauptsitzung)
+
+Android Code 26, Windows gleich, `sw.js` v318, Inhalt #503/#504. **Was ist neu (für Klaus):**
+- Mails im Tresorordner lassen sich antippen und direkt ansehen (Absender, Betreff, Text, Anhänge).
+- Eine Mail mit Anhängen lässt sich als Beleg übernehmen; Private Brain behält sie dann für immer (Stern).
+- „In Private Brain Pro öffnen“ springt zur richtigen Mail.
+- Der Papierkorb von Private Brain steht nur noch eingeklappt da und taucht in keiner Suche auf.
+Nicht erneut auslösen, sobald veröffentlicht; dann nächste Fassung 0.1.26.
+
 ## Stand: Mails im Tresorordner (Bausitzung J, 9. Dezember 2026, nicht veröffentlicht)
 
 Klaus' Gerätetest 0.1.24 (Tresorordner › Private Brain › Mail: Knopf startete nur die App). Zweig `claude/j-tresor-mails`, vier Commits, `sw.js` v318,
