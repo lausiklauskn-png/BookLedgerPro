@@ -1,6 +1,14 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## Stand: 0.1.27 vorbereitet – Lesekern + „Stapel prüfen“ (9. Dezember 2026, Bausitzung M3, Auftrag der Leitsitzung M; nicht veröffentlicht)
+## Stand: 0.1.27 veröffentlicht, 9. Dezember 2026 (ausgelöst von der Hauptsitzung)
+
+**BookLedgerPro 0.1.27** (Android Code 28, Windows gleich; main `42bdd15`, Inhalt #507 Lesekern + „Stapel prüfen“; `sw.js` v320).
+Android: Lauf 48417880994, Release `v0.1.27`, `BookLedgerPro-0.1.27.apk`, 105 892 478 B, SHA-256
+`b1816b58b1dad97b18baf7b4486834f9ccb6c3d18cd1f775990aab9f68b59584` (Datei `.sha256` am Release nachgelesen). Windows: Lauf 48419303094,
+`BookLedgerPro-Windows-0.1.27-x64-setup.exe`, 118 136 825 B, SHA-256 `e8abab579c956438be15a3be742b53d27ea5b6a4f075ea8de87fbf56dd70135c`, eigener Server
+(`aktuell-windows.json` 0.1.27; Adresse aus dem Lauf, aus dem Behälter nicht erreichbar). **Nicht erneut auslösen, nächste Fassung 0.1.28.**
+
+## Stand: 0.1.27 vorbereitet – Lesekern + „Stapel prüfen“ (9. Dezember 2026, Bausitzung M3, Auftrag der Leitsitzung M)
 
 Android Code 28, Windows gleich, `sw.js` v320. Brief: `BRIEF_ABSCHLUSS_2026-12-09_LESEKERN-STAPEL.md`. **Was ist neu (für Klaus):**
 - Belege → „Stapel prüfen“: einen gescannten Stapel (oder einen ganzen Ordner) wählen – die App liest im Hintergrund, trennt und schlägt je Beleg Datum,
