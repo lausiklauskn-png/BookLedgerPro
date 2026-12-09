@@ -21,6 +21,8 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.26 (Auftrag der Hauptsitzung 09.12.2026):** Tresor-Paket aus Workflow PDF Pro @ `62a9078` (byte-gleich, nur Pin neu), Wortlaut des Hakens „Entsperrt lassen“ wie WPP #93; Android Code 27, Windows gleich, `sw.js` v319. Ausgelöst wird von der Hauptsitzung.
+
 **0.1.25 (Klaus' Ja über die Hauptsitzung, 09.12.2026):** Inhalt Mails im Tresorordner (#503/#504); Android Code 26, Windows gleich, `sw.js` v318. Ausgelöst wird von der Hauptsitzung; „Was ist neu“ in `docs/PULS.md`.
 
 **Mails im Tresorordner (Bausitzung J, Klaus' Gerätetest 09.12.: „wozu gibt es so eine Liste, wenn ich damit nichts weiter machen kann“; nicht veröffentlicht):**
