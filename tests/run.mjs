@@ -8315,5 +8315,16 @@ await section('Tresor-Mails, Punkt 2 (Bausitzung J): Als Beleg übernehmen, Verm
   ok('Vertrag aus Sitzung I offen benannt', /VERTRAG OFFEN/.test(V) && /ABGELEGT_VERMERK = 'vorlaeufig/.test(V));
 });
 
+await section('Tresor-Mails, Punkt 3 (Bausitzung J): Auftrag fp_oeffnen an Private Brain Pro', async () => {
+  const to = await import('../src/domain/tresorordner.js');
+  const o = JSON.parse(to.oeffnenAuftrag({ id: 'a1', name: 'Probe.eml', art: 'message/rfc822', verweis: 'Mail/a1' }, '<m@x.invalid>'));
+  ok('Mail: {art, datei, messageId} wie vereinbart, dazu id und verweis', o.art === 'mail' && o.datei === 'Probe.eml' && o.messageId === '<m@x.invalid>' && o.id === 'a1' && o.verweis === 'Mail/a1');
+  ok('ohne Message-ID: leer, nicht weggelassen', JSON.parse(to.oeffnenAuftrag({ id: 'a1', name: 'P.eml' })).messageId === '');
+  ok('keine Mail → kein Auftrag (nur Start)', to.oeffnenAuftrag({ id: 'n', name: 'Notiz.pdf', art: 'application/pdf' }) === '' && to.oeffnenAuftrag(null) === '');
+  ok('Auftrag bleibt unter der Grenze der Hülle (4096 Zeichen) auch bei langen Namen', to.oeffnenAuftrag({ id: 'x'.repeat(80), name: 'n'.repeat(255) + '.eml', verweis: 'v'.repeat(1000) }, '<' + 'm'.repeat(900) + '>').length < 4096);
+  const N = _readSpore(new URL('../native/blp-native.js', import.meta.url), 'utf8');
+  ok('Brücke gibt den Auftrag als „oeffnen“ weiter, ohne Auftrag nur „app“', /appOeffnen: typeof T\.appOeffnen === 'function' \? function \(app, oeffnen\) \{\s*var a = \{ app: String\(app \|\| ''\) \}; if \(oeffnen\) a\.oeffnen = String\(oeffnen\);/.test(N));
+});
+
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);
 process.exit(failed ? 1 : 0);

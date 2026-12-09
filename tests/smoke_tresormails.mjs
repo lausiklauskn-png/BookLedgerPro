@@ -104,6 +104,7 @@ await page.evaluate(async (eml) => {
   const zeile = (id, name, verweis, auszug, extra = {}) => ({ id, name, art: 'message/rfc822', datum: 1765184400000, groesse: 2048, auszug, verweis, schreiber: 'private-brain', verschluesselung: 'app', sha256: '', ...extra });
   F.eintrag('private-brain', zeile('a1b2c3', 'Muster Versand – Lieferung unterwegs.eml', 'Mail/Posteingang/a1b2c3', 'Ihre Bestellung ist unterwegs. Sendungsnummer 0000.'));
   F.eintrag('private-brain', zeile('d4e5f6', 'Probe Verein – Einladung.eml', 'Mail/Posteingang/d4e5f6', 'Einladung zur Versammlung am Freitag.'));
+  F.eintrag('private-brain', { ...zeile('notiz1', 'Notiz Einkauf.pdf', 'Dokumente/notiz1', 'Einkaufsliste'), art: 'application/pdf' });
   F.eintrag('private-brain', zeile('papier1', 'Alte Werbung.eml', 'Mail/Papierkorb/papier1', 'Zauberwort Rabatt nur heute.'));
   F.eintrag('private-brain', { ...zeile('8c1d2e3f-0000-4000-8000-000000000001', 'Muster Strom – Ihre Rechnung Dezember.eml', 'Mail/8c1d2e3f-0000-4000-8000-000000000001.fpt', 'Guten Tag, anbei die Rechnung über 42,00 EUR.'),
     verschluesselung: 'fpt1', groesse: bytes.length, sha256: await F.sha(bytes) }, bytes);
@@ -119,7 +120,7 @@ console.log('— 4. Papierkorb und verschwundene Dateien —');
     pkText: document.querySelector('[data-tresor-fach="private-brain"] [data-tresor-papierkorb] > summary')?.textContent || '',
     pkOffen: !!document.querySelector('[data-tresor-fach="private-brain"] [data-tresor-papierkorb]')?.open,
     normal: [...document.querySelectorAll('[data-tresor-fach="private-brain"] [data-tresor-eintrag]')].map((li) => li.dataset.tresorEintrag) }));
-  ok('Fach zählt ohne Papierkorb (3 Mails)', /Private Brain · 3/.test(s.summary), s.summary);
+  ok('Fach zählt ohne Papierkorb (4 Einträge)', /Private Brain · 4/.test(s.summary), s.summary);
   ok('Papierkorb nur eingeklappt: „Papierkorb · 1“', !!s.pk && /Papierkorb · 1/.test(s.pkText) && !s.pkOffen, s.pkText);
   ok('Mail im Papierkorb steht nicht in der normalen Liste', !s.normal.includes('papier1'), s.normal.join());
   await page.fill('[data-tresor-suche]', 'Zauberwort'); await page.keyboard.press('Enter');
@@ -189,6 +190,68 @@ if (await mailAuf(PB_FPT)) {
   }
 }
 ok('Zeile nur mit Kurzfassung (Private Brain heute) bietet kein „Als Beleg übernehmen“', await page.evaluate(() => !document.querySelector('[data-tresor-uebernehmen="a1b2c3"]')));
+
+console.log('— 3. In Private Brain Pro an der richtigen Mail öffnen —');
+{
+  const aufrufe = () => page.evaluate(() => window.__log.filter((x) => x[0] === 'appOeffnen').map((x) => x[1]));
+  await page.click('[data-tresor-fach="private-brain"] [data-tresor-eintrag="a1b2c3"] [data-tresor-app="private-brain"]');
+  await page.waitForFunction(() => window.__log.some((x) => x[0] === 'appOeffnen'), null, { timeout: 6000 }).catch(() => {});
+  let a = (await aufrufe()).pop() || {};
+  let o = {}; try { o = JSON.parse(a.oeffnen || ''); } catch { /* unten rot */ }
+  ok('Zeile (nur Kurzfassung): Start mit Auftrag fp_oeffnen {art: mail, datei: Name .eml}', a.app === 'private-brain' && o.art === 'mail' && o.datei === 'Muster Versand – Lieferung unterwegs.eml', JSON.stringify(a));
+  ok('… Message-ID leer (unbekannt), dafür id und verweis', o.messageId === '' && o.id === 'a1b2c3' && o.verweis === 'Mail/Posteingang/a1b2c3', JSON.stringify(o));
+  if (await mailAuf(PB_FPT)) {
+    await page.waitForFunction((id) => document.querySelector(`[data-tresor-mail="${id}"]`)?.dataset.mailGanz === '1', PB_FPT, { timeout: 6000 }).catch(() => {});
+    const vorher = (await aufrufe()).length;
+    const k = await page.$(`[data-tresor-mail="${PB_FPT}"] [data-tresor-app="private-brain"]`);
+    ok('geöffnete Mail (gemeinsames Format) hat „In Private Brain Pro öffnen“', !!k);
+    if (k) {
+      await k.click();
+      await page.waitForFunction((n) => window.__log.filter((x) => x[0] === 'appOeffnen').length > n, vorher, { timeout: 6000 }).catch(() => {});
+      a = (await aufrufe()).pop() || {}; o = {}; try { o = JSON.parse(a.oeffnen || ''); } catch { /* unten rot */ }
+      ok('… Auftrag mit der Message-ID aus der Mail', o.art === 'mail' && o.messageId === '<probe-4711@muster-strom.invalid>' && o.datei === 'Muster Strom – Ihre Rechnung Dezember.eml', JSON.stringify(o));
+    }
+    await page.click(`[data-tresor-mail="${PB_FPT}"] [data-tresor-mail-zu]`);
+  }
+  await page.click('[data-tresor-fach="private-brain"] [data-tresor-eintrag="notiz1"] [data-tresor-app="private-brain"]');
+  await page.waitForTimeout(300);
+  a = (await aufrufe()).pop() || {};
+  ok('keine Mail (Notiz): nur Start, kein Auftrag', a.app === 'private-brain' && !('oeffnen' in a), JSON.stringify(a));
+  await page.evaluate(() => { window.__appFehlt = true; });
+  await page.click('[data-tresor-fach="private-brain"] [data-tresor-eintrag="a1b2c3"] [data-tresor-app="private-brain"]');
+  await page.waitForTimeout(300);
+  ok('Private Brain Pro fehlt: klarer Satz statt Fehler', await page.evaluate(() => /nicht installiert/.test(document.body.textContent)));
+  await page.evaluate(() => { window.__appFehlt = false; });
+  await neu(); await fachAuf();
+}
+
+console.log('— 3. JVM: AppAufrufTest (Extra fp_oeffnen geprüft) —');
+{
+  const { execFileSync } = await import('node:child_process');
+  const { readdirSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const kandidaten = (d) => { try { return readdirSync(d).map((f) => join(d, f)); } catch { return []; } };
+  const jars = [...kandidaten('/opt/gradle-8.14.3/lib'), ...kandidaten('/opt/gradle/lib'), ...(process.env.JUNIT_JARS || '').split(':').filter(Boolean)];
+  const junit = jars.find((p) => /junit-4[\d.]*\.jar$/.test(p)), ham = jars.find((p) => /hamcrest-core[\d.-]*\.jar$/.test(p));
+  let javac = true; try { execFileSync('javac', ['-version'], { stdio: 'pipe' }); } catch { javac = false; }
+  if (!junit || !ham || !javac) console.log('  (übersprungen: javac oder junit fehlt – in der CI über Gradle)');
+  else {
+    const aus = mkdtempSync(join(tmpdir(), 'blp-appaufruf-')), cp = junit + ':' + ham;
+    const M = join(WURZEL, 'android/app/src/main/java/de/familyprojekt'), T = join(WURZEL, 'android/app/src/test/java/de/familyprojekt');
+    const quellen = [...readdirSync(join(M, 'tresor')).filter((f) => f.endsWith('.java') && f !== 'SafAblage.java').map((f) => join(M, 'tresor', f)),
+      join(M, 'bookledgerpro/AppAufruf.java'), join(T, 'bookledgerpro/AppAufrufTest.java')];
+    let ausgabe = '', gut = true;
+    try {
+      execFileSync('javac', ['-nowarn', '-d', aus, '-cp', cp, ...quellen], { stdio: 'pipe' });
+      ausgabe = execFileSync('java', ['-cp', aus + ':' + cp, 'org.junit.runner.JUnitCore', 'de.familyprojekt.bookledgerpro.AppAufrufTest'], { stdio: 'pipe' }).toString();
+    } catch (e) { gut = false; ausgabe = String((e.stdout || '') + (e.stderr || '') || e.message); }
+    const m = ausgabe.match(/OK \((\d+) tests?\)/);
+    ok('JUnit grün (leer = nur Start, Mail-Auftrag unverändert, kaputt/zu groß abgewiesen)', gut && m && Number(m[1]) >= 4, gut ? (m ? m[1] + ' Tests' : ausgabe.slice(-300)) : ausgabe.slice(-400));
+  }
+  const { readFileSync } = await import('node:fs');
+  const P = readFileSync(join(WURZEL, 'android/app/src/main/java/de/familyprojekt/bookledgerpro/BlpTresorPlugin.java'), 'utf8');
+  ok('Hülle prüft den Auftrag und setzt ihn als String-Extra', /AppAufruf\.pruefen\(call\.getString\("oeffnen", ""\)\)/.test(P) && /start\.putExtra\(AppAufruf\.EXTRA, auftrag\)/.test(P));
+}
 
 console.log('— Allgemein —');
 await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });

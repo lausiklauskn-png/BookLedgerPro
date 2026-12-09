@@ -283,7 +283,10 @@
       entsperren: function (merken) { return T.entsperren({ merken: !!merken }); },
       sperren: function (vergessen) { return T.sperren({ vergessen: !!vergessen }); },
       entsperrtLassen: typeof T.entsperrtLassen === 'function' ? function (an) { return T.entsperrtLassen({ an: !!an }); } : null,
-      appOeffnen: typeof T.appOeffnen === 'function' ? function (app) { return T.appOeffnen({ app: String(app || '') }); } : null,
+      // Bausitzung J: optional ein Auftrag (JSON-Text), die Hülle gibt ihn als String-Extra fp_oeffnen mit (ältere Hülle: nur Start).
+      appOeffnen: typeof T.appOeffnen === 'function' ? function (app, oeffnen) {
+        var a = { app: String(app || '') }; if (oeffnen) a.oeffnen = String(oeffnen); return T.appOeffnen(a);
+      } : null,
       // Pro-Umbau 6: Scanner von Workflow PDF Pro direkt (Intent SCANNEN); ältere Hülle ohne die Methode → null, dann appOeffnen.
       scanStarten: typeof T.scanStarten === 'function' ? function () { return T.scanStarten(); } : null,
       ordnerOeffnen: function (welcher) { return T.ordnerOeffnen({ welcher: welcher === 'ablage' ? 'ablage' : 'tresor' }); },

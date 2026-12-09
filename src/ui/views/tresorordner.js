@@ -11,7 +11,7 @@ import { el, mount } from '../dom.js';
 import { t } from '../i18n.js';
 import { getSettings, navigate } from '../../state.js';
 import { woLiegtWas } from '../woLiegtWas.js';
-import { FAECHER, eintraegeSuchen, oeffenbar, istSicherung, sicherungLesen, fehlerText, bedeutungsText, uebernehmbar, neueEintraege, unterordnerGruppen, appFuer, ordnerArt, imPapierkorb, istMailEintrag, mailAnsicht, groesseText } from '../../domain/tresorordner.js';
+import { FAECHER, eintraegeSuchen, oeffenbar, istSicherung, sicherungLesen, fehlerText, bedeutungsText, uebernehmbar, neueEintraege, unterordnerGruppen, appFuer, ordnerArt, imPapierkorb, istMailEintrag, mailAnsicht, groesseText, oeffnenAuftrag } from '../../domain/tresorordner.js';
 import { cosinus } from '../../domain/belegsuche.js';
 import { importSnapshot } from '../../core/backup.js';
 import { proDateiAufnehmen } from './documents.js';
@@ -264,9 +264,20 @@ async function steuermappeAufnehmen(file, vertrag) {
   return { id: m.id, quelle: m.quelle, ziel: 'bookledgerpro', sha256: m.sha256, groesse: m.groesse, belegId: null, stand: 'im-eingang' };
 }
 
-// 3 · „In ‹App› öffnen“: startet die andere Pro-App (feste Liste in Java), übergeben wird nichts.
-async function inAppOeffnen(app) {
-  try { await brueckeVon().appOeffnen(app.app); }
+// 3 · „In ‹App› öffnen“: startet die andere Pro-App (feste Liste in Java). Bei einer Mail geht ein Auftrag mit (Bausitzung J):
+// welche Datei, welche Message-ID – Private Brain springt dann zur richtigen Mail. Die Message-ID kennt BLP nur, wenn die Mail
+// im gemeinsamen Format liegt (dann aus der Datei gelesen); bei heutigen Zeilen bleibt sie leer, id/verweis helfen weiter.
+async function inAppOeffnen(app, f, e) {
+  let auftrag = '';
+  if (f && e && istMailEintrag(e)) {
+    const key = f.fach + '|' + e.id;
+    let mid = _mailDaten && _mailDaten.key === key && _mailDaten.m ? (_mailDaten.m.kopf.messageId || '') : '';
+    if (!mid && oeffenbar(e)) {
+      try { mid = parseEml(new Uint8Array(await (await brueckeVon().lesen(f.fach, e.id)).arrayBuffer())).kopf.messageId || ''; } catch { /* dann ohne Message-ID */ }
+    }
+    auftrag = oeffnenAuftrag(e, mid);
+  }
+  try { await brueckeVon().appOeffnen(app.app, auftrag || undefined); }
   catch (e) { _meldung = /APP_FEHLT/.test(String((e && (e.code || e.message)) || e)) ? t('tresor.appFehlt').replace('{app}', app.name) : fehlerText(e); zeichnen(); }
 }
 
@@ -305,9 +316,12 @@ function eintragZeile(f, e, ausschnittText) {
     if (f.fach !== 'bookledgerpro') knoepfe.push(knopf(uebernommen ? t('tresor.nochmalUebernehmen') : t('tresor.uebernehmen'), () => tun(() => uebernehmen(f.fach, e)), { attr: { 'data-tresor-uebernehmen': e.id } }));
     if (navigator.share) knoepfe.push(knopf(t('tresor.ansehen'), () => tun(() => ansehen(f.fach, e))));
     knoepfe.push(knopf(t('tresor.speichern'), () => tun(() => speichernUnter(f.fach, e)), { attr: { 'data-tresor-speichern': e.id } }));
+    // Eine Mail aus Private Brain (gemeinsames Format) lässt sich zusätzlich dort an der richtigen Stelle öffnen.
+    const app = istMailEintrag(e) && f.fach !== 'bookledgerpro' && !f.eingang ? appFuer(f, e) : null;
+    if (app && brueckeVon().appOeffnen) knoepfe.push(knopf(t('tresor.inAppOeffnen').replace('{app}', app.name), () => inAppOeffnen(app, f, e), { attr: { 'data-tresor-app': app.app } }));
   } else {
     const app = appFuer(f, e);
-    if (app && brueckeVon().appOeffnen) knoepfe.push(knopf(t('tresor.inAppOeffnen').replace('{app}', app.name), () => inAppOeffnen(app), { attr: { 'data-tresor-app': app.app } }));
+    if (app && brueckeVon().appOeffnen) knoepfe.push(knopf(t('tresor.inAppOeffnen').replace('{app}', app.name), () => inAppOeffnen(app, f, e), { attr: { 'data-tresor-app': app.app } }));
     else knoepfe.push(el('span', { class: 'muted small', text: t('tresor.nurInApp') }));
   }
   // 4 · Auswahl für die Mehrfach-Übernahme (nur, was BookLedgerPro übernehmen kann).

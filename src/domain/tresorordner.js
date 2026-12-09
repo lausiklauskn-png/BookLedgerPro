@@ -232,3 +232,12 @@ export function mailAnsicht(e, m) {
   return { ganz: false, betreff: String((e && e.name) || '').replace(/\.eml$/i, ''), von: '', an: '', datum: e && e.datum ? new Date(e.datum).toISOString() : '',
     messageId: '', text: String((e && e.auszug) || ''), anhaenge: [] };
 }
+
+/** Bausitzung J, Punkt 3: Auftrag für „In ‹App› öffnen“ – geht als String-Extra fp_oeffnen an die andere App, damit sie an der
+ *  richtigen Mail aufgeht. Vertrag (Hauptsitzung): {"art":"mail","datei":"<Name .eml im Fach>","messageId":"<Message-ID-Kopf>"};
+ *  dazu id und verweis des Eintrags, damit Private Brain die Mail auch ohne Message-ID findet (heutige Zeilen haben keine).
+ *  Kein Mail-Eintrag → '' (nur starten). */
+export function oeffnenAuftrag(e, messageId = '') {
+  if (!istMailEintrag(e)) return '';
+  return JSON.stringify({ art: 'mail', datei: String(e.name || ''), messageId: String(messageId || ''), id: String(e.id || ''), verweis: String(e.verweis || '') });
+}
