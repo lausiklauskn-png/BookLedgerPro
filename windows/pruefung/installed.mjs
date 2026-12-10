@@ -88,7 +88,15 @@ try{
     ok('Abbrechen im Passwort-Fenster ändert nichts',abbruch.abgebrochen===true);
   }
   ok('keine Skriptfehler in der Seite',report.fehler.length===0);
-}catch(error){report.fehler.push(String(error.stack||error.message));process.exitCode=1;console.error(error);}
+}catch(error){report.fehler.push(String(error.stack||error.message));process.exitCode=1;console.error(error);
+  // Befund für das Lauf-Protokoll (das Anhang-Paket ist nicht überall abrufbar): welche Seiten offen sind und was die Hauptseite zeigt.
+  try{
+    console.error('Seiten: '+JSON.stringify(seiten().map(p=>p.url())));
+    if(page){const befund=await Promise.race([page.evaluate(()=>({url:location.href,bereit:document.readyState,nativ:typeof window.BLPNative,cap:typeof window.Capacitor,
+      text:(document.body?document.body.innerText:'').slice(0,400)})),pause(5000).then(()=>'Seite antwortet nicht (Dialog offen oder Skript hängt)')]);
+      console.error('Hauptseite: '+JSON.stringify(befund));}
+  }catch(e){console.error('Befund nicht lesbar: '+e.message);}
+}
 finally{
   await mkdir(dirname(out),{recursive:true});await writeFile(out,JSON.stringify(report,null,2)+'\n');
   if(browser)await browser.close().catch(()=>{});
