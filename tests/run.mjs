@@ -7921,6 +7921,19 @@ await section('Schalter: Kontoauszug als Text ab Werk aus, Rechnungsnummer immer
   ok('an: Rechnungsnummer gelesen', extractFromText('Malerbetrieb Muster\nRechnung Nr. RE-2026-17\nSumme 119,00 EUR').rechnungsnummer === 'RE-2026-17');
 });
 
+await section('Fassung sichtbar (0.1.28): Kopfzeile und Sperrbildschirm lesen version.json', async () => {
+  const { readFileSync } = await import('node:fs');
+  const q = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const { fassungLesen } = await import('../src/ui/fassung.js');
+  const abgerufen = [];
+  const v = await fassungLesen(async (u) => { abgerufen.push(u); return { ok: true, json: async () => ({ version: '9.8.7', cache: 'v1' }) }; });
+  ok('fassungLesen nimmt die Nummer aus ./version.json', v === '9.8.7' && abgerufen[0] === './version.json', v + ' ' + abgerufen.join());
+  ok('Sperrbildschirm und Kopfzeile holen die Nummer über fassungLesen (keine Nummer im Code)', /fassungLesen\(\)/.test(q('src/ui/lock.js')) && /fassungLesen\(\)/.test(q('src/ui/shell.js'))
+    && !/['"]\d+\.\d+\.\d+['"]/.test(q('src/ui/fassung.js') + q('src/ui/lock.js')));
+  ok('App-Paket nimmt version.json mit', /'version\.json'/.test(q('tools/native/prepare-web.mjs')));
+  ok('Test-Modus-Link ohne 🧪 (wird sonst als ☑ gezeichnet)', !/'test\.open': '🧪/.test(q('src/ui/i18n.js')));
+});
+
 await section('Update-Fähnchen (0.1.18): still prüfen, Fähnchen nur bei neuerer Fassung, ohne Netz still', async () => {
   const { readFileSync, existsSync } = await import('node:fs');
   const u = (f) => new URL('../' + f, import.meta.url);

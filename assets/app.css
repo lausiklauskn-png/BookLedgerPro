@@ -1225,3 +1225,5 @@ input[type="password"], input[type="text"], input[type="number"], input[type="da
 .stapel-kopie-ordner { color: var(--text-muted); overflow-wrap: anywhere; }
 .stapel-pruefen .check-row { display: inline-flex; align-items: center; gap: .35rem; min-height: 32px; margin: 0; }
 @media (max-width: 640px) { .pl-leiste { display: none; } .modal.stapel-pruefen { height: 100vh; max-height: 100vh; border-radius: 0; padding: .5rem; } .modal-overlay:has(.stapel-pruefen) { padding: 0; } }
+/* Fassung am Sperrbildschirm unter dem Namen (Klaus 10.12.2026) */
+.lock-card .lock-fassung { margin: -.35rem 0 .2rem 50px; font-size: .74rem; }

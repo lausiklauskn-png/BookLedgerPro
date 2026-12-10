@@ -3,6 +3,7 @@
 // Onboarding-Reihenfolge erzwingt Datendurabilität:
 //   Passwort → Shamir-Shares sichern → erstes verschlüsseltes Backup → fertig.
 
+import { fassungLesen } from './fassung.js';
 import { el, mount } from './dom.js';
 import { t } from './i18n.js';
 import { setupVault, unlockVault, vaultExists } from '../core/vault.js';
@@ -216,16 +217,15 @@ function renderTestsAuswahl(container, resolve, zurueck) {
     }) : null;
 
     mount(container, shell([
+      // Klaus 10.12.2026: GENAU EIN ⓘ, direkt an der Überschrift „Tests“ – ein Satz fasst Einleitung, „noch keine Tests“ und Hinweis
+      // zusammen (vorher drei ⓘ ohne erkennbaren Bezug). schlank.js hängt das ⓘ an die h1 der Karte (Sperrbildschirm-Regel).
       el('h1', { text: t('test.title') }),
-      el('p', { class: 'muted', text: t('test.intro') }),
-      tests.length
-        ? el('div', { class: 'mandant-admin' }, rows)
-        : el('p', { class: 'muted small', text: t('test.empty') }),
+      el('p', { class: 'muted', 'data-test-info': '', text: t('test.info') }),
+      tests.length ? el('div', { class: 'mandant-admin' }, rows) : null,
       el('div', { class: 'btn-row' }, [
         el('button', { class: 'btn btn-primary', type: 'button', text: t('test.neu'), onClick: () => renderNeuerTest(container, resolve, rerender) }),
         alleLoeschen,
       ]),
-      el('p', { class: 'muted small', text: t('test.hinweis') }),
       zurueck ? el('button', { class: 'btn btn-link', type: 'button', text: t('common.back'), onClick: zurueck }) : null,
     ], './assets/img/onboard-key.png'));
   });
@@ -236,7 +236,7 @@ function renderTestsAuswahl(container, resolve, zurueck) {
 function renderNeuerTest(container, resolve, zurueck) {
   ladeRegistry().then((registry) => {
     const err = el('p', { class: 'form-error', role: 'alert' });
-    const name = el('input', { type: 'text', value: naechsterTestName(registry, t('test.namePrefix')), placeholder: t('test.name') });
+    const name = el('input', { type: 'text', value: naechsterTestName(registry), placeholder: t('test.name') });
     const btn = el('button', { class: 'btn btn-primary', type: 'submit', text: t('test.create') });
     // Inhalt: leer ODER mit deterministischen Demo-Daten vorbefüllt (docs/TEST_MODUS.md) —
     // so kann man sofort mit realistischem Journal/EÜR/USt-VA/Anlagen üben.
@@ -282,6 +282,13 @@ function renderNeuerTest(container, resolve, zurueck) {
   });
 }
 
+// Fassung klein unter dem Namen (Klaus 10.12.2026). Quelle ./version.json zur Laufzeit (fassung.js) – Basic zeigt so seine eigene.
+function lockFassung() {
+  const p = el('p', { class: 'lock-fassung muted small', 'data-lock-fassung': '', hidden: true });
+  fassungLesen().then((v) => { if (v) { p.textContent = t('ta.version').replace('{v}', v); p.dataset.fassung = v; p.hidden = false; } });
+  return p;
+}
+
 function shell(children, hero = './assets/img/hero-lock.png') {
   // <main> statt <div>: eigener Vollbild-Zustand, braucht wie das Deckblatt
   // eine Hauptmarkierung fuer Vorlesehilfen. Nur Semantik, keine Optik.
@@ -289,6 +296,7 @@ function shell(children, hero = './assets/img/hero-lock.png') {
     createMycelBackground(),
     el('div', { class: 'lock-card' }, [
       el('div', { class: 'brand' }, [MycelMark(40), el('span', { class: 'brand-name', text: t('app.name') })]),
+      lockFassung(),
       el('img', { class: 'lock-hero', src: hero, alt: '', loading: 'eager' }),
       ...children,
     ]),

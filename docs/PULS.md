@@ -1,13 +1,13 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## Stand: 0.1.28 vorbereitet – „Übungs-Tresor“ + Lesekern Fassung 2 (10. Dezember 2026, Bausitzung M3; nicht veröffentlicht)
+## Stand: 0.1.28 vorbereitet – Test-Modus ohne ☑, Fassung sichtbar, Lesekern Fassung 2 (10. Dezember 2026, Bausitzung M3; nicht veröffentlicht)
 
 Android Code 29, Windows gleich, `sw.js` v321. **Was ist neu (für Klaus):**
-- Am Sperrbildschirm steht jetzt leise „Übungs-Tresor öffnen“ – ohne Häkchen-Kästchen, das wie „eingeschaltet“ aussah.
-- Die Seite dahinter heißt „Übungs-Tresore“, mit einem einzigen ⓘ direkt an der Überschrift; der Knopf heißt „+ Neuer Übungs-Tresor“.
-- Im Übungs-Tresor steht oben „Übungs-Tresor – nicht dein echtes Buch“ und der Knopf „Zurück zu den echten Daten“. Vorhandene Übungsdaten bleiben.
+- Am Sperrbildschirm steht „Test-Modus“ jetzt ohne Häkchen-Kästchen (es sah wie „eingeschaltet“ aus). Der Name bleibt „Test“.
+- Die Seite „Tests“ hat ein einziges ⓘ direkt an der Überschrift; dahinter steht die ganze Erklärung in einem Satzblock.
+- Die Fassung steht unter dem Namen am Sperrbildschirm und oben in der Kopfzeile („v0.1.28“); ein Tipp darauf sucht nach Updates. Die Nummer kommt aus `version.json`.
 - Texterkennung: eine fast leere Seite wird beim Putzen nicht mehr schwarz (Lesekern Fassung 2).
-**Nächstes:** Veröffentlichen nur auf Wort; BookLedger-Basic nachziehen.
+**Nächstes:** Veröffentlichen nur auf Wort; BookLedger-Basic nachziehen (lock.js, shell.js, schlank.js, i18n.js, fassung.js, app.css).
 
 ## Stand: 0.1.27 veröffentlicht, 9. Dezember 2026 (ausgelöst von der Hauptsitzung)
 

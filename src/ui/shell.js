@@ -115,7 +115,8 @@ import { verbundKasten } from './verbundKarte.js';
 import { discoveryKasten, discoveryOeffnen } from './discoveryKarte.js';
 import { schluesselAbgleichSection } from './schluesselabgleich.js';
 import { aboutContent, appNativ, appVersion, updateZeile, versionZeile } from './intro.js';
-import { updateFahne } from './updateFahne.js';
+import { updateFahne, stillPruefen } from './updateFahne.js';
+import { fassungLesen } from './fassung.js';
 import { getAiConfig, saveAiConfig, MISTRAL_MODELS } from '../ai/aiConfig.js';
 import { testVision } from '../ai/vision.js';
 import { testMistral } from '../ai/mistral.js';
@@ -394,12 +395,21 @@ function schriftPopover(anker) {
   anker.insertAdjacentElement('afterend', pop);
 }
 
-// Versionsnummer unter dem Namen (nur in der App: Android/Windows). Tipp → Fenster mit „Auf Updates prüfen“, das sofort prüft.
+// Versionsnummer unter dem Namen – Web, Android und Windows (Klaus 10.12.2026). Quelle: ./version.json zur Laufzeit (fassung.js), nie fest
+// im Code. Tipp → Update-Prüfung: in der App das Fenster mit „Auf Updates prüfen“ (prüft sofort), im Browser still über version.json –
+// steht ein Update bereit, erscheint das Fähnchen daneben.
 function kopfVersion() {
-  if (!appNativ()) return null;
   const k = el('button', { class: 'kopf-version', type: 'button', 'data-kopf-version': '', hidden: true,
-    title: t('upd.pruefen'), 'aria-label': t('upd.pruefen'), onClick: (e) => updatePopover(e.currentTarget) });
-  appVersion().then((v) => { if (v) { k.textContent = 'v' + v; k.hidden = false; k.setAttribute('aria-label', t('ta.version').replace('{v}', v) + ' – ' + t('upd.pruefen')); } });
+    title: t('upd.pruefen'), 'aria-label': t('upd.pruefen'),
+    onClick: async (e) => {
+      const knopf = e.currentTarget;
+      if (appNativ()) { updatePopover(knopf); return; }
+      knopf.dataset.geprueft = 'laeuft';
+      const a = await stillPruefen().catch(() => null);
+      knopf.dataset.geprueft = a ? 'update' : 'aktuell';
+      knopf.title = a ? t('upd.pruefen') : t('upd.aktuell').replace('{v}', knopf.dataset.fassung || '');
+    } });
+  fassungLesen().then((v) => { if (v) { k.textContent = 'v' + v; k.hidden = false; k.dataset.fassung = v; k.setAttribute('aria-label', t('ta.version').replace('{v}', v) + ' – ' + t('upd.pruefen')); } });
   return k;
 }
 
@@ -1005,7 +1015,7 @@ function testModusSection() {
         el('button', {
           class: 'btn btn-sm btn-primary', text: t('test.neu'),
           onClick: async () => {
-            const name = prompt(t('test.name'), naechsterTestName(registry, t('test.namePrefix')));
+            const name = prompt(t('test.name'), naechsterTestName(registry));
             if (name == null) return;
             const fehler = validateMandantName(name);
             if (fehler) { alert(fehler); return; }

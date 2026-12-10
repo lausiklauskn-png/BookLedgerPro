@@ -21,14 +21,16 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
-**0.1.28 – „Übungs-Tresor“ statt „Test-Modus“ + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über die Hauptsitzung/Leitsitzung M 10.12.2026; nicht veröffentlicht):**
-das „🧪“ wurde als Kästchen mit Haken gezeichnet und las sich wie „eingeschaltet“. Sichtbar jetzt **„Übungs-Tresor“**: Sperrbildschirm-Link „Übungs-Tresor öffnen“
-(leise, ohne Symbol), Seite „Übungs-Tresore“ mit **einem** ⓘ direkt an der Überschrift (`src/ui/schlank.js`: auf der `.lock-card` gehört jeder Erklärsatz zum ⓘ an der
-`h1`), „+ Neuer Übungs-Tresor“, Namen „Übung 1 …“ (`test.namePrefix`); im Übungs-Tresor Banner „Übungs-Tresor – nicht dein echtes Buch“ + „Zurück zu den echten
-Daten“. Texte DE+EN, `docs/TEST_MODUS.md`, `docs/WINDOWS-TESTANLEITUNG.md`. **Intern unverändert**: Schlüssel `test.*`, `sandbox`, DB-Namen (vorhandene Übungsdaten
-bleiben). Lesekern **Fassung 2** aus WPP @ `83eb1f5` (fast leere Seite wird nicht mehr schwarz geputzt; `seite-putzen.js` `f135a1aa…1df2`, `paddle-leser.js` unverändert),
-Vorrat `blpr-lesekern-83eb1f5`. Android Code 29, Windows gleich, `sw.js` v321. Proben `tests/smoke_uebungstresor.mjs` 14 · Gegenprobe `tests/gegenprobe_uebungstresor.mjs`
-4/4 · `run.mjs` „Lesekern“ (+Fassung 2) · `gegenprobe_lesekern` 10/10. ⚠ Nicht am Gerät.
+**0.1.28 – Test-Modus ohne ☑, ein ⓘ, Fassung sichtbar + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über die Hauptsitzung/Leitsitzung M 10.12.2026; nicht veröffentlicht):**
+Name bleibt **„Test“** (Klaus hat „Übungs-Tresor“ zurückgenommen). Das „🧪“ wurde von `strich.js` als Kästchen mit Haken gezeichnet (las sich wie „eingeschaltet“) – aus
+`test.open`/`test.title`/`settings.test` entfernt; Banner im aktiven Test unverändert. Seite „Tests“: **ein** ⓘ direkt an der Überschrift mit **einem** zusammengefassten Satz
+(`test.info`, Wortlaut von M6/Basic; `src/ui/schlank.js`: auf der `.lock-card` gehört jeder Erklärsatz zum ⓘ an der `h1`). **Fassung sichtbar:** Sperrbildschirm unter dem
+Namen („Version X.Y.Z“, `lockFassung` in `lock.js`) und oben in der Kopfzeile in allen Modi („vX.Y.Z“, `kopfVersion` in `shell.js`; Tipp = Update-Prüfung: App das
+vorhandene Fenster, PWA `stillPruefen`). **Quelle zur Laufzeit `./version.json`** über `src/ui/fassung.js` (`fassungLesen`, Rückfall `BLPNative`-Fassung) – keine Nummer im
+Code; dafür nimmt das App-Paket `version.json` mit (`tools/native/prepare-web.mjs`, Pro-eigen). Lesekern **Fassung 2** aus WPP @ `83eb1f5` (fast leere Seite wird nicht mehr
+schwarz geputzt; `seite-putzen.js` `f135a1aa…1df2`, `paddle-leser.js` unverändert), Vorrat `blpr-lesekern-83eb1f5`. Android Code 29, Windows gleich, `sw.js` v321.
+Proben `tests/smoke_testmodus.mjs` 10 · Gegenprobe `tests/gegenprobe_testmodus.mjs` 5/5 · `run.mjs` „Fassung sichtbar“, „Lesekern“ (+Fassung 2) · `gegenprobe_lesekern`
+10/10. Nicht drin: Knopf-Regel, Übersetzungs-Symbol. ⚠ Nicht am Gerät.
 
 **0.1.27 – Lesekern + „Stapel prüfen“ (Bausitzung M3, Auftrag der Leitsitzung M 09.12.2026; **veröffentlicht 09.12.2026** – Android `b1816b58…9584`, Windows `e8abab57…135c`, eigener Server; Nachweis `docs/PULS.md`; nicht erneut auslösen, nächste Fassung 0.1.28):** gemeinsamer Lesekern aus Workflow PDF Pro
 @ `b21607e` **byte-gleich** unter `assets/lesekern/` (Seiten putzen, PaddleOCR „Genau“, onnxruntime; Pin `assets/lesekern-herkunft.json`, nur über
