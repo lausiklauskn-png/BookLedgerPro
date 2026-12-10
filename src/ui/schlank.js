@@ -77,6 +77,9 @@ export function erklaerZiel(p) {
       if (v.matches('.setting, .card-title-row, .card-head, header')) { const l = v.querySelector(':scope > :is(' + TITEL + '), :scope > * > :is(' + BESCHRIFTUNG + ')'); if (l) return l; }
       // Feld oder Zeile mit einer Beschriftung vorn („Suchbereich“, „Sprache:“).
       if (v.matches('.field, .btn-row')) { const l = v.querySelector(':scope > :is(span, label):first-child'); if (l && l.textContent.trim()) return l; }
+      // Sperrbildschirm (Karte ohne Kästen, z. B. „Übungs-Tresore“): das ⓘ gehört an die Überschrift – sonst stünde es allein in einer
+      // Zeile, ohne erkennbaren Bezug (Klaus 10.12.2026). Alle Sätze der Karte teilen sich dieses eine ⓘ.
+      if (v.matches('h1') && v.closest('.lock-card')) return v;
       if (v.matches('h1')) break;   // Seitenüberschrift: weiter unten (erster Kasten)
       if (v.matches(GRENZE)) break;
     }

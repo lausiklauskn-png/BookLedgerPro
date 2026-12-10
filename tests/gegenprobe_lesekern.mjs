@@ -36,9 +36,17 @@ const faelle = [
   ['ein Byte im übersetzten Stapel-Kern (erkennung.js)', (t) => byteKippen(join(t, 'src/vendor/stapelkern/erkennung.js'), 900), stapelPruefen],
   ['ein Byte in lesbar.js', (t) => byteKippen(join(t, 'src/vendor/stapelkern/lesbar.js'), 900), stapelPruefen],
 ];
+// Fassung 2 (fast leere Seite bleibt hell): mit der Zeile aus Fassung 1 MUSS die leere Seite schwarz werden – sonst prüft run.mjs nichts.
+{
+  const { runInNewContext } = await import('node:vm');
+  const quelltext = readFileSync(join(WURZEL, 'assets/lesekern/seite-putzen.js'), 'utf8');
+  const alt = quelltext.replace('while (lo < P.schwarzBis && (n2 += hist[lo]) < grenze) lo++;', 'while (lo < 255 && (n2 += hist[lo]) < grenze) lo++;');
+  const leer = (src) => { const c = {}; runInNewContext(src, c); const K = c.WFPSeitePutzen; const w = 200, h = 200, g = new Uint8ClampedArray(w * h).fill(250); for (let i = 0; i < 10; i++) g[i * 997 % g.length] = 20; const o = K.hintergrund({ g, w, h }).g; let su = 0; for (const v of o) su += Math.max(0, Math.min(255, v)); return su / o.length; };
+  fall('Fassung-1-Zeile wieder eingesetzt → leere Seite wird schwarz (Fassung 2 hell)', alt !== quelltext && leer(alt) < 50 && leer(quelltext) > 200);
+}
 for (const [name, tun, probe] of faelle) {
   const t = kopie();
   try { tun(t); fall(name, probe(t).length > 0); } finally { rmSync(t, { recursive: true, force: true }); }
 }
-console.log(rot ? `— ${rot} nicht gefangen —` : `— alle ${faelle.length} Veränderungen gefangen —`);
+console.log(rot ? `— ${rot} nicht gefangen —` : `— alle ${faelle.length + 1} Veränderungen gefangen —`);
 process.exit(rot ? 1 : 0);

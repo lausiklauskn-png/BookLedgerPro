@@ -13,7 +13,7 @@
  *           statische Assets -> stale-while-revalidate (frisch beim nächsten Load).
  */
 
-const CACHE_VERSION = 'v320';
+const CACHE_VERSION = 'v321';
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter,
@@ -41,7 +41,7 @@ const DISCOVERY_VORRAT = 'blpr-discovery-b3517cc';
 /* Gemeinsamer Lesekern (09.12.2026; assets/lesekern/, byte-gleich aus Workflow PDF Pro, Pin assets/lesekern-herkunft.json): Modelle und
  * onnxruntime (~27 MB) im eigenen Vorrat, Vorrat zuerst, gefuellt beim ersten Gebrauch. Name traegt den Pin-Commit (tests/run.mjs haelt
  * beides zusammen) und ueberlebt ein neues CACHE_VERSION – sonst kaeme bei jeder Fassung alles neu. */
-const LESEKERN_VORRAT = 'blpr-lesekern-b21607e';
+const LESEKERN_VORRAT = 'blpr-lesekern-83eb1f5';
 const BLEIBT = [GETEILT_VORRAT, APPS_VORRAT, DISCOVERY_VORRAT, LESEKERN_VORRAT];
 
 const CORE_ASSETS = [

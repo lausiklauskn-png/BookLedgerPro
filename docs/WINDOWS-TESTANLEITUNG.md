@@ -22,7 +22,7 @@ Für einen Tester an seinem eigenen Windows-PC mit eigenen Daten (Klaus 2026-10-
 1. Passwort festlegen (zweimal, mindestens 8 Zeichen) → „Tresor erstellen“. Danach fragt die App: Kleinunternehmer ja/nein, wer
    Rechnungen ausstellt, zeigt die **Schlüssel-Sicherung** (Teile getrennt aufbewahren) und verlangt ein **erstes Backup** (Speichern-Fenster
    von Windows). Dann öffnet sich die Übersicht.
-   - Wer nur schauen will: auf der Anmeldeseite **„Test-Modus“** → „Neuer Test“. Das ist ein eigener Tresor mit eigenem Passwort,
+   - Wer nur schauen will: auf der Anmeldeseite **„Übungs-Tresor öffnen“** → „+ Neuer Übungs-Tresor“. Das ist ein eigener Tresor mit eigenem Passwort,
      getrennt von allem anderen, und lässt sich am Ende spurlos verwerfen.
 2. **Einstellungen → „Tresor & Ablage“**: einen **neuen, leeren Ordner** als Tresorordner wählen (z. B. `Dokumente\BLP-Test`) und anlegen.
    Das Passwort dafür fragt ein eigenes kleines Fenster ab. Keinen Ordner wählen, den schon eine andere App benutzt.

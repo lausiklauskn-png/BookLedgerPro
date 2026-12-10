@@ -236,7 +236,7 @@ function renderTestsAuswahl(container, resolve, zurueck) {
 function renderNeuerTest(container, resolve, zurueck) {
   ladeRegistry().then((registry) => {
     const err = el('p', { class: 'form-error', role: 'alert' });
-    const name = el('input', { type: 'text', value: naechsterTestName(registry), placeholder: t('test.name') });
+    const name = el('input', { type: 'text', value: naechsterTestName(registry, t('test.namePrefix')), placeholder: t('test.name') });
     const btn = el('button', { class: 'btn btn-primary', type: 'submit', text: t('test.create') });
     // Inhalt: leer ODER mit deterministischen Demo-Daten vorbefüllt (docs/TEST_MODUS.md) —
     // so kann man sofort mit realistischem Journal/EÜR/USt-VA/Anlagen üben.

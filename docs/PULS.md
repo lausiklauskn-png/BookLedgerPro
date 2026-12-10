@@ -1,5 +1,14 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: 0.1.28 vorbereitet – „Übungs-Tresor“ + Lesekern Fassung 2 (10. Dezember 2026, Bausitzung M3; nicht veröffentlicht)
+
+Android Code 29, Windows gleich, `sw.js` v321. **Was ist neu (für Klaus):**
+- Am Sperrbildschirm steht jetzt leise „Übungs-Tresor öffnen“ – ohne Häkchen-Kästchen, das wie „eingeschaltet“ aussah.
+- Die Seite dahinter heißt „Übungs-Tresore“, mit einem einzigen ⓘ direkt an der Überschrift; der Knopf heißt „+ Neuer Übungs-Tresor“.
+- Im Übungs-Tresor steht oben „Übungs-Tresor – nicht dein echtes Buch“ und der Knopf „Zurück zu den echten Daten“. Vorhandene Übungsdaten bleiben.
+- Texterkennung: eine fast leere Seite wird beim Putzen nicht mehr schwarz (Lesekern Fassung 2).
+**Nächstes:** Veröffentlichen nur auf Wort; BookLedger-Basic nachziehen.
+
 ## Stand: 0.1.27 veröffentlicht, 9. Dezember 2026 (ausgelöst von der Hauptsitzung)
 
 **BookLedgerPro 0.1.27** (Android Code 28, Windows gleich; main `42bdd15`, Inhalt #507 Lesekern + „Stapel prüfen“; `sw.js` v320).

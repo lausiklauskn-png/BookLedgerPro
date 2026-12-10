@@ -1,5 +1,12 @@
 # Sitzungs-Log
 
+## 2026-12-10 — „Übungs-Tresor“ statt „Test-Modus“ + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über M)
+
+**Was getan:** sichtbare Texte „Test-Modus/Tests“ → „Übungs-Tresor(e)“ (DE+EN, ohne 🧪), ⓘ am Sperrbildschirm an die Überschrift gebunden (`schlank.js`), Namen „Übung N“,
+Banner „Übungs-Tresor – nicht dein echtes Buch“ + „Zurück zu den echten Daten“; Lesekern Fassung 2 (WPP `83eb1f5`); 0.1.28 (Code 29), `sw.js` v321.
+**Stand:** `run.mjs` 3070/0 · `smoke_uebungstresor` 14 · Gegenprobe 4/4 · `gegenprobe_lesekern` 10/10 · weitere siehe PR. **Nächstes:** Klaus am Gerät; Basic nachziehen.
+**Offen:** nicht am Gerät; interne Namen (`test.*`, `sandbox`) bewusst unverändert.
+
 ## 2026-12-09 (Abend) — Lesekern + „Stapel prüfen“ + Masse (Bausitzung M3, Auftrag der Leitsitzung M)
 
 **Was getan:** Lesekern aus WPP byte-gleich (`assets/lesekern/`, Pin + Werkzeug + CI-Gegenprobe), Anschluss vor Tesseract, Texterkennung Genau/Schnell, Tauri COOP/COEP,

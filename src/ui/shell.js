@@ -1005,7 +1005,7 @@ function testModusSection() {
         el('button', {
           class: 'btn btn-sm btn-primary', text: t('test.neu'),
           onClick: async () => {
-            const name = prompt(t('test.name'), naechsterTestName(registry));
+            const name = prompt(t('test.name'), naechsterTestName(registry, t('test.namePrefix')));
             if (name == null) return;
             const fehler = validateMandantName(name);
             if (fehler) { alert(fehler); return; }

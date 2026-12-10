@@ -1,4 +1,11 @@
-# Test-Modus (Sandbox-Tresor) — Spezifikation
+# Übungs-Tresor (früher „Test-Modus“, Sandbox-Tresor) — Spezifikation
+
+> **Umbenannt 10.12.2026 (Klaus, 0.1.28):** sichtbar heißt es überall **„Übungs-Tresor“** – das alte „🧪 Test-Modus“ wurde als
+> Häkchen-Kästchen („☑“) gezeichnet und las sich wie „eingeschaltet“. Sperrbildschirm: leiser Link **„Übungs-Tresor öffnen“** (ohne Symbol);
+> Seite dahinter: Überschrift **„Übungs-Tresore“** mit EINEM ⓘ direkt daneben (alle Erklärsätze dahinter), Knopf **„+ Neuer Übungs-Tresor“**;
+> im Übungs-Tresor der Hinweis **„Übungs-Tresor – nicht dein echtes Buch“** und **„Zurück zu den echten Daten“**. Neue Namen „Übung 1, 2 …“.
+> **Intern unverändert** (damit vorhandene Übungsdaten erhalten bleiben): i18n-Schlüssel `test.*`, `sandbox`, DB-Namen
+> `blpr_sandbox_<id>_bookledgerpro`, Funktionsnamen. Im Text unten steht „Test“ für den Übungs-Tresor.
 
 > **Status: SPEC / geplant (build-frei).** Sicheres Ausprobieren der ganzen App, ohne die echten
 > Daten zu berühren — am Ende wahlweise spurlos weg. Nutzer-Gespräch 2026-06-17. Über Sitzungen pflegen.
