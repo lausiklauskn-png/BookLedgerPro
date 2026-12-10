@@ -7702,7 +7702,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.27 · Code 28 (Android), Windows gleich', /versionCode 28\b/.test(gr) && /versionName "0\.1\.27"/.test(gr) && tc.version === '0.1.27');
+    ok('Version 0.1.28 · Code 29 (Android), Windows gleich', /versionCode 29\b/.test(gr) && /versionName "0\.1\.28"/.test(gr) && tc.version === '0.1.28');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
@@ -7919,6 +7919,19 @@ await section('Schalter: Kontoauszug als Text ab Werk aus, Rechnungsnummer immer
     ok('Rechnungsnummer auch ohne Vorschau gelesen (seit 0.1.17)', extractFromText('Malerbetrieb Muster\nRechnung Nr. RE-2026-17\nSumme 119,00 EUR').rechnungsnummer === 'RE-2026-17');
   } finally { globalThis.__BLP_VORSCHAU = merk; }
   ok('an: Rechnungsnummer gelesen', extractFromText('Malerbetrieb Muster\nRechnung Nr. RE-2026-17\nSumme 119,00 EUR').rechnungsnummer === 'RE-2026-17');
+});
+
+await section('Fassung sichtbar (0.1.28): Kopfzeile und Sperrbildschirm lesen version.json', async () => {
+  const { readFileSync } = await import('node:fs');
+  const q = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const { fassungLesen } = await import('../src/ui/fassung.js');
+  const abgerufen = [];
+  const v = await fassungLesen(async (u) => { abgerufen.push(u); return { ok: true, json: async () => ({ version: '9.8.7', cache: 'v1' }) }; });
+  ok('fassungLesen nimmt die Nummer aus ./version.json', v === '9.8.7' && abgerufen[0] === './version.json', v + ' ' + abgerufen.join());
+  ok('Sperrbildschirm und Kopfzeile holen die Nummer über fassungLesen (keine Nummer im Code)', /fassungLesen\(\)/.test(q('src/ui/lock.js')) && /fassungLesen\(\)/.test(q('src/ui/shell.js'))
+    && !/['"]\d+\.\d+\.\d+['"]/.test(q('src/ui/fassung.js') + q('src/ui/lock.js')));
+  ok('App-Paket nimmt version.json mit', /'version\.json'/.test(q('tools/native/prepare-web.mjs')));
+  ok('Test-Modus-Link ohne 🧪 (wird sonst als ☑ gezeichnet)', !/'test\.open': '🧪/.test(q('src/ui/i18n.js')));
 });
 
 await section('Update-Fähnchen (0.1.18): still prüfen, Fähnchen nur bei neuerer Fassung, ohne Netz still', async () => {
@@ -8351,6 +8364,9 @@ await section('Lesekern (09.12.2026): byte-gleich aus Workflow PDF Pro, Anschlus
   const gesetzt = []; const w = K.umhuellen({ recognize: async () => ({ data: { blocks: [] } }), setParameters: async (p) => { gesetzt.push(p); } }, {});
   await w.recognize(new Uint8Array([1, 2, 3]));
   ok('PSM 3 statt PSM 6 (Seitenaufteilung automatisch)', K.PARAMETER.psm === '3' && gesetzt.length === 1 && gesetzt[0].tessedit_pageseg_mode === '3');
+  // Fassung 2 (WPP #109): eine fast leere Seite (Schrift < 0,3 %) wird nicht mehr schwarz geputzt
+  const leer = (KK) => { const w = 200, h = 200, g = new Uint8ClampedArray(w * h).fill(250); for (let i = 0; i < 10; i++) g[i * 997 % g.length] = 20; const o = KK.hintergrund({ g, w, h }).g; let su = 0; for (const v of o) su += Math.max(0, Math.min(255, v)); return su / o.length; };
+  ok('Lesekern Fassung 2: fast leere Seite bleibt hell (nicht schwarz)', K.FASSUNG === 2 && leer(K) > 200, String(leer(K)));
   const g = await import('node:crypto');
   const ci = JSON.parse(R('tools/ci/HERKUNFT.json'));
   ok('Gradle-429-Schutz byte-gleich aus Workflow PDF Pro (#100), android.yml mit cache: gradle + Wiederholung', g.createHash('sha256').update(_readSpore(new URL('../tools/ci/gradle-mit-wiederholung.sh', import.meta.url))).digest('hex') === ci.dateien['gradle-mit-wiederholung.sh']

@@ -21,6 +21,17 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.28 – Test-Modus ohne ☑, ein ⓘ, Fassung sichtbar + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über die Hauptsitzung/Leitsitzung M 10.12.2026; nicht veröffentlicht):**
+Name bleibt **„Test“** (Klaus hat „Übungs-Tresor“ zurückgenommen). Das „🧪“ wurde von `strich.js` als Kästchen mit Haken gezeichnet (las sich wie „eingeschaltet“) – aus
+`test.open`/`test.title`/`settings.test` entfernt; Banner im aktiven Test unverändert. Seite „Tests“: **ein** ⓘ direkt an der Überschrift mit **einem** zusammengefassten Satz
+(`test.info`, Wortlaut von M6/Basic; `src/ui/schlank.js`: auf der `.lock-card` gehört jeder Erklärsatz zum ⓘ an der `h1`). **Fassung sichtbar:** Sperrbildschirm unter dem
+Namen („Version X.Y.Z“, `lockFassung` in `lock.js`) und oben in der Kopfzeile in allen Modi („vX.Y.Z“, `kopfVersion` in `shell.js`; Tipp = Update-Prüfung: App das
+vorhandene Fenster, PWA `stillPruefen`). **Quelle zur Laufzeit `./version.json`** über `src/ui/fassung.js` (`fassungLesen`, Rückfall `BLPNative`-Fassung) – keine Nummer im
+Code; dafür nimmt das App-Paket `version.json` mit (`tools/native/prepare-web.mjs`, Pro-eigen). Lesekern **Fassung 2** aus WPP @ `83eb1f5` (fast leere Seite wird nicht mehr
+schwarz geputzt; `seite-putzen.js` `f135a1aa…1df2`, `paddle-leser.js` unverändert), Vorrat `blpr-lesekern-83eb1f5`. Android Code 29, Windows gleich, `sw.js` v321.
+Proben `tests/smoke_testmodus.mjs` 10 · Gegenprobe `tests/gegenprobe_testmodus.mjs` 5/5 · `run.mjs` „Fassung sichtbar“, „Lesekern“ (+Fassung 2) · `gegenprobe_lesekern`
+10/10. Nicht drin: Knopf-Regel, Übersetzungs-Symbol. ⚠ Nicht am Gerät.
+
 **0.1.27 – Lesekern + „Stapel prüfen“ (Bausitzung M3, Auftrag der Leitsitzung M 09.12.2026; **veröffentlicht 09.12.2026** – Android `b1816b58…9584`, Windows `e8abab57…135c`, eigener Server; Nachweis `docs/PULS.md`; nicht erneut auslösen, nächste Fassung 0.1.28):** gemeinsamer Lesekern aus Workflow PDF Pro
 @ `b21607e` **byte-gleich** unter `assets/lesekern/` (Seiten putzen, PaddleOCR „Genau“, onnxruntime; Pin `assets/lesekern-herkunft.json`, nur über
 `node tools/lesekern-nachziehen.mjs --quelle ../workflow-pdf-pro --commit <Hash>`, **nie von Hand**), Anschluss `assets/lesekern-anschluss.js` (defer vor

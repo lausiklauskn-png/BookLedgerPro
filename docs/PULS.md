@@ -1,5 +1,14 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: 0.1.28 vorbereitet – Test-Modus ohne ☑, Fassung sichtbar, Lesekern Fassung 2 (10. Dezember 2026, Bausitzung M3; nicht veröffentlicht)
+
+Android Code 29, Windows gleich, `sw.js` v321. **Was ist neu (für Klaus):**
+- Am Sperrbildschirm steht „Test-Modus“ jetzt ohne Häkchen-Kästchen (es sah wie „eingeschaltet“ aus). Der Name bleibt „Test“.
+- Die Seite „Tests“ hat ein einziges ⓘ direkt an der Überschrift; dahinter steht die ganze Erklärung in einem Satzblock.
+- Die Fassung steht unter dem Namen am Sperrbildschirm und oben in der Kopfzeile („v0.1.28“); ein Tipp darauf sucht nach Updates. Die Nummer kommt aus `version.json`.
+- Texterkennung: eine fast leere Seite wird beim Putzen nicht mehr schwarz (Lesekern Fassung 2).
+**Nächstes:** Veröffentlichen nur auf Wort; BookLedger-Basic nachziehen (lock.js, shell.js, schlank.js, i18n.js, fassung.js, app.css).
+
 ## Stand: 0.1.27 veröffentlicht, 9. Dezember 2026 (ausgelöst von der Hauptsitzung)
 
 **BookLedgerPro 0.1.27** (Android Code 28, Windows gleich; main `42bdd15`, Inhalt #507 Lesekern + „Stapel prüfen“; `sw.js` v320).

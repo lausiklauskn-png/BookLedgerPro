@@ -1,5 +1,13 @@
 # Sitzungs-Log
 
+## 2026-12-10 — Test-Modus ohne ☑, ein ⓘ, Fassung sichtbar + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über M)
+
+**Was getan:** „Übungs-Tresor“ auf Klaus' Rücknahme zurückgebaut (Name bleibt „Test“); 🧪 aus den Link-/Seitentexten (wurde als ☑ gezeichnet); Seite „Tests“ mit einem ⓘ an
+der Überschrift (`schlank.js`, Satz `test.info`); Fassung aus `version.json` am Sperrbildschirm und in der Kopfzeile (`src/ui/fassung.js`), Tipp = Update-Prüfung;
+`version.json` im App-Paket; Lesekern Fassung 2 (WPP `83eb1f5`); 0.1.28 (Code 29), `sw.js` v321.
+**Stand:** `run.mjs` 3074/0 · `smoke_testmodus` 10 · Gegenprobe 5/5 · `gegenprobe_lesekern` 10/10 · weitere siehe PR. **Nächstes:** Klaus am Gerät; Basic nachziehen.
+**Offen:** nicht am Gerät; Knopf-Regel und Übersetzungs-Symbol nicht in 0.1.28.
+
 ## 2026-12-09 (Abend) — Lesekern + „Stapel prüfen“ + Masse (Bausitzung M3, Auftrag der Leitsitzung M)
 
 **Was getan:** Lesekern aus WPP byte-gleich (`assets/lesekern/`, Pin + Werkzeug + CI-Gegenprobe), Anschluss vor Tesseract, Texterkennung Genau/Schnell, Tauri COOP/COEP,

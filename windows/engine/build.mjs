@@ -18,7 +18,15 @@ for(const dep of deps){
   const path=join(build,'lib',`${dep.name}-${dep.version}.jar`);
   let bytes=await readFile(path).catch(()=>null);
   if(!bytes||sha(bytes)!==dep.sha256){
-    const response=await fetch(dep.url);if(!response.ok)throw Error('Abhängigkeit nicht ladbar: '+dep.name);
+    // Maven Central weist Läufer zeitweise ab (429/5xx, wie beim Gradle-Schutz tools/ci/): bis zu fünf Versuche mit Wartezeit, Status im Protokoll.
+    let response=null;
+    for(let versuch=1;versuch<=5;versuch++){
+      response=await fetch(dep.url).catch(e=>({ok:false,status:'Netz: '+e.message}));
+      if(response.ok)break;
+      console.log(`Abhängigkeit ${dep.name}: Versuch ${versuch} – Antwort ${response.status}`);
+      if(versuch<5)await new Promise(r=>setTimeout(r,versuch*15000));
+    }
+    if(!response.ok)throw Error('Abhängigkeit nicht ladbar: '+dep.name+' (Antwort '+response.status+')');
     bytes=Buffer.from(await response.arrayBuffer());
     if(sha(bytes)!==dep.sha256)throw Error('Abhängigkeit mit falschem Fingerabdruck: '+dep.name);
     await writeFile(path,bytes);

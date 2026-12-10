@@ -165,7 +165,8 @@ try {
     const l = await lage(page);
     ok('die echte version.json wird von selbst gefragt', z.abrufe >= 1);
     ok('echte version.json = eigene Fassung (' + EIGENE + '): kein Fähnchen', l.da && !l.sichtbar, JSON.stringify(l));
-    ok('keine Version im Kopf (PWA), keine Fehler', l.versionRechts === null && fehler.length === 0, fehler.join(' | '));
+    // seit 0.1.28 (Klaus 10.12.) steht die Fassung auch in der PWA im Kopf, rechtsbündig unter dem Namen
+    ok('Version im Kopf auch als PWA (rechtsbündig unter dem Namen), keine Fehler', l.versionRechts === true && fehler.length === 0, JSON.stringify(l) + ' ' + fehler.join(' | '));
     await ctx.close(); }
   { const { ctx, page, fehler, z } = await oeffnen('pwa', { versionJson: { version: '0.1.19', cache: NEUER } });
     await page.waitForFunction(() => { const f = document.querySelector('[data-update-fahne]'); return f && !f.hidden; }, null, { timeout: 8000 }).catch(() => {});
