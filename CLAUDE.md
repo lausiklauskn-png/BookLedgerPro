@@ -47,7 +47,10 @@ nichts am Gerät. Offen: „Text ändern“ am Ort.
 GROSS, c/o, Absenderzeile; steht **vor** den bekannten Namen), `kontaktFinden`, `strassenVorab`, `suchform` (Ziffern in anderer Schrift). `namensmuster.js`: überlappende Wortfolgen behalten ihren Rest („Herr Müller Mara
 Testfeld …“), unpassendes letztes Wort verwirft das Fenster nicht mehr („Mara Testfeld Rechnung“), „L. …“, „gez. …“, „i. A. …“, „Tankbeleg-…“; Firmennamen gehen nicht über den Zeilenwechsel. Werte über 400 Zeichen
 werden nie Suchausdruck (`LANG`). **Fehler beim Verdecken gehen nur als fester Satz hinaus** (`kiTor.js`; die Meldung eines Suchausdrucks trägt den Text). Tabellen: leere Randzellen verschieben nichts mehr. Vorauswahl auch
-für Telefon, Mail, Nummern (2000 Kunden 0,2 s). Zufallsvergleich, 4500 erfundene Texte: lesbarer Name in 0 (vorher in 2508). ⚠ Bleibt lesbar: ein unbekannter Nachname allein im Satz („an Kowalzik überwiesen“). Dazu: das Mikrofon nimmt einem Feld beim Anhängen nicht mehr den Fokus (`mikro.js`). `sw.js` v326.
+für Telefon, Mail, Nummern (2000 Kunden 0,2 s). Zufallsvergleich, 4500 erfundene Texte: lesbarer Name in 0 (vorher in 2508). ⚠ Bleibt lesbar: ein unbekannter Nachname allein im Satz („an Kowalzik überwiesen“). `sw.js` v327.
+
+**Suchfeld verlor den Fokus (22.12.2026, für 0.1.30):** 30 ms nach jedem Zeichnen hängt `mikro.js` das Mikrofon ans Feld und hängt das Feld dafür um; wer gerade tippte, verlor Fokus und Eingabe
+(gemessen 3 von 60). Jetzt kommen Fokus und Schreibmarke zurück. Daran wackelten `smoke_ki_maske` (CI rot auf main `47f9dbf`) und `smoke_umbau11`. `sw.js` v326.
 
 **Maske nachgebessert (22.12.2026, für die Fassung nach 0.1.29; nicht veröffentlicht):** „Straße des 17. Juni 5“ (Straßenwort vorn) wird verdeckt; Bindestrich-Ketten ab zwölf Strichen gehen
 als Ganzes verdeckt hinaus (`kettenVerdecken`, **vor** allen anderen Regeln: der gepinnte Kern rechnete daran mit jedem Strich doppelt so lange, 28 Striche 4,5 s); Tabellen lesen über ein bis zwei
