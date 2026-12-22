@@ -57,10 +57,10 @@ const MUSTER = [
   { typ: NER_TYP.TELEFON, re: /\b0\d{1,4}[ /-]\d[\d /-]{4,}\d/g },
 ];
 
-// Zahlen, die wie eine Telefonnummer aussehen, aber den Beleg beschreiben (22.12.2026): Zeitraum „01/2026“, Datum „01-12-2026“, Sachkonten
+// Zahlen, die wie eine Telefonnummer aussehen, aber den Beleg beschreiben (22.12.2026): Zeitraum „01/2026“, „01/26“, Datum „01-12-2026“, Sachkonten
 // „Kto 0480/0420“, „Sachkonto 04930“, Nummern hinter „Belegnummer“, „Artikel“, „Lieferschein“. Die Kontierung braucht sie, und „01/2026 500“ aus
 // „Miete 01/2026 500,00“ sperrte die ganze Anfrage. Gruppe 1 = Beschriftung (bleibt draußen), Gruppe 2 = die Zahl.
-const MONATSZAHL = '(?:0?[1-9]|1[0-2])[/-](?:19|20)\\d{2}', TRENNER = '[ ]?[:#]?[ ]?', BLOCK = '[A-Z]{0,4}-?\\d{4,16}', TEILE = '[A-Z]{0,4}-?\\d[\\d/-]{3,16}\\d';
+const MONATSZAHL = '(?:(?:0?[1-9]|1[0-2])[/-](?:19|20)\\d{2}|(?:0?[1-9]|1[0-2])/[1-3]\\d(?!\\d))', TRENNER = '[ ]?[:#]?[ ]?', BLOCK = '[A-Z]{0,4}-?\\d{4,16}', TEILE = '[A-Z]{0,4}-?\\d[\\d/-]{3,16}\\d';
 const ENDE = '(?![\\p{L}\\p{N}]|[ ]\\d{3}|[.,/-]\\d)';
 const FREI = [
   new RegExp(`(?<![\\d./]|\\d-)()(${MONATSZAHL}(?:[ ]?[-–][ ]?${MONATSZAHL})?)(?![\\d/])`, 'gu'),
@@ -72,18 +72,27 @@ const FREI = [
   /()(\(0\d{3}\)[ ]\d{4,8})(?=[ ](?:Artikel|Stück|Stk)(?!\p{L}))/gu,
 ];
 const GEBURT = /(?:geb|birth|born|dob|alter|jahrgang|kind|sohn|tochter)\p{L}*[^\n]{0,20}$/iu, MOBIL = /^(?:0|0049|49)1[5-7]\d/;
-/** Keine Belegzahl: Geburtsdatum, Handynummer, USt-IdNr., Steuernummer, Kartennummer (mehr als 13 Ziffern). */
-const persoenlich = (davor, zahl) => { const z = zahl.replace(/\D/g, ''); return GEBURT.test(davor) || MOBIL.test(z) || z.length > 13 || /^(?:DE\d{9}|ATU\d{8}|\d{2,3}\/\d{3}\/\d{4,5})$/i.test(zahl); };
+/** Prüfziffer der Steuer-Identifikationsnummer. */
+const steuerId = (z) => { let p = 10; for (const c of z.slice(0, 10)) { let q = (Number(c) + p) % 10; if (!q) q = 10; p = (q * 2) % 11; } return (11 - p) % 10 === Number(z[10]); };
+/** Keine Belegzahl: Geburtsdatum, Handynummer, Festnetz in einem Stück (außer hinter „…nummer“/„Nr.“), Versichertennummer, Steuer-ID, Steuernummer, USt-IdNr.,
+ *  Kartennummer (mehr als 13 Ziffern), alles gleich hinter „Tel.“, „Rückruf“, „unter“. davor = Text vor der Beschriftung. */
+const persoenlich = (davor, beschriftung, zahl) => {
+  const z = zahl.replace(/\D/g, '');
+  return GEBURT.test(davor) || MOBIL.test(z) || z.length > 13 || /(?<!\p{L})(?:tel|telefon|fon|mobil|handy|fax|rückruf|anruf|unter|an)\.?:?[ ]*$/iu.test(davor + beschriftung)
+    || /^[A-Z]\d{9}$/i.test(zahl) || (/^[1-9]\d{10}$/.test(zahl) && steuerId(zahl))
+    || (/^0[1-9]\d{7,10}$/.test(zahl) && !/(?:nummern?|nr\.?|no\.?|EAN|GTIN|ISBN)[ :#]*$/i.test(beschriftung))
+    || /^(?:DE\d{9}|ATU\d{8}|\d{2,3}\/\d{3}\/\d{4,5})$/i.test(zahl);
+};
 /** Ersetzt jede solche Zahl durch ersetzen(zahl). */
 export function belegZahlen(text, ersetzen) {
   let t = String(text ?? '');
-  for (const re of FREI) t = t.replace(re, (ganz, vor, zahl, ...rest) => { const ab = rest.find((x) => typeof x === 'number'); return persoenlich(t.slice(Math.max(0, ab - 40), ab), zahl) ? ganz : vor + ersetzen(zahl); });
+  for (const re of FREI) t = t.replace(re, (ganz, vor, zahl, ...rest) => { const ab = rest.find((x) => typeof x === 'number'); return persoenlich(t.slice(Math.max(0, ab - 40), ab), vor, zahl) ? ganz : vor + ersetzen(zahl); });
   return t;
 }
 /** Dieselben Zahlen als Bereiche des unveränderten Textes. */
 function belegBereiche(src) {
   const aus = [];
-  for (const re of FREI) for (const m of src.matchAll(re)) if (!persoenlich(src.slice(Math.max(0, m.index - 40), m.index), m[2])) aus.push({ start: m.index + m[1].length, end: m.index + m[1].length + m[2].length });
+  for (const re of FREI) for (const m of src.matchAll(re)) if (!persoenlich(src.slice(Math.max(0, m.index - 40), m.index), m[1], m[2])) aus.push({ start: m.index + m[1].length, end: m.index + m[1].length + m[2].length });
   return aus;
 }
 

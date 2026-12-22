@@ -164,6 +164,8 @@ const ALLTAG = new Set('sommer winter frühling herbst lang lange kurz klein kle
 const sachwortVorn = (n) => { let v = ''; for (let m; (m = /^(\p{L}+)[ \t]+(?=\S)/u.exec(n.slice(v.length))) && istSachwort(m[1]);) v += m[0]; return v; };
 
 // ── Zustand einer Anfrage ────────────────────────────────────────────────────────────────────────────────────────────────────────
+/** Telefonnummer ohne Ländervorwahl und führende 0, andere Zahlen unverändert. */
+const telKern = (w) => (/^(?:0049|49|0)\d{7,}$/.test(w) ? w.replace(/^(?:0049|49|0)0?/, '') : w);
 const LANG = 400;   // Zeichen, bis zu denen aus einem Wert ein Suchausdruck wird
 const PERSON_TYP = /(?:^|_)(?:PERSON|NAME)$/, FIRMA_TYP = /(?:^|_)FIRMA(?:_\d+)?$/;
 /**
@@ -186,6 +188,8 @@ export function maskeBauen({ P, anker = [] }) {
     const typ = a.typ || 'ID', aus = [{ wert: a.wert, art: typ }];
     // Eine Anschrift steht auf dem Beleg oft über mehrere Zeilen: ihre Teile gelten auch einzeln.
     if (/ADRESSE$/.test(typ)) for (const teil of a.wert.split(/[,;\n]+/).map((x) => x.trim())) if (teil.length >= 5 && teil !== a.wert) aus.push({ wert: teil, art: typ });
+    // Eine Telefonnummer gilt mit und ohne Ländervorwahl („+49 4321 …“, „0049 4321 …“, „04321 …“)
+    if (/TELEFON$/.test(typ)) { const k = telKern(a.wert.replace(/\D/g, '')); if (k.length >= 7) for (const v of ['0', '+49', '0049']) aus.push({ wert: v + k, art: typ }); }
     // „Nachname Vorname“, auch mit Komma
     if (personen.includes(a.wert)) { const w = a.wert.split(/\s+/); if (w.length > 1) aus.push({ wert: [w[w.length - 1], ...w.slice(0, -1)].join(' '), art: typ }); }
     return aus;
@@ -219,7 +223,7 @@ export function maskeBauen({ P, anker = [] }) {
     for (const re of [BETRAG, DATUM_NACH_WORT]) t = t.replace(re, (m) => { frei.push(m); return `⟦f${frei.length}⟧`; });
     // Belegnummern, Zeiträume, Sachkonten bleiben lesbar – außer ein bekannter Wert steckt darin (Stammdaten, Hand-Listen, schon Verdecktes)
     const bekannteNummern = [...werte, ...reg.entries].map((x) => nurZeichen(x.wert)).filter((w) => w.length >= 4 && /\d/.test(w));
-    const freigeben = (m) => { const k = nurZeichen(m); if (bekannteNummern.some((w) => k.includes(w) || w.includes(k))) return m; frei.push(m); return `⟦f${frei.length}⟧`; };
+    const freigeben = (m) => { const k = nurZeichen(m); if (bekannteNummern.some((w) => k.includes(w) || w.includes(k) || telKern(k).includes(telKern(w)) || telKern(w).includes(telKern(k)))) return m; frei.push(m); return `⟦f${frei.length}⟧`; };
     t = belegZahlen(t.replace(BELEGNR, freigeben), freigeben);
     // Schicht 2
     t = strassenVorab(t, merke);   // „Straße des 17. Juni 5“, „Karl-Marx-Straße Nr. 5“ – ohne PLZ
@@ -324,6 +328,7 @@ export function moeglicheAnker(anker, text) {
     const wert = String(a.wert), w = teile(wert);
     if (!w.length || /^\d{4}-\d{2}-\d{2}$|^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(wert.trim())) return true;   // ein Datum gilt in jeder Schreibweise
     if (PERSON_TYP.test(a.typ || '')) return w.some(da);
+    if (/TELEFON$/.test(a.typ || '')) return da(wert.replace(/\D/g, '').slice(-6));   // die Vorwahl kann anders geschrieben sein
     // Alles andere wird nur als Ganzes gesucht, eine Anschrift auch in ihren Teilen
     return (/ADRESSE$/.test(a.typ || '') ? wert.split(/[,;\n]+/) : [wert]).some((x) => teile(x).length && teile(x).every(da));
   });
