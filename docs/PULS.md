@@ -1,5 +1,17 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## 0.1.28 bereit zur Freigabe (22. Dezember 2026; #510 und #511 noch Entwurf, veröffentlicht wird nur auf Klaus' Wort)
+
+Android Code 29, Windows gleich, `sw.js` v323. **Was ist neu in 0.1.28 (Text für Klaus, alles seit 0.1.27):**
+- Namen, Anschriften, Kontonummern und Geburtsdaten werden vor jeder Textanfrage an die KI verdeckt. Klappt das nicht sicher, wird nichts gesendet.
+- Der KI-Richter im Mycel-Fenster ist aus: er schickte Frage und Treffer lesbar hinaus.
+- Die Android-Tasten und die Statuszeile verdecken keine Knöpfe mehr, auch quer und mit offener Tastatur.
+- Tablet drehen, Bildschirm teilen oder Schrift ändern: was du gerade tippst, bleibt stehen.
+- Die Datei-Prüfung hält senkrechte Schrift am Rand nicht mehr für versteckten Text.
+- „Test-Modus“ ohne Häkchen-Kästchen, ein ⓘ auf der Seite „Tests“, die Fassung steht am Sperrbildschirm und in der Kopfzeile.
+- Eine fast leere Seite wird beim Lesen nicht mehr schwarz.
+**Reihenfolge nach dem Ja:** #510, dann #511 auf main · CI auf main grün · `android-release.yml` (Tag `v0.1.28`, Commit = main) · `windows-release.yml` · Downloads mit SHA-256 nachlesen · hier eintragen.
+
 ## Stand: Android-Tasten verdecken nichts mehr (22. Dezember 2026, Klaus über HS-WPP; eigener Entwurfs-PR auf dem Übertrag, nicht veröffentlicht)
 
 App-Fassung bleibt 0.1.28, `sw.js` v323. **Was ist neu (für Klaus):** Knöpfe, Menü, Dialoge, Meldungen, Scanner und die eingebetteten Apps halten jetzt Abstand zu den

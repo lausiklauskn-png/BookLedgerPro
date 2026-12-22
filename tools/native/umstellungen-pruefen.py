@@ -80,7 +80,7 @@ def raender():
 
 def main(app, gegen):
     sh('settings', 'put', 'global', 'hide_error_dialogs', '1'); sh('settings', 'put', 'system', 'accelerometer_rotation', '0')
-    print('API', sh('getprop', 'ro.build.version.sdk'), flush=True)
+    print('API', sh('getprop', 'ro.build.version.sdk'), '· WebView', (re.search(r'Current WebView package[^:]*: \(([^)]*)\)', sh('dumpsys', 'webviewupdate')) or [None, '?'])[1], flush=True)
     rot = 0
     for name, n in messen(app).items():
         print(('  ✓ ' if n == 0 else '  ✗ ROT: ') + f'{name}: {n} Neustarts'); rot += n > 0
