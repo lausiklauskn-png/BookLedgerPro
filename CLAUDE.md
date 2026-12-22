@@ -44,8 +44,9 @@ nichts am Gerät. Offen: weggelassene PDF-Seiten (wartet auf `pro-pdf-rein.js` v
 Drei-Tasten-Leiste (hoch unten, quer seitlich), Wischleiste oder Kameraloch. **Ein Abstandswert**, Namen in allen Pro-Apps gleich: `--sicher-oben/-unten/-links/-rechts` in
 `assets/tokens.css` (`max(env(…), var(--safe-area-inset-…))`, der zweite Teil für ältere WebViews über Capacitor); **kein Blatt liest `env(safe-area-inset-*)` selbst**
 (`run.mjs`). Regeln am Ende von `assets/app.css`, `assets/sbkim-blp.css` (Kanon-Module unverändert), `assets/wfpdf/scanner.css`, Hinweis in `native/blp-native.js`; `.pros` nur über
-`app.css` (Datei byte-gleich aus WPP). **Android-App:** `prepare-web.mjs` nimmt `viewport-fit=cover` aus der `index.html` des Pakets, dann rückt Capacitor die ganze Seite selbst aus den Leisten (auch von Hand
-gezogene SBKIM-Teile) und `--sicher-*` ist 0; der Abstandswert trägt PWA und Basic. `--leisten-platz` enthält den unteren Rand schon. Dialoge nie höher als der freie Platz. `sw.js` v323. Proben `tests/smoke_handyraender.mjs`
+`app.css` (Datei byte-gleich aus WPP). **Android-App:** `prepare-web.mjs` nimmt `viewport-fit=cover` aus der `index.html` des Pakets, und die Hülle rückt die ganze Seite aus den Leisten (auch von Hand
+gezogene SBKIM-Teile; `--sicher-*` ist dann 0): `de.familyprojekt.fenster.FensterRaender` **byte-gleich** aus Workflow PDF Pro (Pin `native/fenster-herkunft.json`, nie von Hand), Abstand am Inhalt
+statt am Fenster, sonst schöbe er in freien Fenstern unter Android 12 (DeX) die Fensterleiste mit; Capacitors eigener Abstand ist aus (`SystemBars.insetsHandling: disable`); der Abstandswert trägt PWA und Basic. `--leisten-platz` enthält den unteren Rand schon. Dialoge nie höher als der freie Platz. `sw.js` v323. Proben `tests/smoke_handyraender.mjs`
 (8 Lagen mit gestellten Rändern, 25 Ansichten, 22 Überlagerungen; `TEIL=i/4` gleichzeitig, `FOTOS=<Ordner>`) · `gegenprobe_handyraender` 14/14 · Emulator-Job „umstellungen“ misst
 das Startbild mit Drei-Tasten-Leiste (Bilder im Anhang `raender`). ⚠ Grenzen: in der PWA lassen sich Lampenleiste und Mycel-Knopf von Hand unter die Tasten ziehen (Sage-Kanon);
 nicht am Gerät.
