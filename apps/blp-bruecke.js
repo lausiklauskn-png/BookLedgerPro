@@ -1,7 +1,7 @@
 /* apps/blp-bruecke.js — Klebstoff von BookLedgerPro in den eingebetteten Apps (Workflow Calculate, Workflow Needs).
    Klaus 2026-10-26: „eins zu eins übernehmen … als Brücke". Die Apps liegen byte-1:1 unter apps/<app>/; diese Datei
    wird nur über die kontrollierte Abweichung in index.html (tools/apps-patch.mjs) VOR jedem Modul der App geladen.
-   Sie tut genau vier Dinge, alle nur, wenn die App in BLP eingebettet läuft (sonst kehrt sie sofort zurück):
+   Sie tut genau fünf Dinge, 1 bis 4 nur, wenn die App in BLP eingebettet läuft (sonst kehrt sie dann zurück):
      1. Thema: BLP schickt {typ:'blp-thema', theme, farbe} per postMessage; hier wird data-theme (hell/dunkel, das kennen
         die Apps selbst) und data-blp-farbe (blau · graphit · petrol, apps/blp-thema.css) am <html> der App gesetzt.
      2. Übergabe ohne Sprung: Calculates „An BookLedgerPro" würde die Seite nach …/BookLedgerPro/?uebernahme= schicken —
@@ -10,9 +10,43 @@
         ({typ:'blp-uebernahme', url}) und BLP öffnet die Übergabe wie bisher (Datenvertrag v1).
      3. Bereit-Meldung ({typ:'blp-bereit'}), damit BLP das Thema gleich nachreicht.
      4. Strichsymbole statt Emojis (src/ui/strich.js über den DOM, Sprites von BLP).
+     5. KI-Maske (22.12.2026): was Calculate selbst an eine KI schickt, geht vorher durch die Maske von BookLedgerPro
+        (src/ai/appMaske.js) mit allen Stammdaten. Ohne sie – auch im eigenen Fenster, dort fehlen die Stammdaten –
+        geht nichts hinaus. Dieser Teil läuft darum immer, nicht nur eingebettet.
    Kein Zugriff auf Daten der App, keine Änderung an ihrem Speicher. Klassisches Skript, kein Modul. */
 (function () {
   "use strict";
+  // 5. zuerst, noch vor assets/kern/ki-anfrage.js: WC.kiAnfrage bekommt beim Setzen die Maske davor.
+  var EIGEN = "Im eigenen Fenster kennt der Angebotsplaner die Stammdaten von BookLedgerPro nicht und kann nicht alles verdecken. Es geht nichts hinaus. Bitte in BookLedgerPro unter Verkauf → Angebotsplaner öffnen.";
+  // Produktwörter aus dem mitgelieferten Katalog und die, die Calculate in der Anfrage schon erkannt hat: „Anfrage Aufkleber“ ist kein Name.
+  function warenWoerter(an) {
+    var texte = [], WC = window.WC || {}, kat = [WC.START].concat(Object.keys(WC.STARTKATALOGE || {}).map(function (k) { return WC.STARTKATALOGE[k]; }));
+    kat.forEach(function (k) { ["materialien", "verfahren", "vorlagen"].forEach(function (f) { ((k && k[f]) || []).forEach(function (x) { texte.push(x.name, x.titelVorgabe); }); }); });
+    ((an && an.produkte) || []).forEach(function (p) { texte = texte.concat(p.treffer || []); });
+    return texte.filter(function (x) { return typeof x === "string"; }).join(" ").match(/[A-Za-zÄÖÜäöüß]{3,}/g) || [];
+  }
+  function mitMaske(KI) {
+    var vorher = KI.vorbereiten;
+    KI.vorbereiten = function (roh, an, kunden, opt) {
+      if (window.parent === window) return { fehler: EIGEN };
+      var maske = null; try { maske = window.parent.BLP_APP_MASKE; } catch (_e) { maske = null; }
+      if (typeof maske !== "function") return { fehler: "Die Maske von BookLedgerPro ist nicht geladen. Es geht nichts hinaus." };
+      var namen = [an.absender && an.absender.name, an.kunde && an.kunde.kunde && an.kunde.kunde.name].concat((kunden || []).map(function (k) { return k.name; }), (opt && opt.namen) || []).filter(Boolean);
+      var m = maske([an.betreff ? "Betreff: " + an.betreff : "", an.text || ""].filter(Boolean).join("\n\n"), namen, warenWoerter(an));
+      if (m && m.aus) return vorher(roh, an, kunden, opt);   // Datenschutz „Aus“ in den Einstellungen: wie in der einzelnen App
+      if (!m || m.fehler || typeof m.text !== "string") return { fehler: (m && m.fehler) || "Der Text ließ sich nicht sicher verdecken. Es geht nichts hinaus." };
+      var v = vorher(roh, { betreff: "", text: m.text, absender: { name: "" }, kunde: null }, [], {});
+      if (v.fehler) return v;
+      Object.keys(m.map).forEach(function (k) { v.map[k] = m.map[k]; });
+      if (m.fremd) { v.halt = true; v.befunde = v.befunde.concat([{ zeile: 1, kennung: "FREMDE SPRACHE", satz: "Der Text ist überwiegend nicht deutsch. Namen und Anschriften werden darin oft nicht erkannt und gehen dann lesbar hinaus." }]); }
+      return v;
+    };
+    return KI;
+  }
+  if (/\/apps\/calculate\//.test(location.pathname)) {
+    var wc = window.WC = window.WC || {}, kiAnfrage;
+    Object.defineProperty(wc, "kiAnfrage", { configurable: true, enumerable: true, get: function () { return kiAnfrage; }, set: function (KI) { kiAnfrage = mitMaske(KI); } });
+  }
   if (window.parent === window) return;
   var html = document.documentElement;
   html.setAttribute("data-blp-eingebettet", "1");

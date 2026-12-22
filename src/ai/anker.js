@@ -96,6 +96,14 @@ export function handAnker(settings = {}) {
  * @returns {Promise<{wert:string,typ:string}[]>}
  */
 export async function ladeAnker(text) {
+  const exakt = await stammAnker(), { getSettings } = await import('../state.js');
+  if (!text) return exakt;
+  const [ner, muster] = await Promise.all([import('./ner.js'), import('./namensmuster.js')]);
+  return textAnkerMit(exakt, text, getSettings() || {}, { ...ner, ...muster });
+}
+
+/** Nur das Gespeicherte: Hand-Listen, Kunden, Mitarbeiter, Firma. */
+export async function stammAnker() {
   const [{ listKunden, listMitarbeiter }, { getSettings }] = await Promise.all([
     import('../domain/crm-store.js'),
     import('../state.js'),
@@ -116,21 +124,20 @@ export async function ladeAnker(text) {
   }
   // Die Hand-Listen vorn: „nie verdecken" schlägt einen gleichnamigen Stammdaten-Anker.
   exakt = [...handAnker(settings), ...exakt];
-  const scope = settings.briefkastenScopes === true ? (await import('./ner.js')).EXTERN_SCOPE : undefined;
+  return exakt;
+}
+
+/** Dazu, was der Text selbst verrät (rein; bausteine = ner.js + namensmuster.js). */
+export function textAnkerMit(exakt, text, settings, { kombiniereAnker, musterAnker, EXTERN_SCOPE }) {
+  const scope = settings.briefkastenScopes === true ? EXTERN_SCOPE : undefined;
   let liste = exakt;
-  if (text && settings.nerPii !== false) {
-    const { kombiniereAnker } = await import('./ner.js');
-    // Im Briefkasten-Modus tragen die exakten Anker Hierarchie-Scopes → die Fremd-PII
-    // wird unter dem externen Scope (EXTERN_*) gruppiert, damit sie sich sichtbar von
-    // den bekannten Mandant-/Firmen-Entitäten abhebt. Im flachen Modus bleibt sie flach.
-    liste = kombiniereAnker(exakt, text, { scope });
-  }
+  // Im Briefkasten-Modus tragen die exakten Anker Hierarchie-Scopes → die Fremd-PII
+  // wird unter dem externen Scope (EXTERN_*) gruppiert, damit sie sich sichtbar von
+  // den bekannten Mandant-/Firmen-Entitäten abhebt. Im flachen Modus bleibt sie flach.
+  if (settings.nerPii !== false) liste = kombiniereAnker(exakt, text, { scope });
   // Namen nach Muster (Klaus 2026-10-26, ai/namensmuster.js): Anrede, z. Hd./Ansprechpartner, Vor- + Nachname,
   // Firma mit Rechtsform. „Nie verdecken" schirmt ab; was schon exakt bekannt ist, bleibt beim exakten Anker.
-  if (text && settings.namensmuster !== false) {
-    const { musterAnker } = await import('./namensmuster.js');
-    liste = [...liste, ...musterAnker(text, { schutz: handListe(settings.kiNieVerdecken), bekannt: liste.map((a) => a.wert), scope })];
-  }
+  if (settings.namensmuster !== false) liste = [...liste, ...musterAnker(text, { schutz: handListe(settings.kiNieVerdecken), bekannt: liste.map((a) => a.wert), scope })];
   return liste;
 }
 

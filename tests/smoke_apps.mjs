@@ -27,6 +27,7 @@ import { hydrateSettings, getSettings, updateSettings, navigate, getRoute } from
 import { renderShell } from './src/ui/shell.js';
 await setupVault('probe-passwort-123');
 await hydrateSettings();
+await (await import('./src/domain/crm-store.js')).saveKunde({ name: 'Swantje Achterkirch' });
 await updateSettings({ nutzungsmodus: 'selbststaendig', einrichtungFertig: true, theme: 'light', themeFarbe: 'blau' });
 window.__p = { getSettings, updateSettings, navigate, getRoute, shell: () => renderShell(document.getElementById('app'), {}) };
 window.__p.shell();
@@ -82,6 +83,38 @@ try {
   ok('das Fenster liegt genau über dem Platzhalter der Ansicht', lage.d === 'block' && lage.p.every((v, i) => Math.abs(v - lage.f[i]) <= 1) && lage.f[3] > 300, JSON.stringify(lage));
   const inst = await frame.evaluate(() => { const b = document.getElementById('installieren'); return b ? getComputedStyle(b).display : 'fehlt'; });
   ok('Installieren-Knopf der App im Rahmen ausgeblendet (oder nicht gebaut)', inst === 'none' || inst === 'fehlt', inst);
+  // KI-Maske (22.12.2026): was Calculate an die KI schickt, geht vorher durch die Maske von BookLedgerPro. Alle Angaben erfunden.
+  const mail = 'Von: jorin@beispiel-post.test\nBetreff: Anfrage Aufkleber\n\nHallo,\nbitte 500 Aufkleber 10 x 5 cm für den Verein. Abholen wird Swantje Achterkirch.\nLieferung an: Tjark Mooskamp, Lindenweg 5, 24103 Kiel\nKundennummer: KD-4711\nKosten höchstens 600 €.\n\nViele Grüße\nJorin Dornbach';
+  const PERSOENLICH = /Swantje|Achterkirch|Tjark|Mooskamp|Lindenweg|24103|Jorin|Dornbach|4711|jorin@/i;
+  await warte(() => typeof window.BLP_APP_MASKE === 'function' && !window.BLP_APP_MASKE('Probe', []).fehler);
+  const kiFeld = async (f, text) => {
+    await f.evaluate(() => { window.__gesendet = []; window.__wcKiFetch = (u, o) => { window.__gesendet.push(o.body); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ content: [{ type: 'text', text: '{"positionen":[],"unklar":[]}' }] }) }); }; });
+    if (!await f.locator('#anfrage-text').count()) { await f.click('button[data-reiter="angebote"]'); await f.click('#anfrage-knopf'); }
+    await f.fill('#anfrage-text', text); await f.click('#anfrage-lesen');
+    if (!await f.locator('details[data-ki-anfrage][open]').count()) await f.click('details[data-ki-anfrage] > summary');
+    await f.waitForTimeout(300);
+    return f.evaluate(() => ({ text: document.querySelector('[data-ki-verdeckt]')?.textContent ?? '', hinweis: document.querySelector('details[data-ki-anfrage] .hinweis.bad')?.textContent ?? '', halt: !!document.querySelector('[data-ki-halt]') }));
+  };
+  const kiSenden = async (f) => {   // der Schlüssel ist erfunden; die Gegenseite ist gestellt (__wcKiFetch)
+    if (await f.locator('details[data-ki-anfrage] #ki-schluessel').count()) { await f.fill('#ki-schluessel', 'sk-ant-' + 'api03-' + 'x'.repeat(95)); await f.click('#ki-schluessel-setzen'); await f.waitForTimeout(200); }
+    if (await f.locator('#ki-anfrage-los').count()) await f.click('#ki-anfrage-los');
+    await f.waitForTimeout(300); return f.evaluate(() => window.__gesendet.slice());
+  };
+  const kv = await kiFeld(frame, mail);
+  ok('Calculate „Mit KI lesen“: Kunde aus BookLedgerPro, Empfänger, Anschrift, Absender und Kundennummer sind verdeckt, Menge und Ware lesbar', kv.text.includes('Betreff: Anfrage Aufkleber') && kv.text.includes('500 Aufkleber 10 x 5 cm') && !PERSOENLICH.test(kv.text) && !/600/.test(kv.text) && !kv.halt, JSON.stringify(kv));
+  const raus = await kiSenden(frame);
+  ok('… und genau das geht hinaus (eine Anfrage, nichts Persönliches)', raus.length === 1 && raus[0].includes('500 Aufkleber') && !PERSOENLICH.test(raus[0]), JSON.stringify(raus).slice(0, 400));
+  const rueck = await frame.evaluate(() => { const v = WC.kiAnfrage.vorbereiten('x', { betreff: '', text: 'Abholen wird Swantje Achterkirch.', absender: { name: '' }, kunde: null }, [], {}); return { text: v.text, zurueck: SbkimPseudonym.rehydrate(v.text, v.map) }; });
+  ok('Platzhalter werden auf dem Gerät zurückgesetzt', /⟦B_\w+-1⟧/.test(rueck.text) && rueck.zurueck === 'Abholen wird Swantje Achterkirch.', JSON.stringify(rueck));
+  const fremd = await kiFeld(frame, 'Hello, please send 500 stickers to our office. The invoice should be addressed to the company and delivered with the order next week.');
+  ok('fremdsprachige Anfrage hält einmal an', fremd.halt, JSON.stringify(fremd));
+  await page.evaluate(() => { window.__maske = window.BLP_APP_MASKE; delete window.BLP_APP_MASKE; });
+  const ohneM = await kiFeld(frame, mail);
+  ok('ohne die Maske von BookLedgerPro geht nichts hinaus, mit Satz', !ohneM.text && /Es geht nichts hinaus/.test(ohneM.hinweis) && !(await kiSenden(frame)).length, JSON.stringify(ohneM));
+  await page.evaluate(() => { window.BLP_APP_MASKE = window.__maske; });
+  const eigen = await browser.newPage(); await eigen.goto(`http://127.0.0.1:${server.address().port}/apps/calculate/index.html`); await eigen.waitForFunction(() => window.WC && window.WC.kiAnfrage);
+  const ei = await kiFeld(eigen.mainFrame(), mail);
+  ok('im eigenen Fenster (ohne Stammdaten) geht nichts hinaus, mit Satz', !ei.text && /im eigenen fenster/i.test(ei.hinweis) && !(await kiSenden(eigen.mainFrame())).length, JSON.stringify(ei)); await eigen.close();
   // Übergabe ohne Sprung: Calculates Haken → BLP-Angebotsformular
   const nutz = b64u({ v: 1, quelle: 'workflow-calculate', modus: 'angebot', titel: 'Banner 2 m', kundeName: 'Muster GmbH', auftragNr: '', angebotsNr: 'AN-2026-0001', positionen: [{ beschreibung: 'Banner', menge: 2, einzelpreisCent: 5000, ustSatz: 19 }] });
   await frame.evaluate((u) => { window.__wcSprung = u; }, 'https://lausiklauskn-png.github.io/BookLedgerPro/?uebernahme=' + nutz);
