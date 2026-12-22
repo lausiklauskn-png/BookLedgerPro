@@ -60,7 +60,7 @@ const ALLE = [
   [R, 'Versichertennummer oder Steuer-ID hinter „Rechnung“ lesbar', 'src/ai/ner.js', '/^[A-Z]\\d{9}$/i.test(zahl) || (/^[1-9]\\d{10}$/.test(zahl) && steuerId(zahl))', 'false'],
   [R, 'Kundennummer mit anderer Vorwahl lesbar', 'src/ai/maske.js', "for (const v of ['0', '+49', '0049'])", 'for (const v of [])'],
   [R, 'Zeitraum mit zweistelligem Jahr sperrt', 'src/ai/ner.js', '|(?:0?[1-9]|1[0-2])/[1-3]\\\\d(?!\\\\d))', ')'],
-  [R, 'gespeicherte Nummer hinter Lieferschein lesbar', 'src/ai/maske.js', 'if (bekannteNummern.some((w) => k.includes(w) || w.includes(k))) return m; ', ''],
+  [R, 'gespeicherte Nummer hinter Lieferschein lesbar', 'src/ai/maske.js', 'if (bekannteNummern.some(', 'if (false && bekannteNummern.some('],
   [R, 'ein Byte im Maskenkern', 'src/vendor/maskenkern/ki-kern/maske.mjs', '// Maske (Plan', '// Maske  (Plan'],
   [R, 'Manifest: Systemschrift startet die App neu', 'android/app/src/main/AndroidManifest.xml', '|fontScale', ''],
   [E, 'neue Breite zeichnet alles neu', 'src/ui/shell.js', 'if (!leisteGewuenscht()) leisteStellen(); };', 'if (!leisteGewuenscht()) paint(); };'],

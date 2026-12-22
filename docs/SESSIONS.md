@@ -4,9 +4,10 @@
 
 **Was getan:** Funde R1 bis R3 und die kleineren behoben, Maskenkern auf Workflow PDF Pro 1.0.32, Name am Anschriftfeld, Vorauswahl auch für Nummern, Telefonnummern ohne Beschriftung (Ländervorwahl, Klammern), Fehlermeldung ohne den Text; Suchfeld verlor gleich nach dem Zeichnen den Fokus (`mikro.js`, #517; daran scheiterten `smoke_ki_maske` auf main und mal `smoke_umbau11`); `sw.js` v327. Übertrag nach
 BookLedger-Basic als Entwurf (#63 dort), Proben laufen auch ohne App-Hülle (#517).
-**Stand:** `run.mjs` 3333/0 · `gegenprobe_uebertrag` 55/55 · `smoke_ki_maske` 21 · `smoke_frage` 16 (Probe berichtigt: sie hing an einem Fehler des Firmenmusters) · `smoke_belege` 101 · Zufallsvergleich 4500 Texte.
+**Stand:** `run.mjs` 3347/0 · `gegenprobe_uebertrag` 59/59 · `smoke_ki_maske` 21 · `smoke_frage` 16 (Probe berichtigt: sie hing an einem Fehler des Firmenmusters) · `smoke_belege` 101 · Zufallsvergleich 4500 Texte.
 **Nachmessung (HS-WPP):** R1–R3 und Telefon zu; dabei gefunden und behoben: ganze Anfrage gesperrt bei Bons mit dem Ladennamen oben und unten und bei „Miete 01/2026 500,00“, Belegnummern als Telefon.
-**Nächstes:** zweite Nachmessung, dann mergen; Basic auf den neuen Stand; 0.1.30 nur auf Klaus' Ja.
+Zweite Nachmessung: hält 0.1.30 nicht mehr auf; Festnetz hinter „Rechnung“ und „01/26“ noch nachgezogen.
+**Nächstes:** mergen; Basic auf den neuen Stand; 0.1.30 nur auf Klaus' Ja.
 **Offen:** nicht am Gerät; keine echte Antwort von Mistral; ein unbekannter Nachname allein im Satz bleibt lesbar; mehr unbekannte Firmennamen gelten als Person (sichere Seite).
 
 ## 2026-12-22 (Abend) — Maske nachgebessert, ältere WebViews (Bausitzung BLP, geleitet von HS-WPP)

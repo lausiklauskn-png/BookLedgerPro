@@ -38,7 +38,7 @@ Bleibt in der Begründung ein Platzhalter übrig, kommt sie vom Gerät (`mitPlat
 nur die Seitenleiste neu (`leisteStellen` in `shell.js`), nie den Inhalt; Manifest mit voller `configChanges`-Liste + `adjustResize`. **Prüfkern:** `pruefer-anhang.js` aus
 Auslieferung-Pruefer @ `1c48d1c`, `eingang.js` aus Workflow PDF Pro. **`smoke_belege`** war seit „Textebene zuerst“ veraltet (14 rot, Abschnitte E–M liefen nicht); umgestellt,
 dabei App-Fehler gefunden und behoben: die Marke „gereinigt“ lag unter dem Belegnamen. `sw.js` v322. Proben `run.mjs` (drei Abschnitte „KI-Maske“/„Eingaben“) · `smoke_ki_maske` 20 · `smoke_ki_richter` 10 ·
-`smoke_eingaben` 9 · `smoke_pruefkern` 5 · `smoke_belege` 101 · `gegenprobe_uebertrag` 55/55 (CI-Job „browser“) · Emulator-Job „umstellungen“ in `android.yml`
+`smoke_eingaben` 9 · `smoke_pruefkern` 5 · `smoke_belege` 101 · `gegenprobe_uebertrag` 59/59 (CI-Job „browser“) · Emulator-Job „umstellungen“ in `android.yml`
 (`tools/native/umstellungen-pruefen.py`: Schrift, fette Schrift, Sprache, Dunkelmodus, Größe, Drehung ohne Neustart; Gegenprobe-APK mit der alten Liste). ⚠ Grenzen: ein unbekannter Nachname ganz allein ohne Zusammenhang bleibt lesbar;
 Bilder an die Cloud-Texterkennung gehen unverdeckt (mit Rückfrage); die Netz-Frage im Mycel-Fenster und bei „Netz“ (nur mit Haken) geht im Klartext an andere Knoten; Cloud-Sprache bekommt den Ton; die eingebetteten Apps gehen nicht durch diese Tür;
 nichts am Gerät. Offen: „Text ändern“ am Ort.
@@ -49,8 +49,8 @@ Testfeld …“), unpassendes letztes Wort verwirft das Fenster nicht mehr („M
 werden nie Suchausdruck (`LANG`). **Fehler beim Verdecken gehen nur als fester Satz hinaus** (`kiTor.js`; die Meldung eines Suchausdrucks trägt den Text). Tabellen: leere Randzellen verschieben nichts mehr. Vorauswahl auch
 für Telefon, Mail, Nummern (2000 Kunden 0,2 s). Zufallsvergleich, 4500 erfundene Texte: lesbarer Name in 0 (vorher in 2508). **Nachmessung:** was die Gegenkontrolle prüft (`gegenkontrolle`), wird
 vorher überall im Text verdeckt, sonst sperrt ein Bon mit dem Ladennamen oben und unten die ganze Anfrage. **Belegzahlen** (`belegZahlen` in `ner.js`: Zeitraum „01/2026“, Datum mit Strich, Sachkonten, Nummern hinter
-„Belegnummer“/„Artikel“/„Lieferschein“) sind nie Telefonnummern; „Miete 01/2026 500,00“ sperrte bis 0.1.29 die Anfrage (dann schlug das Gerät das Konto vor). ⚠ Bleibt lesbar: ein unbekannter Nachname allein im Satz
-(„an Kowalzik überwiesen“), „TJARK VON DORNBACH“ ohne Anschrift, „0 43 21 98 76 54“ ohne Schrägstrich, „(0 43 21) …“, „+49 [0] …“, eine Telefonnummer über zwei Zeilen, „Unter den Linden 9“ mitten im Satz, Tabellen mit
+„Belegnummer“/„Artikel“/„Lieferschein“) sind nie Telefonnummern (Ausnahmen in `persoenlich`: Festnetz in einem Stück, Handy, Versichertennummer, Steuer-ID, Geburtsdatum, alles Gespeicherte mit jeder Vorwahl); „Miete 01/2026 500,00“ sperrte bis 0.1.29 die Anfrage (dann schlug das Gerät das Konto vor). ⚠ Bleibt lesbar: ein unbekannter Nachname allein im Satz
+(„an Kowalzik überwiesen“), „TJARK VON DORNBACH“ ohne Anschrift, „0 43 21 98 76 54“ ohne Schrägstrich, „(0 43 21) …“, „+49 [0] …“, eine Telefonnummer über zwei Zeilen, eine unbekannte Festnetznummer mit Trennzeichen hinter „Beleg“/„Artikel“/„Lieferschein“ oder hinter „Belegnummer“, „Unter den Linden 9“ mitten im Satz, Tabellen mit
 einfachem Leerzeichen oder Komma und Leerzeilen. „Rechnung-Kiel“ gilt als Name. `sw.js` v327.
 
 **Suchfeld verlor den Fokus (22.12.2026, für 0.1.30):** 30 ms nach jedem Zeichnen hängt `mikro.js` das Mikrofon ans Feld und hängt das Feld dafür um; wer gerade tippte, verlor Fokus und Eingabe
