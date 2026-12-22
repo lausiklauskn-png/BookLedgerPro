@@ -54,6 +54,9 @@ export function parseBegruendung(content) {
     .trim();
 }
 
+/** Steht in der Antwort noch ein Platzhalter (auch von der KI erfunden oder mit nur einer Klammer)? Dann ist sie unbrauchbar. */
+export const mitPlatzhalterRest = (t) => /\[{1,2}\s*[A-ZÄÖÜ][A-ZÄÖÜ0-9_]*_\d+\s*\]{1,2}/.test(String(t || ''));
+
 /**
  * Schlägt eine Begründung mit §-Bezug vor. Mit Mistral (EU) formuliert, sonst
  * On-Device aus den Regeln. Wirft nie wegen fehlender KI — fällt sauber zurück.
@@ -71,7 +74,7 @@ export async function begruendeBuchung(kontext) {
   if (useMistral) {
     try {
       const text = parseBegruendung(await chat(buildBegruendungMessages(k), { maxTokens: 220, temperature: 0.2 }));
-      if (text) return { text, quelle: 'mistral', regeln };
+      if (text && !mitPlatzhalterRest(text)) return { text, quelle: 'mistral', regeln };
     } catch { /* Fallback unten */ }
   }
   const fallback = onDeviceBegruendung(k);

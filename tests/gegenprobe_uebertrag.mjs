@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const WURZEL = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs/archiv']);
-const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', R = 'run';
+const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run';
 const FAELLE = [
   [M, 'Sendestelle verdeckt nicht', 'src/ai/kiTor.js', "datenschutzModus === 'aus'", "datenschutzModus !== 'nie'"],
   [M, 'Sendestelle nimmt Unvorbereitetes an', 'src/ai/mistral.js', "if (!istVorbereitet(v)) throw new Error('Nicht vorbereitet: es wurde nichts gesendet.');", ''],
@@ -29,6 +29,9 @@ const FAELLE = [
   [R, 'Manifest: Systemschrift startet die App neu', 'android/app/src/main/AndroidManifest.xml', '|fontScale', ''],
   [E, 'neue Breite zeichnet alles neu', 'src/ui/shell.js', 'if (!leisteGewuenscht()) leisteStellen(); };', 'if (!leisteGewuenscht()) paint(); };'],
   [E, 'Klapp-Knopf zeichnet alles neu', 'src/ui/shell.js', '/* ignore */ } leisteStellen(); }', '/* ignore */ } paint(); }'],
+  [K, 'KI-Richter der Netz-Fenster behält den Schlüssel', 'sbkim/sbkim-init.js', 'ohneSchluessel("hybridMatch", 2);', ''],
+  [K, 'Zeile des KI-Richters sichtbar', 'assets/sbkim-blp.css', '#sbkim-rdv-panel div:has(> button + select + input[type="password"])', '#sbkim-x'],
+  [M, 'Platzhalter-Rest bleibt in der Begründung', 'src/ai/berater.js', ' && !mitPlatzhalterRest(text)', ''],
   [P, 'senkrechte Schrift wieder waagerecht gerechnet', 'assets/pruefer-anhang.js', 'var rx = breit ? t[0] / breit : 1, ry = breit ? t[1] / breit : 0, hx = hoch ? t[2] / hoch : 0, hy = hoch ? t[3] / hoch : 1;', 'var rx = 1, ry = 0, hx = 0, hy = 1;'],
 ];
 async function fall([probe, name, datei, alt, neu]) {

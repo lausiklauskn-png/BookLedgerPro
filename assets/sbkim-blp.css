@@ -110,3 +110,7 @@
 :is(#sbkim-widget, #sbkim-rdv-btn)[data-sbkim-oben] { margin-top: calc(var(--sicher-oben) / 2) !important; }
 body:not(:has(.app-header)) :is(#sbkim-widget, #sbkim-rdv-btn)[data-sbkim-oben] { margin-top: var(--sicher-oben) !important; }
 #sbkim-siegel-modal, #sbkim-membran-modal, .sbkim-widget-modal { box-sizing: border-box; padding: var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); }
+
+/* KI-Richter im Mycel-Fenster: aus (22.12.2026) – er schickte Frage und Treffer-Titel im Klartext hinaus; gesperrt in sbkim/sbkim-init.js (richterAus). */
+#sbkim-rdv-panel div:has(> button + select + input[type="password"]) { display: none !important; }
+

@@ -5,15 +5,16 @@
 **Was getan:** gemessen, was unter Tasten und Statuszeile liegt; ein gemeinsamer Abstandswert `--sicher-*` in `tokens.css`, alle Ansichten, Dialoge, Meldungen, Scanner, Karten-Vollbild,
 eingebettete Apps und die schwebenden SBKIM-Teile darauf umgestellt; Emulator-Messung mit Drei-Tasten-Leiste samt Bildern; `sw.js` v323.
 **Stand:** `run.mjs` 3178/0 · `smoke_handyraender` 0 ROT (alter Stand 153 ROT) · `gegenprobe_handyraender` 14/14 · `design` 92 · `umbau11` 129 · `befunde10` 54 · `scanner` 13 · `stapel` 32 ·
-`belegliste` 23 · `eingaben` 9. **Nächstes:** feste Leisten nach WPP 1.0.33; Basic. **Offen:** nicht am Gerät; von Hand gezogene Lampenleiste/Mycel-Knopf können unter die Tasten geraten (Sage-Kanon).
+`belegliste` 23 · `eingaben` 9. **Nächstes:** feste Leisten nach WPP 1.0.33; Basic. **Offen:** nicht am Gerät; in der PWA können von Hand gezogene Lampenleiste/Mycel-Knopf unter die Tasten geraten (Sage-Kanon); in der App rückt Capacitor die Seite selbst ein (ohne `viewport-fit=cover`).
 
 ## 2026-12-22 — Übertrag aus Workflow PDF Pro: KI-Maske, Eingaben, Prüfkern (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Prüfung A–E an HS-WPP berichtet, dann gebaut: eine Tür für alle Textwege an die KI (`kiTor.js`, `maske.js`, Maskenkern gepinnt), Eingaben bleiben bei neuer
 Fensterbreite (`leisteStellen`), Manifest `configChanges`, Prüfkern `1c48d1c` + passendes `eingang.js`; Hinweis zur Textebene berichtigt; `sw.js` v322.
-**Stand:** `run.mjs` 3169/0 · `smoke_ki_maske` 18 · `smoke_eingaben` 9 · `smoke_pruefkern` 5 · `smoke_belege` 101 (vorher 46/14: Probe veraltet) · `gegenprobe_uebertrag` 20/20 · weitere siehe PR.
-**Nächstes:** B (weggelassene PDF-Seiten) mit dem Baustein `pro-pdf-rein.js`, sobald HS-WPP ihn mit Prüfsumme freigibt; E „Text ändern“ am Ort; Basic nachziehen.
-**Offen:** nicht am Gerät; keine echte Antwort von Mistral.
+**Stand:** `run.mjs` 3169/0 · `smoke_ki_maske` 20 · `smoke_ki_richter` 10 · `smoke_eingaben` 9 · `smoke_pruefkern` 5 · `smoke_belege` 101 (vorher 46/14: Probe veraltet) · `gegenprobe_uebertrag` 23/23 · weitere siehe PR.
+**Durchsicht (22.12.):** freigegeben; danach KI-Richter der Netz-Fenster aus, Begründung mit Platzhalter-Rest vom Gerät.
+**Nächstes:** nächste Fassung: gewöhnliche Belegzeilen gelten zu oft als Personen, Nachbarwörter, Belegnummern lesbar, Tempo bei 500 Kunden, Tabelle mit Leerzeile. B (weggelassene PDF-Seiten) mit dem Baustein `pro-pdf-rein.js`, sobald HS-WPP ihn mit Prüfsumme freigibt; E „Text ändern“ am Ort; Basic nachziehen.
+**Offen:** nicht am Gerät; keine echte Antwort von Mistral; Cloud-Texterkennung bekommt das Bild, Cloud-Sprache den Ton, beide unverdeckt; „Netz“ sendet die Frage im Klartext, nur mit Haken.
 
 ## 2026-12-10 — Test-Modus ohne ☑, ein ⓘ, Fassung sichtbar + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über M)
 
