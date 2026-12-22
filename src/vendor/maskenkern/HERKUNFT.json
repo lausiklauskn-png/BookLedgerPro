@@ -2,12 +2,12 @@
  "quelle": "lausiklauskn-png/Workflow-PDF-Pro",
  "werkzeug": "tools/maskenkern-nachziehen.mjs",
  "regel": "Nie von Hand ändern. Lücken an die Quelle melden; eigene Regeln stehen in src/ai/maske.js.",
- "commit": "290464954a099fe8495b397d5e3780554b2f47a7",
+ "commit": "6f9e518186d209ffda58ad41698882066d5462f0",
  "modul25Sha256": "8c3092babee80b8fce2c6607cc4c8ced4bbef4addf31a5f0f3de6ba5c92c2ad7",
  "dateien": {
   "pro-copilot-vorbereiten.mjs": {
    "pfad": "native/pro-copilot-vorbereiten.mjs",
-   "sha256": "dfd06277a57ceef25d19a970ccf2d1954ef46d577bed9786c869e663d685fbb0"
+   "sha256": "e6a1466216a8675fd4e123c9d4fd36ccf1f9a2ed9aef225d9b687d1c86fdf23a"
   },
   "ki-kern/maske.mjs": {
    "pfad": "native/ki-kern/maske.mjs",
