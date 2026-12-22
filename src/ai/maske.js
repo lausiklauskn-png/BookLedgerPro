@@ -180,9 +180,9 @@ const OHNE_ANGABE = /^(?:k\.?[ ]?A\.?|n\.?[ ]?[NVA]\.?|N\.[ ]?N\.)$/u;
 const beginntMitStelle = (worte) => istStelle(worte[0]) || worte.some((w) => /^(?:eG|eV|e\.V\.|AG|KG|SE|GmbH|UG|OHG|GbR|mbH|Ltd\.?|Inc\.?)$/.test(w));
 /** Läuft zweimal: vor allen anderen Namensregeln (sonst nähme „Nachname: Mooskamp Vorname: Jorin“ das nächste Feld mit; dann nur, wenn kein gespeicherter
  *  Name darin steht: `bekannt`, der behält seinen Platzhalter) – und nach den Stammdaten für den Rest daneben. */
-export function beschriftungVerdecken(t, merke, bekannt = null) {
-  let aus = '', ab = 0; BESCHRIFTUNG.lastIndex = 0;
-  const verdeckt = (w) => w.replace(/[^⟦⟧]+(?=⟦|$)/g, (x) => { const kern = x.replace(/^[ ,\t\n]+|[ ,\t\n]+$/g, ''); return /\p{L}/u.test(kern) && !/^(?:(?:Herrn?|Frau|Dr\.|Prof\.)[ ]*)+$/u.test(kern) ? x.replace(kern, () => merke(kern, 'NAME')) : x; });
+export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => 'NAME') {
+  let aus = '', ab = 0, rolle = false; BESCHRIFTUNG.lastIndex = 0;
+  const verdeckt = (w) => w.replace(/[^⟦⟧]+(?=⟦|$)/g, (x) => { const kern = x.replace(/^[ ,\t\n]+|[ ,\t\n]+$/g, ''); return /\p{L}/u.test(kern) && !/^(?:(?:Herrn?|Frau|Dr\.|Prof\.)[ ]*)+$/u.test(kern) ? x.replace(kern, () => merke(kern, rolle ? artVon(kern) : 'NAME')) : x; });
   for (let m; (m = BESCHRIFTUNG.exec(t));) {
     const start = m.index + m[0].length, gross = /^(?:(?:van|von|de|der|den|zu|zur|da|di|du|le|la|del|della)[ ]){0,2}[\p{Lu}⟦]/u.test(t.slice(start, start + 30)); if (!gross && !m[1]) continue;
     const re = gross ? WERT_GROSS : WERT_KLEIN; re.lastIndex = start; let w = re.exec(t)?.[0]; if (!w) continue;
@@ -193,6 +193,8 @@ export function beschriftungVerdecken(t, merke, bekannt = null) {
     let worte = worteVon(w); const marken = (w.match(/⟦m\d+⟧/g) || []).length;
     if (!worte.length && !marken) continue;
     if (worte.length && !marken && (keinName(worte) || OHNE_ANGABE.test(worte.join(' ')) || worte.every(bekanntesWort))) continue;
+    // Schon Verdecktes, Komma, gewöhnliches Wort („⟦Name⟧, Berliner Sparkasse“): der Name ist vollständig
+    if (/^⟦m\d+⟧[ ]{0,2},/.test(w) && worte.some(bekanntesWort)) continue;
     // Hinter einer Rolle bleibt eine Bezeichnung mit Sachwort oder eine Stelle den übrigen Regeln überlassen („Empfänger: Stadtwerke Kiel“, „Absender: GEMA“)
     if (m[2] && worte.length && (worte.some((x) => istSachwort(x) || istFachwort(x)) || beginntMitStelle(worte))) continue;
     if (m[2] && m[3] && (worte.length + marken < 2 || worte.some(bekanntesWort))) continue;   // ohne Doppelpunkt kann es ein Tabellenkopf sein
@@ -205,7 +207,7 @@ export function beschriftungVerdecken(t, merke, bekannt = null) {
       if (z) { w += z[0]; worte = worteVon(w); }
     }
     if (!worte.length || bekannt?.(worte)) continue;
-    aus += t.slice(ab, start) + verdeckt(w);
+    rolle = Boolean(m[2]); aus += t.slice(ab, start) + verdeckt(w);
     ab = start + w.length; BESCHRIFTUNG.lastIndex = ab;
   }
   return aus + t.slice(ab);
@@ -329,7 +331,7 @@ export function maskeBauen({ P, anker = [] }) {
         const i = ganz.lastIndexOf(w); return ganz.slice(0, i) + merke(w.trim(), typ) + ganz.slice(i + w.trimEnd().length);
       });
     }
-    if (art !== 'datei') t = beschriftungVerdecken(t, merke, istBekannterName);   // vor den übrigen Namensregeln, nach den Anschriften
+    if (art !== 'datei') t = beschriftungVerdecken(t, merke, istBekannterName, (w) => werte.find((x) => x.wert === w)?.art ?? 'NAME');   // vor den übrigen Namensregeln, nach den Anschriften
     t = kontaktFinden(t, merke);
     // Name über Straße und PLZ/Ort oder davor in derselben Zeile, auch in Großbuchstaben, allein stehend und hinter „c/o“; „REWE“ und „Aral Tankstelle“ bleiben lesbar.
     // Vor den bekannten Namen: sonst bliebe von „BO REISTEDT“ der unbekannte Teil neben dem bekannten stehen.
