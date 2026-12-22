@@ -13,7 +13,7 @@ const server = createServer(async (req, res) => {
   if (name === '/') { res.setHeader('content-type', 'text/html'); return res.end('<!doctype html><html><body>Pro-Verbund-Probe</body></html>'); }
   const path = resolve(root, '.' + name);
   if (!path.startsWith(root + '/')) { res.writeHead(403); return res.end(); }
-  try { const bytes = await readFile(path); res.setHeader('content-type', extname(path) === '.js' ? 'text/javascript' : 'application/octet-stream'); res.end(bytes); }
+  try { const bytes = await readFile(path); res.setHeader('content-type', ['.js', '.mjs'].includes(extname(path)) ? 'text/javascript' : 'application/octet-stream'); res.end(bytes); }
   catch { res.writeHead(404); res.end(); }
 });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok));
