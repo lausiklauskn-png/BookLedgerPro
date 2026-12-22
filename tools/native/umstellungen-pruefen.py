@@ -79,9 +79,11 @@ def raender():
         seiten = [r for k, r in knoten if 'class="android.webkit.WebView"' in k]; l = leisten()
         unter = lambda r, n: r[0] < n[2] - 2 and r[2] > n[0] + 2 and r[1] < n[3] - 2 and r[3] > n[1] + 2
         schlecht = [re.search(r'text="([^"]*)"', k)[1][:30] + f' {r}' for k, r in teile for n in l.values() if unter(r, n)]
-        seite_frei = bool(seiten) and not any(unter(r, n) for r in seiten for n in l.values())   # Capacitor rückt die ganze Seite aus den Leisten
+        # Der erste Knoten ist die WebView selbst (äußerster, Lage der Ansicht am Schirm). Weitere Knoten derselben Klasse sind die Dokumente darin
+        # (auch Rahmen); deren Rechteck ist der Inhalt, nicht die Ansicht (Lauf 157737663612: Ansicht frei, trotzdem rot). Ausgegeben werden alle.
+        seite_frei = bool(seiten) and not any(unter(seiten[0], n) for n in l.values())   # Capacitor rückt die ganze Seite aus den Leisten
         gut = (b > h) == bool(drehung) and bool(teile) and len(l) == 2 and seite_frei and not schlecht
-        print(('  ✓ ' if gut else '  ✗ ROT: ') + f'Ränder {name}: {b}x{h}, Leisten {l}, Seite {seiten[:1]}, {len(teile)} tippbare Teile (Abruf {versuch}), tiefstes bis {max((r[3] for _, r in teile), default=None)}, unter den Leisten: {schlecht or "nichts"}', flush=True); rot += not gut
+        print(('  ✓ ' if gut else '  ✗ ROT: ') + f'Ränder {name}: {b}x{h}, Leisten {l}, Seite {seiten[:1]} (Dokumente {seiten[1:]}), {len(teile)} tippbare Teile (Abruf {versuch}), tiefstes bis {max((r[3] for _, r in teile), default=None)}, unter den Leisten: {schlecht or "nichts"}', flush=True); rot += not gut
     sh('settings', 'put', 'system', 'user_rotation', 0); time.sleep(3)
     return rot
 
