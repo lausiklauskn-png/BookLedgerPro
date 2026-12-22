@@ -7,6 +7,7 @@ Vorbild: Workflow PDF Pro tools/native/verify-signed-install.py.
 import hashlib, json, re, secrets, subprocess, sys, time
 from pathlib import Path
 import xml.etree.ElementTree as ET
+from fenster import fenster_lesen
 
 apk = Path(sys.argv[1]).resolve()
 package = 'de.familyprojekt.bookledgerpro'
@@ -21,8 +22,12 @@ def adb(*args):
     return r.stdout
 
 def _dump():
-    adb('shell', 'uiautomator', 'dump', '--compressed', '/sdcard/blp-release-probe.xml')
-    return ET.fromstring(adb('exec-out', 'cat', '/sdcard/blp-release-probe.xml'))
+    # Bis zu drei Versuche: gelesen wird nur ein frischer, vollständiger Abruf (tools/native/fenster.py)
+    for versuch in range(3):
+        t = fenster_lesen('/sdcard/blp-release-probe.xml', '--compressed')
+        if t: return ET.fromstring(t.encode('utf-8'))
+        time.sleep(1)
+    raise RuntimeError('Fensterinhalt nicht lesbar')
 
 anr_gesehen = []
 

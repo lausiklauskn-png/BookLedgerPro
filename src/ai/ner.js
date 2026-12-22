@@ -96,6 +96,18 @@ function belegBereiche(src) {
   return aus;
 }
 
+/** Der Betrag hinter einer Nummer gehört nicht zu ihr: „01-12-26 45,00“ ist Datum und Betrag, „04321 987654 45,00“ Telefon und Betrag. Ohne den Schnitt suchte
+ *  die Gegenkontrolle „01-12-26 45“ und sperrte die Anfrage. Bleibt davor zu wenig für eine Telefonnummer, entfällt der Treffer – aber nur vor einem Betrag, der
+ *  selbst keine Rufnummer sein kann (bis vier Stellen oder mit Tausenderpunkt); sonst bleibt alles, wie es war. */
+const BETRAG_DANACH = /(?<![\p{L}\p{N}.,/-])(?:\d{1,3}(?:\.\d{3})+|\d{1,9}),\d{2}(?![\d]|,\d)/gu;
+function ohneBetrag(treffer, src) {
+  const b = [...src.matchAll(BETRAG_DANACH)].find((m) => m.index > treffer.start && m.index < treffer.end && m.index + m[0].length > treffer.end);
+  if (!b) return treffer;
+  const wert = src.slice(treffer.start, b.index).replace(/[ /-]+$/, '');
+  if (wert.replace(/\D/g, '').length >= 7) return { ...treffer, wert, end: treffer.start + wert.length };
+  return /^\d{1,4},|\./.test(b[0]) ? null : treffer;
+}
+
 // Überlappen sich zwei [start,end)-Bereiche?
 function ueberlappt(a, b) {
   return a.start < b.end && b.start < a.end;
@@ -119,6 +131,7 @@ export function erkennePII(text) {
       if (m.index === re.lastIndex) re.lastIndex++; // Schutz gegen Leertreffer
     }
   }
+  for (let i = roh.length - 1; i >= 0; i--) if (roh[i].typ === NER_TYP.TELEFON) { const k = ohneBetrag(roh[i], src); if (k) roh[i] = k; else roh.splice(i, 1); }
   const frei = belegBereiche(src);
   for (let i = roh.length - 1; i >= 0; i--) if (roh[i].typ === NER_TYP.TELEFON && frei.some((f) => ueberlappt(roh[i], f))) roh.splice(i, 1);
   // Längere Treffer zuerst → bei Überlappung gewinnt der spezifischere/längere.

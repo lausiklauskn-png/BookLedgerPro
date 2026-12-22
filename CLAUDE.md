@@ -21,6 +21,11 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**Für 0.1.31, nicht veröffentlicht (22.12.2026, geleitet von HS-WPP; App-Fassung noch 0.1.30, `sw.js` v328):** zwei unnötige Sperren der KI-Maske weg. Ein Betrag, der zufällig einer gespeicherten
+Nummer gleicht („1.234,56“ und Telefon 123456), bleibt lesbar; sicher ist das nur mit Cent und Tausenderpunkt oder wenn der Wert den ganzen Betrag ausfüllt (`nurBetrag` in `maske.js`, gilt auch in der
+Gegenkontrolle), sonst wird der Wert verdeckt („471199,20“). Der Betrag hinter Datum oder Telefon zählt nicht mehr zur Telefonnummer (`ohneBetrag` in `ner.js`: „01-12-26 45,00“). Gespeicherte Telefonnummern gelten auch
+ohne führende 0. ⚠ „04321 987654 EUR“ und „04321 987654,20“ sperren weiter (nicht zu trennen); nur die Durchwahl („987654“) bleibt lesbar. Emulator-Proben lesen das Fenster gemeinsam über `tools/native/fenster.py`.
+
 **0.1.30 veröffentlicht 22.12.2026** (Klaus' Ja über HS-WPP; Android Code 31 `acf1aae8…fb51`, Windows `766ee3b0…c1fc`, beide aus `6372185`, eigener Server; `sw.js` v327; Inhalt #515, #517, #518);
 Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.31** nur auf Klaus' neues Ja. Nicht am Gerät. BookLedger Basic auf demselben Stand (#63 dort).
 
