@@ -9,6 +9,7 @@ Danach die Ränder des Systems (22.12.2026): Drei-Tasten-Leiste hoch und quer �
 liegt unter Tasten oder Statuszeile (Lage aus uiautomator, Leisten aus dumpsys window); Bilder nach raender/.
 Rückgabe 0 = kein Neustart, Gegenprobe gefangen, nichts unter den Leisten."""
 import os, re, subprocess, sys, time
+from fenster import fenster_lesen
 
 PAKET = 'de.familyprojekt.bookledgerpro.debug'          # Debug-Bau (applicationIdSuffix); die Klasse heißt ohne Endung
 START = PAKET + '/de.familyprojekt.bookledgerpro.MainActivity'
@@ -53,16 +54,6 @@ def leisten():
         m = re.search(r'type=(statusBars|navigationBars) frame=\[(\d+),(\d+)\]\[(\d+),(\d+)\] visible=true', z)
         if m: aus[m[1]] = tuple(map(int, m.groups()[1:]))
     return aus
-
-def fenster_lesen(datei='/sdcard/fenster.xml'):
-    """Fensterinhalt als XML-Text, '' wenn der Abruf nichts Vollständiges geliefert hat. uiautomator kann nach getaner Arbeit mit einem Fehlercode enden
-    („UI hierchary dumped to …“, Job 157902186535). Entscheidend ist darum die Datei: vorher gelöscht, also frisch, und bis zum Schluss geschrieben."""
-    sh('rm', '-f', datei)
-    d = subprocess.run(['adb', 'shell', 'uiautomator', 'dump', datei], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
-    c = subprocess.run(['adb', 'shell', 'cat', datei], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=90)
-    ganz = c.returncode == 0 and c.stdout.lstrip().startswith('<?xml') and c.stdout.rstrip().endswith('</hierarchy>')
-    if d.returncode or not ganz: print(f'  uiautomator endete mit {d.returncode}, Datei {"vollständig" if ganz else "fehlt oder unvollständig"}: {d.stdout.strip()[-200:]}', flush=True)
-    return c.stdout if ganz else ''
 
 def raender():
     """Tippbares der App, das in einer Leiste liegt. Hoch und quer mit Drei-Tasten-Leiste."""

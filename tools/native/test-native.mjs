@@ -303,6 +303,8 @@ esac
   const lauf = (FALL) => { writeFileSync(join(d, 'fenster.xml'), xml); const aus = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(join(root, 'tools/native'))}); m = __import__('umstellungen-pruefen'); print('ERGEBNIS', len(m.fenster_lesen('x.xml')))`], { env: { ...process.env, PATH: d + ':' + process.env.PATH, FALL, PYTHONDONTWRITEBYTECODE: '1' }, encoding: 'utf8' }); return Number(/ERGEBNIS (\d+)/.exec(aus)[1]); };
   const e = { gut: lauf('gut'), code: lauf('code'), halb: lauf('halb'), nichts: lauf('nichts') };
   ok('Emulator-Probe liest den Fensterinhalt trotz Fehlercode, nimmt aber keine halbe und keine alte Datei', e.gut === xml.length && e.code === xml.length && e.halb === 0 && e.nichts === 0, JSON.stringify(e));
+  const pruef = readFileSync(join(root, 'tools/native/verify-signed-install.py'), 'utf8'), um = readFileSync(join(root, 'tools/native/umstellungen-pruefen.py'), 'utf8');
+  ok('beide Emulator-Proben lesen über fenster.py, keine ruft uiautomator selbst', [pruef, um].every((x) => x.includes('from fenster import fenster_lesen') && !/['"]uiautomator['"]/.test(x)) && /for versuch in range\(3\):\s+t = fenster_lesen/.test(pruef));
   rmSync(d, { recursive: true, force: true });
 }
 console.log(`\n${gruen} grün · ${rot} ROT`);
