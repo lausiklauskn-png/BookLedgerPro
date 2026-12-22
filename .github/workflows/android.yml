@@ -172,13 +172,22 @@ jobs:
           bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 --write-verification-metadata sha256 $AUFGABEN
           git checkout settings.gradle && grep -q maven-spiegel settings.gradle
           test "$(grep -c '<sha256 ' gradle/verification-metadata.xml)" -gt 100
-      - name: Gegen die Liste bauen, mit Spiegel und leerem Vorrat
+      # Gradle lässt Eltern- und BOM-Dateien aus, die schon im Vorrat liegen (Lauf 51178025180). Mit leerem Vorrat kommen sie dazu und werden beim Original geprüft.
+      - name: Lücken füllen, mit Spiegel und leerem Vorrat
         working-directory: android
         run: |
           set -euo pipefail
           ./gradlew --stop || true
-          export GRADLE_USER_HOME="$RUNNER_TEMP/gradle-leer"
-          bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 clean $AUFGABEN
+          cp gradle/verification-metadata.xml "$RUNNER_TEMP/ohne-spiegel.xml"
+          GRADLE_USER_HOME="$RUNNER_TEMP/gradle-leer-1" bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 --write-verification-metadata sha256 clean $AUFGABEN
+          node ../tools/ci/pruefsummen-vergleichen.mjs "$RUNNER_TEMP/ohne-spiegel.xml" gradle/verification-metadata.xml
+      - name: Gegen die Liste bauen, mit Spiegel und wieder leerem Vorrat
+        working-directory: android
+        run: |
+          set -euo pipefail
+          ./gradlew --stop || true
+          rm -rf "$RUNNER_TEMP/gradle-leer-1"
+          GRADLE_USER_HOME="$RUNNER_TEMP/gradle-leer-2" bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 clean $AUFGABEN
       - name: Liste ins Protokoll schreiben
         working-directory: android/gradle
         run: |
