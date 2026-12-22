@@ -13,6 +13,7 @@
 import { maskieren } from '../vendor/maskenkern/ki-kern/maske.mjs';
 import { ebnen, suchform, strassenVorab, dateiNamen, geklebteNamen, nummernFinden, kontaktFinden, namenAmAnschriftfeld, werteVerdecken, wertRe, istAllgemein, istFirma } from '../vendor/maskenkern/pro-copilot-vorbereiten.mjs';
 import { tokenize, createRegistry, tokenFuerWert } from './pseudonym.js';
+import { belegZahlen } from './ner.js';
 import { istStopp, istFachwort, istSachwort, istBelegwort } from './namensmuster.js';
 
 /** Es wird nichts gesendet. Die Meldung nennt nie den Wert. */
@@ -60,7 +61,7 @@ const REGELN = [
   // „Straße des 17. Juni 5“, „Ufer der Einheit 9“: das Straßenwort steht vorn (auch vor einem Monat: „Straße des Friedens 66 Oktober“)
   ['ADRESSE', /(?<![\p{L}\p{N}])((?:Straße|Strasse|STRASSE|Platz|Allee|Weg|Ufer|Ring)[ ](?:des|der|vom|von|zum|zur)[ ](?:\d{1,2}\.[ ]?)?\p{Lu}[\p{L}-]+(?:[ ]\p{Lu}[\p{L}-]+){0,2}[ ]?\d{1,3}(?:[ ]?[a-zA-Z](?!\p{L}))?(?:[ ]?[-/][ ]?\d{1,3}[a-zA-Z]?)?)(?![\p{L}\p{N}]|[.,:]\d)/gu],
   // „Alter Markt 5“, „Am Alten Markt 3“ auch mitten im Satz – nicht „Alte Schule 3 Stück“
-  ['ADRESSE', /(?<![\p{L}\p{N}])((?:(?:Am|An der|An dem|Im|In der|Auf dem|Auf der|Zum|Zur)[ ])?(?:Alt|Neu|Groß|Klein|Ober|Unter|Hoh|Lang|Breit|Kurz)e[rnsm]?[ ](?:Markt|Hof|Graben|Wall|Steig|Kirchplatz|Kirche|Mühle|Rathaus|Bahnhof|Hafen|Berg|Park|Tor|Brücke|Schule|Post|Feld|Gasse|Weide|Dorfstraße)[ ](?:Nr\.?[ ])?\d{1,3}[a-z]?)(?![\p{L}\p{N}]|[.,:]\d|[ ]?(?:€|%|EUR|Euro|Uhr|km|m²|qm|Stück|Stk|Tage?n?|Wochen?|Monate?n?|Jahre?n?|Stunden?|Personen|x)(?!\p{L}))/gu],
+  ['ADRESSE', /(?<![\p{L}\p{N}])((?:(?:Am|An der|An dem|Im|In der|Auf dem|Auf der|Zum|Zur)[ ])?(?:Alt|Neu|Groß|Klein|Ober|Unter|Hoh|Lang|Breit|Kurz)e[rnsm]?[ ](?:Markt|Hof|Graben|Wall|Steig|Kirchplatz|Kirche|Mühle|Rathaus|Bahnhof|Hafen|Berg|Park|Tor|Brücke|Schule|Post|Feld|Gasse|Weide|Dorfstraße)[ ](?:Nr\.?[ ])?\d{1,3}[a-z]?)(?![\p{L}\p{N}]|[.,:]\d|[ ]?(?:€|%|EUR|Euro|Uhr|km|m²|qm|Stück|Stk|Pakete?|Briefe?|Kartons?|Artikel|Seiten?|Blatt|Karten?|Tage?n?|Wochen?|Monate?n?|Jahre?n?|Stunden?|Personen|x)(?!\p{L}))/gu],
   ['ADRESSE', /(?<![\p{L}\p{N}])((?:Am|An der|An den|An dem|Im|In der|In den|Auf dem|Auf der|Auf den|Zum|Zur|Hinter der|Hinter dem|Unter den|Vor dem|Bei der|Beim)[ ](?:\p{Lu}[\p{Ll}-]*[ ]){0,2}\p{Lu}[\p{Ll}-]+[ ]\d{1,4}[ ]?[a-z]?)(?=[ ]*(?:[,;|·•\n]|$|\d{5}[ ]\p{Lu}))/gu, (v) => !KEINE_STRASSE.test(v)],
   ['ORT', /(?<![\p{L}\p{N}.,/-])((?:D-)?\d{5}[ ]\p{Lu}[\p{L}.-]+(?:[ ](?:(?:am|an der|bei|im|ob der)[ ])?\p{Lu}[\p{Ll}-]+){0,2})(?![\p{L}\p{N}])/gu, (v) => !KEIN_ORT.test(v)],
   // Wert auf der Zeile (oder den Zeilen) unter einer Namens-Beschriftung
@@ -197,9 +198,12 @@ export function maskeBauen({ P, anker = [] }) {
   const kleinTeile = nachnamen.filter((w) => w.length >= 4 && !ALLTAG.has(klein(w)) && !istFachwort(w)).map(klein);
   const reKlein = kleinTeile.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${kleinTeile.map(R).join('|')})s?(?![\\p{L}\\p{N}])`, 'gu') : null;
   const reKomma = nachnamen.length ? new RegExp(`(?<![\\p{L}])(?:${nachnamen.map(R).join('|')}),[ ]?(\\p{Lu}\\p{Ll}+(?:-\\p{Lu}\\p{Ll}+)?)(?![\\p{L}])`, 'giu') : null;
-  const nurZeichen = (w) => w.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase(), nummernBekannt = werte.map((x) => nurZeichen(x.wert)).filter((w) => w.length >= 4 && /\d/.test(w));
+  const nurZeichen = (w) => w.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
   let kmap = {};           // Zuordnung des Kerns (⟦TYP-n⟧ → Klartext), damit Namen aus einem Text im nächsten gelten
   const reSchutz = schutz.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${schutz.map((s) => R(s).replace(/\s+/g, '\\s+')).join('|')})(?![\\p{L}\\p{N}])`, 'gu') : null;
+
+  /** Werte, die nach dem Verdecken nirgends mehr stehen dürfen. Einzelne Wörter ohne Ziffer nicht: „Winter“ kann Name und Jahreszeit sein. */
+  const gegenkontrolle = (w) => w.length >= 4 && !istAllgemein(w) && !istGeschuetzt(w) && /[\s\d@]/.test(w);
 
   function verdecke(roh, art) {
     if (roh == null || !String(roh).trim()) return String(roh ?? '');
@@ -213,7 +217,10 @@ export function maskeBauen({ P, anker = [] }) {
     t = tabellenVerdecken(t, merke);
     t = kettenVerdecken(t, merke);
     for (const re of [BETRAG, DATUM_NACH_WORT]) t = t.replace(re, (m) => { frei.push(m); return `⟦f${frei.length}⟧`; });
-    t = t.replace(BELEGNR, (m) => { if (nummernBekannt.some((w) => nurZeichen(m).includes(w) || w.includes(nurZeichen(m)))) return m; frei.push(m); return `⟦f${frei.length}⟧`; });
+    // Belegnummern, Zeiträume, Sachkonten bleiben lesbar – außer ein bekannter Wert steckt darin (Stammdaten, Hand-Listen, schon Verdecktes)
+    const bekannteNummern = [...werte, ...reg.entries].map((x) => nurZeichen(x.wert)).filter((w) => w.length >= 4 && /\d/.test(w));
+    const freigeben = (m) => { const k = nurZeichen(m); if (bekannteNummern.some((w) => k.includes(w) || w.includes(k))) return m; frei.push(m); return `⟦f${frei.length}⟧`; };
+    t = belegZahlen(t.replace(BELEGNR, freigeben), freigeben);
     // Schicht 2
     t = strassenVorab(t, merke);   // „Straße des 17. Juni 5“, „Karl-Marx-Straße Nr. 5“ – ohne PLZ
     for (const [typ, re, pruef, kuerze] of REGELN) {
@@ -226,8 +233,18 @@ export function maskeBauen({ P, anker = [] }) {
     t = kontaktFinden(t, merke);
     // Name über Straße und PLZ/Ort oder davor in derselben Zeile, auch in Großbuchstaben, allein stehend und hinter „c/o“; „REWE“ und „Aral Tankstelle“ bleiben lesbar.
     // Vor den bekannten Namen: sonst bliebe von „BO REISTEDT“ der unbekannte Teil neben dem bekannten stehen.
-    if (art !== 'datei') t = namenAmAnschriftfeld(t, (n, typ) => { const v = sachwortVorn(n); return n.split(/[\s-]+/).every((w) => istStopp(w) || istBelegwort(w)) ? n : v + merke(n.slice(v.length), typ); }, schutz.map(klein), (m) => /^\[\[(?:\w+_)?(?:ADRESSE|ORT)_\d+\]\]$/.test(marken[/^⟦m(\d+)⟧$/.exec(m)?.[1] - 1] ?? ''));
+    // Dasselbe Wort in derselben Schreibung gilt dann auch weiter unten im Text („BÄCKEREI SILNER … Bon 12 BÄCKEREI SILNER“).
+    if (art !== 'datei') {
+      const oben = new Set(), istAnschrift = (m) => /^\[\[(?:\w+_)?(?:ADRESSE|ORT)_\d+\]\]$/.test(marken[/^⟦m(\d+)⟧$/.exec(m)?.[1] - 1] ?? '');
+      t = namenAmAnschriftfeld(t, (n, typ) => {
+        if (n.split(/[\s-]+/).every((w) => istStopp(w) || istBelegwort(w))) return n;
+        const v = sachwortVorn(n), name = n.slice(v.length); if (/^\p{Lu}[\p{L}'-]{3,}$/u.test(name)) oben.add(name); return v + merke(name, typ);
+      }, schutz.map(klein), istAnschrift);
+      for (const n of oben) t = t.replace(new RegExp(`(?<![\\p{L}\\p{N}-])${R(n)}(?![\\p{L}\\p{N}-])`, 'gu'), (m) => merke(m, 'NAME'));
+    }
     t = werteVerdecken(t, werte, merke);
+    // Was an einer Stelle erkannt ist, gilt überall („CAFE AM MARKT“ über der Anschrift und noch einmal unten auf dem Bon) – sonst sperrte die Gegenkontrolle
+    t = werteVerdecken(t, reg.entries.filter((e) => e.wert.length <= LANG && gegenkontrolle(e.wert)).map((e) => ({ wert: e.wert, art: e.typ })), merke);
     if (reKomma) t = t.replace(reKomma, (m, v) => (istStopp(v) || istFachwort(v) ? m : m.slice(0, -v.length) + merke(v, 'NAME')));
     if (reKlein) t = t.replace(reKlein, (m) => merke(m, 'NAME'));
     if (reKurz) t = t.replace(reKurz, (m) => merke(m, 'NAME'));
@@ -257,7 +274,7 @@ export function maskeBauen({ P, anker = [] }) {
   function pruefe(text) {
     let t = String(text).replace(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g, ' ■ '); if (reSchutz) t = t.replace(reSchutz, ' ■ ');
     for (const w of [...werte.map((x) => x.wert), ...reg.entries.map((e) => e.wert)]) {
-      if (w.length < 4 || istAllgemein(w) || istGeschuetzt(w) || !/[\s\d@]/.test(w)) continue;
+      if (!gegenkontrolle(w)) continue;
       if (w.length > LANG) { if (t.includes(w)) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.'); continue; }   // zu lang für einen Suchausdruck
       const re = wertRe(w); if (re && re.test(t)) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.');
     }

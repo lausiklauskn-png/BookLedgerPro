@@ -164,6 +164,8 @@ export function namenImText(text, { schutz = [] } = {}) {
   KURZ_RE.lastIndex = 0;
   for (const k of src.matchAll(KURZ_RE)) {
     const wert = k[1] || k[2], wort = wert.replace(/^(?:\p{Lu}\.[ \t]?)+/u, ''), start = k.index + k[0].lastIndexOf(wert);
+    // „Typ B. Lampe“, „3 x A. Winkel“: der Buchstabe benennt eine Ausführung
+    if (!k[1] && /(?:^|[^\p{L}])(?:typ|modell|klasse|größe|gr\.|gruppe|reihe|serie|variante|ausführung|abschnitt|teil|pos\.?|x)[ \t]*$/iu.test(src.slice(Math.max(0, k.index - 16), k.index))) continue;
     if (!istStopp(wort) && !istBelegwort(wort)) roh.push({ wert, typ: ANKER_TYP.PERSON, grund: MUSTER_GRUND.KONTEXT, start, end: start + wert.length });
   }
   for (const b of src.matchAll(BELEG_STRICH_RE)) {
