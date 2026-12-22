@@ -57,6 +57,45 @@ const MUSTER = [
   { typ: NER_TYP.TELEFON, re: /\b0\d{1,4}[ /-]\d[\d /-]{4,}\d/g },
 ];
 
+// Zahlen, die wie eine Telefonnummer aussehen, aber den Beleg beschreiben (22.12.2026): Zeitraum „01/2026“, „01/26“, Datum „01-12-2026“, Sachkonten
+// „Kto 0480/0420“, „Sachkonto 04930“, Nummern hinter „Belegnummer“, „Artikel“, „Lieferschein“. Die Kontierung braucht sie, und „01/2026 500“ aus
+// „Miete 01/2026 500,00“ sperrte die ganze Anfrage. Gruppe 1 = Beschriftung (bleibt draußen), Gruppe 2 = die Zahl.
+const MONATSZAHL = '(?:(?:0?[1-9]|1[0-2])[/-](?:19|20)\\d{2}|(?:0?[1-9]|1[0-2])/[1-3]\\d(?!\\d))', TRENNER = '[ ]?[:#]?[ ]?', BLOCK = '[A-Z]{0,4}-?\\d{4,16}', TEILE = '[A-Z]{0,4}-?\\d[\\d/-]{3,16}\\d';
+const ENDE = '(?![\\p{L}\\p{N}]|[ ]\\d{3}|[.,/-]\\d)';
+const FREI = [
+  new RegExp(`(?<![\\d./]|\\d-)()(${MONATSZAHL}(?:[ ]?[-–][ ]?${MONATSZAHL})?)(?![\\d/])`, 'gu'),
+  /(?<![\d./]|\d-)()((?:0?[1-9]|[12]\d|3[01])([/-])(?:0?[1-9]|1[0-2])\3(?:20[1-9]\d))(?![\d/])/gu,
+  new RegExp(`(?<!\\p{L})((?:Kto|Konto|Konten|Sachkonto|Sachkonten|Gegenkonto|Soll|Haben)\\.?${TRENNER})(\\d{4}[ ]?[/-][ ]?\\d{4}|0\\d{4})${ENDE}`, 'giu'),
+  // Beschriftung mit „nummer“/„Nr.“ oder ein Wort, hinter dem keine Telefonnummer steht: jede Gliederung ohne Leerzeichen
+  new RegExp(`(?<!\\p{L})((?:(?:Beleg|Artikel|Auftrags|Bestell|Lieferschein|Rechnungs|Gutschrifts?|Angebots|Material|Serien|Chargen|Inventar)-?[ ]?(?:nummern?|nr\\.?|no\\.?)|Beleg|Artikel|Lieferschein|Charge|EAN|GTIN|ISBN)${TRENNER})(${TEILE})${ENDE}`, 'giu'),
+  new RegExp(`(?<!\\p{L})((?:Rechnung|Auftrag|Bestellung|Angebot|Gutschrift)${TRENNER})(${BLOCK})${ENDE}`, 'giu'),
+  /()(\(0\d{3}\)[ ]\d{4,8})(?=[ ](?:Artikel|Stück|Stk)(?!\p{L}))/gu,
+];
+const GEBURT = /(?:geb|birth|born|dob|alter|jahrgang|kind|sohn|tochter)\p{L}*[^\n]{0,20}$/iu, MOBIL = /^(?:0|0049|49)1[5-7]\d/;
+/** Prüfziffer der Steuer-Identifikationsnummer. */
+const steuerId = (z) => { let p = 10; for (const c of z.slice(0, 10)) { let q = (Number(c) + p) % 10; if (!q) q = 10; p = (q * 2) % 11; } return (11 - p) % 10 === Number(z[10]); };
+/** Keine Belegzahl: Geburtsdatum, Handynummer, Festnetz in einem Stück (außer hinter „…nummer“/„Nr.“), Versichertennummer, Steuer-ID, Steuernummer, USt-IdNr.,
+ *  Kartennummer (mehr als 13 Ziffern), alles gleich hinter „Tel.“, „Rückruf“, „unter“. davor = Text vor der Beschriftung. */
+const persoenlich = (davor, beschriftung, zahl) => {
+  const z = zahl.replace(/\D/g, '');
+  return GEBURT.test(davor) || MOBIL.test(z) || z.length > 13 || /(?<!\p{L})(?:tel|telefon|fon|mobil|handy|fax|rückruf|anruf|unter|an)\.?:?[ ]*$/iu.test(davor + beschriftung)
+    || /^[A-Z]\d{9}$/i.test(zahl) || (/^[1-9]\d{10}$/.test(zahl) && steuerId(zahl))
+    || (/^0[1-9]\d{7,10}$/.test(zahl) && !/(?:nummern?|nr\.?|no\.?|EAN|GTIN|ISBN)[ :#]*$/i.test(beschriftung))
+    || /^(?:DE\d{9}|ATU\d{8}|\d{2,3}\/\d{3}\/\d{4,5})$/i.test(zahl);
+};
+/** Ersetzt jede solche Zahl durch ersetzen(zahl). */
+export function belegZahlen(text, ersetzen) {
+  let t = String(text ?? '');
+  for (const re of FREI) t = t.replace(re, (ganz, vor, zahl, ...rest) => { const ab = rest.find((x) => typeof x === 'number'); return persoenlich(t.slice(Math.max(0, ab - 40), ab), vor, zahl) ? ganz : vor + ersetzen(zahl); });
+  return t;
+}
+/** Dieselben Zahlen als Bereiche des unveränderten Textes. */
+function belegBereiche(src) {
+  const aus = [];
+  for (const re of FREI) for (const m of src.matchAll(re)) if (!persoenlich(src.slice(Math.max(0, m.index - 40), m.index), m[1], m[2])) aus.push({ start: m.index + m[1].length, end: m.index + m[1].length + m[2].length });
+  return aus;
+}
+
 // Überlappen sich zwei [start,end)-Bereiche?
 function ueberlappt(a, b) {
   return a.start < b.end && b.start < a.end;
@@ -80,6 +119,8 @@ export function erkennePII(text) {
       if (m.index === re.lastIndex) re.lastIndex++; // Schutz gegen Leertreffer
     }
   }
+  const frei = belegBereiche(src);
+  for (let i = roh.length - 1; i >= 0; i--) if (roh[i].typ === NER_TYP.TELEFON && frei.some((f) => ueberlappt(roh[i], f))) roh.splice(i, 1);
   // Längere Treffer zuerst → bei Überlappung gewinnt der spezifischere/längere.
   roh.sort((a, b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start);
   const behalten = [];

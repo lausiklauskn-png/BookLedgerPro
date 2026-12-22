@@ -1,5 +1,19 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## 0.1.30 bereit zur Freigabe (22. Dezember 2026; nicht veröffentlicht, nur auf Klaus' neues Ja)
+
+Android Code 31, Windows gleich, `sw.js` v327. **Was ist neu in 0.1.30 (Text für Klaus, alles seit 0.1.29):**
+- Die KI bekommt noch weniger Persönliches zu sehen: mehrere Namen in einer Zeile, Namen über der Anschrift, Telefonnummern mit Klammern und weitere Schreibweisen von Straßen werden verdeckt.
+- Gewöhnliche Belegzeilen wie „Reparatur Tür“ und die meisten Belegnummern bleiben für die KI lesbar. So kann sie das Konto besser vorschlagen.
+- Manche Kassenbons und Zeilen wie „Miete 01/2026 500,00“ hielten die KI ganz auf, das Konto kam dann vom Gerät. Jetzt klappt die Anfrage.
+- Auch mit vielen Kunden geht das Verdecken schnell.
+- Tippen direkt nach dem Öffnen einer Seite: In Suchfeldern und anderen Feldern mit Mikrofon konnten die ersten Buchstaben verloren gehen. Das passiert nicht mehr.
+- „Stapel prüfen“: Ein ausgeschnittener Beleg enthält keine unsichtbaren Reste anderer Seiten mehr. Schon abgelegte Belege bleiben, wie sie sind.
+- Auf älteren Android-Geräten stimmen die Höhen der Ansichten.
+
+**Grenzen:** Ein unbekannter Nachname allein im Satz („an Müller überwiesen“) bleibt für die KI lesbar; weitere benannte Grenzen in #518. Nicht am Gerät geprüft.
+**Inhalt:** #515, #517, #518. **Nach dem Ja:** CI auf main vollständig grün (auch „windows“ auf genau dem Stand) · `android-release.yml` (Tag `v0.1.30`, Commit = main) · `windows-release.yml` · Prüfsummen nachlesen · Nachweis hier.
+
 ## Stand: 0.1.29 veröffentlicht, 22. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro, Klaus' Ja dort)
 
 **BookLedgerPro 0.1.29** (Android Code 30, Windows gleich, `sw.js` v323), Inhalt #510, #511, #512, unter Windows dazu #514.

@@ -35,7 +35,12 @@ const TITEL = '(?:(?:Dr|Prof|Dipl|Ing|Mag|Med|Jur|Rer|Nat|Phil|Habil|Dent)\\.(?:
 
 const ANREDE_RE = new RegExp('\\b(?:Herrn?|Frau|Hr\\.|Fr\\.|Mr\\.?|Mrs\\.?|Ms\\.?|Fräulein)\\s+' + TITEL + '(' + WORT + '(?:[ \\t]+' + PARTIKEL + WORT + '){0,2})', 'gu');
 const KONTEXT_RE = new RegExp('(?:z\\.\\s?Hd\\.|z\\.\\s?H\\.|zu Händen(?: von)?|Ansprechpartner(?:in)?|Kontakt(?:person)?|Inhaber(?:in)?|Kund(?:e|in)|Sachbearbeiter(?:in)?|Bearbeiter(?:in)?|Berater(?:in)?|Geschäftsführer(?:in)?|Vertreten durch|Mieter(?:in)?|Vermieter(?:in)?|Patient(?:in)?|Mandant(?:in)?|Empfänger(?:in)?|Auftraggeber(?:in)?|Attn\\.?|Attention)\\s*:?\\s+' + TITEL + '(' + WORT + '(?:[ \\t]+' + PARTIKEL + WORT + '){0,3})', 'gu');
-const FIRMA_RE = new RegExp('\\b((?:' + WORT + '|\\p{Lu}{2,}|&|\\+)(?:\\s+(?:' + WORT + '|\\p{Lu}{2,}|&|\\+)){0,4}\\s+(?:GmbH(?:\\s*&\\s*Co\\.?\\s*KGaA|\\s*&\\s*Co\\.?\\s*KG)?|AG|UG(?:\\s*\\(haftungsbeschränkt\\))?|KG|KGaA|OHG|GbR|e\\.\\s?K\\.|e\\.\\s?V\\.|SE|mbH|Ltd\\.?|Inc\\.?|LLC|S\\.A\\.|B\\.V\\.|N\\.V\\.|Sàrl|S\\.r\\.l\\.))(?=[\\s,.;:)]|$)', 'gu');
+// „L. Kowalzik“, „gez. Kowalzik“, „i. A. Kowalzik“ – nicht „z. B. Papier“
+const KURZ_RE = new RegExp('(?<![\\p{L}\\p{N}.])(?:(?:[Gg]ez|i\\. ?A|i\\. ?V)\\.[ \\t]*)((?:\\p{Lu}\\.[ \\t]?){0,2}' + WORT + ')|(?<![\\p{L}\\p{N}.]|[zuo]\\.[ \\t]?)((?:\\p{Lu}\\.[ \\t]?){1,2}' + WORT + ')', 'gu');
+// „Tankbeleg-Kowalzik“: ein Name an einem Belegwort
+const BELEG_STRICH_RE = /(?<![\p{L}\p{N}-])\p{L}*(?:beleg|rechnung|quittung|vertrag|mahnung|gutschrift|angebot|bon)-(\p{Lu}\p{Ll}{2,})(?![\p{L}\p{N}-])/giu;
+const KEIN_ANHANG = /^(?:kopie|scan|original|entwurf|storno|duplikat|vorlage|muster|text|datei|liste|ordner|eingang|ausgang|prüfung|korrektur|service|abo)$/i;
+const FIRMA_RE = new RegExp('\\b((?:' + WORT + '|\\p{Lu}{2,}|&|\\+)(?:[ \\t]+(?:' + WORT + '|\\p{Lu}{2,}|&|\\+)){0,4}\\s+(?:GmbH(?:\\s*&\\s*Co\\.?\\s*KGaA|\\s*&\\s*Co\\.?\\s*KG)?|AG|UG(?:\\s*\\(haftungsbeschränkt\\))?|KG|KGaA|OHG|GbR|e\\.\\s?K\\.|e\\.\\s?V\\.|SE|mbH|Ltd\\.?|Inc\\.?|LLC|S\\.A\\.|B\\.V\\.|N\\.V\\.|Sàrl|S\\.r\\.l\\.))(?=[\\s,.;:)]|$)', 'gu');
 const ZWEI_RE = new RegExp('(?<![\\p{L}\\p{N}-])(' + WORT + ')[ \\t]+(?:(' + WORT + ')[ \\t]+)?' + PARTIKEL + '(' + WORT + ')(?![\\p{L}\\p{N}-])', 'gu');
 
 // Wörter, die groß geschrieben in Belegen vorkommen, aber keine Namen sind. Trifft eines der beiden
@@ -79,24 +84,42 @@ laptop drucker monitor computer tastatur bildschirm handy smartphone software li
 reinigung reinigungsmittel putzmittel werkzeug schrauben lampen leuchtmittel möbel büromöbel schreibtisch bürostuhl regal kaffee getränke verpflegung bewirtung geschäftsessen
 werbung anzeige flyer visitenkarten schulung seminar fortbildung fachbuch zeitschrift steuerberatung buchhaltung rechtsberatung spende`.split(/\s+/));
 // Marken und Wörter, die auch ein Name sein können: neben einem anderen Belegwort lesbar, neben einem fremden Wort nicht.
-const MARKEN = new Set('lager dach super abo aral shell esso telekom vodafone amazon ebay paypal rewe edeka aldi lidl ikea dhl lufthansa microsoft deutsche bahn'.split(' '));
+const MARKEN = new Set('lager dach super abo aral shell esso telekom vodafone amazon ebay paypal rewe edeka aldi lidl ikea dhl lufthansa microsoft deutsche bahn post google adobe hetzner ionos strato online cloud'.split(' '));
 const FACHWORT = new Set([...Object.values(KONTO_SYNONYME), ...SKR03_SEED.map((k) => k.name)].join(' ').toLowerCase().split(/[^\p{L}-]+/u).filter((w) => w.length >= 4));
 const FACH_ENDE = [...FACHWORT].filter((w) => w.length >= 6);
 /** Fachwort oder ein damit zusammengesetztes Wort („Büromaterial“). */
 export const istFachwort = (wort) => { const w = wort.toLowerCase(); return FACHWORT.has(w) || FACH_ENDE.some((f) => w.length > f.length + 2 && w.endsWith(f)); };
 
 /** Nur für das Zwei-Wort-Muster. Bei bekannten Namen gilt weiter istFachwort allein: ein Kunde „Lager“ bleibt verdeckt. */
-const istBelegwort = (wort) => BELEGWORT.has(wort.toLowerCase()) || MARKEN.has(wort.toLowerCase()) || istFachwort(wort);
+export const istBelegwort = (wort) => BELEGWORT.has(wort.toLowerCase()) || MARKEN.has(wort.toLowerCase()) || istFachwort(wort);
 
 /** Sachwort ohne zweite Bedeutung als Name: steht es neben einem fremden Namen, bleibt es lesbar („Reparatur [Name]“). */
 export const istSachwort = (wort) => BELEGWORT.has(String(wort).toLowerCase()) || SACHWORT.has(String(wort).toLowerCase());
-const SACHWORT = new Set('rechnung miete büromiete büro büromaterial lieferung zahlung überweisung heizung strom wasser versicherung honorar gutschrift quittung porto wohnung'.split(' '));
+const SACHWORT = new Set('rechnung miete büromiete büro büromaterial lieferung zahlung überweisung heizung strom wasser versicherung honorar gutschrift quittung porto wohnung bäckerei konditorei metzgerei fleischerei apotheke tischlerei schreinerei malerbetrieb restaurant gaststätte gasthaus café pizzeria friseur buchhandlung druckerei spedition autohaus baumarkt supermarkt getränkemarkt'.split(' '));
 
 const ADRESSE_RE = /(?:straße|strasse|str\.|weg|platz|gasse|allee|ring|damm|ufer|chaussee)$/iu;
 
 export function istStopp(wort) {
   const w = String(wort || '').toLowerCase().replace(/\.$/, '');
   return STOPP.has(w) || ADRESSE_RE.test(w);
+}
+
+/** Sechs und mehr Striche in einem Wort: Trennlinie oder Kunstwort, kein Name (sehr lange Ketten verdeckt maske.js als Ganzes). */
+const istKette = (w) => w.split('-').length > 6;
+/** Fundstelle ohne Sachwörter am Rand („Reparatur Hans Beispiel“ → „Hans Beispiel“), ebenso ohne zwei Belegwörter davor („Aral Tankstelle …“). */
+function ohneSachwort(src, z) {
+  const roher = src.slice(z.start, z.end); let wert = roher.trim(), start = z.start + roher.indexOf(wert);
+  for (let v; (v = /^(\S+)[ \t]+(?=(\S+))/.exec(wert)) && (istSachwort(v[1]) || (MARKEN.has(v[1].toLowerCase()) && istSachwort(v[2]) && /^\S+[ \t]+\S+[ \t]+\S/.test(wert)));) { start += v[0].length; wert = wert.slice(v[0].length); }
+  for (let h; (h = /[ \t]+(\S+)$/.exec(wert)) && istSachwort(h[1]);) wert = wert.slice(0, h.index);
+  return { wert, start, end: start + wert.length };
+}
+const STUECK = 200;
+/** Eine Folge in Stücke von höchstens rund 200 Zeichen, geteilt nur zwischen Wörtern. */
+function stuecke(src, z) {
+  if (z.end - z.start <= STUECK) return [z];
+  const aus = []; let start = z.start, ende = z.start;
+  for (const w of src.slice(z.start, z.end).matchAll(/\S+/g)) { const e = z.start + w.index + w[0].length; if (e - start > STUECK && ende > start) { aus.push({ start, end: ende }); start = z.start + w.index; } ende = e; }
+  aus.push({ start, end: ende }); return aus;
 }
 
 function ueberlappt(a, b) { return a.start < b.end && b.start < a.end; }
@@ -138,30 +161,35 @@ export function namenImText(text, { schutz = [] } = {}) {
   }
   sammle(ANREDE_RE, MUSTER_GRUND.ANREDE, ANKER_TYP.PERSON);
   sammle(KONTEXT_RE, MUSTER_GRUND.KONTEXT, ANKER_TYP.PERSON);
+  KURZ_RE.lastIndex = 0;
+  for (const k of src.matchAll(KURZ_RE)) {
+    const wert = k[1] || k[2], wort = wert.replace(/^(?:\p{Lu}\.[ \t]?)+/u, ''), start = k.index + k[0].lastIndexOf(wert);
+    // „Typ B. Lampe“, „3 x A. Winkel“: der Buchstabe benennt eine Ausführung
+    if (!k[1] && /(?:^|[^\p{L}])(?:typ|modell|klasse|größe|gr\.|gruppe|reihe|serie|variante|ausführung|abschnitt|teil|pos\.?|x)[ \t]*$/iu.test(src.slice(Math.max(0, k.index - 16), k.index))) continue;
+    if (!istStopp(wort) && !istBelegwort(wort)) roh.push({ wert, typ: ANKER_TYP.PERSON, grund: MUSTER_GRUND.KONTEXT, start, end: start + wert.length });
+  }
+  for (const b of src.matchAll(BELEG_STRICH_RE)) {
+    const wert = b[1], start = b.index + b[0].length - wert.length;
+    if (/^\p{Lu}/u.test(wert) && !KEIN_ANHANG.test(wert) && !istStopp(wert) && !istBelegwort(wert)) roh.push({ wert, typ: ANKER_TYP.PERSON, grund: MUSTER_GRUND.KONTEXT, start, end: start + wert.length });
+  }
   // Zwei-Wort-Namen: beide Wörter dürfen keine Stoppwörter sein.
   const zwei = [];
   ZWEI_RE.lastIndex = 0;
   let m;
   while ((m = ZWEI_RE.exec(src))) {
     const [ganz, vor, mitte, nach] = m;
-    // eine Kette mit sechs und mehr Strichen ist eine Trennlinie, kein Name (maske.js verdeckt sie als Ganzes)
-    const nurFach = [vor, mitte, nach].every((w) => w === undefined || istBelegwort(w));
-    if (!nurFach && !/(?:-[^-\s]*){6}/.test(ganz) && !istStopp(vor) && !istStopp(nach) && (mitte === undefined || !istStopp(mitte))) {
-      zwei.push({ start: m.index, end: m.index + ganz.trimEnd().length });
-    }
+    // Alle Wörter des Fensters müssen ein Name sein können. Passt das letzte nicht („Mara Testfeld Rechnung“), zählen die beiden davor.
+    const gut = (w) => !istStopp(w) && !istKette(w), name = (...w) => w.every(gut) && !w.every(istBelegwort);
+    if (mitte === undefined ? name(vor, nach) : name(vor, mitte, nach)) zwei.push({ start: m.index, end: m.index + ganz.trimEnd().length });
+    else if (mitte !== undefined && name(vor, mitte)) zwei.push({ start: m.index, end: m.index + ganz.indexOf(mitte, vor.length) + mitte.length });
     if (m.index === ZWEI_RE.lastIndex) ZWEI_RE.lastIndex++;
     else ZWEI_RE.lastIndex = m.index + vor.length;   // überlappend weitersuchen („Anna Maria Berg" → auch „Maria Berg")
   }
   // Das Muster sieht höchstens drei Wörter: überlappende Treffer sind eine Wortfolge – sonst bliebe vom Namen am Ende ein Teil stehen.
   const folgen = [];
   for (const z of zwei) { const l = folgen[folgen.length - 1]; if (l && z.start < l.end) l.end = Math.max(l.end, z.end); else folgen.push({ ...z }); }
-  for (const z of folgen) {
-    // Sachwörter am Rand gehören nicht zum Namen („Reparatur Hans Beispiel“ → „Hans Beispiel“), ebenso zwei Belegwörter nebeneinander („Aral Tankstelle …“)
-    let wert = src.slice(z.start, z.end), start = z.start;
-    for (let v; (v = /^(\S+)[ \t]+(?=(\S+))/.exec(wert)) && (istSachwort(v[1]) || (MARKEN.has(v[1].toLowerCase()) && istSachwort(v[2]) && /^\S+[ \t]+\S+[ \t]+\S/.test(wert)));) { start += v[0].length; wert = wert.slice(v[0].length); }
-    for (let h; (h = /[ \t]+(\S+)$/.exec(wert)) && istSachwort(h[1]);) wert = wert.slice(0, h.index);
-    roh.push({ wert, typ: ANKER_TYP.PERSON, grund: MUSTER_GRUND.ZWEI_WOERTER, start, end: start + wert.length });
-  }
+  // Sehr lange Folgen (Zeilen aus lauter großgeschriebenen Wörtern) in Stücken: aus jedem Treffer wird später ein Suchausdruck
+  for (const z of folgen.flatMap((x) => stuecke(src, x))) roh.push({ ...ohneSachwort(src, z), typ: ANKER_TYP.PERSON, grund: MUSTER_GRUND.ZWEI_WOERTER });
   // Bei Überlappung gewinnt der Treffer mit Kontext (Firma, Anrede, z. Hd.) vor dem bloßen Zwei-Wort-Muster,
   // dann der längere („Berater Petra Klein": Kontext „Petra Klein", nicht Zwei-Wort „Berater Petra").
   const RANG = { [MUSTER_GRUND.FIRMA]: 0, [MUSTER_GRUND.ANREDE]: 1, [MUSTER_GRUND.KONTEXT]: 1, [MUSTER_GRUND.ZWEI_WOERTER]: 2 };
@@ -169,7 +197,15 @@ export function namenImText(text, { schutz = [] } = {}) {
   const behalten = [];
   for (const k of roh) {
     if (geschuetzt(k.wert, schutz)) continue;
-    if (!behalten.some((b) => ueberlappt(k, b))) behalten.push(k);
+    if (!behalten.some((b) => ueberlappt(k, b))) { behalten.push(k); continue; }
+    // Überlappt eine Wortfolge einen besseren Treffer („Herr Müller Mara Testfeld …“), bleibt ihr Rest verdeckt, statt mit wegzufallen
+    if (k.grund !== MUSTER_GRUND.ZWEI_WOERTER) continue;
+    let reste = [[k.start, k.end]];
+    for (const b of behalten) reste = reste.flatMap(([v, e]) => (b.end <= v || b.start >= e ? [[v, e]] : [[v, b.start], [b.end, e]].filter(([p, q]) => q > p)));
+    for (const [v, e] of reste) {
+      const r = ohneSachwort(src, { start: v, end: e });
+      if (/\p{Lu}\p{L}/u.test(r.wert) && !r.wert.split(/\s+/).every((w) => istBelegwort(w) || istSachwort(w) || istStopp(w) || istKette(w)) && !geschuetzt(r.wert, schutz)) behalten.push({ ...k, ...r });
+    }
   }
   behalten.sort((a, b) => a.start - b.start);
   return behalten;

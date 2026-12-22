@@ -101,5 +101,14 @@ await probe('KI-Maske', '', SEITE, async ({ page, ok, start }) => {
   const wirft = await page.evaluate(() => window.__p.chat([{ role: 'user', content: 'Hallo' }]).then(() => '', (e) => e.name + ': ' + e.message));
   ok('Stammdaten nicht lesbar: nichts gesendet, das Gerät entscheidet selbst', raus.length === 0 && k2.quelle === 'heuristik' && k2.gesendet === false && /KiSperre/.test(wirft), JSON.stringify(k2) + wirft);
   await page.evaluate(() => window.__zurueck());
+  // Ein unerwarteter Fehler beim Verdecken trägt den Text in seiner Meldung: nichts geht hinaus, und weder Meldung noch Konsole nennen ihn
+  const konsole = []; const horcher = (m) => konsole.push(m.text()); page.on('console', horcher);
+  const laut = await page.evaluate(async () => {
+    const P = window.SbkimPseudonym, alt = P.pseudonymize; window.SbkimPseudonym = { ...P, pseudonymize: (t) => { throw new SyntaxError('Invalid regular expression: ' + t); } };
+    try { return await window.__p.chat([{ role: 'user', content: 'Zahlung an Lena Kowalzik 20,00 EUR' }]).then(() => 'gesendet', (e) => [e.name, e.message, e.stack, String(e.cause || '')].join(' | ')); }
+    finally { window.SbkimPseudonym = P; void alt; }
+  });
+  page.off('console', horcher);
+  ok('unerwarteter Fehler beim Verdecken: nichts gesendet, fester Satz ohne den Text', raus.length === 0 && /^KiSperre \| Der Text ließ sich nicht sicher verdecken\./.test(laut) && !/Kowalzik|Zahlung/.test(laut + konsole.join()), laut.slice(0, 300) + konsole.join());
   ok('danach geht es wieder', (await page.evaluate(() => window.__p.categorize('Büromaterial 11,90 EUR', window.__p.idx))).gesendet === true && raus.length === 1);
 });
