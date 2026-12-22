@@ -5,10 +5,10 @@
 Android Code 33, Windows gleich, `sw.js` v330. Inhalt #525.
 **Was ist neu in 0.1.32 (Text für Klaus, alles seit 0.1.31):**
 - Namen hinter „Name:“, „Kunde:“ oder „Patient:“ werden vor der KI in viel mehr Schreibweisen verdeckt: klein, ganz groß, „Nachname, Vorname“ und hinter englischen Beschriftungen.
-- Antwortet die Texterkennung „Genau“ einmal nicht, liest „Schnell“ weiter, bis du die App neu startest. Vorher wartete jede Seite zwei Minuten. In den Einstellungen steht dann ein Hinweis.
+- Windows: Die Texterkennung „Genau“ liest gescannte Seiten wieder ohne lange Wartezeit. Antwortet sie doch einmal nicht, liest „Schnell“ weiter, bis du die App neu startest; in den Einstellungen steht dann ein Hinweis.
 - Unter Windows werden alte Programmreste zuverlässig weggeräumt. Buchungen und Belege bleiben unberührt.
 **Grenzen:** Ein klein geschriebener Name hinter „Kunde:“ bleibt lesbar. Ein fremdsprachiges Stück mitten in deutschem Text fällt noch nicht auf. Nicht am Gerät geprüft.
-**Offen vor der Freigabe:** Lesekern mit der Behebung für „Genau“ unter Windows (Pin aus Workflow PDF Pro) – bis dahin ist die Probe dazu in `windows/pruefung/installed.mjs` rot und damit der Check „windows“; Prüfsummenliste für den Android-Bau.
+**Offen vor der Freigabe:** CI auf #525 (erster echter Android-Bau über den Spiegel, Probe „Genau“ auf dem Windows-Rechner der CI); Prüfsummenliste für den Android-Bau; Lesekern-Pin auf Workflow-PDF-Pro-main nachziehen, sobald 1.0.33 dort liegt.
 **Danach:** gemeinsame Erkennung fremder Sprachen (Quelle Familienakte), Baustein für andere Sprachen, weitere Telefon-Schreibweisen, „Text ändern“ am Ort.
 **Nach dem Ja:** CI auf main vollständig grün, auch „windows“ auf genau dem Stand · `android-release.yml` (Tag `v0.1.32`, Commit = main) · `windows-release.yml` · Prüfsummen nachlesen · Nachweis hier.
 

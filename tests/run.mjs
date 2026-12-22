@@ -8366,7 +8366,7 @@ await section('Lesekern (09.12.2026): byte-gleich aus Workflow PDF Pro, Anschlus
   ok('PSM 3 statt PSM 6 (Seitenaufteilung automatisch)', K.PARAMETER.psm === '3' && gesetzt.length === 1 && gesetzt[0].tessedit_pageseg_mode === '3');
   // Fassung 2 (WPP #109): eine fast leere Seite (Schrift < 0,3 %) wird nicht mehr schwarz geputzt
   const leer = (KK) => { const w = 200, h = 200, g = new Uint8ClampedArray(w * h).fill(250); for (let i = 0; i < 10; i++) g[i * 997 % g.length] = 20; const o = KK.hintergrund({ g, w, h }).g; let su = 0; for (const v of o) su += Math.max(0, Math.min(255, v)); return su / o.length; };
-  ok('Lesekern Fassung 2: fast leere Seite bleibt hell (nicht schwarz)', K.FASSUNG === 2 && leer(K) > 200, String(leer(K)));
+  ok('Lesekern Fassung 3: fast leere Seite bleibt hell (nicht schwarz)', K.FASSUNG === 3 && leer(K) > 200, String(leer(K)));
   const g = await import('node:crypto');
   const ci = JSON.parse(R('tools/ci/HERKUNFT.json'));
   ok('Gradle-429-Schutz byte-gleich aus Workflow PDF Pro (#100), android.yml mit cache: gradle + Wiederholung', g.createHash('sha256').update(_readSpore(new URL('../tools/ci/gradle-mit-wiederholung.sh', import.meta.url))).digest('hex') === ci.dateien['gradle-mit-wiederholung.sh']
