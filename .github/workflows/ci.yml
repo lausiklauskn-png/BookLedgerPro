@@ -52,5 +52,6 @@ jobs:
           node tests/smoke_ki_maske.mjs
           node tests/smoke_eingaben.mjs
           node tests/smoke_pruefkern.mjs
+          node tests/smoke_belege.mjs
       - name: Gegenprobe (jeder eingebaute Fehler muss rot werden)
         run: NODE_PATH=windows/node_modules node tests/gegenprobe_uebertrag.mjs

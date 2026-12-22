@@ -23,6 +23,8 @@ const FAELLE = [
   [R, 'nur ein Durchgang (späterer Name bleibt vorn lesbar)', 'src/ai/maske.js', 'i < 3 && m.stand() !== vor', 'i < 0 && m.stand() !== vor'],
   [R, 'Gegenkontrolle weg', 'src/ai/maske.js', "if (re && re.test(t)) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.');", ''],
   [R, 'Beträge nicht geschützt', 'src/ai/maske.js', 'for (const re of [BETRAG, DATUM_NACH_WORT])', 'for (const re of [])'],
+  [R, 'Tabellen mit Kopfzeile nicht gelesen', 'src/ai/maske.js', '    t = tabellenVerdecken(t, merke);\n', ''],
+  [R, 'zweibuchstabige Namen vergessen', 'src/ai/maske.js', 'if (reKurz) t =', 'if (false) t ='],
   [R, 'ein Byte im Maskenkern', 'src/vendor/maskenkern/ki-kern/maske.mjs', '// Maske (Plan', '// Maske  (Plan'],
   [R, 'Manifest: Systemschrift startet die App neu', 'android/app/src/main/AndroidManifest.xml', '|fontScale', ''],
   [E, 'neue Breite zeichnet alles neu', 'src/ui/shell.js', 'if (!leisteGewuenscht()) leisteStellen(); };', 'if (!leisteGewuenscht()) paint(); };'],

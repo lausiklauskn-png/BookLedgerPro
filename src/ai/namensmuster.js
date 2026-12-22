@@ -50,6 +50,7 @@ lieferung lieferdatum lieferschein leistung leistungsdatum leistungszeitraum fre
 menge anzahl stück flasche flaschen packung packungen karton kartons paket pakete liter kilo kg einzelpreis preis gesamtpreis position pos artikel artikelnummer beschreibung bezeichnung einheit
 kunde kundin kunden kundennummer kundennr lieferant lieferanten lieferantin ansprechpartner ansprechpartnerin kontakt kontaktperson sachbearbeiter sachbearbeiterin bearbeiter bearbeiterin berater beraterin mieter mieterin vermieter vermieterin patient patientin mandant mandantin empfänger empfängerin auftraggeber auftraggeberin absender absenderin zahlungsempfänger rechnungssteller attn attention auftrag auftragsnummer bestellung bestellnummer angebot angebotsnummer vertrag vertragsnummer
 konto kontonummer bank bankverbindung sparkasse volksbank raiffeisenbank postbank commerzbank bic iban swift
+name vorname nachname familienname geburtsname geburtsdatum
 sehr geehrte geehrter geehrten damen herren herr herrn frau fräulein dr prof dipl ing mag liebe lieber hallo guten tag morgen abend
 mit freundlichen freundlichem besten herzlichen herzliche viele vielen dank grüßen gruß grüße hochachtungsvoll
 anbei beiliegend bitte danke zahlen prüfen bestätigen senden
@@ -71,7 +72,7 @@ total invoice amount date due payment thank you dear regards sincerely best kind
 const FACHWORT = new Set([...Object.values(KONTO_SYNONYME), ...SKR03_SEED.map((k) => k.name)].join(' ').toLowerCase().split(/[^\p{L}-]+/u).filter((w) => w.length >= 4));
 const FACH_ENDE = [...FACHWORT].filter((w) => w.length >= 6);
 /** Fachwort oder ein damit zusammengesetztes Wort („Büromaterial“). */
-const istFachwort = (wort) => { const w = wort.toLowerCase(); return FACHWORT.has(w) || FACH_ENDE.some((f) => w.length > f.length + 2 && w.endsWith(f)); };
+export const istFachwort = (wort) => { const w = wort.toLowerCase(); return FACHWORT.has(w) || FACH_ENDE.some((f) => w.length > f.length + 2 && w.endsWith(f)); };
 
 const ADRESSE_RE = /(?:straße|strasse|str\.|weg|platz|gasse|allee|ring|damm|ufer|chaussee)$/iu;
 

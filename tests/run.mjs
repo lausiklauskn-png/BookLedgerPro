@@ -8463,6 +8463,31 @@ await section('KI-Maske: jeder Text an die KI wird verdeckt (src/ai/maske.js, er
   for (const n of ['Tankquittung.pdf', 'Rechnung-Miete.pdf', 'Rechnung_2026-10-12.pdf', 'Scan_20261012.pdf']) ok('Dateiname ohne Angaben bleibt: ' + n, geht(n, 'datei') === n, geht(n, 'datei'));
   ok('Waren- und Kostenwörter nebeneinander sind kein Name', geht('Büromaterial Druckerpapier 11,90 EUR') === 'Büromaterial Druckerpapier 11,90 EUR' && !/Kowalzik/.test(geht('Honorar Lena Kowalzik 11,90 EUR')) && !/Kowalzik/.test(geht('Druckerpapier Kowalzik')));
   ok('Betrag und Datum hinter einem Wort auf „-platz“ oder „-ring“ sind keine Hausnummer', geht('Stellplatz 20 EUR, Catering 12.10.2026, Parkplatz 1.020,00 €') === 'Stellplatz 20 EUR, Catering 12.10.2026, Parkplatz 1.020,00 €', geht('Stellplatz 20 EUR, Catering 12.10.2026, Parkplatz 1.020,00 €'));
+  // Striche in allen Schreibweisen
+  for (const z of ['\u2010', '\u2011', '\u2013', '\u2212']) {
+    const u = 'U+' + z.charCodeAt(0).toString(16), r = geht(`Tel. 0171${z}2345678\n+49${z}171${z}2345678\nIBAN DE89${z}3704${z}0044${z}0532${z}0130${z}00\nGeburtsdatum: 03${z}04${z}1980\nKunden${z}Nr. 778812`);
+    ok(`Strich ${u} in Telefon, IBAN, Geburtsdatum, Kundennummer`, !/2345678|3704|0532|1980|778812/.test(r), r);
+    ok(`Strich ${u} zwischen zwei Rechnungsdaten bleibt ein Zeitraum`, /01\.10\.2026 . 31\.10\.2026/.test(geht(`Zeitraum 01.10.2026 ${z} 31.10.2026`)));
+  }
+  // Tabellen: die Kopfzeile sagt, was der Wert allein nicht verrät
+  for (const [n, t] of [['Semikolon', ';'], ['Tabulator', '\t'], ['Strich', ' | '], ['Leerzeichen', ' '], ['zwei Leerzeichen', '  '], ['Komma', ', ']]) {
+    const r = geht(['Name', 'Vorname', 'Geburtsdatum', 'Betrag'].join(t) + '\n' + ['Kowalzik', 'Lena', '03.04.1980', '890,00'].join(t) + '\n' + ['Li', 'Bo', '01.02.1990', '20,00'].join(t));
+    ok(`Tabelle mit ${n}: Namen und Geburtsdaten verdeckt, Kopf und Beträge bleiben`, !/Kowalzik|Lena|Li\b|Bo\b|1980|1990/.test(r) && /^Name.*Vorname.*Geburtsdatum.*Betrag\n/.test(r) && /890,00/.test(r) && /20,00/.test(r), r);
+  }
+  ok('Tabelle mit Vor- und Nachname in einer Spalte, Leerzeichen als Trenner', !/Lena|Maria|Kowalzik|1980/.test(geht('Name Geburtsdatum Lohn\nLena Maria Kowalzik 03.04.1980 1.890,00')) && /1\.890,00/.test(geht('Name Geburtsdatum Lohn\nLena Maria Kowalzik 03.04.1980 1.890,00')));
+  ok('Warenliste mit Spalte „Name“ bleibt lesbar', geht('Pos Name Menge Preis\n1 Druckerpapier 2 11,90') === 'Pos Name Menge Preis\n1 Druckerpapier 2 11,90');
+  // Kurze Vornamen, Umstellung, klein getippt
+  const mitKurz = (t) => nachrichtenVerdecken([{ role: 'user', ...ki`${t}` }], { P, anker: [{ wert: 'Bo Li', typ: 'PERSON' }, { wert: 'Jo Kowalzik', typ: 'PERSON' }, { wert: 'Eva Winter', typ: 'PERSON' }] });
+  for (const t of ['Bo Li hat bezahlt', 'Li, Bo', 'BO LI', 'Bo hat bezahlt', 'Kowalzik, Al', 'was zahlt kowalzik']) ok('verdeckt: ' + t, !/\bBo\b|\bLi\b|BO|LI|Al\b|owalzik/.test(mitKurz(t).daten[0]), mitKurz(t).daten[0]);
+  ok('ein Name, der auch ein Alltagswort ist, sperrt nicht und verdeckt nicht überall', mitKurz('Heizung im Winter 120,00 EUR').daten[0] === 'Heizung im Winter 120,00 EUR' && !/Winter/.test(mitKurz('Frau Winter zahlt').daten[0]));
+  // Rückweg: jeder Wert kommt genau so zurück, wie er dastand
+  for (const t of ['Mara Mustermann, MARA MUSTERMANN, mara.mustermann, Mustermann, MUSTERMANN, Mustermanns, mustermann', 'Tel 0171 2345678 und 0171/2345678 und 01712345678', 'IBAN DE02120300000000202051, DE02 1203 0000 0000 2020 51, de02120300000000202051',
+    'Ärmelweg 14\n12345 Musterstadt und Ärmelweg 14, 12345 Musterstadt', 'Familie Krähenwinkel, Herr Krähenwinkel, KRÄHENWINKEL', 'geb. 03.04.1980, Geburtsdatum 3.4.1980, geb. am 3. April 1980', 'Kundennr. KD-1, Kundennr. KD-11, Kundennr. KD-111', 'Diagnose: F32.1',
+    'Name;Vorname;Geburtsdatum\nKowalzik;Lena;03.04.1980\nKowalzik;Tore;04.03.1980']) {
+    const r = nachrichtenVerdecken([{ role: 'user', ...ki`${t}` }], { P, anker: anker(t) });
+    ok('Rückweg gleich: ' + t.split('\n')[0].slice(0, 60), reidentify(r.daten[0], r.map) === t && new Set(r.map.map((e) => e.token)).size === r.map.length, reidentify(r.daten[0], r.map));
+  }
+  ok('eine Anschrift nimmt den Satz davor nicht mit', geht('Er wohnt in der Lindenallee 3, 24999 Beispielhausen') === 'Er wohnt in der [[ADRESSE_1]], [[ORT_1]]', geht('Er wohnt in der Lindenallee 3, 24999 Beispielhausen'));
   // Kontenrahmen: fester Text; eigener Kontoname wird verdeckt
   const k = buildClassifyMessages('Miete', [...SKR03_SEED, { nummer: '4999', name: 'Miete Mara Mustermann', art: 'aufwand' }]);
   const kv = nachrichtenVerdecken(k, { P, anker: anker('Miete Mara Mustermann') }).nachrichten[1].content;

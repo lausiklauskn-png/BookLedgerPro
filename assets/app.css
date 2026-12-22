@@ -763,6 +763,8 @@ tr.suche-markiert td { background: var(--accent-soft); }
 .beleg-liste { table-layout: fixed; width: 100%; }
 .beleg-liste th, .beleg-liste td { padding: .22rem .45rem; vertical-align: middle; }
 .beleg-liste .pruef-zelle { width: 3.4rem; }
+/* Mit „gereinigt“ stehen zwei Marken in der Zelle: sonst liegt der Name über der zweiten, und ein Tipp darauf öffnet die Vorschau (22.12.2026). */
+.beleg-liste:has([data-ki-gereinigt]) .pruef-zelle { width: 5.6rem; }
 .beleg-liste .datum-zelle { width: 6.4rem; white-space: nowrap; }
 .beleg-liste .groesse-zelle { width: 4.8rem; white-space: nowrap; }
 .beleg-liste .link-zelle { width: 1.8rem; text-align: center; }

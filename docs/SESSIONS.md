@@ -4,9 +4,9 @@
 
 **Was getan:** Prüfung A–E an HS-WPP berichtet, dann gebaut: eine Tür für alle Textwege an die KI (`kiTor.js`, `maske.js`, Maskenkern gepinnt), Eingaben bleiben bei neuer
 Fensterbreite (`leisteStellen`), Manifest `configChanges`, Prüfkern `1c48d1c` + passendes `eingang.js`; Hinweis zur Textebene berichtigt; `sw.js` v322.
-**Stand:** `run.mjs` 3136/0 · `smoke_ki_maske` 18 · `smoke_eingaben` 9 · `smoke_pruefkern` 5 · `gegenprobe_uebertrag` 18/18 · weitere siehe PR.
+**Stand:** `run.mjs` 3169/0 · `smoke_ki_maske` 18 · `smoke_eingaben` 9 · `smoke_pruefkern` 5 · `smoke_belege` 101 (vorher 46/14: Probe veraltet) · `gegenprobe_uebertrag` 20/20 · weitere siehe PR.
 **Nächstes:** B (weggelassene PDF-Seiten) mit dem Baustein `pro-pdf-rein.js`, sobald HS-WPP ihn mit Prüfsumme freigibt; E „Text ändern“ am Ort; Basic nachziehen.
-**Offen:** nicht am Gerät, nicht im Emulator; keine echte Antwort von Mistral; `smoke_belege` 46/14 wie auf main (vorbestehend).
+**Offen:** nicht am Gerät; keine echte Antwort von Mistral.
 
 ## 2026-12-10 — Test-Modus ohne ☑, ein ⓘ, Fassung sichtbar + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über M)
 
