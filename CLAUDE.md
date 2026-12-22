@@ -25,6 +25,10 @@ Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „E
 Datei nicht; jede gescannte Seite wartete 120 s, dann las „Schnell“ (im Browser nachgestellt; am echten Windows nur in Workflow PDF Pro gemessen). **Die Behebung steckt im gemeinsamen Lesekern und kommt nur über den neuen Pin, sobald sie auf
 WPP-main liegt; bis dahin sind zwei Zeilen in `smoke_lesekern` (Teil C) und eine in `installed.mjs` mit Absicht rot.** BLP-eigen fertig: nach einem Fehlschlag liest „Schnell“ bis zum Neustart (`stand.ausgefallen` in
 `assets/lesekern-anschluss.js`, Hinweis in den Einstellungen) · `ohne-worker.js` räumt den alten Programm-Vorrat auch ohne angemeldeten Worker weg. Umweg bis dahin: Einstellungen → Texterkennung → „Schnell“.
+**Beschriftete Namen (in 0.1.32, Fund aus dem Familienbüro):** „Name: Jorin Mooskamp“ war hier schon verdeckt; lesbar blieben klein Geschriebenes, GROSSES oder „Nachname, Vorname“ hinter „Kunde:“/„Patient:“/„Absender:“, englische Beschriftungen und das
+nächste Feld („Nachname: … Vorname: …“). `beschriftungVerdecken` in `maske.js` läuft zweimal (vor allen Namensregeln und nach den Stammdaten). Messung mit erfundenen Namen: lesbar 233 statt 1414 von 3360 Fällen. ⚠ Lesbar bleibt ein klein geschriebener Name hinter
+einer Rolle („Kunde: jorin mooskamp“) und ein einzelnes Wort hinter „Absender“/„Kind“ ohne Doppelpunkt. Mehr als 200 Leerzeichen am Stück werden vor dem Verdecken gekürzt (`KONTEXT_RE` rechnete daran quadratisch, 100 000 Zeichen vier Sekunden; steckt auch im
+gepinnten Maskenkern, dort zu beheben). Tabellen mit 20 000 Zellen in einer Zeile: 0,2 s.
 
 **Für 0.1.31, nicht veröffentlicht (22.12.2026, geleitet von HS-WPP; `sw.js` v328):** zwei unnötige Sperren der KI-Maske weg. Ein Betrag, der zufällig einer gespeicherten
 Nummer gleicht („1.234,56“ und Telefon 123456), bleibt lesbar; sicher ist das nur mit Cent und Tausenderpunkt oder wenn der Wert den ganzen Betrag ausfüllt (`nurBetrag` in `maske.js`, gilt auch in der

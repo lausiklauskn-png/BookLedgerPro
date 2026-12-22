@@ -34,7 +34,7 @@ const PARTIKEL = '(?:(?:van der|van den|von der|von dem|von|van|de|der|den|zu|zu
 const TITEL = '(?:(?:Dr|Prof|Dipl|Ing|Mag|Med|Jur|Rer|Nat|Phil|Habil|Dent)\\.(?:-Ing\\.)?\\s*)*';
 
 const ANREDE_RE = new RegExp('\\b(?:Herrn?|Frau|Hr\\.|Fr\\.|Mr\\.?|Mrs\\.?|Ms\\.?|Fräulein)\\s+' + TITEL + '(' + WORT + '(?:[ \\t]+' + PARTIKEL + WORT + '){0,2})', 'gu');
-const KONTEXT_RE = new RegExp('(?:z\\.\\s?Hd\\.|z\\.\\s?H\\.|zu Händen(?: von)?|Ansprechpartner(?:in)?|Kontakt(?:person)?|Inhaber(?:in)?|Kund(?:e|in)|Sachbearbeiter(?:in)?|Bearbeiter(?:in)?|Berater(?:in)?|Geschäftsführer(?:in)?|Vertreten durch|Mieter(?:in)?|Vermieter(?:in)?|Patient(?:in)?|Mandant(?:in)?|Empfänger(?:in)?|Auftraggeber(?:in)?|Attn\\.?|Attention)\\s*:?\\s+' + TITEL + '(' + WORT + '(?:[ \\t]+' + PARTIKEL + WORT + '){0,3})', 'gu');
+const KONTEXT_RE = new RegExp('(?:z\\.\\s?Hd\\.|z\\.\\s?H\\.|zu Händen(?: von)?|Ansprechpartner(?:in)?|Kontakt(?:person)?|Inhaber(?:in)?|Kund(?:e|in)|Sachbearbeiter(?:in)?|Bearbeiter(?:in)?|Berater(?:in)?|Geschäftsführer(?:in)?|Vertreten durch|Mieter(?:in)?|Vermieter(?:in)?|Patient(?:in)?|Mandant(?:in)?|Empfänger(?:in)?|Auftraggeber(?:in)?|Attn\\.?|Attention)(?:\\s*:)?\\s+' + TITEL + '(' + WORT + '(?:[ \\t]+' + PARTIKEL + WORT + '){0,3})', 'gu');
 // „L. Kowalzik“, „gez. Kowalzik“, „i. A. Kowalzik“ – nicht „z. B. Papier“
 const KURZ_RE = new RegExp('(?<![\\p{L}\\p{N}.])(?:(?:[Gg]ez|i\\. ?A|i\\. ?V)\\.[ \\t]*)((?:\\p{Lu}\\.[ \\t]?){0,2}' + WORT + ')|(?<![\\p{L}\\p{N}.]|[zuo]\\.[ \\t]?)((?:\\p{Lu}\\.[ \\t]?){1,2}' + WORT + ')', 'gu');
 // „Tankbeleg-Kowalzik“: ein Name an einem Belegwort
