@@ -50,7 +50,7 @@ lieferung lieferdatum lieferschein leistung leistungsdatum leistungszeitraum fre
 menge anzahl stück flasche flaschen packung packungen karton kartons paket pakete liter kilo kg einzelpreis preis gesamtpreis position pos artikel artikelnummer beschreibung bezeichnung einheit
 kunde kundin kunden kundennummer kundennr lieferant lieferanten lieferantin ansprechpartner ansprechpartnerin kontakt kontaktperson sachbearbeiter sachbearbeiterin bearbeiter bearbeiterin berater beraterin mieter mieterin vermieter vermieterin patient patientin mandant mandantin empfänger empfängerin auftraggeber auftraggeberin absender absenderin zahlungsempfänger rechnungssteller attn attention auftrag auftragsnummer bestellung bestellnummer angebot angebotsnummer vertrag vertragsnummer
 konto kontonummer bank bankverbindung sparkasse volksbank raiffeisenbank postbank commerzbank bic iban swift
-name vorname nachname familienname geburtsname geburtsdatum
+name vorname nachname familienname geburtsname geburtsdatum wohnung fläche etage stockwerk links rechts
 sehr geehrte geehrter geehrten damen herren herr herrn frau fräulein dr prof dipl ing mag liebe lieber hallo guten tag morgen abend
 mit freundlichen freundlichem besten herzlichen herzliche viele vielen dank grüßen gruß grüße hochachtungsvoll
 anbei beiliegend bitte danke zahlen prüfen bestätigen senden

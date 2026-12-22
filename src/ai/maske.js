@@ -67,7 +67,7 @@ function ibanForm(v) { const k = v.replace(/[\s-]/g, ''); return k.length >= 15 
 
 // ── Tabellen: die Kopfzeile sagt, was in den Spalten steht. Der Wert allein („03.04.1980“, „Lena“, „Li“) verrät es nicht. ───────────
 const SPALTE = [
-  ['NAME', /^(?:(?:vor|nach|familien|geburts|ruf|zu)?name|name,? vorname|vor- und nachname|kunde|kundin|kundenname|mieter(?:in)?|vermieter(?:in)?|mitarbeiter(?:in)?|arbeitnehmer(?:in)?|(?:konto)?inhaber(?:in)?|empfänger(?:in)?|auftraggeber(?:in)?|ansprechpartner(?:in)?|person|patient(?:in)?|mandant(?:in)?)$/i],
+  ['NAME', /^(?:(?:vor|nach|familien|geburts|ruf|zu)?name(?:n)?(?: de[rs] \p{L}+)?|(?:kunden|mieter|mitarbeiter|patienten|mitglieder|teilnehmer)name|name,? vorname|vor- und nachname|kunde|kundin|kundenname|mieter(?:in)?|vermieter(?:in)?|mitarbeiter(?:in)?|arbeitnehmer(?:in)?|(?:konto)?inhaber(?:in)?|empfänger(?:in)?|auftraggeber(?:in)?|ansprechpartner(?:in)?|person|patient(?:in)?|mandant(?:in)?|teilnehmer(?:in)?|mitglied)$/iu],
   ['GEBURTSDATUM', /^(?:geb(?:urts)?[-. ]*(?:datum|dat\.?|tag)?\.?|geboren(?: am)?)$/i],
   ['ADRESSE', /^(?:straße|strasse|str\.|anschrift|adresse|wohnanschrift|hausnr\.?|hausnummer)$/i],
   ['ORT', /^(?:plz|postleitzahl|ort|wohnort|plz[ /]*ort)$/i],
@@ -79,15 +79,23 @@ const SONST = /^(?:nr\.?|lfd\.?(?: nr\.?)?|datum|betrag|summe|lohn|gehalt|brutto
 const ALLE_DATEN = new RegExp(DATUM, 'giu');
 export function tabellenVerdecken(text, merke) {
   const zeilen = text.split('\n');
-  const typVon = (z) => (SPALTE.find(([, re]) => re.test(z.trim())) || [''])[0];
+  // Überschrift ohne Anführungszeichen, Stern, Klammerzusatz („"Name"“, „Name*“, „Geburtsdatum (TT.MM.JJJJ)“)
+  const rein = (z) => z.trim().replace(/^["'„]+|["'“*:]+$/g, '').replace(/[ ]*\([^)]*\)$/, '').trim();
+  const typVon = (z) => (SPALTE.find(([, re]) => re.test(rein(z))) || [''])[0];
+  const bekannteSpalte = (z) => Boolean(typVon(z)) || WARE.test(rein(z)) || SONST.test(rein(z));
   for (let i = 0; i + 1 < zeilen.length; i++) {
     const kopf = zeilen[i]; if (!kopf.trim() || /\d/.test(kopf)) continue;
-    const trenner = [/\t/, /;/, /\|/, /[ ]{2,}/, /,/, /[ ]/].find((t) => { const z = kopf.trim().split(t).map((x) => x.trim()).filter(Boolean); return z.length >= 2 && z.every((x) => typVon(x) || WARE.test(x) || SONST.test(x)) && z.some(typVon); });
+    // Bei deutlichem Trenner reicht eine persönliche Überschrift, wenn die nächste Zeile ebenso viele Zellen hat (fremde Überschriften sind erlaubt);
+    // bei Komma und einfachem Leerzeichen, die auch in Sätzen stehen, müssen alle Überschriften bekannt sein.
+    const zellen = (z, t) => z.trim().replace(/^\||\|$/g, '').split(t);
+    const naechste = zeilen.slice(i + 1).find((z) => z.trim() && !/^[\s|+=-]*$/.test(z)) || '';
+    const trenner = [/\t/, /;/, /\|/, /[ ]{2,}/, /,/, /[ ]/].find((t, n) => { const z = zellen(kopf, t).filter((x) => x.trim());
+      return z.length >= 2 && z.some(typVon) && (z.every(bekannteSpalte) || (n < 4 && zellen(naechste, t).length === zellen(kopf, t).length)); });
     if (!trenner) continue;
-    const g = new RegExp('(' + trenner.source + ')', 'u'), ware = kopf.trim().split(trenner).some((x) => WARE.test(x.trim()));
+    const g = new RegExp('(' + trenner.source + ')', 'u'), ware = zellen(kopf, trenner).some((x) => WARE.test(rein(x)));
     const teile = (z) => z.replace(/^\s+/, '').split(g);     // Zellen auf den geraden, Trenner auf den ungeraden Plätzen
     // „Name“ in einer Warenliste meint den Artikel
-    const spalten = teile(kopf).filter((_, k) => k % 2 === 0).map((x) => (ware && /^name$/i.test(x.trim()) ? '' : typVon(x)));
+    const spalten = teile(kopf).filter((_, k) => k % 2 === 0).map((x) => (ware && /^name$/i.test(rein(x)) ? '' : typVon(x)));
     if (!spalten.some(Boolean)) continue;
     const zahlKopf = spalten.length, geb = spalten.filter((x) => x === 'GEBURTSDATUM').length;
     for (let j = i + 1; j < zeilen.length && zeilen[j].trim(); j++) {
@@ -95,7 +103,7 @@ export function tabellenVerdecken(text, merke) {
       if (n < 2) break;
       const leer = trenner.source === '[ ]' || trenner.source === '[ ]{2,}';
       if (!leer || n === zahlKopf) {
-        zeilen[j] = einzug + t.map((x, k) => { const typ = k % 2 ? '' : spalten[k / 2], w = x.trim(); return typ && w && !/⟦/.test(w) ? x.replace(w, () => merke(w, typ)) : x; }).join('');
+        zeilen[j] = einzug + t.map((x, k) => { const typ = k % 2 ? '' : spalten[k / 2], w = x.trim().replace(/^["']|["']$/g, ''); return typ && /[\p{L}\p{N}]/u.test(w) && !/⟦/.test(w) ? x.replace(w, () => merke(w, typ)) : x; }).join('');
       } else {
         // Leerzeichen trennen nicht sicher („Lena Maria Kowalzik 03.04.1980“): Geburtsdatum an der Form, Namen als alles vor der ersten Zahl
         let z = zeilen[j]; if (geb) { let k = 0; z = z.replace(ALLE_DATEN, (m) => (k++ < geb ? merke(m, 'GEBURTSDATUM') : m)); }

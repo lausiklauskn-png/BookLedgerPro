@@ -8475,6 +8475,9 @@ await section('KI-Maske: jeder Text an die KI wird verdeckt (src/ai/maske.js, er
     ok(`Tabelle mit ${n}: Namen und Geburtsdaten verdeckt, Kopf und Beträge bleiben`, !/Kowalzik|Lena|Li\b|Bo\b|1980|1990/.test(r) && /^Name.*Vorname.*Geburtsdatum.*Betrag\n/.test(r) && /890,00/.test(r) && /20,00/.test(r), r);
   }
   ok('Tabelle mit Vor- und Nachname in einer Spalte, Leerzeichen als Trenner', !/Lena|Maria|Kowalzik|1980/.test(geht('Name Geburtsdatum Lohn\nLena Maria Kowalzik 03.04.1980 1.890,00')) && /1\.890,00/.test(geht('Name Geburtsdatum Lohn\nLena Maria Kowalzik 03.04.1980 1.890,00')));
+  for (const t of ['Name;Vorname;Abteilungsleitung;Geburtsdatum\nKowalzik;Lena;ja;03.04.1980', '"Name";"Vorname";"Geburtsdatum (TT.MM.JJJJ)"\n"Kowalzik";"Lena";"03.04.1980"', '| Name | Vorname | Geburtsdatum |\n|------|---------|--------------|\n| Kowalzik | Lena | 03.04.1980 |', 'Wohnung  Name des Mieters  Geburtsdatum\nEG links  Kowalzik  03.04.1980\n\nWohnung  Fläche\nEG links  80'])
+    ok('Tabelle mit fremder Überschrift, Anführungszeichen oder Rahmen: ' + t.split('\n')[0], !/Kowalzik|Lena|1980/.test(geht(t)) && geht(t).startsWith(t.split('\n')[0]), geht(t));
+  ok('Satz mit Komma ist keine Tabelle', geht('Name, Anschrift und Datum fehlen, bitte ergänzen.\nPapier, Toner, 12,00 EUR') === 'Name, Anschrift und Datum fehlen, bitte ergänzen.\nPapier, Toner, 12,00 EUR', geht('Name, Anschrift und Datum fehlen, bitte ergänzen.\nPapier, Toner, 12,00 EUR'));
   ok('Warenliste mit Spalte „Name“ bleibt lesbar', geht('Pos Name Menge Preis\n1 Druckerpapier 2 11,90') === 'Pos Name Menge Preis\n1 Druckerpapier 2 11,90');
   // Kurze Vornamen, Umstellung, klein getippt
   const mitKurz = (t) => nachrichtenVerdecken([{ role: 'user', ...ki`${t}` }], { P, anker: [{ wert: 'Bo Li', typ: 'PERSON' }, { wert: 'Jo Kowalzik', typ: 'PERSON' }, { wert: 'Eva Winter', typ: 'PERSON' }] });
