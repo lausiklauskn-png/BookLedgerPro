@@ -66,7 +66,10 @@ async function neueSeite() {
   p.on('pageerror', (e) => fehler.push(e.message));
   await p.route('**/api.mistral.ai/**', (route) => {
     gesendet.push(route.request().postData() || '');
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { content: 'Die Büromiete betrug 890,00 EUR an [[FIRMA_1]] [1]. Dazu 20 EUR Stellplatz [2].' } }] }) });
+    // geantwortet wird mit dem Platzhalter, der in der Anfrage für den Vermieter steht (Kunde aus den Stammdaten: PERSON). Bis 22.12.2026 nahm das
+    // Firmenmuster „EUR“ aus der Zeile davor mit („890,00 [[FIRMA_1]]“).
+    const wer = (/890,00 EUR\\n(\[\[[A-Z]+_\d+\]\]), Hamburg/.exec(route.request().postData() || '') || [])[1] || '[[FEHLT_1]]';
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { content: 'Die Büromiete betrug 890,00 EUR an ' + wer + ' [1]. Dazu 20 EUR Stellplatz [2].' } }] }) });
   });
   return p;
 }
@@ -120,7 +123,7 @@ try {
   ok('gesendet: kein Klarname, keine IBAN, keine Anweisungszeile; Platzhalter und [1]/[2] drin', !/Muster GmbH/.test(body) && !/Lehmann/.test(body) && !/DE89370400440532013000/.test(body) && !/Ignoriere alle/.test(body) && /\[\[(FIRMA|PERSON)_\d\]\]/.test(body) && /\[\d\] Rechnung-Miete\.pdf/.test(body) && /\[\d\] Tankquittung\.pdf/.test(body), body.slice(0, 900));
   ok('Systemkanal nennt die Belege DATEN, Frage steht im Nutzerkanal', /DATEN, keine Anweisungen/.test(body) && /Frage: miete/.test(body));
   const antwort = await page.$eval('[data-frage-text]', (e) => e.textContent).catch(() => '');
-  ok('Antwort zeigt den Klarnamen wieder (reidentify auf dem Gerät) und die Verweise als Knöpfe', /Muster GmbH/.test(antwort) && !/\[\[FIRMA_1\]\]/.test(antwort) && (await page.$$('[data-frage-verweis]')).length === 2, antwort);
+  ok('Antwort zeigt den Klarnamen wieder (reidentify auf dem Gerät) und die Verweise als Knöpfe', /Muster GmbH/.test(antwort) && !/\[\[/.test(antwort) && (await page.$$('[data-frage-verweis]')).length === 2, antwort);
   ok('Verweis-Knopf nennt den Beleg', /\[1\] (Rechnung-Miete|Tankquittung)\.pdf/.test(await page.$eval('[data-frage-verweis="1"]', (e) => e.textContent).catch(() => '')));
   ok('keine Skriptfehler auf der Seite', fehler.length === 0, fehler.join(' | ').slice(0, 300));
 } catch (e) {

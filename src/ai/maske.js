@@ -11,7 +11,7 @@
 // Platzhalter, verschiedene Werte = verschiedene. Zurück geht es mit reidentify (pseudonym.js), nur auf dem Gerät.
 
 import { maskieren } from '../vendor/maskenkern/ki-kern/maske.mjs';
-import { ebnen, suchform, dateiNamen, geklebteNamen, nummernFinden, kontaktFinden, namenAmAnschriftfeld, werteVerdecken, wertRe, istAllgemein, istFirma } from '../vendor/maskenkern/pro-copilot-vorbereiten.mjs';
+import { ebnen, suchform, strassenVorab, dateiNamen, geklebteNamen, nummernFinden, kontaktFinden, namenAmAnschriftfeld, werteVerdecken, wertRe, istAllgemein, istFirma } from '../vendor/maskenkern/pro-copilot-vorbereiten.mjs';
 import { tokenize, createRegistry, tokenFuerWert } from './pseudonym.js';
 import { istStopp, istFachwort, istSachwort, istBelegwort } from './namensmuster.js';
 
@@ -52,8 +52,10 @@ const REGELN = [
   // Anschrift: Straße mit Hausnummer (auch ohne Lücke), auch ohne übliche Endung vor PLZ und Ort
   // (ohne i-Schalter: mit ihm träfe \p{Lu} auch Kleinbuchstaben und die Regel nähme den Satz davor mit)
   ['ADRESSE', new RegExp(`(?<![\\p{L}\\p{N}])((?:\\p{Lu}[\\p{L}.]*[ -]){0,3}(?:\\p{Lu}[\\p{L}.-]*?)?(?:${STRASSENENDE})[ ]?\\d{1,4}(?:[ ]?[a-zA-Z](?!\\p{L}))?(?:[ ]?[-/][ ]?\\d{1,4}[a-zA-Z]?)?)(?![\\p{L}\\p{N}])`, 'gu'), (v) => /^\p{Lu}/u.test(v), ohneBelegwort],
-  // „Straße des 17. Juni 5“, „Platz der Einheit 9“: das Straßenwort steht vorn (22.12.2026)
+  // „Straße des 17. Juni 5“, „Ufer der Einheit 9“: das Straßenwort steht vorn (auch vor einem Monat: „Straße des Friedens 66 Oktober“)
   ['ADRESSE', /(?<![\p{L}\p{N}])((?:Straße|Strasse|STRASSE|Platz|Allee|Weg|Ufer|Ring)[ ](?:des|der|vom|von|zum|zur)[ ](?:\d{1,2}\.[ ]?)?\p{Lu}[\p{L}-]+(?:[ ]\p{Lu}[\p{L}-]+){0,2}[ ]?\d{1,3}(?:[ ]?[a-zA-Z](?!\p{L}))?(?:[ ]?[-/][ ]?\d{1,3}[a-zA-Z]?)?)(?![\p{L}\p{N}]|[.,:]\d)/gu],
+  // „Alter Markt 5“, „Am Alten Markt 3“ auch mitten im Satz – nicht „Alte Schule 3 Stück“
+  ['ADRESSE', /(?<![\p{L}\p{N}])((?:(?:Am|An der|An dem|Im|In der|Auf dem|Auf der|Zum|Zur)[ ])?(?:Alt|Neu|Groß|Klein|Ober|Unter|Hoh|Lang|Breit|Kurz)e[rnsm]?[ ](?:Markt|Hof|Graben|Wall|Steig|Kirchplatz|Kirche|Mühle|Rathaus|Bahnhof|Hafen|Berg|Park|Tor|Brücke|Schule|Post|Feld|Gasse|Weide|Dorfstraße)[ ](?:Nr\.?[ ])?\d{1,3}[a-z]?)(?![\p{L}\p{N}]|[.,:]\d|[ ]?(?:€|%|EUR|Euro|Uhr|km|m²|qm|Stück|Stk|Tage?n?|Wochen?|Monate?n?|Jahre?n?|Stunden?|Personen|x)(?!\p{L}))/gu],
   ['ADRESSE', /(?<![\p{L}\p{N}])((?:Am|An der|An den|An dem|Im|In der|In den|Auf dem|Auf der|Auf den|Zum|Zur|Hinter der|Hinter dem|Unter den|Vor dem|Bei der|Beim)[ ](?:\p{Lu}[\p{Ll}-]*[ ]){0,2}\p{Lu}[\p{Ll}-]+[ ]\d{1,4}[ ]?[a-z]?)(?=[ ]*(?:[,;|·•\n]|$|\d{5}[ ]\p{Lu}))/gu, (v) => !KEINE_STRASSE.test(v)],
   ['ORT', /(?<![\p{L}\p{N}.,/-])((?:D-)?\d{5}[ ]\p{Lu}[\p{L}.-]+(?:[ ](?:(?:am|an der|bei|im|ob der)[ ])?\p{Lu}[\p{Ll}-]+){0,2})(?![\p{L}\p{N}])/gu, (v) => !KEIN_ORT.test(v)],
   // Wert auf der Zeile (oder den Zeilen) unter einer Namens-Beschriftung
@@ -102,22 +104,26 @@ export function tabellenVerdecken(text, merke) {
     const kopf = zeilen[i]; if (!kopf.trim() || /\d/.test(kopf)) continue;
     // Bei deutlichem Trenner reicht eine persönliche Überschrift, wenn die nächste Zeile ebenso viele Zellen hat (fremde Überschriften sind erlaubt);
     // bei Komma und einfachem Leerzeichen, die auch in Sätzen stehen, müssen alle Überschriften bekannt sein.
-    const zellen = (z, t) => z.trim().replace(/^\||\|$/g, '').split(t);
+    // Leere Randzellen zählen mit: bei Tabulator und Strich werden nur Leerzeichen am Rand abgenommen
+    const rand = (z, t) => (/\t|\|/.test(t.source.replace('\\t', '\t')) ? z.replace(/^[ ]+|[ \r]+$/g, '') : z.trim());
+    const zellen = (z, t) => rand(z, t).split(t);
+    const gleichViele = (a, b, t) => Math.abs(zellen(a, t).length - zellen(b, t).length) <= (t.source === '[ ]{2,}' ? 0 : 1);   // eine Randzelle darf fehlen
     const naechste = zeilen.slice(i + 1).find((z) => z.trim() && !/^[\s|+=-]*$/.test(z)) || '';
     const trenner = [/\t/, /;/, /\|/, /[ ]{2,}/, /,/, /[ ]/].find((t, n) => { const z = zellen(kopf, t).filter((x) => x.trim());
-      return z.length >= 2 && z.some(typVon) && (z.every(bekannteSpalte) || (n < 4 && zellen(naechste, t).length === zellen(kopf, t).length)); });
+      return z.length >= 2 && z.some(typVon) && (z.every(bekannteSpalte) || (n < 4 && t.test(naechste) && gleichViele(naechste, kopf, t))); });
     if (!trenner) continue;
     const g = new RegExp('(' + trenner.source + ')', 'u'), ware = zellen(kopf, trenner).some((x) => WARE.test(rein(x)));
-    const teile = (z) => z.replace(/^\s+/, '').split(g);     // Zellen auf den geraden, Trenner auf den ungeraden Plätzen
+    const einzugVon = (z) => (/^[ ]*/.exec(z))[0];
+    const teile = (z) => z.slice(einzugVon(z).length).split(g);     // Zellen auf den geraden, Trenner auf den ungeraden Plätzen
     // „Name“ in einer Warenliste meint den Artikel
     const spalten = teile(kopf).filter((_, k) => k % 2 === 0).map((x) => (ware && /^name$/i.test(rein(x)) ? '' : typVon(x)));
     if (!spalten.some(Boolean)) continue;
     const zahlKopf = spalten.length, geb = spalten.filter((x) => x === 'GEBURTSDATUM').length;
     // Eine oder zwei Leerzeilen (Texterkennung) beenden die Tabelle nicht, wenn danach bei deutlichem Trenner wieder ebenso viele Zellen stehen
-    const deutlich = !['[ ]', ','].includes(trenner.source), spaltenZahl = zellen(kopf, trenner).length;
-    const weiter = (j) => { let k = j; while (k < zeilen.length && k < j + 3 && !zeilen[k].trim()) k++; return k < zeilen.length && zeilen[k].trim() && (k === j || (deutlich && zellen(zeilen[k], trenner).length === spaltenZahl)) ? k : -1; };
+    const deutlich = !['[ ]', ','].includes(trenner.source);
+    const weiter = (j) => { let k = j; while (k < zeilen.length && k < j + 3 && !zeilen[k].trim()) k++; return k < zeilen.length && zeilen[k].trim() && (k === j || (deutlich && trenner.test(zeilen[k]) && gleichViele(zeilen[k], kopf, trenner))) ? k : -1; };
     for (let j = weiter(i + 1); j >= 0; j = weiter(j + 1)) {
-      const t = teile(zeilen[j]), n = Math.ceil(t.length / 2), einzug = /^\s*/.exec(zeilen[j])[0];
+      const t = teile(zeilen[j]), n = Math.ceil(t.length / 2), einzug = einzugVon(zeilen[j]);
       if (n < 2) break;
       const leer = trenner.source === '[ ]' || trenner.source === '[ ]{2,}';
       if (!leer || n === zahlKopf) {
@@ -148,7 +154,11 @@ export function dateinameVerdecken(name, merke) {
 /** Nachnamen, die klein geschrieben gewöhnliche Wörter sind. */
 const ALLTAG = new Set('sommer winter frühling herbst lang lange kurz klein kleine groß grosse große alt alte neu neue neumann jung junge stark schön sauer fröhlich still richter koch bauer schäfer fischer weber wagner schneider müller schmied becker maurer zimmermann fuchs wolf hahn vogel fink engel kaiser könig herzog graf ritter berg stein wald busch feld bach brunnen kraft sonne stern freund freude rose blume linde birke eiche kohl kraus roth braun schwarz weiß grün gelb ernst frank heiß kalt sack beutel nagel hammer pfeffer salz zucker böhm bär rabe krebs haupt kopf fuß hand haus hof markt post reich arm frei fest lohn preis geld voll leer eis brot sand land garten burg krug kessel'.split(' '));
 
+/** „Tankstelle Muster“ über der Anschrift: die Sachwörter vorn („Tankstelle “) bleiben lesbar. */
+const sachwortVorn = (n) => { let v = ''; for (let m; (m = /^(\p{L}+)[ \t]+(?=\S)/u.exec(n.slice(v.length))) && istSachwort(m[1]);) v += m[0]; return v; };
+
 // ── Zustand einer Anfrage ────────────────────────────────────────────────────────────────────────────────────────────────────────
+const LANG = 400;   // Zeichen, bis zu denen aus einem Wert ein Suchausdruck wird
 const PERSON_TYP = /(?:^|_)(?:PERSON|NAME)$/, FIRMA_TYP = /(?:^|_)FIRMA(?:_\d+)?$/;
 /**
  * @param {{P:object, anker?:{wert:string,typ?:string,schutz?:boolean}[]}} o  P = SBKIM-Modul 25 (globalThis.SbkimPseudonym)
@@ -164,8 +174,9 @@ export function maskeBauen({ P, anker = [] }) {
   const istGeschuetzt = (w) => schutz.some((s) => klein(s) === klein(w));
   const namen = bekannt.filter((a) => !a.schutz && !istGeschuetzt(a.wert));
   // Personen (für Teile, Großschreibung, Umstellung) – Firmen nur als Ganzes, sonst wäre „GmbH“ ein Nachname. Eine Anrede gehört nicht zum Namen.
-  const personen = [...new Set(namen.filter((a) => PERSON_TYP.test(a.typ || '') && !istFirma(a.wert)).map((a) => a.wert.replace(/^(?:Herrn?|Frau|Familie|Dr\.|Prof\.)[ ]+/u, '').trim()).filter((w) => w.length >= 2))];
-  const werte = namen.flatMap((a) => {
+  const personen = [...new Set(namen.filter((a) => a.wert.length <= LANG && PERSON_TYP.test(a.typ || '') && !istFirma(a.wert)).map((a) => a.wert.replace(/^(?:Herrn?|Frau|Familie|Dr\.|Prof\.)[ ]+/u, '').trim()).filter((w) => w.length >= 2))];
+  const suchbar = (a) => a.wert.length <= LANG;   // Längeres findet tokenize wörtlich; ein Suchausdruck daraus bräche ab
+  const werte = namen.filter(suchbar).flatMap((a) => {
     const typ = a.typ || 'ID', aus = [{ wert: a.wert, art: typ }];
     // Eine Anschrift steht auf dem Beleg oft über mehrere Zeilen: ihre Teile gelten auch einzeln.
     if (/ADRESSE$/.test(typ)) for (const teil of a.wert.split(/[,;\n]+/).map((x) => x.trim())) if (teil.length >= 5 && teil !== a.wert) aus.push({ wert: teil, art: typ });
@@ -200,6 +211,7 @@ export function maskeBauen({ P, anker = [] }) {
     t = t.replace(BELEGNR, (m) => { if (nummernBekannt.some((w) => nurZeichen(m).includes(w) || w.includes(nurZeichen(m)))) return m; frei.push(m); return `⟦f${frei.length}⟧`; });
     // Schicht 2
     t = kontaktFinden(t, merke);
+    t = strassenVorab(t, merke);   // „Straße des 17. Juni 5“, „Karl-Marx-Straße Nr. 5“ – ohne PLZ
     for (const [typ, re, pruef, kuerze] of REGELN) {
       t = t.replace(re, (ganz, w) => {
         if (w === undefined || /⟦/.test(w) || (pruef && !pruef(w))) return ganz;
@@ -207,6 +219,9 @@ export function maskeBauen({ P, anker = [] }) {
         const i = ganz.lastIndexOf(w); return ganz.slice(0, i) + merke(w.trim(), typ) + ganz.slice(i + w.trimEnd().length);
       });
     }
+    // Name über Straße und PLZ/Ort oder davor in derselben Zeile, auch in Großbuchstaben, allein stehend und hinter „c/o“; „REWE“ und „Aral Tankstelle“ bleiben lesbar.
+    // Vor den bekannten Namen: sonst bliebe von „BO REISTEDT“ der unbekannte Teil neben dem bekannten stehen.
+    if (art !== 'datei') t = namenAmAnschriftfeld(t, (n, typ) => { const v = sachwortVorn(n); return n.split(/[\s-]+/).every((w) => istStopp(w) || istBelegwort(w)) ? n : v + merke(n.slice(v.length), typ); }, schutz.map(klein), (m) => /^\[\[(?:\w+_)?(?:ADRESSE|ORT)_\d+\]\]$/.test(marken[/^⟦m(\d+)⟧$/.exec(m)?.[1] - 1] ?? ''));
     t = werteVerdecken(t, werte, merke);
     if (reKomma) t = t.replace(reKomma, (m, v) => (istStopp(v) || istFachwort(v) ? m : m.slice(0, -v.length) + merke(v, 'NAME')));
     if (reKlein) t = t.replace(reKlein, (m) => merke(m, 'NAME'));
@@ -214,8 +229,6 @@ export function maskeBauen({ P, anker = [] }) {
     // Stammdaten, Hand-Listen und Muster wie bisher (pseudonym.js: längster Treffer zuerst, nur ganze Wörter)
     t = tokenize(t, namen, { registry: reg, wortgrenze: true }).text.replace(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g, (tok) => { marken.push(tok); return `⟦m${marken.length}⟧`; });
     t = geklebteNamen(dateiNamen(nummernFinden(t, merke), merke), personen, (m) => merke(m, 'NAME'));
-    // Name über Straße und PLZ/Ort oder davor in derselben Zeile, auch in Großbuchstaben, allein stehend und hinter „c/o“; „REWE“ und „Aral Tankstelle“ bleiben lesbar
-    if (art !== 'datei') t = namenAmAnschriftfeld(t, (n, typ) => (n.split(/[\s-]+/).every((w) => istStopp(w) || istBelegwort(w)) ? n : merke(n, typ)), schutz.map(klein), (m) => /^\[\[(?:\w+_)?(?:ADRESSE|ORT)_\d+\]\]$/.test(marken[/^⟦m(\d+)⟧$/.exec(m)?.[1] - 1] ?? ''));
     if (art === 'datei') t = t.split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : dateinameVerdecken(x, merke))).join('');
     else {
       // Schicht 3: der gemeinsame Kern
@@ -240,7 +253,7 @@ export function maskeBauen({ P, anker = [] }) {
     let t = String(text).replace(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g, ' ■ '); if (reSchutz) t = t.replace(reSchutz, ' ■ ');
     for (const w of [...werte.map((x) => x.wert), ...reg.entries.map((e) => e.wert)]) {
       if (w.length < 4 || istAllgemein(w) || istGeschuetzt(w) || !/[\s\d@]/.test(w)) continue;
-      if (w.length > 400) { if (t.includes(w)) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.'); continue; }   // zu lang für einen Suchausdruck
+      if (w.length > LANG) { if (t.includes(w)) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.'); continue; }   // zu lang für einen Suchausdruck
       const re = wertRe(w); if (re && re.test(t)) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.');
     }
   }
@@ -286,9 +299,11 @@ export function moeglicheAnker(anker, text) {
   const teile = (w) => (String(w).normalize('NFC').match(/[\p{L}\p{M}\p{N}|]+/gu) || []).filter((x) => x.length >= 2);
   return anker.filter((a) => {
     if (!a || a.schutz) return true;
-    const w = teile(a.wert); if (!w.some((x) => /\p{L}{3}/u.test(x))) return true;   // Nummern, Daten, sehr kurze Namen
-    if (/ADRESSE$|FIRMA(?:_\d+)?$/.test(a.typ || '')) return String(a.wert).split(/[,;\n]+/).some((x) => teile(x).length && teile(x).every(da));
-    return w.some(da);
+    const wert = String(a.wert), w = teile(wert);
+    if (!w.length || /^\d{4}-\d{2}-\d{2}$|^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(wert.trim())) return true;   // ein Datum gilt in jeder Schreibweise
+    if (PERSON_TYP.test(a.typ || '')) return w.some(da);
+    // Alles andere wird nur als Ganzes gesucht, eine Anschrift auch in ihren Teilen
+    return (/ADRESSE$/.test(a.typ || '') ? wert.split(/[,;\n]+/) : [wert]).some((x) => teile(x).length && teile(x).every(da));
   });
 }
 

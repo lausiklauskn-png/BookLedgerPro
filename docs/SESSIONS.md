@@ -1,5 +1,13 @@
 # Sitzungs-Log
 
+## 2026-12-22 (später Abend) — Maske, zweite Runde nach der Durchsicht (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Funde R1 bis R3 und die kleineren behoben, Maskenkern auf Workflow PDF Pro 1.0.32, Name am Anschriftfeld, Vorauswahl auch für Nummern, Fehlermeldung ohne den Text; Suchfeld verlor gleich nach dem Zeichnen den Fokus (`mikro.js`, `smoke_umbau11` war dadurch mal rot, mal grün); `sw.js` v326. Übertrag nach
+BookLedger-Basic als Entwurf (#63 dort), Proben laufen auch ohne App-Hülle (#517).
+**Stand:** `run.mjs` 3275/0 · `gegenprobe_uebertrag` 47/47 · `smoke_ki_maske` 21 · `smoke_frage` 16 (Probe berichtigt: sie hing an einem Fehler des Firmenmusters) · `smoke_belege` 101 · Zufallsvergleich 4500 Texte.
+**Nächstes:** Nachmessung durch HS-WPP, dann mergen; Basic auf den neuen Stand; 0.1.30 nur auf Klaus' Ja.
+**Offen:** nicht am Gerät; keine echte Antwort von Mistral; ein unbekannter Nachname allein im Satz bleibt lesbar; mehr unbekannte Firmennamen gelten als Person (sichere Seite).
+
 ## 2026-12-22 (Abend) — Maske nachgebessert, ältere WebViews (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** zwei Straßenformen ohne PLZ, sehr lange Bindestrich-Ketten (Rechenzeit), Tabellen mit Leerzeilen und lange Wortfolgen verdeckt; gewöhnliche Belegzeilen, Sachwörter

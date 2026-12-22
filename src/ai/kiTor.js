@@ -31,7 +31,9 @@ export async function vorbereiten(nachrichten) {
     let zutaten;
     try { zutaten = await Promise.all([modul25(), ladeAnker(glaetten(alles))]); }
     catch (e) { throw e instanceof KiSperre ? e : new KiSperre('Die Stammdaten zum Verdecken ließen sich nicht lesen.'); }
-    v = nachrichtenVerdecken(nachrichten, { P: zutaten[0], anker: zutaten[1] });
+    // Ein unerwarteter Fehler kann den Text in seiner Meldung tragen (ein Suchausdruck nennt sein Muster): nach außen geht nur ein fester Satz.
+    try { v = nachrichtenVerdecken(nachrichten, { P: zutaten[0], anker: zutaten[1] }); }
+    catch (e) { throw e instanceof KiSperre ? e : new KiSperre('Der Text ließ sich nicht sicher verdecken.'); }
   }
   ECHT.add(v); Object.freeze(v); Object.freeze(v.nachrichten); v.nachrichten.forEach(Object.freeze);
   return v;
