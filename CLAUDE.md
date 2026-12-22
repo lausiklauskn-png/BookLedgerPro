@@ -21,10 +21,11 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
-**0.1.30 vorbereitet** (Android Code 31, Windows gleich, `sw.js` v327; #515, #517, #518): nur auf Klaus' neues Ja auslösen, Text „Was ist neu“ in `docs/PULS.md`.
+**0.1.30 veröffentlicht 22.12.2026** (Klaus' Ja über HS-WPP; Android Code 31 `acf1aae8…fb51`, Windows `766ee3b0…c1fc`, beide aus `6372185`, eigener Server; `sw.js` v327; Inhalt #515, #517, #518);
+Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.31** nur auf Klaus' neues Ja. Nicht am Gerät. BookLedger Basic auf demselben Stand (#63 dort).
 
 **0.1.29 veröffentlicht 22.12.2026** (Klaus' Ja über HS-WPP; Android Code 30 `798dcfea…dc17` aus `48963d2`, Windows `a7430c7d…fee8` aus `5ec6581`, eigener Server; Inhalt #510–#512, unter Windows dazu #514);
-Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.30** nur auf Klaus' neues Ja. Nicht am Gerät.
+Nachweis `docs/PULS.md`; nicht erneut auslösen. Nicht am Gerät.
 
 **Übertrag aus Workflow PDF Pro: KI-Maske, Eingaben, Prüfkern (22.12.2026, Freigabe von Klaus, geleitet von HS-WPP; in 0.1.29):**
 **Maske – eine Tür für jeden Text an die KI:** `chat()` in `src/ai/mistral.js` → `src/ai/kiTor.js` (`vorbereiten`, lädt Stammdaten) → `src/ai/maske.js` (reine Rechnung);
@@ -45,7 +46,7 @@ dabei App-Fehler gefunden und behoben: die Marke „gereinigt“ lag unter dem B
 Bilder an die Cloud-Texterkennung gehen unverdeckt (mit Rückfrage); die Netz-Frage im Mycel-Fenster und bei „Netz“ (nur mit Haken) geht im Klartext an andere Knoten; Cloud-Sprache bekommt den Ton; die eingebetteten Apps gehen nicht durch diese Tür;
 nichts am Gerät. Offen: „Text ändern“ am Ort.
 
-**Maske, zweite Runde (22.12.2026, nach unabhängiger Durchsicht; für 0.1.30, nicht veröffentlicht):** Maskenkern aus Workflow PDF Pro 1.0.32 (`6f9e518`, Pin). Dazu `namenAmAnschriftfeld` (Name über der Anschrift, auch
+**Maske, zweite Runde (22.12.2026, nach unabhängiger Durchsicht; in 0.1.30):** Maskenkern aus Workflow PDF Pro 1.0.32 (`6f9e518`, Pin). Dazu `namenAmAnschriftfeld` (Name über der Anschrift, auch
 GROSS, c/o, Absenderzeile; steht **vor** den bekannten Namen), `kontaktFinden`, `strassenVorab`, `suchform` (Ziffern in anderer Schrift), Telefonnummern ohne Beschriftung (Ländervorwahl, Klammern). `namensmuster.js`: überlappende Wortfolgen behalten ihren Rest („Herr Müller Mara
 Testfeld …“), unpassendes letztes Wort verwirft das Fenster nicht mehr („Mara Testfeld Rechnung“), „L. …“, „gez. …“, „i. A. …“, „Tankbeleg-…“; Firmennamen gehen nicht über den Zeilenwechsel. Werte über 400 Zeichen
 werden nie Suchausdruck (`LANG`). **Fehler beim Verdecken gehen nur als fester Satz hinaus** (`kiTor.js`; die Meldung eines Suchausdrucks trägt den Text). Tabellen: leere Randzellen verschieben nichts mehr. Vorauswahl auch
@@ -55,17 +56,17 @@ vorher überall im Text verdeckt, sonst sperrt ein Bon mit dem Ladennamen oben u
 („an Kowalzik überwiesen“), „TJARK VON DORNBACH“ ohne Anschrift, „0 43 21 98 76 54“ ohne Schrägstrich, „(0 43 21) …“, „+49 [0] …“, eine Telefonnummer über zwei Zeilen, eine unbekannte Festnetznummer mit Trennzeichen hinter „Beleg“/„Artikel“/„Lieferschein“ oder hinter „Belegnummer“, „Unter den Linden 9“ mitten im Satz, Tabellen mit
 einfachem Leerzeichen oder Komma und Leerzeilen. „Rechnung-Kiel“ gilt als Name. `sw.js` v327.
 
-**Suchfeld verlor den Fokus (22.12.2026, für 0.1.30):** 30 ms nach jedem Zeichnen hängt `mikro.js` das Mikrofon ans Feld und hängt das Feld dafür um; wer gerade tippte, verlor Fokus und Eingabe
+**Suchfeld verlor den Fokus (22.12.2026, in 0.1.30):** 30 ms nach jedem Zeichnen hängt `mikro.js` das Mikrofon ans Feld und hängt das Feld dafür um; wer gerade tippte, verlor Fokus und Eingabe
 (gemessen 3 von 60). Jetzt kommen Fokus und Schreibmarke zurück. Daran wackelten `smoke_ki_maske` (CI rot auf main `47f9dbf`) und `smoke_umbau11`. `sw.js` v326.
 
-**Maske nachgebessert (22.12.2026, für die Fassung nach 0.1.29; nicht veröffentlicht):** „Straße des 17. Juni 5“ (Straßenwort vorn) wird verdeckt; Bindestrich-Ketten ab zwölf Strichen gehen
+**Maske nachgebessert (22.12.2026, in 0.1.30):** „Straße des 17. Juni 5“ (Straßenwort vorn) wird verdeckt; Bindestrich-Ketten ab zwölf Strichen gehen
 als Ganzes verdeckt hinaus (`kettenVerdecken`, **vor** allen anderen Regeln: der gepinnte Kern rechnete daran mit jedem Strich doppelt so lange, 28 Striche 4,5 s); Tabellen lesen über ein bis zwei
 Leerzeilen weiter (vorher blieben dort Geburtsdaten lesbar); Wortfolgen über drei Wörter gelten als eine (vorher blieb der Nachname am Ende stehen). Gewöhnliche Belegzeilen bleiben lesbar:
 `BELEGWORT`/`MARKEN` in `namensmuster.js` (**keine Vornamen, keine gängigen Nachnamen eintragen**; lesbar nur, wenn alle Wörter bekannt sind), Sachwörter neben einem Namen (`istSachwort`), Belegnummern
 „RE-2026-0815“ (außer sie stehen in den Hand-Listen). `moeglicheAnker` wählt vor dem Verdecken aus, welche Stammdaten im Text überhaupt vorkommen können (500 Kunden 3,2 s → 0,3 s); `grob`
 übersetzt jedes Zeichen für sich – **nie eine Regel über zwei Zeichen einbauen**, sonst fallen Schreibweisen heraus. CSS: jede `dvh`-Höhe hat davor eine `vh`-Höhe (ältere WebViews). `sw.js` v325.
 
-**Stapel prüfen ohne Reste (22.12.2026, HS-WPP; für die Fassung NACH 0.1.29):** beim Schneiden zog pdf-lib über Links, Felder und Notizen unsichtbar Teile weggelassener Seiten in den Beleg. Jetzt räumt
+**Stapel prüfen ohne Reste (22.12.2026, HS-WPP; in 0.1.30):** beim Schneiden zog pdf-lib über Links, Felder und Notizen unsichtbar Teile weggelassener Seiten in den Beleg. Jetzt räumt
 `assets/pro-pdf-rein.js` (Fassung 7, **byte-gleich** aus Workflow PDF Pro, Pin `assets/pro-pdf-rein-herkunft.json`, nur `node tools/pdf-rein-nachziehen.mjs --quelle … --commit …`, `--pruefen` in der CI)
 bei jedem `save()` auf; `stapelZerlegen` liefert `{ bytes, grund }`, ein Rest steht sichtbar beim Ergebnis und als `stapel.rest` am Beleg. Ohne den Baustein wird nicht zerlegt. **Schon abgelegte Belege
 werden nie umgeschrieben** (benannt: früher geschnittene können Reste tragen). `sw.js` v324. Probe `run.mjs` „nichts von weggelassenen Seiten“ (mit Gegenprobe im Lauf).

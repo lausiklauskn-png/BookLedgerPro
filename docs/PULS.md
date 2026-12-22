@@ -1,8 +1,22 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## 0.1.30 bereit zur Freigabe (22. Dezember 2026; nicht veröffentlicht, nur auf Klaus' neues Ja)
+## Stand: 0.1.30 veröffentlicht, 22. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro, Klaus' Ja dort)
 
-Android Code 31, Windows gleich, `sw.js` v327. **Was ist neu in 0.1.30 (Text für Klaus, alles seit 0.1.29):**
+**BookLedgerPro 0.1.30** (Android Code 31, Windows gleich, `sw.js` v327), Inhalt #515 (mit #513), #517, #518, beide aus main `6372185`.
+- **Android:** Lauf 51142905451 (Versuch 2), Release `v0.1.30`, `BookLedgerPro-0.1.30.apk`, 106 012 249 B, SHA-256
+  `acf1aae8e3b0702adb9871c878f598f5c2aede99fbe618ae6ef7e3de1eddfb51` (bei GitHub gegengelesen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.30.apk`.
+  Im Emulator (API 35) installiert, Tresor angelegt, dieselbe APK darüber installiert, Tresor noch da.
+- **Windows:** Lauf 51142909749, `BookLedgerPro-Windows-0.1.30-x64-setup.exe`, 118 246 604 B, SHA-256
+  `766ee3b0a931c6c0cb4979997040303c23cef73435ad4f4caef0e6ec7ac2c1fc`, eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.30-x64-setup.exe`.
+  Beide Läufe haben die Datei nach dem Hochladen von außen geladen, Prüfsumme gleich.
+- **Versuch 1 bei Android war rot, ohne App-Fehler:** das Android-Abbild für den Emulator kam unlesbar von Google („Error on ZipFile unknown archive“), der Emulator startete nie, veröffentlicht wurde dabei nichts.
+- **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus den Sitzungen gesperrt, die Downloads dort wurden nur im Lauf nachgelesen.
+
+**Nicht erneut auslösen, nächste Fassung 0.1.31** – nur auf Klaus' neues Ja.
+**BookLedger Basic:** #63 dort nach 0.1.30 gemergt (Klaus' Ja über HS-WPP), Pin `6372185`.
+**Nächstes:** Vorrat für Gradle (`claude/gradle-vorrat`); restliche Telefon-Schreibweisen aus Workflow PDF Pro 1.0.33; „Text ändern“ am Ort; Klaus schaut am Gerät und am PC.
+
+**Was ist neu in 0.1.30 (Text für Klaus, alles seit 0.1.29):**
 - Die KI bekommt noch weniger Persönliches zu sehen: mehrere Namen in einer Zeile, Namen über der Anschrift, Telefonnummern mit Klammern und weitere Schreibweisen von Straßen werden verdeckt.
 - Gewöhnliche Belegzeilen wie „Reparatur Tür“ und die meisten Belegnummern bleiben für die KI lesbar. So kann sie das Konto besser vorschlagen.
 - Manche Kassenbons und Zeilen wie „Miete 01/2026 500,00“ hielten die KI ganz auf, das Konto kam dann vom Gerät. Jetzt klappt die Anfrage.
@@ -12,7 +26,6 @@ Android Code 31, Windows gleich, `sw.js` v327. **Was ist neu in 0.1.30 (Text fü
 - Auf älteren Android-Geräten stimmen die Höhen der Ansichten.
 
 **Grenzen:** Ein unbekannter Nachname allein im Satz („an Müller überwiesen“) bleibt für die KI lesbar; weitere benannte Grenzen in #518. Nicht am Gerät geprüft.
-**Inhalt:** #515, #517, #518. **Nach dem Ja:** CI auf main vollständig grün (auch „windows“ auf genau dem Stand) · `android-release.yml` (Tag `v0.1.30`, Commit = main) · `windows-release.yml` · Prüfsummen nachlesen · Nachweis hier.
 
 ## Stand: 0.1.29 veröffentlicht, 22. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro, Klaus' Ja dort)
 
@@ -24,9 +37,8 @@ Android Code 31, Windows gleich, `sw.js` v327. **Was ist neu in 0.1.30 (Text fü
   Der Lauf hat die Unterschrift von `aktuell-windows.json` geprüft und die Datei von außen geladen, Prüfsumme gleich.
 - **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus den Sitzungen gesperrt, die Downloads dort wurden nur im Lauf nachgelesen.
 
-**Nicht erneut auslösen, nächste Fassung 0.1.30** – nur auf Klaus' neues Ja.
+**Nicht erneut auslösen.**
 **Windows, zweiter Start:** 0.1.28 fehlten in 11 von 30 Starts Tresorordner und Speichern; mit dem neuen Startskript in 0 von 150 (Messung in der CI, Wechsel von alt auf neu).
-**Nächstes:** #513 (Seiten aus PDFs ohne Rest) und #515 (KI-Maske nachgebessert) auf main; Klaus schaut am Gerät (hoch und quer, Drei-Tasten-Leiste) und am PC; danach BookLedger-Basic.
 
 **Warum nicht 0.1.28:** Windows 0.1.28 ist seit 10.12.2026 mit älterem Inhalt auf dem Update-Server (Lauf 48475411295, Commit `970707f`,
 `BookLedgerPro-Windows-0.1.28-x64-setup.exe`, 118 139 192 B; der Nachweis fehlte hier). Android 0.1.28 gab es nie, dort ist 0.1.27 die letzte. Eine höhere Nummer erreicht alle.

@@ -1,5 +1,12 @@
 # Sitzungs-Log
 
+## 2026-12-22 (Nacht) — 0.1.30 veröffentlicht, Basic auf demselben Stand (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Nachweis 0.1.30 für Android und Windows in `docs/PULS.md`, Werte aus den Protokollen der Läufe gelesen; Ursache des ersten roten Android-Versuchs geklärt (Emulator-Abbild von Google unlesbar).
+**Stand:** Android Lauf 51142905451 (Versuch 2) und Windows Lauf 51142909749 grün; BookLedger-Basic #63 gemergt.
+**Nächstes:** `claude/gradle-vorrat` als Entwurf; restliche Telefon-Schreibweisen; „Text ändern“ am Ort; nächste Fassung 0.1.31 nur auf Klaus' neues Ja.
+**Offen:** nicht am Gerät, nicht am eigenen Windows-PC.
+
 ## 2026-12-22 (später Abend) — Maske, zweite Runde nach der Durchsicht (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Funde R1 bis R3 und die kleineren behoben, Maskenkern auf Workflow PDF Pro 1.0.32, Name am Anschriftfeld, Vorauswahl auch für Nummern, Telefonnummern ohne Beschriftung (Ländervorwahl, Klammern), Fehlermeldung ohne den Text; Suchfeld verlor gleich nach dem Zeichnen den Fokus (`mikro.js`, #517; daran scheiterten `smoke_ki_maske` auf main und mal `smoke_umbau11`); `sw.js` v327. Übertrag nach
