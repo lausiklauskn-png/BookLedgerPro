@@ -21,6 +21,11 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**Vorarbeit 0.1.32, nicht veröffentlicht (22.12.2026, geleitet von HS-WPP; `sw.js` v330):** „Genau“ unter Windows: seit 0.1.29 läuft dort kein Service Worker mehr, und die Rechenfäden von onnxruntime bekommen in der WebView2 ihre
+Datei nicht; jede gescannte Seite wartete 120 s, dann las „Schnell“ (im Browser nachgestellt; am echten Windows nur in Workflow PDF Pro gemessen). **Die Behebung steckt im gemeinsamen Lesekern und kommt nur über den neuen Pin, sobald sie auf
+WPP-main liegt; bis dahin sind zwei Zeilen in `smoke_lesekern` (Teil C) und eine in `installed.mjs` mit Absicht rot.** BLP-eigen fertig: nach einem Fehlschlag liest „Schnell“ bis zum Neustart (`stand.ausgefallen` in
+`assets/lesekern-anschluss.js`, Hinweis in den Einstellungen) · `ohne-worker.js` räumt den alten Programm-Vorrat auch ohne angemeldeten Worker weg. Umweg bis dahin: Einstellungen → Texterkennung → „Schnell“.
+
 **Für 0.1.31, nicht veröffentlicht (22.12.2026, geleitet von HS-WPP; `sw.js` v328):** zwei unnötige Sperren der KI-Maske weg. Ein Betrag, der zufällig einer gespeicherten
 Nummer gleicht („1.234,56“ und Telefon 123456), bleibt lesbar; sicher ist das nur mit Cent und Tausenderpunkt oder wenn der Wert den ganzen Betrag ausfüllt (`nurBetrag` in `maske.js`, gilt auch in der
 Gegenkontrolle), sonst wird der Wert verdeckt („471199,20“). Der Betrag hinter Datum oder Telefon zählt nicht mehr zur Telefonnummer (`ohneBetrag` in `ner.js`: „01-12-26 45,00“, auch die Cent davor: „45,00 01-12-26“). Gespeicherte Telefonnummern gelten auch

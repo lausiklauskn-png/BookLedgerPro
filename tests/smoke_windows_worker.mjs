@@ -44,7 +44,10 @@ try {
   const vorher = seiten; await p.waitForTimeout(1200); ok('keine Schleife beim Neuladen', seiten === vorher && await p.evaluate(() => Number(sessionStorage.getItem('blp_ohne_worker'))) === 1, seiten + ' ' + vorher); await k.close();
   k = await start(); await k.addInitScript(skript); p = k.pages()[0] || await k.newPage(); await p.goto(U); await p.waitForTimeout(500); z = await zustand(p);
   ok('mit Hülle: keine Meldung, Eingaben gehen', await p.evaluate(() => !document.querySelector('[data-ohne-huelle]') && !document.body.inert));
+  await p.evaluate(async () => { await (await caches.open('blpr-shell-v300')).put('/rest', new Response('rest')); });
   ok('nächster Start: sofort sauber, ohne Neuladen', z.huelle === 'object' && !z.controller && z.angemeldet === 0 && await p.evaluate(() => sessionStorage.getItem('blp_ohne_worker')) === null, JSON.stringify(z)); await k.close();
+  k = await start(); await k.addInitScript(skript); p = k.pages()[0] || await k.newPage(); await p.goto(U); await p.waitForTimeout(600); z = await zustand(p);
+  ok('liegen gebliebener Programm-Vorrat ist beim nächsten Start weg, auch ohne angemeldeten Worker; Geteiltes und Modelle bleiben', z.vorraete.slice().sort().join() === 'blpr-geteilt,blpr-lesekern-probe,transformers-cache' && z.buchung === 'Buchung 42', JSON.stringify(z)); await k.close();
   // Hülle fehlt ganz ohne Worker (unbekannte Ursache): nicht still weiterlaufen
   huelleGeht = false; k = await start(); await k.addInitScript(skript); p = k.pages()[0] || await k.newPage(); await p.goto(U); await p.waitForSelector('[data-ohne-huelle]', { timeout: 5000 }).catch(() => {});
   const meldung = await p.evaluate(() => (document.querySelector('[data-ohne-huelle]') || {}).textContent || ''); await p.mouse.click(200, 60).catch(() => {}); await p.evaluate(() => document.getElementById('feld').focus()); await p.keyboard.type('abc');

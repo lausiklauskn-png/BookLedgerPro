@@ -57,6 +57,8 @@ const TYP = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text
 function server(isoliert) {
   const kopf = isoliert ? JSON.parse(readFileSync(join(WURZEL, 'windows/src-tauri/tauri.conf.json'), 'utf8')).app.security.headers : {};
   const s = createServer(async (req, res) => {
+    // WebView2: ein Worker, den ein Worker startet, bekommt keine Datei der App (gemessen in Workflow PDF Pro am Windows-Rechner der CI, 22.12.2026)
+    if (isoliert && /\.mjs$/.test(req.url) && req.headers['sec-fetch-dest'] === 'worker') { s.innere = (s.innere || 0) + 1; return res.destroy(); }
     const pfad = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     for (const [k, v] of Object.entries(kopf || {})) res.setHeader(k, v); // wie Tauri: auf JEDER Antwort
     if (pfad === '/__probe.html') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(PROBE); }
@@ -118,15 +120,17 @@ try {
     const w = await window.Tesseract.createWorker('deu', 1, window.__opt());
     const t0 = performance.now(); const e = await w.recognize(P.c, {}, { blocks: true, text: true }); const ms = performance.now() - t0;
     const text = window.__zeilen(e).map((l) => l.text).join(' '); const letzte = { ...window.WFPLesekern.stand.letzte };
-    const echt = window.WFPPaddleLeser.lesen; window.WFPPaddleLeser.lesen = () => Promise.reject(new Error('Probe: Modell fehlt'));
-    const e2 = await w.recognize(P.c, {}, { blocks: true, text: true }); const ersatz = { ...window.WFPLesekern.stand.letzte }; window.WFPPaddleLeser.lesen = echt;
+    const echt = window.WFPPaddleLeser.lesen; let versuche = 0; window.WFPPaddleLeser.lesen = () => { versuche++; return Promise.reject(new Error('Probe: Modell fehlt')); };
+    const e2 = await w.recognize(P.c, {}, { blocks: true, text: true }); const ersatz = { ...window.WFPLesekern.stand.letzte };
+    const e3 = await w.recognize(P.c, {}, { blocks: true, text: true }); const danach = { versuche, wahl: window.WFPLesekern.wahl(), leser: window.WFPLesekern.stand.letzte.leser, ersatz: window.WFPLesekern.stand.letzte.ersatz || null, liest: /Zeile/.test(e3.data.text) }; window.WFPPaddleLeser.lesen = echt;
     await w.terminate(); window.WFPLesekern.waehlen('schnell');
-    return { ms, cer: window.__lev(wahr, text) / wahr.length, letzte, ersatz, ersatzText: e2.data.text.slice(0, 40), schwelle: e.data.unsicherSchwelle, threads: window.WFPPaddleLeser.letzte()?.threads };
+    return { ms, cer: window.__lev(wahr, text) / wahr.length, letzte, ersatz, danach, ersatzText: e2.data.text.slice(0, 40), schwelle: e.data.unsicherSchwelle, threads: window.WFPPaddleLeser.letzte()?.threads };
   }, SEITE);
   console.log(`  PaddleOCR ${(b.ms / 1000).toFixed(1)} s (Fäden ${b.threads}), Zeichenfehler ${(b.cer * 100).toFixed(1)} %`);
   ok('Genau: PaddleOCR liest die geputzte Seite genauer als Tesseract', b.letzte.leser === 'paddle' && !b.letzte.ersatz && b.cer < 0.03 && b.cer <= a.an, `${b.cer} · ${JSON.stringify(b.letzte)}`);
   ok('Genau: Schwelle unsicherer Wörter 0,52 (PaddleOCR)', b.schwelle === 0.52);
   ok('Genau scheitert → Tesseract liest dieselbe Seite (Ersatz)', b.ersatz.leser === 'tesseract' && /Probe: Modell fehlt/.test(b.ersatz.ersatz || '') && /Zeile/.test(b.ersatzText), JSON.stringify(b.ersatz));
+  ok('nach einem Fehlschlag wird „Genau“ bis zum Neustart nicht mehr versucht, die Wahl bleibt gemerkt', b.danach.versuche === 1 && b.danach.leser === 'tesseract' && !b.danach.ersatz && b.danach.wahl === 'genau' && b.danach.liest, JSON.stringify(b.danach));
   // Einstellungen: Texterkennung (360 px)
   await page.setViewportSize({ width: 360, height: 800 });
   await page.evaluate(() => window.__p.navigate('settings'));
@@ -135,6 +139,8 @@ try {
   ok('Einstellungen → Texterkennung: Genau/Schnell, „ab Werk“, Lizenzzeile, kein Querlaufen bei 360 px', e && /Genau \(PaddleOCR\)/.test(e.text) && /Schnell \(Tesseract\)/.test(e.text) && /Apache-2\.0/.test(e.text) && /ONNX Runtime Web \(MIT\)/.test(e.text) && e.knoepfe.some((x) => /ab Werk\*$/.test(x)) && e.breit <= 360, JSON.stringify(e));
   await page.click('[data-texterkennung] .seg:first-child');
   ok('Wahl „Genau“ wird gemerkt', await page.evaluate(() => localStorage.getItem('blpr_texterkennung_v1') === 'genau' && window.WFPLesekern.wahl() === 'genau'));
+  ok('die Einstellungen sagen sichtbar, dass bis zum Neustart „Schnell“ liest', await page.evaluate(() => { const p = document.querySelector('[data-ocr-ausfall]'); return !!p && p.getClientRects().length > 0 && /Bis zum Neustart liest „Schnell“/.test(p.textContent) && document.documentElement.scrollWidth <= 360; }));
+  await page.click('[data-texterkennung] .seg:nth-child(2)'); ok('bei „Schnell“ kein Hinweis', await page.evaluate(() => !document.querySelector('[data-ocr-ausfall]')));
   ok('keine Seitenfehler (A/B)', fehler.length === 0, fehler.join(' | '));
   await page.close();
 
@@ -158,6 +164,7 @@ try {
   console.log('  Windows-Lage:', JSON.stringify(c));
   ok('isoliert (COOP/COEP wie tauri.conf.json), mehrere Fäden möglich', c.isoliert === true && c.mehrfaden === true);
   ok('Windows: isoliert + mehrere Kerne → „Genau“ ab Werk; PaddleOCR liest mit mehreren Fäden', c.vorgabe === 'genau' && c.leser === 'paddle' && c.threads > 1, JSON.stringify(c));
+  ok('Windows: die Rechenfäden holen ihre Datei nicht selbst (die WebView2 liefert sie ihnen nicht)', !s2.innere, s2.innere);
   ok('Rahmen Angebotsplaner lädt in der isolierten Seite', c.calc === true);
   ok('fremdes Bild ohne CORP lädt (credentialless)', c.bild === 'geladen');
   ok('keine Blockade durch Isolation (Worker, blob:, Cross-Origin)', blockiert.length === 0, blockiert.join(' | '));

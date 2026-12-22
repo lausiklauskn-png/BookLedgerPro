@@ -1281,6 +1281,7 @@ function texterkennungSection(seg) {
   const opt = [['genau', t('ocr.genau')], ['schnell', t('ocr.schnell')]].map(([v, n]) => [v, v === L.vorgabe ? `${n} · ${t('ocr.abWerk')}` : n]);
   return el('div', { 'data-texterkennung': '' }, [
     seg(t('ocr.titel'), 'texterkennung', opt, L.wahl(), (v) => { L.waehlen(v); paint(); }, t('ocr.hint') + ' ' + t('ocr.lizenz')),
+    L.wahl() === 'genau' && L.stand?.ausgefallen ? el('p', { 'data-ocr-ausfall': '', role: 'status', text: t('ocr.ausfall') }) : null,
   ]);
 }
 

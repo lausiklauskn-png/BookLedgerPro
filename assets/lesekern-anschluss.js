@@ -8,6 +8,9 @@
  * automatisch aufgeteilt (PSM 3 statt PSM 6), Kästen auf die ungeputzte Seite zurückgerechnet, Wortebene (data.woerter/unsicher).
  * Das gespeicherte Bild/PDF wird nie verändert.
  *
+ * Antwortet „Genau“ einmal nicht (Zeit abgelaufen, Fehler), liest „Schnell“ dieselbe Seite UND alle weiteren bis zum Neustart (22.12.2026):
+ * sonst wartete jede Seite eines Stapels wieder die volle Frist von zwei Minuten. Die gemerkte Wahl bleibt, die Einstellungen sagen es.
+ *
  * Ausgenommen: der Prüfkern (assets/pruefer-anhang.js). Er sucht versteckte Anweisungen, auch blasse – Schutz bleibt unverändert.
  * Ab Werk an. Aus nur für Proben/Gegenproben: localStorage „blpr_seite_putzen_v1“ = „aus“.
  */
@@ -25,7 +28,7 @@
   var GENAU_AB_WERK = windows;
   var VORGABE = GENAU_AB_WERK && mehr && (navigator.hardwareConcurrency || 1) >= 2 ? 'genau' : 'schnell';
   function wahl() { try { var w = localStorage.getItem(LESER); return w === 'schnell' || w === 'genau' ? w : VORGABE; } catch (_) { return VORGABE; } }
-  var stand = { fassung: Kern.FASSUNG, geputzt: 0, ausgelassen: 0, paddle: 0, ersatz: 0, letzte: null };
+  var stand = { fassung: Kern.FASSUNG, geputzt: 0, ausgelassen: 0, paddle: 0, ersatz: 0, ausgefallen: false, letzte: null };
   function an() { try { return localStorage.getItem(SCHLUESSEL) !== 'aus'; } catch (_) { return true; } }
   function vomPruefkern() { try { return /pruefer-anhang\.js/.test(String(new Error().stack || '')); } catch (_) { return false; } }
   window.WFPLesekern = {
@@ -36,8 +39,8 @@
   Kern.fensterAnbinden(window, {
     an: an,
     leser: function () { return wahl() === 'genau' ? 'paddle' : 'tesseract'; },
-    paddle: function () { return window.WFPPaddleLeser || null; },
+    paddle: function () { return stand.ausgefallen ? null : window.WFPPaddleLeser || null; },
     auslassen: function () { var j = vomPruefkern(); if (j) stand.ausgelassen++; return j; },
-    melde: function (m) { stand.geputzt++; stand.letzte = m; if (m.leser === 'paddle') stand.paddle++; if (m.ersatz) { stand.ersatz++; stand.ersatzGrund = m.ersatz; } }
+    melde: function (m) { stand.geputzt++; stand.letzte = m; if (m.leser === 'paddle') stand.paddle++; if (m.ersatz) { stand.ersatz++; stand.ersatzGrund = m.ersatz; stand.ausgefallen = true; } }
   });
 })();

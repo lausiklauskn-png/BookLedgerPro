@@ -23,8 +23,9 @@
   const sw = navigator.serviceWorker; if (!sw) { wachen(); return; }
   try { ServiceWorkerContainer.prototype.register = () => Promise.reject(new Error('In der Windows-App gibt es keinen Service Worker')); } catch { /* dann bleibt sw.js, das hier nichts übernimmt */ }
   const abmelden = async () => {
-    const alle = await sw.getRegistrations(); if (!alle.length) return;
+    const alle = await sw.getRegistrations();
     await Promise.all(alle.map((r) => r.unregister().catch(() => false)));
+    // Auch ohne angemeldeten Worker nachsehen: der alte legt beim Abmelden manchmal noch etwas ab, das bliebe sonst für immer liegen
     for (const name of await caches.keys()) if (name.startsWith('blpr-shell-')) await caches.delete(name);
   };
   if (!sw.controller) { abmelden().catch(() => {}); wachen(); return; }
