@@ -40,6 +40,8 @@ const ALLE = [
   [R, 'Ziffern in anderer Schrift', 'src/ai/maske.js', '=> suchform(ebnen(t))', '=> ebnen(t)'],
   [R, 'Telefon mit Punkt lesbar', 'src/ai/maske.js', '    t = kontaktFinden(t, merke);\n', ''],
   [R, 'Firmenname nimmt die Zeile davor mit', 'src/ai/namensmuster.js', '|&|\\\\+)(?:[ \\\\t]+(?:', '|&|\\\\+)(?:\\\\s+(?:'],
+  [R, 'Telefon mit Vorwahl in Klammern lesbar', 'src/ai/maske.js', '(\\(0\\d{1,5}\\)', '(\\(x\\d{1,5}\\)'],
+  [R, 'Telefon mit Ländervorwahl lesbar', 'src/ai/maske.js', '((?:\\+[1-9]\\d{0,2}|00', '((?:x[1-9]\\d{0,2}|00'],
   [R, 'abgekürzter Vorname lesbar', 'src/ai/namensmuster.js', 'for (const k of src.matchAll(KURZ_RE)) {', 'for (const k of []) {'],
   [M, 'Fehlermeldung trägt den Text', 'src/ai/kiTor.js', "throw e instanceof KiSperre ? e : new KiSperre('Der Text ließ sich nicht sicher verdecken.');", 'throw e;'],
   [R, 'Rest einer Wortfolge fällt weg', 'src/ai/namensmuster.js', 'if (k.grund !== MUSTER_GRUND.ZWEI_WOERTER) continue;', 'continue;'],

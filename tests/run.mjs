@@ -8530,6 +8530,11 @@ await section('KI-Maske: jeder Text an die KI wird verdeckt (src/ai/maske.js, er
   ok('ein Firmenname nimmt die Zeile davor nicht mit', !/Wolkenrath/.test(geht('12345 Musterstadt\nTore Wolkenrath Handel GmbH')), geht('12345 Musterstadt\nTore Wolkenrath Handel GmbH'));
   ok('Sachwort in der Absenderzeile bleibt lesbar', geht('Tankstelle Wolkenrath · Beispielweg 3 · 12345 Musterstadt') === 'Tankstelle [[NAME_1]] · [[ADRESSE_1]] · [[ORT_1]]', geht('Tankstelle Wolkenrath · Beispielweg 3 · 12345 Musterstadt'));
   ok('„z. B. Papier“ ist kein Name', geht('z. B. Papier und Toner') === 'z. B. Papier und Toner');
+  for (const t of ['+49 (0) 4321 987654', '(04321) 987654', '0049 (0) 171 2345678', '+49 (4321) 98 76 54', '04321 - 987654', '+49(0)4321/987654', '0 43 21 / 98 76 54', '+49.4321.987654', '04321987654', '+41 (0)44 123 45 67', '(0171) 234 56 78', '04321/987654-12']) {
+    const b = [{ wert: '04321 987654', typ: 'TELEFON' }, { wert: '+49 (0) 4321 987654', typ: 'TELEFON' }], r = [geht(`Büro ${t} zahlt`), nachrichtenVerdecken([{ role: 'user', ...ki`${`Büro ${t} zahlt`}` }], { P, anker: b }).daten[0]];
+    ok('Telefon ohne Beschriftung verdeckt, mit und ohne Kundeneintrag: ' + t, r.every((x) => x === 'Büro [[TELEFON_1]] zahlt'), r.join(' | '));
+  }
+  for (const t of ['Zähler 00123456', 'Umsatz 2026 (2025) 120000 118000', 'Betrag 0,50 EUR (0,25 EUR)', 'Menge 10 (100) 20', 'Pos 01 02 03', 'Artikelnummer 0123456789', 'Zeitraum 01.10.2026 - 31.10.2026', 'Differenz +1.234,56 EUR']) ok('keine Telefonnummer: ' + t, geht(t) === t, geht(t));
   // Unabhängige Durchsicht 22.12.2026: mehrere Personen in einer Zeile, sehr lange Zeilen, Wort mit vielen Strichen, Straßen, Randzellen
   for (const [t, soll] of [['Herr Müller Mara Testfeld Ole Sommer 20,00', /^Herr (?:\[\[\w+\]\] ?)+20,00$/], ['Herr Müller Diesel Tankfüllung Aral Tjark Wolkenrath', /^(?!.*(?:Müller|Tjark|Wolkenrath))/], ['Kunde Lena Kowalzik Ole Sommer Tore Sandmoor zahlt', /^Kunde (?:\[\[\w+\]\] ?)+zahlt$/], ['Muster GmbH Ole Wolkenrath', /^(?!.*(?:Ole|Wolkenrath))/],
     ['Hans Beispiel Kfz-Haftpflicht-Schaden-Regulierungs-Vertrag-Nummer-Alt-Neu', /^\[\[PERSON_1\]\] Kfz-/], ['Mara Testfeld Rechnung', /^\[\[PERSON_1\]\] Rechnung$/], ['Tankbeleg-Wolkenrath', /^Tankbeleg-\[\[PERSON_1\]\]$/], ['Bäckerei Sonnenschein Rechnung', /^Bäckerei \[\[PERSON_1\]\] Rechnung$/],

@@ -49,6 +49,11 @@ const REGELN = [
   // Telefon mit beliebigen Trennern, auch Punkt
   ['TELEFON', new RegExp(`${L}(?:tel(?:efon(?:nummer)?)?|mobil(?:nummer|telefon)?|handy(?:nummer)?|fax|telefax|rufnummer|phone|fon)\\.?${TRENN}(\\(?\\+?\\d[\\d ()./-]{4,20}\\d)`, 'giu'), (v) => ZIFF(v) >= 6],
   ['TELEFON', /(?<![\p{L}\p{N}.,/-])((?:\+\d{2}|0049|0)[ ]?(?:\(0\))?[ ]?1[5-7]\d[ ./-]?\d(?:[ ./-]?\d){5,8})(?![\p{L}\p{N}])/gu],
+  // ohne Beschriftung: mit Ländervorwahl („+49 (0) 4321 987654“), Vorwahl in Klammern, mit Strich oder in Zweiergruppen, in einem Stück
+  ['TELEFON', /(?<![\p{L}\p{N}.,/-])((?:\+[1-9]\d{0,2}|00(?:4[013-9]|3[0-469]|42[01]|35[0-9]|33|1))(?:[ ./()-]{0,3}\d){6,12}(?:[ ]?-[ ]?\d{1,4})?)(?![\p{L}\p{N}]|[.,]\d)/gu],
+  ['TELEFON', /(?<![\p{L}\p{N}])(\(0\d{1,5}\)[ ./-]{0,3}\d(?:[ ./-]{0,2}\d){3,9}(?:[ ]?-[ ]?\d{1,4})?)(?![\p{L}\p{N}]|[.,]\d)/gu],
+  ['TELEFON', /(?<![\p{L}\p{N}.,/-])(0[1-9]\d{1,4}[ ]?[-/][ ]?\d{5,9}(?:[ ]?-[ ]?\d{1,4})?|0(?:[ ]\d{2}){1,2}[ ]?[-/][ ]?\d{2}(?:[ ]\d{2}){1,3})(?![\p{L}\p{N}]|[.,]\d)/gu],
+  ['TELEFON', /(?<![\p{L}\p{N}.,/-]|(?:nummer|nr\.?|code|EAN)[ ]?:?[ ]?)(0[1-9]\d{8,10})(?![\p{L}\p{N}]|[.,]\d)/giu],
   // Anschrift: Straße mit Hausnummer (auch ohne Lücke), auch ohne übliche Endung vor PLZ und Ort
   // (ohne i-Schalter: mit ihm träfe \p{Lu} auch Kleinbuchstaben und die Regel nähme den Satz davor mit)
   ['ADRESSE', new RegExp(`(?<![\\p{L}\\p{N}])((?:\\p{Lu}[\\p{L}.]*[ -]){0,3}(?:\\p{Lu}[\\p{L}.-]*?)?(?:${STRASSENENDE})[ ]?\\d{1,4}(?:[ ]?[a-zA-Z](?!\\p{L}))?(?:[ ]?[-/][ ]?\\d{1,4}[a-zA-Z]?)?)(?![\\p{L}\\p{N}])`, 'gu'), (v) => /^\p{Lu}/u.test(v), ohneBelegwort],
@@ -210,7 +215,6 @@ export function maskeBauen({ P, anker = [] }) {
     for (const re of [BETRAG, DATUM_NACH_WORT]) t = t.replace(re, (m) => { frei.push(m); return `⟦f${frei.length}⟧`; });
     t = t.replace(BELEGNR, (m) => { if (nummernBekannt.some((w) => nurZeichen(m).includes(w) || w.includes(nurZeichen(m)))) return m; frei.push(m); return `⟦f${frei.length}⟧`; });
     // Schicht 2
-    t = kontaktFinden(t, merke);
     t = strassenVorab(t, merke);   // „Straße des 17. Juni 5“, „Karl-Marx-Straße Nr. 5“ – ohne PLZ
     for (const [typ, re, pruef, kuerze] of REGELN) {
       t = t.replace(re, (ganz, w) => {
@@ -219,6 +223,7 @@ export function maskeBauen({ P, anker = [] }) {
         const i = ganz.lastIndexOf(w); return ganz.slice(0, i) + merke(w.trim(), typ) + ganz.slice(i + w.trimEnd().length);
       });
     }
+    t = kontaktFinden(t, merke);
     // Name über Straße und PLZ/Ort oder davor in derselben Zeile, auch in Großbuchstaben, allein stehend und hinter „c/o“; „REWE“ und „Aral Tankstelle“ bleiben lesbar.
     // Vor den bekannten Namen: sonst bliebe von „BO REISTEDT“ der unbekannte Teil neben dem bekannten stehen.
     if (art !== 'datei') t = namenAmAnschriftfeld(t, (n, typ) => { const v = sachwortVorn(n); return n.split(/[\s-]+/).every((w) => istStopp(w) || istBelegwort(w)) ? n : v + merke(n.slice(v.length), typ); }, schutz.map(klein), (m) => /^\[\[(?:\w+_)?(?:ADRESSE|ORT)_\d+\]\]$/.test(marken[/^⟦m(\d+)⟧$/.exec(m)?.[1] - 1] ?? ''));

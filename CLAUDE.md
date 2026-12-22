@@ -38,13 +38,13 @@ Bleibt in der Begründung ein Platzhalter übrig, kommt sie vom Gerät (`mitPlat
 nur die Seitenleiste neu (`leisteStellen` in `shell.js`), nie den Inhalt; Manifest mit voller `configChanges`-Liste + `adjustResize`. **Prüfkern:** `pruefer-anhang.js` aus
 Auslieferung-Pruefer @ `1c48d1c`, `eingang.js` aus Workflow PDF Pro. **`smoke_belege`** war seit „Textebene zuerst“ veraltet (14 rot, Abschnitte E–M liefen nicht); umgestellt,
 dabei App-Fehler gefunden und behoben: die Marke „gereinigt“ lag unter dem Belegnamen. `sw.js` v322. Proben `run.mjs` (drei Abschnitte „KI-Maske“/„Eingaben“) · `smoke_ki_maske` 20 · `smoke_ki_richter` 10 ·
-`smoke_eingaben` 9 · `smoke_pruefkern` 5 · `smoke_belege` 101 · `gegenprobe_uebertrag` 47/47 (CI-Job „browser“) · Emulator-Job „umstellungen“ in `android.yml`
+`smoke_eingaben` 9 · `smoke_pruefkern` 5 · `smoke_belege` 101 · `gegenprobe_uebertrag` 49/49 (CI-Job „browser“) · Emulator-Job „umstellungen“ in `android.yml`
 (`tools/native/umstellungen-pruefen.py`: Schrift, fette Schrift, Sprache, Dunkelmodus, Größe, Drehung ohne Neustart; Gegenprobe-APK mit der alten Liste). ⚠ Grenzen: ein unbekannter Nachname ganz allein ohne Zusammenhang bleibt lesbar;
 Bilder an die Cloud-Texterkennung gehen unverdeckt (mit Rückfrage); die Netz-Frage im Mycel-Fenster und bei „Netz“ (nur mit Haken) geht im Klartext an andere Knoten; Cloud-Sprache bekommt den Ton; die eingebetteten Apps gehen nicht durch diese Tür;
 nichts am Gerät. Offen: „Text ändern“ am Ort.
 
 **Maske, zweite Runde (22.12.2026, nach unabhängiger Durchsicht; für 0.1.30, nicht veröffentlicht):** Maskenkern aus Workflow PDF Pro 1.0.32 (`6f9e518`, Pin). Dazu `namenAmAnschriftfeld` (Name über der Anschrift, auch
-GROSS, c/o, Absenderzeile; steht **vor** den bekannten Namen), `kontaktFinden`, `strassenVorab`, `suchform` (Ziffern in anderer Schrift). `namensmuster.js`: überlappende Wortfolgen behalten ihren Rest („Herr Müller Mara
+GROSS, c/o, Absenderzeile; steht **vor** den bekannten Namen), `kontaktFinden`, `strassenVorab`, `suchform` (Ziffern in anderer Schrift), Telefonnummern ohne Beschriftung (Ländervorwahl, Klammern). `namensmuster.js`: überlappende Wortfolgen behalten ihren Rest („Herr Müller Mara
 Testfeld …“), unpassendes letztes Wort verwirft das Fenster nicht mehr („Mara Testfeld Rechnung“), „L. …“, „gez. …“, „i. A. …“, „Tankbeleg-…“; Firmennamen gehen nicht über den Zeilenwechsel. Werte über 400 Zeichen
 werden nie Suchausdruck (`LANG`). **Fehler beim Verdecken gehen nur als fester Satz hinaus** (`kiTor.js`; die Meldung eines Suchausdrucks trägt den Text). Tabellen: leere Randzellen verschieben nichts mehr. Vorauswahl auch
 für Telefon, Mail, Nummern (2000 Kunden 0,2 s). Zufallsvergleich, 4500 erfundene Texte: lesbarer Name in 0 (vorher in 2508). ⚠ Bleibt lesbar: ein unbekannter Nachname allein im Satz („an Kowalzik überwiesen“). `sw.js` v327.
