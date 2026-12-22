@@ -6,6 +6,13 @@
 **Stand:** `run.mjs` 3432/0 · `smoke_ki_maske` 29 · `smoke_belege` 101 · `smoke_frage` 16 · `smoke_handnamen` 21 · `smoke_design` 92 · `smoke_handyraender` 200 · neue Gegenproben 4/4 · 780 deutsche Zeichenketten aus den Proben: 5 gefragt, alle mit englischem Text.
 **Nächstes:** Baustein `pro-copilot-fremd.mjs` aus Workflow PDF Pro 1.0.33 mit Pin, danach entscheiden, ob die Rückfrage bleibt; BookLedger Basic. **Offen:** nicht am Gerät; keine echte Antwort von Mistral; Arabisch nur in der Erkennung geprüft.
 
+## 2026-12-22 (Nacht) — 0.1.31 veröffentlicht, 0.1.32 vorbereitet (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Rückfrage vor dem Senden fremdsprachiger Texte (#523), 0.1.31 vorbereitet (#524), von HS-WPP für Android und Windows veröffentlicht, Basic #64 nachgezogen; Nachweis in `docs/PULS.md`. Auf #525: „Genau“ unter Windows (Lesekern Fassung 3, Merker nach einem Ausfall), Vorrat aufräumen, Namen hinter Beschriftungen, Spiegel für Maven Central mit Prüfsummen-Lauf.
+**Stand:** #525 ist Entwurf, Fassung 0.1.32 (Android Code 33, `sw.js` v330). Eine andere Sitzung prüft die Maskenregel unabhängig.
+**Nächstes:** Funde der Prüfung und „Herr von …“, „HERR …“ in Großbuchstaben beheben; Prüfsummenliste eintragen; CI grün; Lesekern-Pin auf Workflow-PDF-Pro-main, sobald 1.0.33 dort liegt; danach gemeinsame Erkennung fremder Sprachen, weitere Telefon-Schreibweisen, „Text ändern“ am Ort.
+**Offene Grenzen:** nichts am Gerät geprüft; ein fremdsprachiges Stück mitten in deutschem Text fällt der App noch nicht auf.
+
 ## 2026-12-22 (Nacht) — Vorarbeit 0.1.31: zwei unnötige Sperren der KI-Maske (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Betrag gleich gespeicherter Nummer und „Datum mit Strichen + Betrag“ sperren nicht mehr; gespeicherte Telefonnummern auch ohne führende 0 verdeckt; Fensterabruf der Emulator-Proben gemeinsam (`tools/native/fenster.py`), auch bei der Prüfung der signierten APK. `sw.js` v328.

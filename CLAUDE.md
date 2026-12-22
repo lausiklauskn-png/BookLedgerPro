@@ -33,7 +33,7 @@ nächste Feld („Nachname: … Vorname: …“). `beschriftungVerdecken` in `ma
 einer Rolle („Kunde: jorin mooskamp“) und ein einzelnes Wort hinter „Absender“/„Kind“ ohne Doppelpunkt. Mehr als 200 Leerzeichen am Stück werden vor dem Verdecken gekürzt (`KONTEXT_RE` rechnete daran quadratisch, 100 000 Zeichen vier Sekunden; steckt auch im
 gepinnten Maskenkern, dort zu beheben). Tabellen mit 20 000 Zellen in einer Zeile: 0,2 s.
 
-**Für 0.1.31, nicht veröffentlicht (22.12.2026, geleitet von HS-WPP; `sw.js` v328):** zwei unnötige Sperren der KI-Maske weg. Ein Betrag, der zufällig einer gespeicherten
+**KI-Maske, Beträge und Nummern (in 0.1.31; 22.12.2026, geleitet von HS-WPP; `sw.js` v328):** zwei unnötige Sperren der KI-Maske weg. Ein Betrag, der zufällig einer gespeicherten
 Nummer gleicht („1.234,56“ und Telefon 123456), bleibt lesbar; sicher ist das nur mit Cent und Tausenderpunkt oder wenn der Wert den ganzen Betrag ausfüllt (`nurBetrag` in `maske.js`, gilt auch in der
 Gegenkontrolle), sonst wird der Wert verdeckt („471199,20“). Der Betrag hinter Datum oder Telefon zählt nicht mehr zur Telefonnummer (`ohneBetrag` in `ner.js`: „01-12-26 45,00“, auch die Cent davor: „45,00 01-12-26“). Gespeicherte Telefonnummern gelten auch
 ohne führende 0. ⚠ „04321 987654 EUR“ und „04321 987654,20“ sperren weiter (nicht zu trennen); nur die Durchwahl („987654“) bleibt lesbar. Hinter einer Beschriftung („Tel.“, „Kunden-Nr.“, „Konto“,
@@ -41,7 +41,8 @@ ohne führende 0. ⚠ „04321 987654 EUR“ und „04321 987654,20“ sperren w
 gespeicherter 123456 sperren weiter; „49 4321 …“ ohne „+“ bleibt lesbar; schlechtester Fall 0,5 s statt 0,1 s (1000 Zeilen); eine **unbekannte** Nummer mit acht oder neun Ziffern am Stück („047960225“, auch hinter „Rückruf“) bleibt lesbar, wie auf main; ebenso „45,00 556677“ (ohne führende 0) und
 „45,00/01712345678“. Emulator-Proben lesen das Fenster gemeinsam über `tools/native/fenster.py`.
 
-**Windows 0.1.31 veröffentlicht 22.12.2026** (`37d4f3a4…a1d7`, aus `d4b9c59`, eigener Server; #521, #523); Android 0.1.31 (Code 32) bis zum Stand dieses Eintrags nicht (Maven Central drosselte). Nachweis `docs/PULS.md`; nicht erneut auslösen.
+**0.1.31 veröffentlicht 22.12.2026** (Klaus' Ja über HS-WPP; Android Code 32 `f407b281…3d2f`, Windows `37d4f3a4…a1d7`, beide aus `d4b9c59`, eigener Server; `sw.js` v329; Inhalt #521, #523);
+Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.32** nur auf Klaus' neues Ja. Nicht am Gerät. BookLedger Basic auf demselben Stand (#64 dort).
 
 **Rückfrage bei fremdsprachigem Text (22.12.2026, für 0.1.31, Zwischenlösung auf Bitte von HS-WPP; `sw.js` v329):** die Maske ist auf Deutsch ausgelegt; in anderen Sprachen bleiben Anschriften, Geburtsdaten,
 Ausweis- und Steuernummern oft lesbar (gemessen: 44 von 67 schweren Formen in acht Sprachen; auch in 0.1.29/0.1.30 und Basic). Bis der Baustein aus Workflow PDF Pro (`pro-copilot-fremd.mjs`, 1.0.33) da ist, fragt die eine
@@ -50,7 +51,7 @@ verdeckten Text). Nur ein ausdrückliches Ja sendet; es gilt für genau diesen T
 Wort („Call 555-010-0199“, „ur. 03.04.1980“) und nicht gelistete Sprachen in lateinischer Schrift ohne Sonderzeichen fallen nicht auf. Bilder an die Cloud-Texterkennung haben ihre eigene Rückfrage.
 
 **0.1.30 veröffentlicht 22.12.2026** (Klaus' Ja über HS-WPP; Android Code 31 `acf1aae8…fb51`, Windows `766ee3b0…c1fc`, beide aus `6372185`, eigener Server; `sw.js` v327; Inhalt #515, #517, #518);
-Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.31** nur auf Klaus' neues Ja. Nicht am Gerät. BookLedger Basic auf demselben Stand (#63 dort).
+Nachweis `docs/PULS.md`; nicht erneut auslösen. Nicht am Gerät.
 
 **0.1.29 veröffentlicht 22.12.2026** (Klaus' Ja über HS-WPP; Android Code 30 `798dcfea…dc17` aus `48963d2`, Windows `a7430c7d…fee8` aus `5ec6581`, eigener Server; Inhalt #510–#512, unter Windows dazu #514);
 Nachweis `docs/PULS.md`; nicht erneut auslösen. Nicht am Gerät.

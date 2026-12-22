@@ -12,15 +12,21 @@ Android Code 33, Windows gleich, `sw.js` v330. Inhalt #525.
 **Danach:** gemeinsame Erkennung fremder Sprachen (Quelle Familienakte), Baustein für andere Sprachen, weitere Telefon-Schreibweisen, „Text ändern“ am Ort.
 **Nach dem Ja:** CI auf main vollständig grün, auch „windows“ auf genau dem Stand · `android-release.yml` (Tag `v0.1.32`, Commit = main) · `windows-release.yml` · Prüfsummen nachlesen · Nachweis hier.
 
-## Stand: Windows 0.1.31 veröffentlicht, 22. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro, Klaus' Ja dort); Android 0.1.31 noch nicht
+## Stand: 0.1.31 veröffentlicht, 22. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro, Klaus' Ja dort)
 
 **BookLedgerPro 0.1.31** (Android Code 32, Windows gleich, `sw.js` v329), Inhalt #521, #523 (#519, #520, #522 nur Unterlagen und Bau), main `d4b9c59`.
 - **Windows:** Lauf 51169841549, `BookLedgerPro-Windows-0.1.31-x64-setup.exe`, 118 213 975 B, SHA-256
   `37d4f3a45961ca957c1c03345cb41eef621344d2ee4b1048315799ef525ea1d7` (Wert von HS-WPP; der Lauf hat die Datei nach dem Hochladen von außen geladen, Prüfsumme gleich), eigener Server
   `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.31-x64-setup.exe`.
-- **Android:** Lauf 51169836470, Versuch 1 rot: Maven Central wies Anfragen ab (HTTP 429), nichts veröffentlicht. Ein Neustart durch HS-WPP; scheitert auch er, geht es mit 0.1.32 weiter.
+- **Android:** Lauf 51169836470 (Versuch 2), Release `v0.1.31`, `BookLedgerPro-0.1.31.apk`, 106 020 523 B, SHA-256
+  `f407b281a77eedf4cf7ecf70d09ed138548405fa9ca6063adf06de211fb23d2f` (bei GitHub gegengelesen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.31.apk`.
+  Im Emulator (API 35) installiert, Tresor angelegt, dieselbe APK darüber installiert, Tresor noch da.
+- **Versuch 1 bei Android war rot, ohne App-Fehler:** Maven Central wies Anfragen ab (HTTP 429), veröffentlicht wurde dabei nichts. Abhilfe in 0.1.32 (Spiegel).
+- **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus den Sitzungen gesperrt, die Downloads dort wurden nur im Lauf nachgelesen.
 - **Bekannt unter Windows (auch 0.1.29 und 0.1.30):** „Genau“ wartet je gescannter Seite vermutlich zwei Minuten, dann liest „Schnell“ (nach dem Quelltext und im Browser nachgestellt). Umweg: Einstellungen → Texterkennung → „Schnell“.
-- **Nicht erneut auslösen.**
+
+**Nicht erneut auslösen, nächste Fassung 0.1.32** – nur auf Klaus' neues Ja.
+**BookLedger Basic:** #64 dort nach 0.1.31 gemergt (HS-WPP), Pin `d4b9c59`.
 
 **Was ist neu in 0.1.31 (Text für Klaus, alles seit 0.1.30):**
 - Ist ein Text überwiegend nicht auf Deutsch, fragt die App, bevor er an die KI geht. In anderen Sprachen kann sie Namen, Anschriften, Geburtsdaten und Ausweisnummern noch nicht sicher verdecken. Ohne dein „Trotzdem senden“ bleibt der Text auf dem Gerät.
