@@ -1,5 +1,17 @@
 # Sitzungs-Log
 
+## 2026-12-22 (Abend) — Stapel prüfen: geschnittene Belege ohne Reste anderer Seiten (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** gemeinsamer Aufräumer `assets/pro-pdf-rein.js` (Fassung 7, byte-gleich aus Workflow PDF Pro) beim Zerlegen eines Stapels; bleibt ein Rest, steht es beim Ergebnis und am Beleg. `sw.js` v324 (#513).
+**Offen:** früher abgelegte Belege bleiben unverändert und können Reste tragen; der Pin zeigt auf einen Zweig-Commit in Workflow PDF Pro und wird nachgezogen, sobald 1.0.32 dort auf main ist; nicht am Gerät.
+
+## 2026-12-22 (Abend) — 0.1.29 veröffentlicht, Windows startet auch beim zweiten Mal richtig (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** #512 (Randabstand der Android-App aus Workflow PDF Pro) und #514 (Windows-App ohne Service Worker, `windows/bridge/ohne-worker.js`); Nachweis für Android und Windows in `docs/PULS.md`.
+**Stand:** Android Lauf 51104318953, Windows Lauf 51115695312, beide grün. Windows-Messung in der CI: alt 11 von 30 Starts ohne Hülle, neu 0 von 150.
+**Nächstes:** #513 und #515 auf main, nächste Fassung 0.1.30 nur auf Klaus' neues Ja; Maskenkern aus WPP nachziehen, „Text ändern“ am Ort, Basic.
+**Offen:** nicht am Gerät, nicht am eigenen Windows-PC. Fünf Mess-Zweige `claude/diag-windows-*` liegen noch auf GitHub (Löschen von hier gesperrt).
+
 ## 2026-12-22 (Nachmittag) — Ränder des Systems: Android-Tasten verdecken nichts (Bausitzung BLP, Klaus über HS-WPP)
 
 **Was getan:** gemessen, was unter Tasten und Statuszeile liegt; ein gemeinsamer Abstandswert `--sicher-*` in `tokens.css`, alle Ansichten, Dialoge, Meldungen, Scanner, Karten-Vollbild,

@@ -24,8 +24,12 @@ let wirft = false; try { indexAnpassen('<html></html>', 'x'); } catch { wirft = 
 ok('indexAnpassen wirft ohne Anker (nicht raten)', wirft);
 wirft = false; try { indexAnpassen(ANKER + ANKER, 'x'); } catch { wirft = true; }
 ok('indexAnpassen wirft bei doppeltem Anker', wirft);
+{ const pin = JSON.parse(lies('native/fenster-herkunft.json')), pfade = Object.keys(pin.dateien);
+  ok('FensterRaender: byte-gleich mit dem Pin (Workflow PDF Pro)', pfade.length === 2 && /^[0-9a-f]{40}$/.test(pin.commit) && pfade.every((p) => sha(lies(p)) === pin.dateien[p]));
+  const main = lies('android/app/src/main/java/de/familyprojekt/bookledgerpro/MainActivity.java').toString('utf8'), sb = JSON.parse(lies('capacitor.config.json')).plugins.SystemBars;
+  ok('nur EIN Weg setzt den Abstand: FensterRaender nach super.onCreate, Capacitors eigener aus', /super\.onCreate\(state\);\s*de\.familyprojekt\.fenster\.FensterRaender\.anInhalt\(this\);/.test(main) && sb && sb.insetsHandling === 'disable'); }
 { const quelle = readFileSync(join(root, 'index.html'), 'utf8'), aus = indexAnpassen(quelle, 'x'); const vp = (h) => (h.match(/<meta name="viewport" content="([^"]*)"/) || [])[1];
-  ok('App: ohne viewport-fit=cover hält Capacitor die Seite aus den Systemleisten; die Web-App behält es', vp(aus) === 'width=device-width, initial-scale=1' && /viewport-fit=cover/.test(vp(quelle)), vp(aus)); }
+  ok('App: ohne viewport-fit=cover (die Hülle hält die Seite aus den Systemleisten); die Web-App behält es', vp(aus) === 'width=device-width, initial-scale=1' && /viewport-fit=cover/.test(vp(quelle)), vp(aus)); }
 const beleg = await prepareWeb();
 const www = join(root, 'www');
 const html = readFileSync(join(www, 'index.html'), 'utf8');

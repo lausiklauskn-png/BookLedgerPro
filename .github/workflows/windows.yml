@@ -50,6 +50,8 @@ jobs:
           NODE_PATH=windows/node_modules node tests/smoke_tresorordner.mjs
           NODE_PATH=windows/node_modules node tests/smoke_tresorplan.mjs
           NODE_PATH=windows/node_modules node tests/smoke_umbau4.mjs
+      - name: Wechsel von einer alten Fassung – alter Service Worker wird abgemeldet, Daten bleiben
+        run: NODE_PATH=windows/node_modules node tests/smoke_windows_worker.mjs
 
   windows:
     runs-on: windows-latest

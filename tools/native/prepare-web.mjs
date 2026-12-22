@@ -46,7 +46,7 @@ export function indexAnpassen(html, nativUrl, bedienung = null) {
     + (bedienung.scannerCss ? '<link rel="stylesheet" href="' + bedienung.scannerCss + '">\n  <script src="' + bedienung.scannerJs + '"></script>\n  ' : '')
     + (bedienung.ueberallCss ? '<link rel="stylesheet" href="' + bedienung.ueberallCss + '">\n  <script src="' + bedienung.ueberallJs + '"></script>\n  ' : '')
     + (bedienung.chefcode ? '<script src="' + bedienung.chefcode + '"></script>\n  ' : '') : '';
-  // Ohne viewport-fit=cover rückt Capacitor die ganze Seite selbst aus Statuszeile, Android-Tasten und Kameraloch (22.12.2026); --sicher-* ist dann 0.
+  // Die Hülle hält die ganze Seite aus Statuszeile, Android-Tasten, Kameraloch und Fensterleiste (FensterRaender.java, 22.12.2026); --sicher-* ist dann 0.
   teile[0] = teile[0].replace(/(<meta name="viewport" content="[^"]*?),\s*viewport-fit=cover/, '$1');
   return teile[0] + vor + '<script src="' + nativUrl + '"></script>\n  ' + ANKER + teile[1];
 }
