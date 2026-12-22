@@ -21,6 +21,8 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.30 vorbereitet** (Android Code 31, Windows gleich, `sw.js` v327; #515, #517, #518): nur auf Klaus' neues Ja auslösen, Text „Was ist neu“ in `docs/PULS.md`.
+
 **0.1.29 veröffentlicht 22.12.2026** (Klaus' Ja über HS-WPP; Android Code 30 `798dcfea…dc17` aus `48963d2`, Windows `a7430c7d…fee8` aus `5ec6581`, eigener Server; Inhalt #510–#512, unter Windows dazu #514);
 Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.30** nur auf Klaus' neues Ja. Nicht am Gerät.
 
