@@ -14,7 +14,7 @@ import { maskieren } from '../vendor/maskenkern/ki-kern/maske.mjs';
 import { ebnen, suchform, strassenVorab, dateiNamen, geklebteNamen, nummernFinden, kontaktFinden, namenAmAnschriftfeld, werteVerdecken, wertRe, istAllgemein, istFirma } from '../vendor/maskenkern/pro-copilot-vorbereiten.mjs';
 import { tokenize, createRegistry, tokenFuerWert } from './pseudonym.js';
 import { belegZahlen } from './ner.js';
-import { istStopp, istFachwort, istSachwort, istBelegwort } from './namensmuster.js';
+import { istStopp, istFachwort, istSachwort, istBelegwort, istStelle, istSatzwort } from './namensmuster.js';
 
 /** Es wird nichts gesendet. Die Meldung nennt nie den Wert. */
 export class KiSperre extends Error {
@@ -64,8 +64,8 @@ const REGELN = [
   ['ADRESSE', /(?<![\p{L}\p{N}])((?:(?:Am|An der|An dem|Im|In der|Auf dem|Auf der|Zum|Zur)[ ])?(?:Alt|Neu|Groß|Klein|Ober|Unter|Hoh|Lang|Breit|Kurz)e[rnsm]?[ ](?:Markt|Hof|Graben|Wall|Steig|Kirchplatz|Kirche|Mühle|Rathaus|Bahnhof|Hafen|Berg|Park|Tor|Brücke|Schule|Post|Feld|Gasse|Weide|Dorfstraße)[ ](?:Nr\.?[ ])?\d{1,3}[a-z]?)(?![\p{L}\p{N}]|[.,:]\d|[ ]?(?:€|%|EUR|Euro|Uhr|km|m²|qm|Stück|Stk|Pakete?|Briefe?|Kartons?|Artikel|Seiten?|Blatt|Karten?|Tage?n?|Wochen?|Monate?n?|Jahre?n?|Stunden?|Personen|x)(?!\p{L}))/gu],
   ['ADRESSE', /(?<![\p{L}\p{N}])((?:Am|An der|An den|An dem|Im|In der|In den|Auf dem|Auf der|Auf den|Zum|Zur|Hinter der|Hinter dem|Unter den|Vor dem|Bei der|Beim)[ ](?:\p{Lu}[\p{Ll}-]*[ ]){0,2}\p{Lu}[\p{Ll}-]+[ ]\d{1,4}[ ]?[a-z]?)(?=[ ]*(?:[,;|·•\n]|$|\d{5}[ ]\p{Lu}))/gu, (v) => !KEINE_STRASSE.test(v)],
   ['ORT', /(?<![\p{L}\p{N}.,/-])((?:D-)?\d{5}[ ]\p{Lu}[\p{L}.-]+(?:[ ](?:(?:am|an der|bei|im|ob der)[ ])?\p{Lu}[\p{Ll}-]+){0,2})(?![\p{L}\p{N}])/gu, (v) => !KEIN_ORT.test(v)],
-  // Wert auf der Zeile (oder den Zeilen) unter einer Namens-Beschriftung
-  ['NAME', /(?<![\p{L}])(?:(?:Vor|Nach|Familien|Geburts)name|Name|NAME|Kontoinhaber(?:in)?|Inhaber(?:in)?|Antragsteller(?:in)?|Rechnungsempfänger(?:in)?|Zahlungspflichtige[r]?|Karteninhaber(?:in)?)[ \t]*(?::[ \t]*(?:\n[ \t]*)?|\n[ \t]*)(\p{Lu}[\p{L}'-]+(?:[ ,]{1,2}\p{Lu}[\p{L}'-]+){0,3}(?:\n[ \t]*\p{Lu}[\p{L}'-]+(?=[ \t]*(?:\n|$)))?)/gu, (v) => !v.split(/[\s,]+/).every(istStopp)],
+  // Wert auf der Zeile (oder den Zeilen) unter einer Namens-Beschriftung, höchstens bis zum nächsten Feld („Nachname: … Vorname: …“)
+  ['NAME', /(?<![\p{L}])(?:(?:Vor|Nach|Familien|Geburts)name|Name|NAME|Kontoinhaber(?:in)?|Inhaber(?:in)?|Antragsteller(?:in)?|Rechnungsempfänger(?:in)?|Zahlungspflichtige[r]?|Karteninhaber(?:in)?)[ \t]*(?::[ \t]*(?:\n[ \t]*)?|\n[ \t]*)((?![\p{L}'-]+[ ]?:)\p{Lu}[\p{L}'-]+(?:[ ,]{1,2}(?![\p{L}'-]+[ ]?:)\p{Lu}[\p{L}'-]+){0,3}(?:\n[ \t]*\p{Lu}[\p{L}'-]+(?=[ \t]*(?:\n|$)))?)/gu, (v) => !v.split(/[\s,]+/).every(istStopp)],
 ];
 /** Beträge („20,00“, „1.234,56 EUR“, „20 EUR“) und ein Datum gleich hinter einem Wort, das wie eine Straße endet („Stellplatz 20,00 EUR“,
  *  „Catering 12.10.2026“): keine Hausnummer, keine Telefonnummer. */
@@ -151,37 +151,61 @@ export function tabellenVerdecken(text, merke) {
   return zeilen.join('\n');
 }
 
-// ── Beschriftung und Wert auf einer Zeile (22.12.2026, Fund aus dem Familienbüro). „Name: Jorin Mooskamp“ fand die Regel in REGELN schon, nicht aber
-// klein Geschriebenes, „Nachname, Vorname“ hinter „Kunde:“, GROSSES hinter „Patient:“ und englische Beschriftungen. ───────────────────────────────
+// ── Beschriftung und Name (22.12.2026, Fund aus dem Familienbüro). ─────────────────────────────────────────────────────────────────────────────
+// Zuerst läuft die Regel in REGELN (groß geschrieben, bis vier Wörter, auch auf der Zeile darunter), dann beschriftungVerdecken für alles, was sie nicht
+// kennt: klein, „Nachname, Vorname“ hinter „Kunde:“, GROSSES hinter „Patient:“, englische Beschriftungen, Klammern, zweite Zeile.
 const ROLLE = 'customer|client|patient|tenant|landlord|employee|contact|guest|member|cardholder|beneficiary|insured|applicant';
 // Sicher eine Person: auch klein geschrieben, auch hinter Tabulator oder breiter Lücke statt Doppelpunkt
-const NAME_SICHER = `(?:vor|nach|familien|geburts|mädchen|ruf|zu)name|vor-?[ ]?(?:und|u\\.|/)[ ]?(?:nach|zu)name|name[ ]?/[ ]?vorname|name,[ ]?vorname|name[ ]de[rs][ ]\\p{L}+|(?:konto|karten)inhaber(?:in)?|(?:first|last|given|family|middle|full|maiden|birth)[ -]?name|surname|name[ ]of[ ](?:the[ ])?\\p{L}+|(?:account|card)[ -]?holder(?:'?s)?(?:[ ]name)?|(?:${ROLLE})(?:'?s)?[ ]name`;
+const KEIN_PERSONENNAME = '(?!(?:artikel|produkt|datei|ordner|programm|projekt|gerät|material|kontos?|firma|unternehmen|betrieb|bank|kreditinstitut|verein|company|bank|business|product|item|file|project|shop|store)(?:e?s|e|en)?(?!\\p{L}))';
+const NAME_SICHER = `(?:vor|nach|familien|geburts|mädchen|ruf|zu)name|vor-?[ ]?(?:und|u\\.|/)[ ]?(?:nach|zu)name|name[ ]?/[ ]?vorname|name,[ ]?vorname|name[ ]de[rs][ ]${KEIN_PERSONENNAME}\\p{L}+|(?:konto|karten)inhaber(?:in)?|(?:versicherte|steuerpflichtige|betroffene|begünstigte|bevollmächtigte|berechtigte)[rn]?[ ]person|(?:first|last|given|family|middle|full|maiden|birth)[ -]?name|surname|name[ ]of[ ](?:the[ ])?${KEIN_PERSONENNAME}\\p{L}+|(?:account|card)[ -]?holder(?:'?s)?(?:[ ]name)?|(?:${ROLLE})(?:'?s)?[ ]name`;
 // Kann auch eine Firma oder ein Satz sein: nur groß geschrieben, ohne Doppelpunkt erst ab zwei Wörtern
-const NAME_ROLLE = `kund(?:e|in)|patient(?:in)?|(?:unter|haupt|ver)?mieter(?:in)?|empfänger(?:in)?|absender(?:in)?|versicherte[r]?|arbeitnehmer(?:in)?|mitarbeiter(?:in)?|ehe(?:partner(?:in)?|gatte|gattin|frau|mann)|kind|unterschrift|unterzeichner(?:in)?|ansprechpartner(?:in)?|${ROLLE}|recipient|sender|spouse|child|signature|signed[ ]by`;
+const NAME_ROLLE = `kund(?:e|in)|patient(?:in)?|(?:unter|haupt|ver)?mieter(?:in)?|(?:rechnungs|zahlungs)?empfänger(?:in)?|absender(?:in)?|versicherte[r]?|arbeitnehmer(?:in)?|mitarbeiter(?:in)?|ehe(?:partner(?:in)?|gatte|gattin|frau|mann)|kind|vater|mutter|sohn|tochter|bruder|schwester|elternteil|vormund|betreuer(?:in)?|erblasser(?:in)?|erb(?:e|in)|halter(?:in)?|fahrer(?:in)?|eigentümer(?:in)?|besitzer(?:in)?|(?:ver)?käufer(?:in)?|auftraggeber(?:in)?|(?:sach)?bearbeiter(?:in)?|vertreter(?:in)?|zahler(?:in)?|zahlungspflichtige[r]?|begünstigte[r]?|zeug(?:e|in)|schüler(?:in)?|unterschrift|unterzeichner(?:in)?|ansprechpartner(?:in)?|(?:rechnung|lieferung|zahlung|überweisung|gutschrift)[ ]an|${ROLLE}|recipient|sender|spouse|child|father|mother|owner|driver|signature|signed[ ]by|bill[ ]to|ship[ ]to`;
 // „name“ allein nur am Anfang eines Eintrags – „Produktname:“ und „File name:“ meinen keine Person
 const BESCHRIFTUNG = new RegExp(`(?<![\\p{L}\\p{N}-])(?:(${NAME_SICHER}|(?<=(?:^|[\\n\\t;|,•(]|[ ]{2}|[-–.][ ])[ ]?)name)|(${NAME_ROLLE}))(?:[ \\t]*[:=][ \\t]*(?:\\n[ \\t]*)?|(\\t[ \\t]*|[ ]{2,}))`, 'giu');
-// Ein Wort gehört nicht mehr zum Namen, wenn damit das nächste Feld („Ort:“, „First name:“) oder die Straße („Lindenweg 5“) beginnt
-const NAMENSWORT = `(?![\\p{L}'’.-]*[ ]?:)(?!(?:[Ff]irst|[Ll]ast|[Gg]iven|[Ff]amily|[Mm]iddle|[Ff]ull|[Mm]aiden|[Dd]ate|[Pp]lace|[Zz]ip|[Pp]hone)[ ](?:name|of|code|no|number)(?!\\p{L}))(?![\\p{L}-]*(?:${STRASSENENDE})[ ]?\\d)(?:⟦m\\d+⟧|LU[\\p{L}'’.-]*)`;
-const ADEL = '(?:van|von|de|der|den|dem|zu|zur|da|di|du|le|la|del|della|dos|al|el|bin|ibn)';
-// „Jorin van der Mooskamp“, „Jorin und Mara Mooskamp“ oder „Mooskamp, Jorin“ – hinter dem Komma nach zwei Wörtern steht die Anschrift
-const wertRegel = (lu) => { const w = NAMENSWORT.replace('LU', lu), f = `[ ](?:(?:und|u\\.|and|&|\\+)[ ])?(?:${ADEL}[ ]){0,2}${w}`; return new RegExp(`(?:${ADEL}[ ]){0,2}${w}(?:,[ ]?${w}(?:${f}){0,2}|(?:${f}){1,4}|)`, 'uy'); };
+// Ein Wort gehört nicht mehr zum Namen, wenn damit das nächste Feld („Ort:“, „First name:“) oder die Straße („Lindenweg 5“) beginnt; „M8“ ist kein Wort
+const NAMENSWORT = `(?![\\p{L}'’.-]*[ ]?:)(?!(?:[Ff]irst|[Ll]ast|[Gg]iven|[Ff]amily|[Mm]iddle|[Ff]ull|[Mm]aiden|[Dd]ate|[Pp]lace|[Zz]ip|[Pp]hone)[ ](?:name|of|code|no|number)(?!\\p{L}))(?![\\p{L}-]*(?:${STRASSENENDE})[ ]?\\d)(?!\\p{L}\\p{N})(?:⟦m\\d+⟧|LU[\\p{L}'’.-]*)`;
+const ADEL = '(?:von und zu|van|von|de|der|den|dem|zu|zur|da|di|du|le|la|del|della|dos|al|el|bin|ibn|VAN|VON|DE|DER|DEN|ZU|ZUR|DI|DU|LA|DEL)';
+// „Jorin van der Mooskamp“, „Jorin und Mara Mooskamp“, „Jorin (Tjark) Mooskamp“ oder „Mooskamp, Jorin“ – hinter dem Komma nach zwei Wörtern steht die
+// Anschrift. Zwei Leerzeichen gehören dazu (Texterkennung), drei trennen Spalten.
+const wertRegel = (lu) => { const w = NAMENSWORT.replace('LU', lu), f = `(?:[ ]{1,2}(?:(?:und|u\\.|and|&|\\+)[ ])?(?:${ADEL}[ ]){0,2}${w}|[ ]{1,2}\\(${w}(?:[ ]${w})?\\))`;
+  return new RegExp(`(?:${ADEL}[ ]){0,2}${w}(?:[ ]{0,2},[ ]{0,2}${w}(?:${f}){0,2}|(?:${f}){1,5}|)`, 'uy'); };
 const WERT_GROSS = wertRegel('\\p{Lu}'), WERT_KLEIN = wertRegel('\\p{L}');
-const KEIN_NAME = new Set('siehe see s wie oben unten above below unbekannt unknown keine keiner none nicht not entfällt anonym privat gleich same dito ditto idem folgt fehlt leer bitte please der die das the ist is war was wird wurde hat has per via'.split(' '));
-/** Läuft zweimal: vor allen Namensregeln (sonst nähme „Nachname: Mooskamp Vorname: Jorin“ das nächste Feld mit) – hinter einer Rolle dann nur, wenn
- *  kein gespeicherter Name darin steht (`bekannt`, der behält seine eigene Art) – und nach den Stammdaten für den Rest daneben. */
+// Der Name geht auf der nächsten Zeile weiter: allein auf der Zeile (ein bis zwei Wörter) oder als erstes Wort vor etwas anderem
+const ZWEITE_ZEILE = /[ \t]*\n[ \t]*((?![\p{L}'’.-]+[ ]?:)\p{L}[\p{L}'’-]+(?:[ ]{1,2}\p{L}[\p{L}'’-]+)?)(?=[ \t]*(?:\n|$))/uy, ERSTES_WORT = /[ \t]*\n[ \t]*((?![\p{L}'’.-]+[ ]?:)\p{L}[\p{L}'’-]+)(?![\p{L}\p{N}])/uy;
+const EIN_TEIL = /^(?:vor|nach|familien|geburts|mädchen|ruf|zu)name|^(?:first|last|given|family|middle|maiden|birth)[ -]?name|^surname/i;
+const KEIN_NAME = new Set('siehe see s wie oben unten above below unbekannt unknown keine keiner kein none nicht not noch offen entfällt anonym privat gleich same dito ditto idem folgt fehlt leer bitte please der die das the ist is war was wird wurde hat has per via divers diverse alle'.split(' '));
+const keinName = (w) => { const [a, b] = w.map((x) => x.toLowerCase().replace(/\.$/, '')); return /^\p{L}\.$/u.test(w[0]) && b ? KEIN_NAME.has(a) && (KEIN_NAME.has(b) || /^(?:u|o|seite|anlage|anhang|rückseite|beleg|rechnung)$/.test(b)) : KEIN_NAME.has(a); };   // „s. oben“, aber „S. Mooskamp“
+const OHNE_ANGABE = /^(?:k\.?[ ]?A\.?|n\.?[ ]?[NVA]\.?|N\.[ ]?N\.)$/u;
+/** Behörden, Kassen, Marken: hinter „Empfänger:“ stehen sie öfter als Personen, und die Kontierung lebt von ihnen. */
+const beginntMitStelle = (worte) => istStelle(worte[0]) || worte.some((w) => /^(?:eG|eV|e\.V\.|AG|KG|SE|GmbH|UG|OHG|GbR|mbH|Ltd\.?|Inc\.?)$/.test(w));
+/** Läuft zweimal: vor allen anderen Namensregeln (sonst nähme „Nachname: Mooskamp Vorname: Jorin“ das nächste Feld mit; dann nur, wenn kein gespeicherter
+ *  Name darin steht: `bekannt`, der behält seinen Platzhalter) – und nach den Stammdaten für den Rest daneben. */
 export function beschriftungVerdecken(t, merke, bekannt = null) {
   let aus = '', ab = 0; BESCHRIFTUNG.lastIndex = 0;
+  const verdeckt = (w) => w.replace(/[^⟦⟧]+(?=⟦|$)/g, (x) => { const kern = x.replace(/^[ ,\t\n]+|[ ,\t\n]+$/g, ''); return /\p{L}/u.test(kern) && !/^(?:(?:Herrn?|Frau|Dr\.|Prof\.)[ ]*)+$/u.test(kern) ? x.replace(kern, () => merke(kern, 'NAME')) : x; });
   for (let m; (m = BESCHRIFTUNG.exec(t));) {
-    if (bekannt && m[0].includes('\n')) continue;   // Wert unter der Beschriftung: dafür gibt es eine Regel, die auch zwei Zeilen liest
     const start = m.index + m[0].length, gross = /^(?:(?:van|von|de|der|den|zu|zur|da|di|du|le|la|del|della)[ ]){0,2}[\p{Lu}⟦]/u.test(t.slice(start, start + 30)); if (!gross && !m[1]) continue;
-    const re = gross ? WERT_GROSS : WERT_KLEIN; re.lastIndex = start; const w = re.exec(t)?.[0]; if (!w) continue;
-    const worte = w.replace(/⟦m\d+⟧/g, ' ').split(/[ ,]+/).filter((x) => x && !/^(?:und|u\.|and|&|\+)$/.test(x));
-    if (!worte.length || KEIN_NAME.has(worte[0].toLowerCase().replace(/\.$/, '')) || worte.every((x) => istStopp(x) || istBelegwort(x))) continue;
-    // „Empfänger: Stadtwerke Kiel“: hinter einer Rolle bleibt eine Bezeichnung mit Sachwort den übrigen Regeln überlassen
-    if (m[2] && worte.some((x) => istSachwort(x) || istFachwort(x))) continue;
-    if (m[2] && m[3] && ((w.match(/[^ ,]+/g) || []).length < 2 || worte.some((x) => istStopp(x) || istBelegwort(x)))) continue;   // ohne Doppelpunkt kann es ein Tabellenkopf sein
-    if (m[2] && bekannt?.(worte)) continue;
-    aus += t.slice(ab, start) + w.replace(/[^⟦⟧]+(?=⟦|$)/g, (x) => { const kern = x.replace(/^[ ,]+|[ ,]+$/g, ''); return /\p{L}/u.test(kern) ? x.replace(kern, () => merke(kern, 'NAME')) : x; });
+    const re = gross ? WERT_GROSS : WERT_KLEIN; re.lastIndex = start; let w = re.exec(t)?.[0]; if (!w) continue;
+    // „name: jorin mooskamp hat bezahlt“: klein geschrieben endet der Name vor dem ersten Satzwort
+    if (!gross) for (const x of w.matchAll(/[ ]+(\p{L}+)(?!\p{L})/gu)) if (istSatzwort(x[1]) && x[1] !== 'und' && !new RegExp(`^${ADEL}$`).test(x[1])) { w = w.slice(0, x.index); break; }
+    const worteVon = (x) => x.replace(/⟦m\d+⟧/g, ' ').replace(/[()]/g, ' ').split(/[ ,\t\n]+/).filter((y) => y && !/^(?:und|u\.|and|&|\+)$/.test(y));
+    const bekanntesWort = (x) => istStopp(x) || istBelegwort(x);
+    let worte = worteVon(w); const marken = (w.match(/⟦m\d+⟧/g) || []).length;
+    if (!worte.length && !marken) continue;
+    if (worte.length && !marken && (keinName(worte) || OHNE_ANGABE.test(worte.join(' ')) || worte.every(bekanntesWort))) continue;
+    // Hinter einer Rolle bleibt eine Bezeichnung mit Sachwort oder eine Stelle den übrigen Regeln überlassen („Empfänger: Stadtwerke Kiel“, „Absender: GEMA“)
+    if (m[2] && worte.length && (worte.some((x) => istSachwort(x) || istFachwort(x)) || beginntMitStelle(worte))) continue;
+    if (m[2] && m[3] && (worte.length + marken < 2 || worte.some(bekanntesWort))) continue;   // ohne Doppelpunkt kann es ein Tabellenkopf sein
+    // Der Rest des Namens auf der nächsten Zeile. Nach zwei Wörtern oder einer Rolle nur, wenn dort kein gewöhnliches Belegwort steht.
+    if (!m[3]) {
+      const ende = start + w.length, allein = worte.length + marken < 2, passt = (z) => z && (gross ? /^\p{Lu}/u.test(z[1]) : m[1]);
+      ZWEITE_ZEILE.lastIndex = ERSTES_WORT.lastIndex = ende; let z = ZWEITE_ZEILE.exec(t);
+      if (passt(z)) { const zw = worteVon(z[1]); if (allein && m[1] ? zw.length > 1 && zw.every(bekanntesWort) : zw.some(bekanntesWort)) z = null; }
+      else if (m[1] && !EIN_TEIL.test(m[1])) { z = ERSTES_WORT.exec(t); if (!passt(z) || bekanntesWort(z[1]) || !(allein || /^[ ]*(?:[\t;,|]|$)/.test(t.slice(ende + z[0].length, ende + z[0].length + 9)))) z = null; } else z = null;
+      if (z) { w += z[0]; worte = worteVon(w); }
+    }
+    if (!worte.length || bekannt?.(worte)) continue;
+    aus += t.slice(ab, start) + verdeckt(w);
     ab = start + w.length; BESCHRIFTUNG.lastIndex = ab;
   }
   return aus + t.slice(ab);
@@ -226,7 +250,7 @@ export function maskeBauen({ P, anker = [] }) {
   const personen = [...new Set(namen.filter((a) => a.wert.length <= LANG && PERSON_TYP.test(a.typ || '') && !istFirma(a.wert)).map((a) => a.wert.replace(/^(?:Herrn?|Frau|Familie|Dr\.|Prof\.)[ ]+/u, '').trim()).filter((w) => w.length >= 2))];
   const suchbar = (a) => a.wert.length <= LANG;   // Längeres findet tokenize wörtlich; ein Suchausdruck daraus bräche ab
   const werte = namen.filter(suchbar).flatMap((a) => {
-    const typ = a.typ || 'ID', aus = [{ wert: a.wert, art: typ }];
+    const typ = a.typ || 'ID', aus = [{ wert: a.wert, art: typ, anrede: a.grund === 'anrede' }];
     // Eine Anschrift steht auf dem Beleg oft über mehrere Zeilen: ihre Teile gelten auch einzeln.
     if (/ADRESSE$/.test(typ)) for (const teil of a.wert.split(/[,;\n]+/).map((x) => x.trim())) if (teil.length >= 5 && teil !== a.wert) aus.push({ wert: teil, art: typ });
     // Eine Telefonnummer gilt mit und ohne Ländervorwahl („+49 4321 …“, „0049 4321 …“, „04321 …“, „4321 …“)
@@ -242,8 +266,12 @@ export function maskeBauen({ P, anker = [] }) {
   // Klein getippt („was zahlt mustermann“) – nicht bei Namen, die auch gewöhnliche Wörter sind
   const kleinTeile = nachnamen.filter((w) => w.length >= 4 && !ALLTAG.has(klein(w)) && !istFachwort(w)).map(klein);
   const reKlein = kleinTeile.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${kleinTeile.map(R).join('|')})s?(?![\\p{L}\\p{N}])`, 'gu') : null;
+  // Teile eines Bindestrich-Namens allein („Jorin-Ole (Jorin)“): der Kern verdeckt sie dort nicht und sperrte dann die Anfrage
+  const bindeTeile = [...new Set(personen.flatMap((p) => p.split(/\s+/)).filter((w) => w.includes('-')).flatMap((w) => w.split('-')))].filter((w) => /^\p{Lu}[\p{L}'’]{2,}$/u.test(w) && !istStopp(w) && !ALLTAG.has(klein(w)) && !istFachwort(w));
+  const reBinde = bindeTeile.length ? new RegExp(`(?<![\\p{L}\\p{N}-])(?:${bindeTeile.map(R).join('|')})(?![\\p{L}\\p{N}-])`, 'gu') : null;
   const reKomma = nachnamen.length ? new RegExp(`(?<![\\p{L}])(?:${nachnamen.map(R).join('|')}),[ ]?(\\p{Lu}\\p{Ll}+(?:-\\p{Lu}\\p{Ll}+)?)(?![\\p{L}])`, 'giu') : null;
-  const ganzeWerte = new Set(werte.map((x) => klein(x.wert)));
+  // nur Gespeichertes, nicht die Funde des Namensmusters (grund): „Mooskamp Vorname“ ist kein Kunde
+  const ganzeWerte = new Set(namen.filter((a) => !a.grund && suchbar(a)).flatMap((a) => { const w = klein(a.wert).split(/[\s,]+/); return [w.join(' '), [w[w.length - 1], ...w.slice(0, -1)].join(' ')]; }));
   const istBekannterName = (worte) => worte.some((_, i) => worte.some((__, j) => j >= i && ganzeWerte.has(klein(worte.slice(i, j + 1).join(' ')))));
   const nurZeichen = (w) => w.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
   let kmap = {};           // Zuordnung des Kerns (⟦TYP-n⟧ → Klartext), damit Namen aus einem Text im nächsten gelten
@@ -263,11 +291,10 @@ export function maskeBauen({ P, anker = [] }) {
     const klar = new Map();   // Platzhalter → Klartext (für verschachtelte Treffer)
     const aufloesen = (w) => String(w).replace(/⟦([mf])(\d+)⟧/g, (x, a, n) => (a === 'f' ? frei[n - 1] : (klar.get(marken[n - 1]) ?? reg.entries.find((e) => e.token === marken[n - 1])?.wert)) ?? x);
     // Mehr als 200 Leerzeichen am Stück sagen nichts und bremsen die Suchausdrücke (100 000: vier Sekunden)
-    let t = entschaerfen(glaetten(roh)).replace(/[ \t]{200,}/g, (m) => m.slice(0, 200));
+    let t = entschaerfen(glaetten(roh)).replace(/([ \t])\1{199,}/g, (m) => m.slice(0, 200));
     if (reSchutz) t = t.replace(reSchutz, (m) => { frei.push(m); return `⟦f${frei.length}⟧`; });
     t = tabellenVerdecken(t, merke);
     t = kettenVerdecken(t, merke);
-    if (art !== 'datei') t = beschriftungVerdecken(t, merke, istBekannterName);
     // Belegnummern, Zeiträume, Sachkonten bleiben lesbar – außer ein bekannter Wert steckt darin (Stammdaten, Hand-Listen, schon Verdecktes)
     const bekannteNummern = [...werte, ...reg.entries].map((x) => nurZeichen(x.wert)).filter((w) => w.length >= 4 && /\d/.test(w));
     // Ein Betrag bleibt lesbar. Steckt ein bekannter Wert darin und ist es nicht sicher ein Betrag („987.654 EUR“, „471199,20“), wird der Wert verdeckt statt alles gesperrt.
@@ -280,20 +307,25 @@ export function maskeBauen({ P, anker = [] }) {
     t = t.replace(DATUM_NACH_WORT, (m) => { frei.push(m); return `⟦f${frei.length}⟧`; });
     const freigeben = (m) => { const k = nurZeichen(m); if (bekannteNummern.some((w) => k.includes(w) || w.includes(k) || telKern(k).includes(telKern(w)) || telKern(w).includes(telKern(k)))) return m; frei.push(m); return `⟦f${frei.length}⟧`; };
     t = belegZahlen(t.replace(BELEGNR, freigeben), freigeben);
+    // „Name: Schrauben M8“ ist Ware mit Größe, keine Person
+    t = t.replace(/(?<=(?<!\p{L})Name:[ \t]*)(\p{Lu}\p{L}+)[ ]\p{Lu}\d{1,3}(?![\p{L}\p{N}])/gu, (m, w) => { if (!istSachwort(w)) return m; frei.push(m); return `⟦f${frei.length}⟧`; });
     // Schicht 2
     t = strassenVorab(t, merke);   // „Straße des 17. Juni 5“, „Karl-Marx-Straße Nr. 5“ – ohne PLZ
     for (const [typ, re, pruef, kuerze] of REGELN) {
       t = t.replace(re, (ganz, w) => {
-        if (w === undefined || /⟦/.test(w) || (pruef && !pruef(w))) return ganz;
+        if (w === undefined || /⟦/.test(w) || (pruef && !pruef(w)) || (typ === 'NAME' && istBekannterName(w.split(/[\s,]+/)))) return ganz;
         if (kuerze) w = kuerze(w);
         const i = ganz.lastIndexOf(w); return ganz.slice(0, i) + merke(w.trim(), typ) + ganz.slice(i + w.trimEnd().length);
       });
     }
+    if (art !== 'datei') t = beschriftungVerdecken(t, merke, istBekannterName);   // vor den übrigen Namensregeln, nach den Anschriften
     t = kontaktFinden(t, merke);
     // Name über Straße und PLZ/Ort oder davor in derselben Zeile, auch in Großbuchstaben, allein stehend und hinter „c/o“; „REWE“ und „Aral Tankstelle“ bleiben lesbar.
     // Vor den bekannten Namen: sonst bliebe von „BO REISTEDT“ der unbekannte Teil neben dem bekannten stehen.
     // Dasselbe Wort in derselben Schreibung gilt dann auch weiter unten im Text („BÄCKEREI SILNER … Bon 12 BÄCKEREI SILNER“).
     if (art !== 'datei') {
+      // Was hinter einer Anrede steht, ist als Ganzes erkannt („Dr. Jorin-Ole O’Darrel, Lindenweg 5“): vor der Anschrift-Regel, die nähme nur einen Teil
+      t = werteVerdecken(t, werte.filter((x) => x.anrede), merke);
       const oben = new Set(), istAnschrift = (m) => /^\[\[(?:\w+_)?(?:ADRESSE|ORT)_\d+\]\]$/.test(marken[/^⟦m(\d+)⟧$/.exec(m)?.[1] - 1] ?? '');
       t = namenAmAnschriftfeld(t, (n, typ) => {
         if (n.split(/[\s-]+/).every((w) => istStopp(w) || istBelegwort(w))) return n;
@@ -306,10 +338,13 @@ export function maskeBauen({ P, anker = [] }) {
     // Was an einer Stelle erkannt ist, gilt überall („CAFE AM MARKT“ über der Anschrift und noch einmal unten auf dem Bon) – sonst sperrte die Gegenkontrolle
     t = werteVerdecken(t, reg.entries.filter((e) => e.wert.length <= LANG && gegenkontrolle(e.wert)).map((e) => ({ wert: e.wert, art: e.typ })), merke);
     if (reKomma) t = t.replace(reKomma, (m, v) => (istStopp(v) || istFachwort(v) ? m : m.slice(0, -v.length) + merke(v, 'NAME')));
+    if (reBinde) t = t.replace(reBinde, (m) => merke(m, 'NAME'));
     if (reKlein) t = t.replace(reKlein, (m) => merke(m, 'NAME'));
     if (reKurz) t = t.replace(reKurz, (m) => merke(m, 'NAME'));
     // Stammdaten, Hand-Listen und Muster wie bisher (pseudonym.js: längster Treffer zuerst, nur ganze Wörter)
     t = tokenize(t, namen, { registry: reg, wortgrenze: true }).text.replace(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g, (tok) => { marken.push(tok); return `⟦m${marken.length}⟧`; });
+    // Ein Tag aus dem vorigen Jahrhundert gleich hinter einem Namen ist ein Geburtsdatum, kein Belegdatum („Kunde: Mara Testfeld, 03.04.1980“)
+    t = t.replace(/⟦m(\d+)⟧([ \t,;|(*]{1,4})(\d{1,2}([./-])\d{1,2}\4(?:19)\d{2})(?!\d)/g, (ganz, n, zwischen, d) => (/^\[\[(?:\w+_)?(?:NAME|PERSON|KUNDE|MITARBEITER)_\d+\]\]$/.test(marken[n - 1]) ? `⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}` : ganz));
     t = geklebteNamen(dateiNamen(nummernFinden(t, merke), merke), personen, (m) => merke(m, 'NAME'));
     if (art === 'datei') t = t.split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : dateinameVerdecken(x, merke))).join('');
     else {
