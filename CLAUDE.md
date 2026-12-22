@@ -21,13 +21,15 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
-**Für 0.1.31, nicht veröffentlicht (22.12.2026, geleitet von HS-WPP; App-Fassung noch 0.1.30, `sw.js` v328):** zwei unnötige Sperren der KI-Maske weg. Ein Betrag, der zufällig einer gespeicherten
+**Für 0.1.31, nicht veröffentlicht (22.12.2026, geleitet von HS-WPP; `sw.js` v328):** zwei unnötige Sperren der KI-Maske weg. Ein Betrag, der zufällig einer gespeicherten
 Nummer gleicht („1.234,56“ und Telefon 123456), bleibt lesbar; sicher ist das nur mit Cent und Tausenderpunkt oder wenn der Wert den ganzen Betrag ausfüllt (`nurBetrag` in `maske.js`, gilt auch in der
 Gegenkontrolle), sonst wird der Wert verdeckt („471199,20“). Der Betrag hinter Datum oder Telefon zählt nicht mehr zur Telefonnummer (`ohneBetrag` in `ner.js`: „01-12-26 45,00“, auch die Cent davor: „45,00 01-12-26“). Gespeicherte Telefonnummern gelten auch
 ohne führende 0. ⚠ „04321 987654 EUR“ und „04321 987654,20“ sperren weiter (nicht zu trennen); nur die Durchwahl („987654“) bleibt lesbar. Hinter einer Beschriftung („Tel.“, „Kunden-Nr.“, „Konto“,
 `NUMMER_DAVOR`) gilt nichts als sicherer Betrag; ein Treffer mit „+“ oder „00“ entfällt nie. Dazu: „Rechnung an 12-03-1980 20,00 EUR“ (Datum ohne „geb.“) geht durch; „1 234,56 EUR“ mit Leerzeichen und „12,34 56,78“ bei
 gespeicherter 123456 sperren weiter; „49 4321 …“ ohne „+“ bleibt lesbar; schlechtester Fall 0,5 s statt 0,1 s (1000 Zeilen); eine **unbekannte** Nummer mit acht oder neun Ziffern am Stück („047960225“, auch hinter „Rückruf“) bleibt lesbar, wie auf main; ebenso „45,00 556677“ (ohne führende 0) und
 „45,00/01712345678“. Emulator-Proben lesen das Fenster gemeinsam über `tools/native/fenster.py`.
+
+**0.1.31 vorbereitet** (Android Code 32, Windows gleich, `sw.js` v329; #521, #523): nicht veröffentlicht, ausgelöst wird von der Hauptsitzung; Text „Was ist neu“ in `docs/PULS.md`.
 
 **Rückfrage bei fremdsprachigem Text (22.12.2026, für 0.1.31, Zwischenlösung auf Bitte von HS-WPP; `sw.js` v329):** die Maske ist auf Deutsch ausgelegt; in anderen Sprachen bleiben Anschriften, Geburtsdaten,
 Ausweis- und Steuernummern oft lesbar (gemessen: 44 von 67 schweren Formen in acht Sprachen; auch in 0.1.29/0.1.30 und Basic). Bis der Baustein aus Workflow PDF Pro (`pro-copilot-fremd.mjs`, 1.0.33) da ist, fragt die eine

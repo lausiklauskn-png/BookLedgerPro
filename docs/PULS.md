@@ -1,12 +1,15 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## In Arbeit: für 0.1.31 (22. Dezember 2026; Entwurf, nicht veröffentlicht, nur auf Klaus' neues Ja)
+## 0.1.31 vorbereitet (22. Dezember 2026; nicht veröffentlicht, ausgelöst wird von der Hauptsitzung)
 
-App-Fassung noch 0.1.30, `sw.js` v329. **Was ist neu (Text für Klaus):**
-- Zeilen wie „Rechnung 01-12-26 45,00“ oder „45,00 01-12-26“ halten die KI nicht mehr auf. Auch ein Betrag, der zufällig wie eine gespeicherte Telefonnummer aussieht, sperrt nichts mehr.
+Android Code 32, Windows gleich, `sw.js` v329. Inhalt #521 (KI-Maske: Beträge und Nummern), #523 (Rückfrage bei fremdsprachigem Text); #519, #520, #522 betreffen nur Unterlagen und Bau.
+**Was ist neu in 0.1.31 (Text für Klaus, alles seit 0.1.30):**
+- Ist ein Text überwiegend nicht auf Deutsch, fragt die App, bevor er an die KI geht. In anderen Sprachen kann sie Namen, Anschriften, Geburtsdaten und Ausweisnummern noch nicht sicher verdecken. Ohne dein „Trotzdem senden“ bleibt der Text auf dem Gerät.
+- Zeilen wie „Rechnung 01-12-26 45,00“ halten die KI nicht mehr auf. Auch ein Betrag, der zufällig wie eine gespeicherte Telefonnummer aussieht, sperrt nichts mehr.
 - Gespeicherte Telefonnummern werden auch ohne die führende 0 verdeckt.
-- Ist ein Text überwiegend nicht auf Deutsch, fragt die App, bevor er an die KI geht. In anderen Sprachen kann sie persönliche Angaben noch nicht sicher verdecken.
-**Zurückgehalten (HS-WPP 22.12.):** 0.1.31 wartet auf Workflow PDF Pro 1.0.33. Weitere Telefon-Schreibweisen (auch unbekannte Nummern mit acht oder neun Ziffern hinter „Rückruf“) und „Text ändern“ am Ort kommen gleich mit hinein; danach Fassung erhöhen.
+**Grenzen:** Sehr kurze fremdsprachige Zeilen fallen der App nicht immer auf. Eine unbekannte Telefonnummer mit acht oder neun Ziffern am Stück bleibt lesbar. Nicht am Gerät geprüft.
+**Danach (0.1.32, außer Workflow PDF Pro 1.0.33 ist vorher auf main):** Baustein für andere Sprachen, weitere Telefon-Schreibweisen, „Text ändern“ am Ort.
+**Nach dem Ja:** CI auf main vollständig grün, auch „windows“ auf genau dem Stand · `android-release.yml` (Tag `v0.1.31`, Commit = main) · `windows-release.yml` · Prüfsummen nachlesen · Nachweis hier.
 
 ## Stand: 0.1.30 veröffentlicht, 22. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro, Klaus' Ja dort)
 
