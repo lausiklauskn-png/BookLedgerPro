@@ -8378,6 +8378,28 @@ await section('Lesekern (09.12.2026): byte-gleich aus Workflow PDF Pro, Anschlus
       const muster = new RegExp(/grep -vE '([^']+)'/.exec(befehl(A))[1].replace('[[:space:]]', '\\s')), rest = (t) => t.split('\n').filter((z) => !muster.test(z)).join('\n'), g0 = R('android/app/build.gradle');
       ok('Gradle-Vorrat: eine neue Fassungsnummer ändert den Schlüssel nicht, eine neue Abhängigkeit schon', rest(g0) === rest(g0.replace(/versionCode \d+/, 'versionCode 999').replace(/versionName "[^"]+"/, 'versionName "9.9.9"')) && rest(g0) !== rest(g0.replace('eddsa:0.3.0', 'eddsa:0.4.0')) && !/build\.gradle$/m.test(liste(A).replace('android/build.gradle', '')));
     } }
+  // Android-Abbild vor dem Emulator, mit Wiederholung (0.1.30, Versuch 1: Archiv von Google unlesbar). Der sdkmanager ist gestellt, das Skript echt.
+  { const fs = await import('node:fs'), os = await import('node:os'), pfad = await import('node:path'), { spawnSync } = await import('node:child_process');
+    const skript = new URL('../tools/ci/android-sdk-holen.sh', import.meta.url).pathname, abbild = 'system-images;android-35;google_apis;x86_64';
+    const lauf = (kaputt, art) => {
+      const heim = fs.mkdtempSync(pfad.join(os.tmpdir(), 'blp-sdk-')), ziel = pfad.join(heim, 'system-images/android-35/google_apis/x86_64'), falsch = pfad.join(heim, 'sdkmanager');
+      fs.writeFileSync(falsch, `#!/usr/bin/env bash
+[ "$1" = --licenses ] && exit 0
+n=$(( $(cat "$ANDROID_HOME/n" 2>/dev/null || echo 0) + 1 )); echo $n > "$ANDROID_HOME/n"
+[ -e "${ziel}/rest" ] && echo rest >> "$ANDROID_HOME/reste"
+mkdir -p "${ziel}"
+if [ $n -le ${kaputt} ]; then touch "${ziel}/rest"; [ ${art} = fehler ] && exit 1; echo x > "${ziel}/package.xml"; exit 0; fi
+echo x > "${ziel}/package.xml"; echo x > "${ziel}/system.img"
+`, { mode: 0o755 });
+      const r = spawnSync('bash', [skript, abbild], { env: { ...process.env, ANDROID_HOME: heim, SDKMANAGER: falsch, WIEDERHOLUNG_PAUSE: '0' }, encoding: 'utf8' });
+      const erg = { rc: r.status, n: Number(fs.readFileSync(pfad.join(heim, 'n'), 'utf8')), reste: fs.existsSync(pfad.join(heim, 'reste')), da: fs.existsSync(pfad.join(ziel, 'system.img')) };
+      fs.rmSync(heim, { recursive: true, force: true }); return erg;
+    };
+    const gut = lauf(0, 'fehler'), einmal = lauf(1, 'fehler'), halb = lauf(1, 'halb'), nie = lauf(9, 'fehler');
+    ok('Android-Abbild: heil beim ersten Mal lädt einmal, kaputt oder unvollständig wird verworfen und neu geladen', gut.rc === 0 && gut.n === 1 && [einmal, halb].every((x) => x.rc === 0 && x.n === 2 && x.da && !x.reste));
+    ok('Android-Abbild: nach drei kaputten Versuchen bleibt der Schritt rot', nie.rc === 1 && nie.n === 3 && !nie.da);
+    const vor = (y) => { const h = y.indexOf('android-sdk-holen.sh'), e = y.indexOf('android-emulator-runner@'), paket = (/android-sdk-holen\.sh ([^\n]+)/.exec(y) || [])[1] || '', w = (k) => (new RegExp(`${k}: (\\S+)`).exec(y.slice(e)) || [])[1]; return h > 0 && h < e && paket.includes(`system-images;android-${w('api-level')};${w('target')};${w('arch')}`); };
+    ok('Android-Abbild: beide Emulator-Läufe holen genau ihr Abbild vorher', vor(R('.github/workflows/android.yml')) && vor(R('.github/workflows/android-release.yml'))); }
 });
 
 await section('Stapel prüfen (09.12.2026): Stapel-Kern der Familienakte, Vorschlag je Beleg, Fälligkeiten', async () => {
