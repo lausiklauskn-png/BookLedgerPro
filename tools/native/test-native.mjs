@@ -3,7 +3,9 @@
 // die Namen der Brücke und den Klebstoff native/blp-native.js in einer gestellten WebView (vm, Plugins gestellt).
 // Rückgabe 0 = alles grün, 1 = mindestens eine rote Zeile.
 
-import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import vm from 'node:vm';
@@ -288,5 +290,20 @@ ok('ohne Tresor-Plugin: BLPNative.tresor ist null (Web-App zeigt die Ansicht nic
 }
 // Befund Tablet 2026-10-29 spät: die APK hatte größere Schrift als die PWA (WebView übernimmt Androids Systemschrift).
 ok('Schrift wie die PWA: WebView textZoom fest 100 (größer nur über „A··A“)', /setTextZoom\(100\)/.test(java('MainActivity')));
+{ // Emulator-Probe: gilt der Abruf des Fensterinhalts? Gestelltes adb: Fehlercode mit vollständiger Datei, abgebrochene Datei, alte Datei ohne neuen Abruf.
+  const d = mkdtempSync(join(tmpdir(), 'blp-adb-')), xml = "<?xml version='1.0'?><hierarchy rotation=\"0\"><node/></hierarchy>";
+  writeFileSync(join(d, 'adb'), `#!/bin/sh
+F="${d}/fenster.xml"
+case "$*" in
+  *"rm -f"*) rm -f "$F";;
+  *uiautomator*) [ "$FALL" = nichts ] && exit 137; if [ "$FALL" = halb ]; then printf '%s' "<?xml version='1.0'?><hierarchy><node" > "$F"; else printf '%s' '${xml.replace(/'/g, "'\\''")}' > "$F"; fi; echo "UI hierchary dumped"; [ "$FALL" = gut ] && exit 0; exit 137;;
+  *cat*) cat "$F";;
+esac
+`, { mode: 0o755 });
+  const lauf = (FALL) => { writeFileSync(join(d, 'fenster.xml'), xml); const aus = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(join(root, 'tools/native'))}); m = __import__('umstellungen-pruefen'); print('ERGEBNIS', len(m.fenster_lesen('x.xml')))`], { env: { ...process.env, PATH: d + ':' + process.env.PATH, FALL, PYTHONDONTWRITEBYTECODE: '1' }, encoding: 'utf8' }); return Number(/ERGEBNIS (\d+)/.exec(aus)[1]); };
+  const e = { gut: lauf('gut'), code: lauf('code'), halb: lauf('halb'), nichts: lauf('nichts') };
+  ok('Emulator-Probe liest den Fensterinhalt trotz Fehlercode, nimmt aber keine halbe und keine alte Datei', e.gut === xml.length && e.code === xml.length && e.halb === 0 && e.nichts === 0, JSON.stringify(e));
+  rmSync(d, { recursive: true, force: true });
+}
 console.log(`\n${gruen} grün · ${rot} ROT`);
 process.exit(rot ? 1 : 0);
