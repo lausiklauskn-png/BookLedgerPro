@@ -303,6 +303,21 @@ esac
   const lauf = (FALL) => { writeFileSync(join(d, 'fenster.xml'), xml); const aus = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(join(root, 'tools/native'))}); m = __import__('umstellungen-pruefen'); print('ERGEBNIS', len(m.fenster_lesen('x.xml')))`], { env: { ...process.env, PATH: d + ':' + process.env.PATH, FALL, PYTHONDONTWRITEBYTECODE: '1' }, encoding: 'utf8' }); return Number(/ERGEBNIS (\d+)/.exec(aus)[1]); };
   const e = { gut: lauf('gut'), code: lauf('code'), halb: lauf('halb'), nichts: lauf('nichts') };
   ok('Emulator-Probe liest den Fensterinhalt trotz Fehlercode, nimmt aber keine halbe und keine alte Datei', e.gut === xml.length && e.code === xml.length && e.halb === 0 && e.nichts === 0, JSON.stringify(e));
+  // Fremdes Fenster in jedem Abruf: nur wenn Android die App als vorderes Fenster nennt, wird sie neu geholt; sonst bleibt die Messung leer (rot).
+  const APP = 'de.familyprojekt.bookledgerpro.debug', knoten = (p) => `<?xml version='1.0'?><hierarchy rotation="0"><node text="x" package="${p}" class="android.widget.Button" clickable="true" bounds="[0,63][500,200]" /></hierarchy>`;
+  writeFileSync(join(d, 'app.xml'), knoten(APP)); writeFileSync(join(d, 'fremd.xml'), knoten('com.android.systemui'));
+  writeFileSync(join(d, 'adb'), `#!/bin/sh
+case "$*" in
+  *"am start"*) echo x >> "${d}/geholt";;
+  *"dumpsys window"*) echo "  mCurrentFocus=Window{1 u0 $VORN/x.MainActivity}";;
+  *"rm -f"*) :;;
+  *uiautomator*) echo ok;;
+  *cat*) if [ -e "${d}/geholt" ] || [ "$FALL" = gut ]; then cat "${d}/app.xml"; else cat "${d}/fremd.xml"; fi;;
+esac
+`, { mode: 0o755 });
+  const teile = (FALL, VORN) => { rmSync(join(d, 'geholt'), { force: true }); const aus = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(join(root, 'tools/native'))}); m = __import__('umstellungen-pruefen'); k, t, n = m.app_teile(6, 0); print('ERGEBNIS', len(t), n)`], { env: { ...process.env, PATH: d + ':' + process.env.PATH, FALL, VORN, PYTHONDONTWRITEBYTECODE: '1' }, encoding: 'utf8' }); return { e: /ERGEBNIS (.*)/.exec(aus)[1], sagt: /gesehen \['com\.android\.systemui'\], vorn Window/.test(aus) }; };
+  const g = teile('gut', APP), f = teile('fremd', APP), a = teile('fremd', 'com.android.launcher3');
+  ok('Emulator-Probe: fremdes Fenster wird benannt; die App kommt nur neu nach vorn, wenn Android sie als vorn meldet, sonst bleibt es rot', g.e === '1 1' && !g.sagt && f.e === '1 4' && f.sagt && a.e === '0 6' && a.sagt, JSON.stringify({ g, f, a }));
   const pruef = readFileSync(join(root, 'tools/native/verify-signed-install.py'), 'utf8'), um = readFileSync(join(root, 'tools/native/umstellungen-pruefen.py'), 'utf8');
   ok('beide Emulator-Proben lesen über fenster.py, keine ruft uiautomator selbst', [pruef, um].every((x) => x.includes('from fenster import fenster_lesen') && !/['"]uiautomator['"]/.test(x)) && /for versuch in range\(3\):\s+t = fenster_lesen/.test(pruef));
   rmSync(d, { recursive: true, force: true });

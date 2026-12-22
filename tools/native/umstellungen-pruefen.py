@@ -55,6 +55,24 @@ def leisten():
         if m: aus[m[1]] = tuple(map(int, m.groups()[1:]))
     return aus
 
+def app_teile(versuche=6, pause=4):
+    """Knoten und tippbare Teile der App, dazu die Nummer des Abrufs. Die WebView baut ihren Bedienungshilfen-Baum erst auf, wenn ihn jemand abfragt: der erste
+    Abruf nach dem Start ist leer (Lauf 51078675499). Bleibt er leer, steht im Protokoll, was uiautomator stattdessen sah und welches Fenster vorn ist
+    (Job 157977215732: sechs vollständige Abrufe ohne ein Teil der App, gleich danach quer alles da; die Ursache war nicht zu erkennen).
+    Sagt Android, die App ist vorn, und uiautomator sieht ab dem dritten Abruf trotzdem nur Fremdes, wird das Fenster einmal je Abruf neu nach vorn geholt.
+    Ist ein anderes Fenster vorn, geschieht das nicht: dann bleibt die Messung rot."""
+    for versuch in range(1, versuche + 1):
+        xml = fenster_lesen()
+        knoten = [(k, tuple(map(int, re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', k).groups())))
+                  for k in re.findall(r'<node [^>]*>', xml) if f'package="{PAKET}"' in k]
+        teile = [(k, r) for k, r in knoten if 'clickable="true"' in k and 'WebView' not in k and r[2] - r[0] > 4 and r[3] - r[1] > 4]
+        if teile: break
+        vorn = (re.search(r'mCurrentFocus=(\S.*)', sh('dumpsys', 'window')) or [None, 'unbekannt'])[1]
+        print(f'  Abruf {versuch} ohne tippbare Teile der App: gesehen {sorted(set(re.findall(r"package=.([^ ]*?). ", xml))) or "nichts"}, vorn {vorn}', flush=True)
+        if versuch >= 3 and not knoten and PAKET + '/' in vorn: sh('am', 'start', '-n', START)
+        time.sleep(pause)
+    return knoten, teile, versuch
+
 def raender():
     """Tippbares der App, das in einer Leiste liegt. Hoch und quer mit Drei-Tasten-Leiste."""
     os.makedirs('raender', exist_ok=True); rot = 0
@@ -69,13 +87,7 @@ def raender():
         for _ in range(16): sh('input', 'swipe', b // 2, h * 7 // 10, b // 2, h * 2 // 10, 120)
         time.sleep(3)
         with open(f'raender/{name}.png', 'wb') as f: f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=subprocess.PIPE, timeout=60, check=True).stdout)
-        # Die WebView baut ihren Bedienungshilfen-Baum erst auf, wenn ihn jemand abfragt: der erste Abruf nach dem Start ist leer (Lauf 51078675499).
-        for versuch in range(1, 7):
-            knoten = [(k, tuple(map(int, re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', k).groups())))
-                      for k in re.findall(r'<node [^>]*>', fenster_lesen()) if f'package="{PAKET}"' in k]
-            teile = [(k, r) for k, r in knoten if 'clickable="true"' in k and 'WebView' not in k and r[2] - r[0] > 4 and r[3] - r[1] > 4]
-            if teile: break
-            time.sleep(4)
+        knoten, teile, versuch = app_teile()
         seiten = [r for k, r in knoten if 'class="android.webkit.WebView"' in k]; l = leisten()
         unter = lambda r, n: r[0] < n[2] - 2 and r[2] > n[0] + 2 and r[1] < n[3] - 2 and r[3] > n[1] + 2
         schlecht = [re.search(r'text="([^"]*)"', k)[1][:30] + f' {r}' for k, r in teile for n in l.values() if unter(r, n)]
