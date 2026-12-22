@@ -51,6 +51,12 @@ await probe('KI-Maske', '', SEITE, async ({ page, ok, start }) => {
   ok('Beschreibung und Personenkonto verdeckt', raus.length === 1 && /Beschreibung: Honorar \[\[/.test(nutzer()) && lesbar(nutzer()).length === 0, lesbar(nutzer()).join() + nutzer().slice(0, 900));
   ok('die Antwort zeigt den Namen wieder', await page.evaluate(() => [...document.querySelectorAll('#content textarea')].some((x) => x.value.includes('Lena Kowalzik'))), JSON.stringify([typeof antwort === 'function' && antwort(), await page.evaluate(() => [...document.querySelectorAll('#content textarea')].map((x) => x.value))]));
 
+  for (const rest of ['Honorar für [[PERSON_77]] laut § 4 EStG', 'Honorar für [PERSON_1], betrieblich']) {
+    raus.length = 0; antwort = rest;
+    const b = await page.evaluate(async () => (await import('./src/ai/berater.js')).begruendeBuchung({ beschreibung: 'Bürobedarf', konto: '4930' }));
+    ok(`Platzhalter bleibt übrig („${rest.slice(12, 26)}“): Begründung vom Gerät`, raus.length === 1 && b.quelle === 'on-device' && b.text.length > 10 && !/PERSON/.test(b.text), JSON.stringify(b));
+  }
+
   console.log('\nC · Frage an die Belege');
   raus.length = 0; antwort = 'Mieter ist [[NAME_1]] [1].';
   await page.evaluate(() => window.__p.navigate('documents'));

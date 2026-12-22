@@ -27,6 +27,30 @@
   // Buchhaltungs-DB (DB-Suffix `bookledgerpro` der App bleibt unberührt).
   var DB_SUFFIX = "bookledgerpro-sbkim";
 
+  // KI-Richter der Netz-Fenster (Modul 04/23) ist in BookLedgerPro AUS (22.12.2026): er schickte Frage und Treffer-Titel im Klartext an
+  // den Anbieter. Text an eine KI geht hier nur durch src/ai/kiTor.js. Die Kanon-Dateien bleiben byte-gleich; genommen wird den drei
+  // sendenden Funktionen der Schlüssel – ohne ihn antwortet der Kanon ehrlich „nicht opt-in“, auch bei früher gemerktem Schalter oder
+  // Schlüssel. Die Zeile im Mycel-Fenster blendet assets/sbkim-blp.css aus.
+  function richterAus() {
+    var m = window.SbkimMatch;
+    if (!m || m.__blpRichterAus) return;
+    function ohneSchluessel(name, stelle) {
+      var echt = m[name];
+      if (typeof echt !== "function") return;
+      m[name] = function () {
+        var a = Array.prototype.slice.call(arguments);
+        if (name === "explainMatchLLM") a[stelle] = "";
+        else a[stelle] = Object.assign({}, a[stelle], { apiKey: "" });
+        return echt.apply(m, a);
+      };
+    }
+    ohneSchluessel("hybridMatch", 2);
+    ohneSchluessel("queryLocalJudged", 2);
+    ohneSchluessel("explainMatchLLM", 1);
+    m.__blpRichterAus = true;
+  }
+  richterAus();
+
   // Wartet kurz, bis das deferred type=module 05b window.SbkimNostrRelay
   // gesetzt hat (Module laufen nach klassischen Skripten). Fail-soft.
   function waitForRelay(tries) {
@@ -296,6 +320,7 @@
       });
   }
   function mountRendezvous() {
+    richterAus();
     if (!window.SbkimRendezvousUI) return;
     // Anzeige-Name = Basis-Name + optionaler Gerätename. NUR an die Anzeige/den
     // Announce geben — NIE an generateOwnSpore (rdvCreateIdentity nutzt weiter

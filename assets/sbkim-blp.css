@@ -98,3 +98,6 @@
 #sbkim-widget .sbkim-widget-slot { background: transparent !important; color: var(--text) !important; }
 #sbkim-widget .sbkim-widget-btn { background: transparent !important; color: var(--text-muted) !important; border: 1px solid var(--border) !important; }
 #sbkim-widget .sbkim-widget-btn:hover { color: var(--text) !important; border-color: var(--accent) !important; }
+
+/* KI-Richter im Mycel-Fenster: aus (22.12.2026) – er schickte Frage und Treffer-Titel im Klartext hinaus; gesperrt in sbkim/sbkim-init.js (richterAus). */
+#sbkim-rdv-panel div:has(> button + select + input[type="password"]) { display: none !important; }

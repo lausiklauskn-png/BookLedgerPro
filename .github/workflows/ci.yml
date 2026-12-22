@@ -50,6 +50,7 @@ jobs:
         run: |
           export NODE_PATH=windows/node_modules
           node tests/smoke_ki_maske.mjs
+          node tests/smoke_ki_richter.mjs
           node tests/smoke_eingaben.mjs
           node tests/smoke_pruefkern.mjs
           node tests/smoke_belege.mjs
