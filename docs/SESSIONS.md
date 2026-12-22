@@ -1,5 +1,11 @@
 # Sitzungs-Log
 
+## 2026-12-22 (Nacht) — Fremdsprachiger Text: erst fragen, dann an die KI (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Maske an erfundenen Belegen in neun Sprachen gemessen (Fälle an WPP-B3 gegeben); Zwischenlösung: Rückfrage in der einen Sendestelle (`fremdsprache.js`, `kiTor.js`, `fremdHalt`). `sw.js` v329.
+**Stand:** `run.mjs` 3432/0 · `smoke_ki_maske` 29 · `smoke_belege` 101 · `smoke_frage` 16 · `smoke_handnamen` 21 · `smoke_design` 92 · `smoke_handyraender` 200 · neue Gegenproben 4/4 · 780 deutsche Zeichenketten aus den Proben: 5 gefragt, alle mit englischem Text.
+**Nächstes:** Baustein `pro-copilot-fremd.mjs` aus Workflow PDF Pro 1.0.33 mit Pin, danach entscheiden, ob die Rückfrage bleibt; BookLedger Basic. **Offen:** nicht am Gerät; keine echte Antwort von Mistral; Arabisch nur in der Erkennung geprüft.
+
 ## 2026-12-22 (Nacht) — Vorarbeit 0.1.31: zwei unnötige Sperren der KI-Maske (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Betrag gleich gespeicherter Nummer und „Datum mit Strichen + Betrag“ sperren nicht mehr; gespeicherte Telefonnummern auch ohne führende 0 verdeckt; Fensterabruf der Emulator-Proben gemeinsam (`tools/native/fenster.py`), auch bei der Prüfung der signierten APK. `sw.js` v328.

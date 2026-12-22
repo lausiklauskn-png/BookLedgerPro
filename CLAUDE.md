@@ -29,6 +29,12 @@ ohne führende 0. ⚠ „04321 987654 EUR“ und „04321 987654,20“ sperren w
 gespeicherter 123456 sperren weiter; „49 4321 …“ ohne „+“ bleibt lesbar; schlechtester Fall 0,5 s statt 0,1 s (1000 Zeilen); eine **unbekannte** Nummer mit acht oder neun Ziffern am Stück („047960225“, auch hinter „Rückruf“) bleibt lesbar, wie auf main; ebenso „45,00 556677“ (ohne führende 0) und
 „45,00/01712345678“. Emulator-Proben lesen das Fenster gemeinsam über `tools/native/fenster.py`.
 
+**Rückfrage bei fremdsprachigem Text (22.12.2026, für 0.1.31, Zwischenlösung auf Bitte von HS-WPP; `sw.js` v329):** die Maske ist auf Deutsch ausgelegt; in anderen Sprachen bleiben Anschriften, Geburtsdaten,
+Ausweis- und Steuernummern oft lesbar (gemessen: 44 von 67 schweren Formen in acht Sprachen; auch in 0.1.29/0.1.30 und Basic). Bis der Baustein aus Workflow PDF Pro (`pro-copilot-fremd.mjs`, 1.0.33) da ist, fragt die eine
+Sendestelle vorher: `istFremdsprachig` (`src/ai/fremdsprache.js`, rein: andere Schrift, Wortlisten, Beschriftungen) → `fremdFreigabe` in `kiTor.js` → Fenster `fremdHalt` („Trotzdem senden“/„Nicht senden“, zeigt den
+verdeckten Text). Nur ein ausdrückliches Ja sendet; es gilt für genau diesen Text bis zum Schließen (gemerkt wird die Prüfsumme). Dateinamen allein fragen nicht; bei Datenschutz „Aus“ keine Frage. ⚠ Kurze Zeilen ohne kennzeichnendes
+Wort („Call 555-010-0199“, „ur. 03.04.1980“) und nicht gelistete Sprachen in lateinischer Schrift ohne Sonderzeichen fallen nicht auf. Bilder an die Cloud-Texterkennung haben ihre eigene Rückfrage.
+
 **0.1.30 veröffentlicht 22.12.2026** (Klaus' Ja über HS-WPP; Android Code 31 `acf1aae8…fb51`, Windows `766ee3b0…c1fc`, beide aus `6372185`, eigener Server; `sw.js` v327; Inhalt #515, #517, #518);
 Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.31** nur auf Klaus' neues Ja. Nicht am Gerät. BookLedger Basic auf demselben Stand (#63 dort).
 

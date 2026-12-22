@@ -8,7 +8,7 @@ import { mkdirSync } from 'node:fs'; import { readFile } from 'node:fs/promises'
 const SEITE = `
 import { setupVault } from './src/core/vault.js'; import { hydrateSettings, updateSettings, navigate } from './src/state.js'; import { renderShell } from './src/ui/shell.js';
 import { saveBeleg, setBelegText, listBelege } from './src/domain/documents.js'; import { saveKunde } from './src/domain/crm-store.js';
-import { ungeprueftHalt, textHalt, arbeitsAnzeige } from './src/ui/belegDialoge.js'; import { belegVorschau } from './src/ui/belegVorschau.js'; import { stapelOeffnen } from './src/ui/stapelPruefen.js';
+import { ungeprueftHalt, textHalt, fremdHalt, arbeitsAnzeige } from './src/ui/belegDialoge.js'; import { belegVorschau } from './src/ui/belegVorschau.js'; import { stapelOeffnen } from './src/ui/stapelPruefen.js';
 import { verbundOeffnen } from './src/ui/verbundKarte.js'; import { discoveryOeffnen } from './src/ui/discoveryKarte.js'; import { kontoFindenDialog } from './src/ui/kontoFinden.js';
 import * as scanner from './src/ui/scanner.js'; import { showIntro } from './src/ui/intro.js'; import { showLockScreen } from './src/ui/lock.js';
 await setupVault('probe-passwort-123'); await hydrateSettings(); await updateSettings({ nutzungsmodus: 'berater', einrichtungFertig: true });
@@ -17,7 +17,7 @@ for (let i = 0; i < 25; i++) { const b = await saveBeleg(new File([new TextEncod
 const beleg = (await listBelege())[0], app = () => document.getElementById('app');
 window.__p = { navigate, shell: () => renderShell(app(), {}), oeffnen: {
   'Menü': () => document.querySelector('.nav-toggle').click(), 'Farbwahl': () => document.querySelector('[data-thema-knopf]').click(), 'Schriftgröße': () => document.querySelector('[data-schrift-knopf]').click(),
-  'Rückfrage': () => { ungeprueftHalt('beleg.pdf'); }, 'Halt mit langem Text': () => { textHalt(Array.from({ length: 60 }, (_, i) => 'Zeile ' + i + ' mit einer Anweisung')); }, 'Arbeitsleiste': () => { arbeitsAnzeige('Seite 1 von 3 wird vorbereitet'); },
+  'Rückfrage': () => { ungeprueftHalt('beleg.pdf'); }, 'Fremdsprachiger Text': () => { fremdHalt([Array.from({ length: 60 }, (_, i) => 'Line ' + i + ' of a long invoice').join('\\n')]); setTimeout(() => { document.querySelector('[data-fremd-halt] details').open = true; }, 50); }, 'Halt mit langem Text': () => { textHalt(Array.from({ length: 60 }, (_, i) => 'Zeile ' + i + ' mit einer Anweisung')); }, 'Arbeitsleiste': () => { arbeitsAnzeige('Seite 1 von 3 wird vorbereitet'); },
   'Belegvorschau': () => { belegVorschau(beleg); }, 'Stapel prüfen': () => { stapelOeffnen(); }, 'Pro-App-Verbund': () => { verbundOeffnen(); }, 'Discovery': () => { discoveryOeffnen(); }, 'Konto finden': () => { kontoFindenDialog({}); },
   'Scanner': () => { scanner.scannen({}).catch(() => {}); }, 'Scanner-Dialog': async () => { await scanner.scannerBereit(); scanner.scanFrage('Frage', 'Text', 'Ja', 'Nein'); }, 'Scanner-Meldung': async () => { await scanner.scannerBereit(); scanner.toast('Gespeichert'); },
   'Startbild': () => { showIntro(app()); }, 'Anmeldung': () => { showLockScreen(app()); },
