@@ -8519,6 +8519,12 @@ await section('KI-Maske: jeder Text an die KI wird verdeckt (src/ai/maske.js, er
     ok('Vorauswahl lässt jede Schreibweise eines bekannten Namens drin', formen.every((f) => moeglicheAnker(dazu, 'Rechnung an ' + f).some((a) => a.wert === 'Jörn Bäckerhorn')), formen.filter((f) => !moeglicheAnker(dazu, 'Rechnung an ' + f).some((a) => a.wert === 'Jörn Bäckerhorn')).join());
     ok('Vorauswahl nimmt heraus, was im Text nicht vorkommt, und behält Nummern und „Nie verdecken“', moeglicheAnker(dazu, 'Rechnung an Jörn Bäckerhorn').length < 20 && moeglicheAnker([{ wert: '0171 2345678', typ: 'TELEFON' }, { wert: 'Ganzfremd', schutz: true }], 'x').length === 2);
     ok('mit und ohne die 500 anderen Kunden geht derselbe Text hinaus', formen.every((f) => { const g = (a) => nachrichtenVerdecken([{ role: 'user', ...ki`${'Rechnung an ' + f + ', 20,00 EUR'}` }], { P, anker: a }).daten[0]; return g(dazu) === g([dazu[500]]); })); }
+  // Bausteine aus Workflow PDF Pro 1.0.32: Anschriftfeld, Ziffern in anderer Schrift, besondere Zeilenwechsel, Telefon mit Punkt; Kürzel vor dem Namen
+  for (const [n, t] of [['Großbuchstaben über der Anschrift', 'LENA KOWALZIK\nBeispielweg 3\n12345 Musterstadt'], ['c/o', 'c/o Kowalzik\nBeispielweg 3\n12345 Musterstadt'], ['Absenderzeile', 'Kowalzik · Beispielweg 3 · 12345 Musterstadt'],
+    ['Vorname abgekürzt', 'Quittung für L. Kowalzik'], ['gez.', 'Gez. Kowalzik'], ['i. A.', 'Zahlung 20,00 EUR, i. A. Kowalzik']]) ok('Name verdeckt: ' + n, !/kowalzik|lena/i.test(geht(t)), geht(t));
+  for (const [n, t] of [['Telefon in Vollbreite', 'Telefon ０１７１ ２３４５６７８'], ['Telefon arabisch-indisch', 'Tel. ٠١٧١ ٢٣٤٥٦٧٨'], ['IBAN gemischt', 'IBAN DE８９ 3704 0044 0532 0130 00'], ['Telefon mit Punkt ohne Beschriftung', '0431.123456']]) ok('Nummer verdeckt: ' + n, !/[\d０-９٠-٩]{3}/u.test(geht(t).replace(/\[\[[^\]]*\]\]/g, '')), geht(t));
+  for (const t of ['REWE', 'Aral Tankstelle', 'Rechnung', 'Bürobedarf']) ok('über der Anschrift lesbar, weil die Kontierung es braucht: ' + t, geht(t + '\nBeispielweg 3\n12345 Musterstadt') === t + '\n[[ADRESSE_1]]\n[[ORT_1]]', geht(t + '\nBeispielweg 3\n12345 Musterstadt'));
+  ok('„z. B. Papier“ ist kein Name', geht('z. B. Papier und Toner') === 'z. B. Papier und Toner');
   // Im Zweifel nichts senden
   const wirft = (f) => { try { f(); return false; } catch (e) { return e instanceof KiSperre; } };
   ok('ohne Baustein oder ohne Stammdaten-Liste: gesperrt', wirft(() => maskeBauen({ P: null })) && wirft(() => maskeBauen({ P, anker: null })));

@@ -35,6 +35,8 @@ const TITEL = '(?:(?:Dr|Prof|Dipl|Ing|Mag|Med|Jur|Rer|Nat|Phil|Habil|Dent)\\.(?:
 
 const ANREDE_RE = new RegExp('\\b(?:Herrn?|Frau|Hr\\.|Fr\\.|Mr\\.?|Mrs\\.?|Ms\\.?|Fräulein)\\s+' + TITEL + '(' + WORT + '(?:[ \\t]+' + PARTIKEL + WORT + '){0,2})', 'gu');
 const KONTEXT_RE = new RegExp('(?:z\\.\\s?Hd\\.|z\\.\\s?H\\.|zu Händen(?: von)?|Ansprechpartner(?:in)?|Kontakt(?:person)?|Inhaber(?:in)?|Kund(?:e|in)|Sachbearbeiter(?:in)?|Bearbeiter(?:in)?|Berater(?:in)?|Geschäftsführer(?:in)?|Vertreten durch|Mieter(?:in)?|Vermieter(?:in)?|Patient(?:in)?|Mandant(?:in)?|Empfänger(?:in)?|Auftraggeber(?:in)?|Attn\\.?|Attention)\\s*:?\\s+' + TITEL + '(' + WORT + '(?:[ \\t]+' + PARTIKEL + WORT + '){0,3})', 'gu');
+// „L. Kowalzik“, „gez. Kowalzik“, „i. A. Kowalzik“ – nicht „z. B. Papier“
+const KURZ_RE = new RegExp('(?<![\\p{L}\\p{N}.])(?:(?:[Gg]ez|i\\. ?A|i\\. ?V)\\.[ \\t]*)((?:\\p{Lu}\\.[ \\t]?){0,2}' + WORT + ')|(?<![\\p{L}\\p{N}.]|[zuo]\\.[ \\t]?)((?:\\p{Lu}\\.[ \\t]?){1,2}' + WORT + ')', 'gu');
 const FIRMA_RE = new RegExp('\\b((?:' + WORT + '|\\p{Lu}{2,}|&|\\+)(?:\\s+(?:' + WORT + '|\\p{Lu}{2,}|&|\\+)){0,4}\\s+(?:GmbH(?:\\s*&\\s*Co\\.?\\s*KGaA|\\s*&\\s*Co\\.?\\s*KG)?|AG|UG(?:\\s*\\(haftungsbeschränkt\\))?|KG|KGaA|OHG|GbR|e\\.\\s?K\\.|e\\.\\s?V\\.|SE|mbH|Ltd\\.?|Inc\\.?|LLC|S\\.A\\.|B\\.V\\.|N\\.V\\.|Sàrl|S\\.r\\.l\\.))(?=[\\s,.;:)]|$)', 'gu');
 const ZWEI_RE = new RegExp('(?<![\\p{L}\\p{N}-])(' + WORT + ')[ \\t]+(?:(' + WORT + ')[ \\t]+)?' + PARTIKEL + '(' + WORT + ')(?![\\p{L}\\p{N}-])', 'gu');
 
@@ -86,7 +88,7 @@ const FACH_ENDE = [...FACHWORT].filter((w) => w.length >= 6);
 export const istFachwort = (wort) => { const w = wort.toLowerCase(); return FACHWORT.has(w) || FACH_ENDE.some((f) => w.length > f.length + 2 && w.endsWith(f)); };
 
 /** Nur für das Zwei-Wort-Muster. Bei bekannten Namen gilt weiter istFachwort allein: ein Kunde „Lager“ bleibt verdeckt. */
-const istBelegwort = (wort) => BELEGWORT.has(wort.toLowerCase()) || MARKEN.has(wort.toLowerCase()) || istFachwort(wort);
+export const istBelegwort = (wort) => BELEGWORT.has(wort.toLowerCase()) || MARKEN.has(wort.toLowerCase()) || istFachwort(wort);
 
 /** Sachwort ohne zweite Bedeutung als Name: steht es neben einem fremden Namen, bleibt es lesbar („Reparatur [Name]“). */
 export const istSachwort = (wort) => BELEGWORT.has(String(wort).toLowerCase()) || SACHWORT.has(String(wort).toLowerCase());
@@ -138,6 +140,11 @@ export function namenImText(text, { schutz = [] } = {}) {
   }
   sammle(ANREDE_RE, MUSTER_GRUND.ANREDE, ANKER_TYP.PERSON);
   sammle(KONTEXT_RE, MUSTER_GRUND.KONTEXT, ANKER_TYP.PERSON);
+  KURZ_RE.lastIndex = 0;
+  for (const k of src.matchAll(KURZ_RE)) {
+    const wert = k[1] || k[2], wort = wert.replace(/^(?:\p{Lu}\.[ \t]?)+/u, ''), start = k.index + k[0].lastIndexOf(wert);
+    if (!istStopp(wort) && !istBelegwort(wort)) roh.push({ wert, typ: ANKER_TYP.PERSON, grund: MUSTER_GRUND.KONTEXT, start, end: start + wert.length });
+  }
   // Zwei-Wort-Namen: beide Wörter dürfen keine Stoppwörter sein.
   const zwei = [];
   ZWEI_RE.lastIndex = 0;

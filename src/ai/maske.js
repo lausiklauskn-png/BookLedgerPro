@@ -11,9 +11,9 @@
 // Platzhalter, verschiedene Werte = verschiedene. Zurück geht es mit reidentify (pseudonym.js), nur auf dem Gerät.
 
 import { maskieren } from '../vendor/maskenkern/ki-kern/maske.mjs';
-import { ebnen, dateiNamen, geklebteNamen, nummernFinden, werteVerdecken, wertRe, istAllgemein, istFirma } from '../vendor/maskenkern/pro-copilot-vorbereiten.mjs';
+import { ebnen, suchform, dateiNamen, geklebteNamen, nummernFinden, kontaktFinden, namenAmAnschriftfeld, werteVerdecken, wertRe, istAllgemein, istFirma } from '../vendor/maskenkern/pro-copilot-vorbereiten.mjs';
 import { tokenize, createRegistry, tokenFuerWert } from './pseudonym.js';
-import { istStopp, istFachwort, istSachwort } from './namensmuster.js';
+import { istStopp, istFachwort, istSachwort, istBelegwort } from './namensmuster.js';
 
 /** Es wird nichts gesendet. Die Meldung nennt nie den Wert. */
 export class KiSperre extends Error {
@@ -22,8 +22,8 @@ export class KiSperre extends Error {
 
 const R = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Schicht 1. Bindestriche in allen Schreibweisen werden „-“; der Gedankenstrich nur ohne Leerzeichen („0171–234“, „Kunden–Nr.“). */
-export const glaetten = (t) => ebnen(t).replace(/\r\n?/g, '\n').replace(/[\u2010\u2011\u2012\u2212\ufe63\uff0d]/g, '-').replace(/(?<=[\p{L}\p{N}])[\u2013\u2014](?=[\p{L}\p{N}])/gu, '-');
+/** Schicht 1. Vollbreite und arabische Ziffern werden 0–9, besondere Zeilenwechsel „\n“ (suchform). Bindestriche in allen Schreibweisen werden „-“; der Gedankenstrich nur ohne Leerzeichen („0171–234“, „Kunden–Nr.“). */
+export const glaetten = (t) => suchform(ebnen(t)).replace(/\r\n?/g, '\n').replace(/[\u2010\u2011\u2012\u2212\ufe63\uff0d]/g, '-').replace(/(?<=[\p{L}\p{N}])[\u2013\u2014](?=[\p{L}\p{N}])/gu, '-');
 /** Klammern aus fremdem Text sehen aus wie unsere Platzhalter: dann hielte der Kern den Text für schon verdeckt, und der Rückweg setzte Falsches ein. */
 export const entschaerfen = (t) => String(t).replace(/⟦/g, '‹').replace(/⟧/g, '›').replace(/\[\[([A-Z][A-Z0-9_]*_\d+)\]\]/g, '‹$1›');
 
@@ -199,6 +199,7 @@ export function maskeBauen({ P, anker = [] }) {
     for (const re of [BETRAG, DATUM_NACH_WORT]) t = t.replace(re, (m) => { frei.push(m); return `⟦f${frei.length}⟧`; });
     t = t.replace(BELEGNR, (m) => { if (nummernBekannt.some((w) => nurZeichen(m).includes(w) || w.includes(nurZeichen(m)))) return m; frei.push(m); return `⟦f${frei.length}⟧`; });
     // Schicht 2
+    t = kontaktFinden(t, merke);
     for (const [typ, re, pruef, kuerze] of REGELN) {
       t = t.replace(re, (ganz, w) => {
         if (w === undefined || /⟦/.test(w) || (pruef && !pruef(w))) return ganz;
@@ -213,6 +214,8 @@ export function maskeBauen({ P, anker = [] }) {
     // Stammdaten, Hand-Listen und Muster wie bisher (pseudonym.js: längster Treffer zuerst, nur ganze Wörter)
     t = tokenize(t, namen, { registry: reg, wortgrenze: true }).text.replace(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g, (tok) => { marken.push(tok); return `⟦m${marken.length}⟧`; });
     t = geklebteNamen(dateiNamen(nummernFinden(t, merke), merke), personen, (m) => merke(m, 'NAME'));
+    // Name über Straße und PLZ/Ort oder davor in derselben Zeile, auch in Großbuchstaben, allein stehend und hinter „c/o“; „REWE“ und „Aral Tankstelle“ bleiben lesbar
+    if (art !== 'datei') t = namenAmAnschriftfeld(t, (n, typ) => (n.split(/[\s-]+/).every((w) => istStopp(w) || istBelegwort(w)) ? n : merke(n, typ)), schutz.map(klein), (m) => /^\[\[(?:\w+_)?(?:ADRESSE|ORT)_\d+\]\]$/.test(marken[/^⟦m(\d+)⟧$/.exec(m)?.[1] - 1] ?? ''));
     if (art === 'datei') t = t.split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : dateinameVerdecken(x, merke))).join('');
     else {
       // Schicht 3: der gemeinsame Kern
