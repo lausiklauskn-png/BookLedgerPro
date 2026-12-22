@@ -3,7 +3,9 @@
 // gestellt (eigener Server mit selbst erzeugtem Zertifikat). ⚠ Das echte WebView2 prüft nur windows.yml.
 import { createServer } from 'node:https'; import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs'; import { readFile } from 'node:fs/promises'; import { execFileSync } from 'node:child_process';
 import { join, extname, resolve, dirname } from 'node:path'; import { tmpdir } from 'node:os'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
+import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 const W = resolve(dirname(fileURLToPath(import.meta.url)), '..'), require = createRequire(import.meta.url);
+if (nurInDerApp(W, 'windows/bridge/ohne-worker.js')) { auslassen('die ganze Probe (Windows-App)'); process.exit(0); }
 let pw; try { pw = require('playwright-core'); } catch { try { pw = require('playwright'); } catch { console.log('nicht lauffähig: playwright(-core) fehlt'); process.exit(2); } }
 let gruen = 0, rot = 0; const ok = (n, w, i) => { if (w) { gruen++; console.log('  ✓ ' + n); } else { rot++; console.log('  ✗ ROT: ' + n + '  — ' + String(i ?? '').slice(0, 500)); } };
 const tmp = mkdtempSync(join(tmpdir(), 'blp-ww-'));

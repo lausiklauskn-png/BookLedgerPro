@@ -43,6 +43,9 @@ dabei App-Fehler gefunden und behoben: die Marke „gereinigt“ lag unter dem B
 Bilder an die Cloud-Texterkennung gehen unverdeckt (mit Rückfrage); die Netz-Frage im Mycel-Fenster und bei „Netz“ (nur mit Haken) geht im Klartext an andere Knoten; Cloud-Sprache bekommt den Ton; die eingebetteten Apps gehen nicht durch diese Tür;
 nichts am Gerät. Offen: „Text ändern“ am Ort.
 
+**Suchfeld verlor den Fokus (22.12.2026, für 0.1.30):** 30 ms nach jedem Zeichnen hängt `mikro.js` das Mikrofon ans Feld und hängt das Feld dafür um; wer gerade tippte, verlor Fokus und Eingabe
+(gemessen 3 von 60). Jetzt kommen Fokus und Schreibmarke zurück. Daran wackelten `smoke_ki_maske` (CI rot auf main `47f9dbf`) und `smoke_umbau11`. `sw.js` v326.
+
 **Maske nachgebessert (22.12.2026, für die Fassung nach 0.1.29; nicht veröffentlicht):** „Straße des 17. Juni 5“ (Straßenwort vorn) wird verdeckt; Bindestrich-Ketten ab zwölf Strichen gehen
 als Ganzes verdeckt hinaus (`kettenVerdecken`, **vor** allen anderen Regeln: der gepinnte Kern rechnete daran mit jedem Strich doppelt so lange, 28 Striche 4,5 s); Tabellen lesen über ein bis zwei
 Leerzeilen weiter (vorher blieben dort Geburtsdaten lesbar); Wortfolgen über drei Wörter gelten als eine (vorher blieb der Nachname am Ende stehen). Gewöhnliche Belegzeilen bleiben lesbar:

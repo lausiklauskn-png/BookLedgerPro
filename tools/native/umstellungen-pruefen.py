@@ -54,6 +54,16 @@ def leisten():
         if m: aus[m[1]] = tuple(map(int, m.groups()[1:]))
     return aus
 
+def fenster_lesen(datei='/sdcard/fenster.xml'):
+    """Fensterinhalt als XML-Text, '' wenn der Abruf nichts Vollständiges geliefert hat. uiautomator kann nach getaner Arbeit mit einem Fehlercode enden
+    („UI hierchary dumped to …“, Job 157902186535). Entscheidend ist darum die Datei: vorher gelöscht, also frisch, und bis zum Schluss geschrieben."""
+    sh('rm', '-f', datei)
+    d = subprocess.run(['adb', 'shell', 'uiautomator', 'dump', datei], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
+    c = subprocess.run(['adb', 'shell', 'cat', datei], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=90)
+    ganz = c.returncode == 0 and c.stdout.lstrip().startswith('<?xml') and c.stdout.rstrip().endswith('</hierarchy>')
+    if d.returncode or not ganz: print(f'  uiautomator endete mit {d.returncode}, Datei {"vollständig" if ganz else "fehlt oder unvollständig"}: {d.stdout.strip()[-200:]}', flush=True)
+    return c.stdout if ganz else ''
+
 def raender():
     """Tippbares der App, das in einer Leiste liegt. Hoch und quer mit Drei-Tasten-Leiste."""
     os.makedirs('raender', exist_ok=True); rot = 0
@@ -70,9 +80,8 @@ def raender():
         with open(f'raender/{name}.png', 'wb') as f: f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=subprocess.PIPE, timeout=60, check=True).stdout)
         # Die WebView baut ihren Bedienungshilfen-Baum erst auf, wenn ihn jemand abfragt: der erste Abruf nach dem Start ist leer (Lauf 51078675499).
         for versuch in range(1, 7):
-            sh('uiautomator', 'dump', '/sdcard/fenster.xml')
             knoten = [(k, tuple(map(int, re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', k).groups())))
-                      for k in re.findall(r'<node [^>]*>', sh('cat', '/sdcard/fenster.xml')) if f'package="{PAKET}"' in k]
+                      for k in re.findall(r'<node [^>]*>', fenster_lesen()) if f'package="{PAKET}"' in k]
             teile = [(k, r) for k, r in knoten if 'clickable="true"' in k and 'WebView' not in k and r[2] - r[0] > 4 and r[3] - r[1] > 4]
             if teile: break
             time.sleep(4)

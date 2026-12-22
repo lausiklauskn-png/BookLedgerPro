@@ -2,6 +2,7 @@
 // Systemrändern (CDP Emulation.setSafeAreaInsetsOverride): Drei-Tasten-Leiste hoch und quer (rechts und links), Wischgesten, Tablet, dazu
 // ältere WebViews (nur Capacitors --safe-area-inset-*). Gemessen wird jedes bedienbare Element, nach dem Rollen ans Ende.
 // ⚠ Kein echtes Gerät: ob Android die Ränder meldet, zeigt hier nur der Emulator-Job.
+import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 import { probe } from './hilfe_browser.mjs';
 import { mkdirSync } from 'node:fs'; import { readFile } from 'node:fs/promises'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url';
 const SEITE = `
@@ -79,7 +80,8 @@ const ERREICHBAR = ({ o, u, l, r }) => {
   }
   return aus;
 };
-const HUELLE = await readFile(join(process.env.BLP_WURZEL || join(dirname(fileURLToPath(import.meta.url)), '..'), 'native/blp-native.js'), 'utf8');
+const WURZEL = process.env.BLP_WURZEL || join(dirname(fileURLToPath(import.meta.url)), '..'), OHNE_HUELLE = nurInDerApp(WURZEL, 'native/blp-native.js');
+const HUELLE = OHNE_HUELLE ? '' : await readFile(join(WURZEL, 'native/blp-native.js'), 'utf8');
 const HINWEIS_CSS = (HUELLE.match(/d\.style\.cssText = '(position:fixed;[^']*)'/) || [])[1] || '';
 const BILDER = process.env.FOTOS;
 await probe('Handy-Ränder', KOPF, SEITE, async ({ page, ok, start }) => {
@@ -93,7 +95,7 @@ await probe('Handy-Ränder', KOPF, SEITE, async ({ page, ok, start }) => {
   };
   await lage(LAGEN[0]);
   ok('Selbst-Riegel: der Browser meldet die gestellten Ränder', await page.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;padding-bottom:env(safe-area-inset-bottom)'; document.body.append(d); const p = getComputedStyle(d).paddingBottom; d.remove(); return p; }) === '48px');
-  ok('Selbst-Riegel: Lampenleiste, Mycel-Knopf und Hinweis der Hülle sind dabei', await page.evaluate((c) => { window.__p.hinweisCss = c; return !!(window.__p.widget && window.__p.rdv && c && document.getElementById('sbkim-widget') && document.getElementById('sbkim-rdv-btn')); }, HINWEIS_CSS), await page.evaluate(() => (window.__p.widgetFehler || '') + ' ' + (window.__p.rdvFehler || '')));
+  ok(`Selbst-Riegel: Lampenleiste, Mycel-Knopf${OHNE_HUELLE ? '' : ' und Hinweis der Hülle'} sind dabei`, (OHNE_HUELLE || HINWEIS_CSS) && await page.evaluate((c) => { window.__p.hinweisCss = c; return !!(window.__p.widget && window.__p.rdv && document.getElementById('sbkim-widget') && document.getElementById('sbkim-rdv-btn')); }, HINWEIS_CSS), await page.evaluate(() => (window.__p.widgetFehler || '') + ' ' + (window.__p.rdvFehler || '')));
   const TEILE = await page.evaluate(() => Object.keys(window.__p.oeffnen));
   const [teil, von] = (process.env.TEIL || '1/1').split('/').map(Number);   // TEIL=2/3 = jede dritte Lage, für gleichzeitige Läufe
   for (const x of LAGEN.filter((_, i) => i % von === teil - 1)) {
@@ -109,6 +111,7 @@ await probe('Handy-Ränder', KOPF, SEITE, async ({ page, ok, start }) => {
     await page.evaluate(() => window.__p.navigate('customers')); await page.waitForTimeout(200);
     for (const n of TEILE) {
       if (n === 'Menü' && x.w > 640) continue;
+      if (OHNE_HUELLE && /der Hülle$/.test(n)) { auslassen(n); continue; }
       await page.evaluate((k) => window.__p.oeffnen[k](), n); await page.waitForTimeout(n.startsWith('Scanner') ? 500 : 260);
       const m = await page.evaluate(MESSEN, { ...x, nurFest: !OHNE.includes(n) });
       if (!OHNE.includes(n)) m.push(...await page.evaluate(ERREICHBAR, x));

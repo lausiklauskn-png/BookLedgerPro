@@ -24,4 +24,11 @@ await probe('Eingaben bleiben', '', SEITE, async ({ page, ok, start }) => {
   ok('Leiste von Hand einklappen: Getipptes bleibt', await page.evaluate((s) => document.querySelector('.app').classList.contains('nav-zu') && [...document.querySelectorAll(s)].some((x) => x.value === 'Tipp bleibt'), FELDER));
   await page.click('.nav-klapp');
   ok('… und wieder ausklappen; der Sicherungs-Knopf trägt seine Farbe', await page.waitForFunction(() => !document.querySelector('.app').classList.contains('nav-zu') && document.querySelectorAll('.app-nav').length === 1 && document.getElementById('nav-sicherung').dataset.sicherung, null, { timeout: 5000 }).then(() => true, () => false));
+  // Gleich nach dem Zeichnen tippen: das Mikrofon hängt sich 30 ms später ans Feld und darf ihm den Fokus nicht nehmen
+  const gleich = await page.evaluate(async () => {
+    window.__p.navigate('dashboard'); window.__p.navigate('sbkimsuche'); const f = document.querySelector('[data-ue-frage]'); f.focus(); f.value = 'Gerüst'; f.setSelectionRange(2, 4);
+    const vorher = !f.closest('[data-mikro-huelle]'); await new Promise((r) => setTimeout(r, 300));
+    return { vorher, huelle: !!f.closest('[data-mikro-huelle]'), fokus: document.activeElement === f, marke: f.selectionStart + '-' + f.selectionEnd, wert: f.value };
+  });
+  ok('Suchfeld behält Fokus und Schreibmarke, wenn das Mikrofon dazukommt', gleich.vorher && gleich.huelle && gleich.fokus && gleich.marke === '2-4' && gleich.wert === 'Gerüst', JSON.stringify(gleich));
 });
