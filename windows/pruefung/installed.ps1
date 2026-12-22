@@ -21,9 +21,9 @@ function Phase($name) {
   $engineSeen = $java.Count -ge 1
   Get-Process bookledgerpro -ErrorAction SilentlyContinue | Stop-Process -Force
   Start-Sleep -Seconds 3
-  if ($java.Count -and (Get-Process -Id $java -ErrorAction SilentlyContinue)) { throw 'Die Engine lief nach dem Schließen der App weiter.' }
+  if ($name -in 'erste','neustart' -and $java.Count -and (Get-Process -Id $java -ErrorAction SilentlyContinue)) { throw 'Die Engine lief nach dem Schließen der App weiter.' }
   if ($code -ne 0) { throw "Abnahme fehlgeschlagen: $name" }
-  if (!$engineSeen) { throw 'Die Java-Engine war nicht als Kindprozess der App zu sehen.' }
+  if (!$engineSeen -and $name -in 'erste','neustart') { throw 'Die Java-Engine war nicht als Kindprozess der App zu sehen.' }
 }
 Run-Setup $setup
 if (!(Test-Path (Join-Path $appDir 'runtime/jre/bin/java.exe'))) { throw 'Die mitgelieferte Java-Laufzeit fehlt in der Installation.' }
@@ -41,4 +41,12 @@ for ($n = 1; $n -le 10; $n++) {
   try { Phase 'neustart'; $gruen++; Write-Output "RUNDE $n GRUEN" } catch { $rot++; Write-Output "RUNDE $n ROT: $_" }
 }
 Write-Output "ERGEBNIS: $gruen gruen, $rot rot (zweiter Start)"
+# Hart beenden zu verschiedenen Zeitpunkten der Worker-Einrichtung, danach zwei Starts
+$rot = 0; $gruen = 0
+foreach ($ms in 0,300,700,1200,2000,3000,4500,6500,9000,12000,16000) {
+  Get-ChildItem $env:LOCALAPPDATA,$env:APPDATA -Directory | Where-Object { $_.Name -match 'bookledger' -and $_.FullName -ne $appDir } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+  try { Phase "kurz$ms" } catch { Write-Output "ABBRUCH $ms ms ERSTER START ROT: $_"; continue }
+  foreach ($start in 2,3) { try { Phase 'huelle'; $gruen++; Write-Output "ABBRUCH $ms ms, Start ${start}: GRUEN" } catch { $rot++; Write-Output "ABBRUCH $ms ms, Start ${start}: ROT $_" } }
+}
+Write-Output "ERGEBNIS ABBRUCH: $gruen gruen, $rot rot"
 exit 0
