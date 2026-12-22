@@ -98,14 +98,24 @@ function belegBereiche(src) {
 
 /** Der Betrag hinter einer Nummer gehört nicht zu ihr: „01-12-26 45,00“ ist Datum und Betrag, „04321 987654 45,00“ Telefon und Betrag. Ohne den Schnitt suchte
  *  die Gegenkontrolle „01-12-26 45“ und sperrte die Anfrage. Bleibt davor zu wenig für eine Telefonnummer, entfällt der Treffer – aber nur vor einem Betrag, der
- *  selbst keine Rufnummer sein kann (bis vier Stellen oder mit Tausenderpunkt); sonst bleibt alles, wie es war. */
+ *  selbst keine Rufnummer sein kann (bis vier Stellen oder mit Tausenderpunkt); sonst bleibt alles, wie es war. Mit „+“ oder „00“ vorn ist es eine
+ *  Telefonnummer und entfällt nie („+49 431 5566,50“: im Zweifel geht nichts hinaus). */
 const BETRAG_DANACH = /(?<![\p{L}\p{N}.,/-])(?:\d{1,3}(?:\.\d{3})+|\d{1,9}),\d{2}(?![\d]|,\d)/gu;
 function ohneBetrag(treffer, src) {
-  const b = [...src.matchAll(BETRAG_DANACH)].find((m) => m.index > treffer.start && m.index < treffer.end && m.index + m[0].length > treffer.end);
+  const alle = [...src.matchAll(BETRAG_DANACH)];
+  // Beginnt der Treffer in den Cent eines Betrags („45,00 01-12-26“, „45,00 0171 2345678“), zählt nur, was dahinter für sich eine Telefonnummer ist.
+  const vorn = alle.find((m) => m.index < treffer.start && m.index + m[0].length > treffer.start);
+  if (vorn) {
+    const ab = vorn.index + vorn[0].length, rest = src.slice(ab, treffer.end), m = MUSTER.filter((x) => x.typ === NER_TYP.TELEFON).map((x) => { x.re.lastIndex = 0; const y = x.re.exec(rest); x.re.lastIndex = 0; return y; }).find(Boolean);
+    if (!m) return null;
+    treffer = { ...treffer, wert: m[0], start: ab + m.index, end: ab + m.index + m[0].length };
+  }
+  const b = alle.find((m) => m.index > treffer.start && m.index < treffer.end && m.index + m[0].length > treffer.end);
   if (!b) return treffer;
   const wert = src.slice(treffer.start, b.index).replace(/[ /-]+$/, '');
+  const mitLand = /^(?:\+|00)/.test(treffer.wert);
   if (wert.replace(/\D/g, '').length >= 7) return { ...treffer, wert, end: treffer.start + wert.length };
-  return /^\d{1,4},|\./.test(b[0]) ? null : treffer;
+  return !mitLand && /^\d{1,4},|\./.test(b[0]) ? null : treffer;
 }
 
 // Überlappen sich zwei [start,end)-Bereiche?

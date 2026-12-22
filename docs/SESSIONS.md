@@ -3,8 +3,9 @@
 ## 2026-12-22 (Nacht) — Vorarbeit 0.1.31: zwei unnötige Sperren der KI-Maske (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Betrag gleich gespeicherter Nummer und „Datum mit Strichen + Betrag“ sperren nicht mehr; gespeicherte Telefonnummern auch ohne führende 0 verdeckt; Fensterabruf der Emulator-Proben gemeinsam (`tools/native/fenster.py`), auch bei der Prüfung der signierten APK. `sw.js` v328.
-**Stand:** `run.mjs` 3373/0 · `test-native` 73 · Gegenproben 63/63 · `smoke_ki_maske` 21 · `smoke_frage` 16 · `smoke_handnamen` 21 · `smoke_belegsuche` 18 · Zufallsvergleich 18 000 erfundene Texte: gesperrt 0 statt 5175, keine eingesetzte Telefonnummer lesbar, nie mehr Ziffern lesbar als vorher (Skript nicht im Repo).
-**Nächstes:** Telefon-Schreibweisen und „Text ändern“ nach Workflow PDF Pro 1.0.33. **Offen:** nicht am Gerät; `verify-signed-install.py` läuft echt erst bei der nächsten Veröffentlichung.
+**Nach der Durchsicht (HS-WPP):** hinter „Kundennummer“, „Tel.“, „Konto“ gilt nichts als sicherer Betrag; ein Treffer mit „+“ oder „00“ entfällt nie; dazu gefunden: Cent eines Betrags zählten zur Zahl dahinter („45,00 01-12-26“ sperrte, schon auf main).
+**Stand:** `run.mjs` 3397/0 · `test-native` 73 · Gegenproben 66 Fälle · `smoke_ki_maske` 21 · `smoke_frage` 16 · `smoke_handnamen` 21 · `smoke_belegsuche` 18 · Zufallsvergleich 18 000 erfundene Texte (Generator verbessert, der erste war zu schwach): gesperrt 0 statt 4973, nie mehr Ziffern lesbar als vorher; lesbar blieben nur unbekannte Nummern mit acht oder neun Ziffern am Stück, wie auf main (Skript nicht im Repo).
+**Nächstes:** Telefon-Schreibweisen (dabei auch „Rückruf 06129813“) und „Text ändern“ nach Workflow PDF Pro 1.0.33. **Offen:** nicht am Gerät; `verify-signed-install.py` läuft echt erst bei der nächsten Veröffentlichung.
 
 ## 2026-12-22 (Nacht) — 0.1.30 veröffentlicht, Basic auf demselben Stand (Bausitzung BLP, geleitet von HS-WPP)
 

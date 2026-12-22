@@ -70,9 +70,11 @@ const REGELN = [
 /** Beträge („20,00“, „1.234,56 EUR“, „20 EUR“) und ein Datum gleich hinter einem Wort, das wie eine Straße endet („Stellplatz 20,00 EUR“,
  *  „Catering 12.10.2026“): keine Hausnummer, keine Telefonnummer. */
 const BETRAG = /(?<![\p{L}\p{N}.,/-])(?:(?:\d{1,3}(?:\.\d{3})+|\d{1,9}),\d{2}(?!\d)|(?:\d{1,3}(?:\.\d{3})+|\d{1,6})(?=[ ]?(?:EUR|Euro|€|CHF|USD)(?!\p{L})))/gu;
+/** Beschriftung gleich davor („Tel.“, „Kunden-Nr.“, „Konto“): dann ist es keine Summe, auch wenn es so aussieht („Kundennummer 4.711,99“). */
+const NUMMER_DAVOR = new RegExp(`(?<!\\p{L})(?:\\p{L}*-?[ ]?(?:nummern?|nr|no|kennung)|tel(?:efon)?|mobil|handy|(?:tele)?fax|fon|phone|(?:rück|an)?ruf|durchwahl|unter|(?:gegen|personen|debitor(?:en)?|kreditor(?:en)?|bank|spar|giro)?konto|kto|kunden?|kundin|kd|debitor|kreditor|mitglied|versicherte[rn]?|iban|id)\\.?${TRENN}$`, 'iu');
 /** Steht ein bekannter Wert an der Stelle [ab, bis) nur zufällig in einem Betrag? „1.234,56“ ist nicht die gespeicherte Nummer 123456. Sicher ist das nur mit Cent, und nur wenn
  *  der Betrag einen Tausenderpunkt hat oder der Wert ihn ganz ausfüllt. „471199,20“ kann eine Kundennummer mit Komma dahinter sein. */
-const nurBetrag = (b, ab, bis) => /,\d{2}$/.test(b[0]) && ab >= b.index && bis <= b.index + b[0].length && (b[0].includes('.') || (ab === b.index && bis === b.index + b[0].length));
+const nurBetrag = (b, ab, bis, davor = '') => !NUMMER_DAVOR.test(davor.slice(-60)) && /,\d{2}$/.test(b[0]) && ab >= b.index && bis <= b.index + b[0].length && (b[0].includes('.') || (ab === b.index && bis === b.index + b[0].length));
 const DATUM_NACH_WORT = new RegExp(`(?<=(?:straße|weg|allee|platz|gasse|ring|damm|ufer|stieg|pfad|kamp)[ ])${DATUM}(?!\\d)`, 'giu');
 /** Rechnungs- und Belegnummern in der üblichen Form mit Jahreszahl („RE-2026-0815“; andere Kürzel nur hinter der Beschriftung „Auftragsnummer A-2026-44“):
  *  sie benennen den Beleg, nicht die Person. Steht eine solche Nummer in den Stammdaten oder Hand-Listen, wird sie trotzdem verdeckt. */
@@ -230,9 +232,9 @@ export function maskeBauen({ P, anker = [] }) {
     const bekannteNummern = [...werte, ...reg.entries].map((x) => nurZeichen(x.wert)).filter((w) => w.length >= 4 && /\d/.test(w));
     // Ein Betrag bleibt lesbar. Steckt ein bekannter Wert darin und ist es nicht sicher ein Betrag („987.654 EUR“, „471199,20“), wird der Wert verdeckt statt alles gesperrt.
     const nummern = [...werte, ...reg.entries].map((x) => x.wert).filter((w) => w.length <= LANG && !/\p{L}/u.test(w) && gegenkontrolle(w)).map((w) => [w.replace(/\D/g, ''), w]);
-    t = t.replace(BETRAG, (m) => {
+    t = t.replace(BETRAG, (m, ab0, alles) => {
       const z = m.replace(/\D/g, '');
-      if (nummern.some(([k, w]) => z.includes(k) && stellen(wertRe(w), m).some(([ab, bis]) => !nurBetrag({ 0: m, index: 0 }, ab, bis)))) return m;
+      if (nummern.some(([k, w]) => z.includes(k) && stellen(wertRe(w), m).some(([ab, bis]) => !nurBetrag({ 0: m, index: 0 }, ab, bis, alles.slice(0, ab0))))) return m;
       frei.push(m); return `⟦f${frei.length}⟧`;
     });
     t = t.replace(DATUM_NACH_WORT, (m) => { frei.push(m); return `⟦f${frei.length}⟧`; });
@@ -294,7 +296,7 @@ export function maskeBauen({ P, anker = [] }) {
     for (const w of [...werte.map((x) => x.wert), ...reg.entries.map((e) => e.wert)]) {
       if (!gegenkontrolle(w)) continue;
       if (w.length > LANG) { if (t.includes(w)) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.'); continue; }   // zu lang für einen Suchausdruck
-      const re = wertRe(w); if (re && re.test(t) && stellen(re, t).some(([ab, bis]) => !betraege.some((b) => nurBetrag(b, ab, bis)))) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.');
+      const re = wertRe(w); if (re && re.test(t) && stellen(re, t).some(([ab, bis]) => !betraege.some((b) => nurBetrag(b, ab, bis, t.slice(0, b.index))))) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.');
     }
   }
   return { verdecke, pruefe, map: () => reg.entries.slice(), stand: () => reg.entries.length };

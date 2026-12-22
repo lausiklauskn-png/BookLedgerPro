@@ -23,8 +23,10 @@ Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „E
 
 **Für 0.1.31, nicht veröffentlicht (22.12.2026, geleitet von HS-WPP; App-Fassung noch 0.1.30, `sw.js` v328):** zwei unnötige Sperren der KI-Maske weg. Ein Betrag, der zufällig einer gespeicherten
 Nummer gleicht („1.234,56“ und Telefon 123456), bleibt lesbar; sicher ist das nur mit Cent und Tausenderpunkt oder wenn der Wert den ganzen Betrag ausfüllt (`nurBetrag` in `maske.js`, gilt auch in der
-Gegenkontrolle), sonst wird der Wert verdeckt („471199,20“). Der Betrag hinter Datum oder Telefon zählt nicht mehr zur Telefonnummer (`ohneBetrag` in `ner.js`: „01-12-26 45,00“). Gespeicherte Telefonnummern gelten auch
-ohne führende 0. ⚠ „04321 987654 EUR“ und „04321 987654,20“ sperren weiter (nicht zu trennen); nur die Durchwahl („987654“) bleibt lesbar. Emulator-Proben lesen das Fenster gemeinsam über `tools/native/fenster.py`.
+Gegenkontrolle), sonst wird der Wert verdeckt („471199,20“). Der Betrag hinter Datum oder Telefon zählt nicht mehr zur Telefonnummer (`ohneBetrag` in `ner.js`: „01-12-26 45,00“, auch die Cent davor: „45,00 01-12-26“). Gespeicherte Telefonnummern gelten auch
+ohne führende 0. ⚠ „04321 987654 EUR“ und „04321 987654,20“ sperren weiter (nicht zu trennen); nur die Durchwahl („987654“) bleibt lesbar. Hinter einer Beschriftung („Tel.“, „Kunden-Nr.“, „Konto“,
+`NUMMER_DAVOR`) gilt nichts als sicherer Betrag; ein Treffer mit „+“ oder „00“ entfällt nie. Dazu: „Rechnung an 12-03-1980 20,00 EUR“ (Datum ohne „geb.“) geht durch; „1 234,56 EUR“ mit Leerzeichen und „12,34 56,78“ bei
+gespeicherter 123456 sperren weiter; „49 4321 …“ ohne „+“ bleibt lesbar; schlechtester Fall 0,5 s statt 0,1 s (1000 Zeilen); eine **unbekannte** Nummer mit acht oder neun Ziffern am Stück („047960225“, auch hinter „Rückruf“) bleibt lesbar, wie auf main. Emulator-Proben lesen das Fenster gemeinsam über `tools/native/fenster.py`.
 
 **0.1.30 veröffentlicht 22.12.2026** (Klaus' Ja über HS-WPP; Android Code 31 `acf1aae8…fb51`, Windows `766ee3b0…c1fc`, beide aus `6372185`, eigener Server; `sw.js` v327; Inhalt #515, #517, #518);
 Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.31** nur auf Klaus' neues Ja. Nicht am Gerät. BookLedger Basic auf demselben Stand (#63 dort).

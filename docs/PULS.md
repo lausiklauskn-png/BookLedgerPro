@@ -3,7 +3,7 @@
 ## In Arbeit: für 0.1.31 (22. Dezember 2026; Entwurf, nicht veröffentlicht, nur auf Klaus' neues Ja)
 
 App-Fassung noch 0.1.30, `sw.js` v328. **Was ist neu (Text für Klaus):**
-- Zeilen wie „Rechnung 01-12-26 45,00“ halten die KI nicht mehr auf. Auch ein Betrag, der zufällig wie eine gespeicherte Telefonnummer aussieht, sperrt nichts mehr.
+- Zeilen wie „Rechnung 01-12-26 45,00“ oder „45,00 01-12-26“ halten die KI nicht mehr auf. Auch ein Betrag, der zufällig wie eine gespeicherte Telefonnummer aussieht, sperrt nichts mehr.
 - Gespeicherte Telefonnummern werden auch ohne die führende 0 verdeckt.
 **Fehlt noch:** weitere Telefon-Schreibweisen und „Text ändern“ am Ort, beides wartet auf Workflow PDF Pro 1.0.33 auf main; danach Fassung erhöhen.
 
