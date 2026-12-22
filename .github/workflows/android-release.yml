@@ -102,7 +102,7 @@ jobs:
           node tools/native/test-native.mjs
           node --test tools/signing/test-identity.mjs tools/signing/test-unlock-file.mjs tools/signing/test-release-policy.mjs
           npm run sync:android
-      # Bewusst ohne Gradle-Vorrat (Entscheidung HS-WPP 22.12.2026): ohne Prüfsummenliste lädt der signierte Bau frisch; bei Drosselung wartet er.
+      # Bewusst ohne Gradle-Vorrat (Entscheidung HS-WPP 22.12.2026): der signierte Bau lädt frisch, jede Datei wird gegen android/gradle/verification-metadata.xml geprüft; bei Drosselung wartet er.
       - name: Unsignierte Release-APK bauen
         working-directory: android
         run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleRelease lintRelease testReleaseUnitTest
