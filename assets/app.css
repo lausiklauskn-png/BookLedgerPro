@@ -73,7 +73,7 @@ code { font-family: var(--mono); }
 /* ---- Sperrbildschirm / Onboarding ---------------------------------------- */
 .lock-screen {
   position: relative; overflow: hidden;
-  min-height: 100dvh; display: grid; place-items: center; padding: 1.25rem;
+  min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 1.25rem;
   background:
     radial-gradient(1200px 600px at 80% -10%, var(--accent-soft) 0%, transparent 55%),
     var(--bg);
@@ -142,7 +142,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .btn-link:hover { border-color: transparent; background: transparent; color: var(--accent-strong); }
 
 /* ---- App-Shell ------------------------------------------------------------ */
-.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .app-header {
   display: flex; align-items: center; justify-content: space-between; gap: .3rem .5rem; flex-wrap: wrap;
   padding: .45rem .9rem; border-bottom: 1px solid var(--border); min-height: 48px;
@@ -238,7 +238,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
   display: flex; flex-direction: column; gap: .1rem; padding: .6rem .5rem;
   border-right: 1px solid var(--border); width: var(--nav-w); flex: none; min-width: 0;
   background: var(--surface);
-  position: sticky; top: 48px; max-height: calc(100dvh - 48px); overflow-y: auto; overflow-x: hidden;
+  position: sticky; top: 48px; max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; overflow-x: hidden;
   /* Platz unten: die schwebenden Mycel-/Siegel-Leisten verdecken keinen Menüpunkt (B3). */
   padding-bottom: var(--leisten-platz);
   scrollbar-width: thin;
@@ -738,7 +738,7 @@ tr.suche-markiert td { background: var(--accent-soft); }
 
 /* Eingebettete Apps (Workflow Calculate / Needs, Klaus 2026-10-26): Rahmen mit App-Bild, Leiste, Vollbild */
 .ic-img { stroke: none; object-fit: contain; border-radius: 5px; }
-.app-rahmen { display: flex; flex-direction: column; gap: .5rem; height: calc(100dvh - 7.5rem - var(--sicher-oben) - var(--leisten-platz)); min-height: 420px; }
+.app-rahmen { display: flex; flex-direction: column; gap: .5rem; height: calc(100vh - 7.5rem - var(--sicher-oben) - var(--leisten-platz)); height: calc(100dvh - 7.5rem - var(--sicher-oben) - var(--leisten-platz)); min-height: 420px; }
 .app-rahmen.vollbild { position: fixed; inset: 0; z-index: 60; height: auto; min-height: 0; padding: .5rem; background: var(--bg); }
 .app-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
 .app-bild { width: 28px; height: 28px; border-radius: 6px; flex: none; }
@@ -747,7 +747,7 @@ tr.suche-markiert td { background: var(--accent-soft); }
 .app-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .app-frame-platz { flex: 1; min-height: 0; }
 #blp-app-frames .app-frame { display: none; border: 1px solid var(--border); border-radius: var(--radius-sm, 8px); background: #fff; box-sizing: border-box; }
-@media (max-width: 640px) { .app-rahmen { height: calc(100dvh - 9.5rem - var(--sicher-oben) - var(--leisten-platz)); } .app-titel .small { display: none; } }
+@media (max-width: 640px) { .app-rahmen { height: calc(100vh - 9.5rem - var(--sicher-oben) - var(--leisten-platz)); height: calc(100dvh - 9.5rem - var(--sicher-oben) - var(--leisten-platz)); } .app-titel .small { display: none; } }
 
 /* Geschäftsjahr in der Kopfleiste (Klaus 2026-10-28): ruhige Kontextzeile; am Handy nur die Zahl. */
 .gj-kopf { font-size: .85rem; color: var(--text-muted, inherit); white-space: nowrap; padding: 0 4px; }
@@ -1231,7 +1231,7 @@ input[type="password"], input[type="text"], input[type="number"], input[type="da
 .update-popover { left: calc(.9rem + var(--sicher-links)); right: auto; }
 @media (min-width: 641px) {
   .content { padding-left: 1.25rem; }   /* links hält die Seitenleiste den Rand */
-  .app-nav { top: calc(48px + var(--sicher-oben)); max-height: calc(100dvh - 48px - var(--sicher-oben)); }
+  .app-nav { top: calc(48px + var(--sicher-oben)); max-height: calc(100vh - 48px - var(--sicher-oben)); max-height: calc(100dvh - 48px - var(--sicher-oben)); }
   .nav-klapp { left: calc(var(--nav-w) + var(--sicher-links) - 13px); }
   .app.nav-zu .nav-klapp { left: calc(var(--nav-w-zu) + var(--sicher-links) - 13px); }
 }
@@ -1256,4 +1256,4 @@ input[type="password"], input[type="text"], input[type="number"], input[type="da
 .app-rahmen.vollbild { padding: max(.5rem, var(--sicher-oben)) max(.5rem, var(--sicher-rechts)) max(.5rem, var(--sicher-unten)) max(.5rem, var(--sicher-links)); }
 .verbund-overlay { padding: var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); }
 /* Scanner-Auswahl der Pro-Apps (native/pro-scanner.css ist byte-gleich aus Workflow PDF Pro, darum hier). */
-body .pros { inset: var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); max-height: min(92vh, 760px, calc(100dvh - var(--sicher-oben) - var(--sicher-unten))); }
+body .pros { inset: var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); max-height: min(92vh, 760px, calc(100vh - var(--sicher-oben) - var(--sicher-unten))); max-height: min(92vh, 760px, calc(100dvh - var(--sicher-oben) - var(--sicher-unten))); }

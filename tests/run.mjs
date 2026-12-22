@@ -8415,7 +8415,7 @@ await section('Stapel prüfen (09.12.2026): Stapel-Kern der Familienakte, Vorsch
 
 // ===== Übertrag aus Workflow PDF Pro (22.12.2026): Maske vor der KI, Eingaben, Prüfkern =====
 await section('KI-Maske: jeder Text an die KI wird verdeckt (src/ai/maske.js, erfundene Angaben)', async () => {
-  const { nachrichtenVerdecken, ki, fest, daten, kuerzen, KiSperre, maskeBauen } = await import('../src/ai/maske.js');
+  const { nachrichtenVerdecken, ki, fest, daten, kuerzen, KiSperre, maskeBauen, moeglicheAnker } = await import('../src/ai/maske.js');
   const { kombiniereAnker } = await import('../src/ai/ner.js');
   const { musterAnker } = await import('../src/ai/namensmuster.js');
   const { SKR03_SEED } = await import('../src/domain/accounts.js');
@@ -8502,6 +8502,23 @@ await section('KI-Maske: jeder Text an die KI wird verdeckt (src/ai/maske.js, er
   const spaet = nachrichtenVerdecken([{ role: 'user', ...ki`${'Gruß Krähenwinkel'}\n${'Sehr geehrte Familie Krähenwinkel,'}` }], { P, anker: [] });
   ok('auch wenn erst der Kern ihn im letzten Text als Namen erkennt (zweiter Durchgang)', !/Krähenwinkel/.test(spaet.nachrichten[0].content), spaet.nachrichten[0].content);
   ok('gekürzt wird nach dem Verdecken und nie mitten im Platzhalter', kuerzen('abc [[IBAN_1]] x', 9) === 'abc ' && !/DE89|\[\[?$|_1\]?$/.test(nachrichtenVerdecken([{ role: 'user', ...ki`${daten('x'.repeat(1490) + ' DE89370400440532013000', { max: 1500 })}` }], { P, anker: [] }).daten[0]));
+  // Nachbesserung 22.12.2026: Straßenwort vorn, lange Strich-Ketten, gewöhnliche Belegzeilen, Nachbarwörter, Belegnummern, Leerzeilen, viele Kunden
+  for (const t of ['Baustelle Straße des 17. Juni 5', 'Objekt Strasse der Einheit 9a', 'Büro Platz der Beispielstadt 12', 'Lieferung an Karl-Marx-Straße 5', 'Wohnung Lange Straße 4']) ok('Straße ohne PLZ verdeckt: ' + t, /^\S+(?: an)? \[\[ADRESSE_1\]\]$/.test(geht(t)), geht(t));
+  ok('„Platz der Beispiele 20,00 EUR“ ist keine Anschrift', geht('Platz der Beispiele 20,00 EUR') === 'Platz der Beispiele 20,00 EUR', geht('Platz der Beispiele 20,00 EUR'));
+  { const ms = (n) => { const a = performance.now(); geht('Rechnung ' + 'Ab-'.repeat(n) + 'x 20,00 EUR'); return performance.now() - a; }; ms(3);
+    const kurz = ms(27); ok('lange Bindestrich-Kette rechnet nicht mit jedem Strich doppelt so lange (27 Striche unter 0,6 s)', kurz < 600, Math.round(kurz) + ' ms');
+    if (kurz < 600) { const lang = ms(3000); ok('auch 3000 Striche unter 3 s', lang < 3000, Math.round(lang) + ' ms'); } }
+  for (const t of ['Reparatur Tür 80,00 EUR', 'Büromaterial Kopierpapier 12,00 EUR', 'Aral Tankstelle 50,00 EUR', 'Deutsche Bahn Fahrkarte 29,90 EUR', 'Wartung Heizung', 'Diesel Super', 'Telekom Rechnung Oktober', 'Hotel Übernachtung', 'Drucker Toner', 'Rechnung Nr. RE-2026-0815', 'Gutschrift GS-2026-12', 'Auftragsnummer A-2026-44']) ok('gewöhnliche Belegzeile bleibt lesbar: ' + t, geht(t) === t, geht(t));
+  for (const [t, soll] of [['Reparatur Tür Lena Kowalzik 80,00 EUR', 'Reparatur Tür [[PERSON_1]] 80,00 EUR'], ['Zahlung an Lena Kowalzik Reparatur', 'Zahlung an [[PERSON_1]] Reparatur'], ['Reparatur Kowalzik', 'Reparatur [[PERSON_1]]'], ['Aral Tankstelle Lena Kowalzik', 'Aral Tankstelle [[PERSON_1]]'], ['Miete Lange Str. 4', 'Miete [[ADRESSE_1]]']]) ok('nur der Name wird verdeckt, nicht das Sachwort daneben: ' + t, geht(t) === soll, geht(t));
+  ok('auch in einer langen Wortfolge bleibt kein Teil des Namens stehen', !/Lena|Abtmoor/.test(geht('Krähenwinkler Sandmoorhof Lena Abtmoor')), geht('Krähenwinkler Sandmoorhof Lena Abtmoor'));
+  ok('ein Kunde, der wie ein Belegwort heißt, wird weiter verdeckt', !/regal/i.test(nachrichtenVerdecken([{ role: 'user', ...ki`${'Reparatur Regal, was zahlt regal?'}` }], { P, anker: [{ wert: 'Eva Regal', typ: 'PERSON' }] }).daten[0]));
+  ok('eine Belegnummer aus den Hand-Listen wird trotzdem verdeckt', !/0815/.test(nachrichtenVerdecken([{ role: 'user', ...ki`${'Rechnung Nr. RE-2026-0815'}` }], { P, anker: [{ wert: 'RE-2026-0815', typ: 'NUMMER' }] }).daten[0]));
+  { const r = geht('Name\tGeburtsdatum\n\nLena Kowalzik\t03.04.1980\n\nLi\t04.05.1981\n\nBitte zahlen'); ok('Tabelle mit Leerzeilen: Namen und Geburtsdaten verdeckt, der Satz danach bleibt', !/Lena|Kowalzik|Li\b|1980|1981/.test(r) && r.endsWith('\n\nBitte zahlen'), r); }
+  { const viele = Array.from({ length: 500 }, (_, i) => ({ wert: 'Vor' + String.fromCharCode(97 + i % 26) + 'el Na' + String.fromCharCode(97 + (i * 7) % 26) + String.fromCharCode(97 + ((i / 26) | 0) % 26) + 'chstedt', typ: 'PERSON' })), dazu = [...viele, { wert: 'Jörn Bäckerhorn', typ: 'PERSON' }];
+    const formen = ['Jörn Bäckerhorn', 'BÄCKERHORN', 'Baeckerhorn', 'Backerhorn', 'Bäckerhom', 'JörnBäckerhorn', 'B ä c k e r h o r n', 'Bäcker-\nhorn', 'Bäckerh0rn', 'Bäckerhorns'];
+    ok('Vorauswahl lässt jede Schreibweise eines bekannten Namens drin', formen.every((f) => moeglicheAnker(dazu, 'Rechnung an ' + f).some((a) => a.wert === 'Jörn Bäckerhorn')), formen.filter((f) => !moeglicheAnker(dazu, 'Rechnung an ' + f).some((a) => a.wert === 'Jörn Bäckerhorn')).join());
+    ok('Vorauswahl nimmt heraus, was im Text nicht vorkommt, und behält Nummern und „Nie verdecken“', moeglicheAnker(dazu, 'Rechnung an Jörn Bäckerhorn').length < 20 && moeglicheAnker([{ wert: '0171 2345678', typ: 'TELEFON' }, { wert: 'Ganzfremd', schutz: true }], 'x').length === 2);
+    ok('mit und ohne die 500 anderen Kunden geht derselbe Text hinaus', formen.every((f) => { const g = (a) => nachrichtenVerdecken([{ role: 'user', ...ki`${'Rechnung an ' + f + ', 20,00 EUR'}` }], { P, anker: a }).daten[0]; return g(dazu) === g([dazu[500]]); })); }
   // Im Zweifel nichts senden
   const wirft = (f) => { try { f(); return false; } catch (e) { return e instanceof KiSperre; } };
   ok('ohne Baustein oder ohne Stammdaten-Liste: gesperrt', wirft(() => maskeBauen({ P: null })) && wirft(() => maskeBauen({ P, anker: null })));
@@ -8510,6 +8527,16 @@ await section('KI-Maske: jeder Text an die KI wird verdeckt (src/ai/maske.js, er
   ok('„Nie verdecken“ bleibt wörtlich, der Name daneben nicht', (() => { const r = nachrichtenVerdecken([{ role: 'user', ...ki`${'Herr Müller, 12 Flaschen Müller-Thurgau'}` }], { P, anker: [{ wert: 'Müller-Thurgau', schutz: true }, { wert: 'Müller', typ: 'NAME' }] }).daten[0]; return r.includes('Müller-Thurgau') && !/Müller(?!-Thurgau)/.test(r); })());
   ok('Nutzertext ohne Kennzeichnung gilt ganz als Angabe', !/Mustermann/.test(nachrichtenVerdecken([{ role: 'user', content: 'Frage zu Mara Mustermann' }], { P, anker: stamm }).nachrichten[0].content));
   ok('feste Teile bleiben, Eingesetztes wird verdeckt', nachrichtenVerdecken([{ role: 'user', ...ki`${fest('Regel §14: ')}${'Mara Mustermann'}` }], { P, anker: stamm }).nachrichten[0].content === 'Regel §14: [[PERSON_1]]');
+});
+
+await section('Ältere WebViews: jede dvh-Höhe hat davor eine vh-Höhe, keine Bereichs-Abfragen', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const f of ['assets/app.css', 'assets/tokens.css', 'assets/sbkim-blp.css', 'assets/wfpdf/scanner.css', 'apps/blp-thema.css']) {
+    const css = readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const ohne = [...css.matchAll(/\{([^{}]*)\}/g)].flatMap((b) => { const d = b[1].split(';').map((x) => x.trim().replace(/\s+/g, ' ')); return d.filter((x, i) => /\d[dsl]vh/.test(x) && !d.slice(0, i).includes(x.replace(/([\d.])[dsl]vh/g, '$1vh'))); });
+    ok(f + ': kein dvh/svh ohne Rückfall', !ohne.length, ohne.join(' | '));
+    ok(f + ': keine Bereichs-Abfrage in @media', !/@media[^{]*[<>]/.test(css));
+  }
 });
 
 await section('KI-Maske: eine Tür für alle Textwege, Maskenkern gepinnt', async () => {

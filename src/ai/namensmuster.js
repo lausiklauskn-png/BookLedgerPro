@@ -69,10 +69,28 @@ total invoice amount date due payment thank you dear regards sincerely best kind
 
 // Waren- und Kostenwörter aus Kontenrahmen und Konto-Stichworten („Büromaterial Druckerpapier“, „Diesel Kraftstoff“): zwei davon nebeneinander sind
 // kein Name, und die Kontierung lebt von ihnen (22.12.2026). Ein einzelnes neben einem fremden Wort zählt weiter als möglicher Name.
+// Dazu gewöhnliche Belegwörter, die der Kontenrahmen nicht nennt („Reparatur Tür“, „Aral Tankstelle“). Keine Vornamen und keine gängigen Nachnamen
+// eintragen: ein Treffer bleibt nur lesbar, wenn ALLE seine Wörter bekannt sind – „Reparatur Berger“ wird weiter verdeckt.
+const BELEGWORT = new Set(`reparatur reparaturen wartung instandhaltung instandsetzung montage einbau austausch inspektion renovierung sanierung malerarbeiten elektroarbeiten
+tür türen fenster fassade lagerhalle garage stellplatz gebäude nebenkosten hausmeister müllabfuhr abfall entsorgung
+tankstelle tankfüllung tanken benzin diesel kraftstoff fahrkarte fahrkarten fahrschein ticket parkschein parkhaus parkgebühr taxi mietwagen reifen
+ölwechsel werkstatt autowäsche hotel übernachtung flug bahnfahrt kopierpapier druckerpapier toner druckerpatrone tinte ordner briefmarken umschläge kugelschreiber einschreiben
+laptop drucker monitor computer tastatur bildschirm handy smartphone software lizenz hosting domain internet festnetz mobilfunk
+reinigung reinigungsmittel putzmittel werkzeug schrauben lampen leuchtmittel möbel büromöbel schreibtisch bürostuhl regal kaffee getränke verpflegung bewirtung geschäftsessen
+werbung anzeige flyer visitenkarten schulung seminar fortbildung fachbuch zeitschrift steuerberatung buchhaltung rechtsberatung spende`.split(/\s+/));
+// Marken und Wörter, die auch ein Name sein können: neben einem anderen Belegwort lesbar, neben einem fremden Wort nicht.
+const MARKEN = new Set('lager dach super abo aral shell esso telekom vodafone amazon ebay paypal rewe edeka aldi lidl ikea dhl lufthansa microsoft deutsche bahn'.split(' '));
 const FACHWORT = new Set([...Object.values(KONTO_SYNONYME), ...SKR03_SEED.map((k) => k.name)].join(' ').toLowerCase().split(/[^\p{L}-]+/u).filter((w) => w.length >= 4));
 const FACH_ENDE = [...FACHWORT].filter((w) => w.length >= 6);
 /** Fachwort oder ein damit zusammengesetztes Wort („Büromaterial“). */
 export const istFachwort = (wort) => { const w = wort.toLowerCase(); return FACHWORT.has(w) || FACH_ENDE.some((f) => w.length > f.length + 2 && w.endsWith(f)); };
+
+/** Nur für das Zwei-Wort-Muster. Bei bekannten Namen gilt weiter istFachwort allein: ein Kunde „Lager“ bleibt verdeckt. */
+const istBelegwort = (wort) => BELEGWORT.has(wort.toLowerCase()) || MARKEN.has(wort.toLowerCase()) || istFachwort(wort);
+
+/** Sachwort ohne zweite Bedeutung als Name: steht es neben einem fremden Namen, bleibt es lesbar („Reparatur [Name]“). */
+export const istSachwort = (wort) => BELEGWORT.has(String(wort).toLowerCase()) || SACHWORT.has(String(wort).toLowerCase());
+const SACHWORT = new Set('rechnung miete büromiete büro büromaterial lieferung zahlung überweisung heizung strom wasser versicherung honorar gutschrift quittung porto wohnung'.split(' '));
 
 const ADRESSE_RE = /(?:straße|strasse|str\.|weg|platz|gasse|allee|ring|damm|ufer|chaussee)$/iu;
 
@@ -121,17 +139,28 @@ export function namenImText(text, { schutz = [] } = {}) {
   sammle(ANREDE_RE, MUSTER_GRUND.ANREDE, ANKER_TYP.PERSON);
   sammle(KONTEXT_RE, MUSTER_GRUND.KONTEXT, ANKER_TYP.PERSON);
   // Zwei-Wort-Namen: beide Wörter dürfen keine Stoppwörter sein.
+  const zwei = [];
   ZWEI_RE.lastIndex = 0;
   let m;
   while ((m = ZWEI_RE.exec(src))) {
     const [ganz, vor, mitte, nach] = m;
-    const nurFach = [vor, mitte, nach].every((w) => w === undefined || istFachwort(w));
-    if (!nurFach && !istStopp(vor) && !istStopp(nach) && (mitte === undefined || !istStopp(mitte))) {
-      const wert = ganz.trim();
-      roh.push({ wert, typ: ANKER_TYP.PERSON, grund: MUSTER_GRUND.ZWEI_WOERTER, start: m.index, end: m.index + wert.length });
+    // eine Kette mit sechs und mehr Strichen ist eine Trennlinie, kein Name (maske.js verdeckt sie als Ganzes)
+    const nurFach = [vor, mitte, nach].every((w) => w === undefined || istBelegwort(w));
+    if (!nurFach && !/(?:-[^-\s]*){6}/.test(ganz) && !istStopp(vor) && !istStopp(nach) && (mitte === undefined || !istStopp(mitte))) {
+      zwei.push({ start: m.index, end: m.index + ganz.trimEnd().length });
     }
     if (m.index === ZWEI_RE.lastIndex) ZWEI_RE.lastIndex++;
     else ZWEI_RE.lastIndex = m.index + vor.length;   // überlappend weitersuchen („Anna Maria Berg" → auch „Maria Berg")
+  }
+  // Das Muster sieht höchstens drei Wörter: überlappende Treffer sind eine Wortfolge – sonst bliebe vom Namen am Ende ein Teil stehen.
+  const folgen = [];
+  for (const z of zwei) { const l = folgen[folgen.length - 1]; if (l && z.start < l.end) l.end = Math.max(l.end, z.end); else folgen.push({ ...z }); }
+  for (const z of folgen) {
+    // Sachwörter am Rand gehören nicht zum Namen („Reparatur Hans Beispiel“ → „Hans Beispiel“), ebenso zwei Belegwörter nebeneinander („Aral Tankstelle …“)
+    let wert = src.slice(z.start, z.end), start = z.start;
+    for (let v; (v = /^(\S+)[ \t]+(?=(\S+))/.exec(wert)) && (istSachwort(v[1]) || (MARKEN.has(v[1].toLowerCase()) && istSachwort(v[2]) && /^\S+[ \t]+\S+[ \t]+\S/.test(wert)));) { start += v[0].length; wert = wert.slice(v[0].length); }
+    for (let h; (h = /[ \t]+(\S+)$/.exec(wert)) && istSachwort(h[1]);) wert = wert.slice(0, h.index);
+    roh.push({ wert, typ: ANKER_TYP.PERSON, grund: MUSTER_GRUND.ZWEI_WOERTER, start, end: start + wert.length });
   }
   // Bei Überlappung gewinnt der Treffer mit Kontext (Firma, Anrede, z. Hd.) vor dem bloßen Zwei-Wort-Muster,
   // dann der längere („Berater Petra Klein": Kontext „Petra Klein", nicht Zwei-Wort „Berater Petra").

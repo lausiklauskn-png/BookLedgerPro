@@ -1,5 +1,13 @@
 # Sitzungs-Log
 
+## 2026-12-22 (Abend) — Maske nachgebessert, ältere WebViews (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** zwei Straßenformen ohne PLZ, sehr lange Bindestrich-Ketten (Rechenzeit), Tabellen mit Leerzeilen und lange Wortfolgen verdeckt; gewöhnliche Belegzeilen, Sachwörter
+neben Namen und Belegnummern bleiben lesbar; Vorauswahl der Stammdaten (500 Kunden 3,2 s → 0,3 s, gemessen in Node im Behälter); `vh` vor jeder `dvh`-Höhe. `sw.js` v325.
+**Stand:** `run.mjs` 3222/0 · Zufallsvergleich mit und ohne Vorauswahl 4500 Fälle gleich, gegen den alten Stand kein Name neu lesbar (Skript nicht im Repo) · `gegenprobe_uebertrag` 32/32 · `smoke_ki_maske` 20 · `smoke_belege` 101 · `smoke_frage` 16 · `smoke_design` 92 · `smoke_handyraender` 192.
+**Nächstes:** nach Windows 0.1.29: Nachweis, dann #513 (PDF-Aufräumer) und dieser Zweig; danach Maskenkern aus WPP nachziehen, „Text ändern“ am Ort, Basic.
+**Offen:** nicht am Gerät; keine echte Antwort von Mistral; die Wortlisten sind von Hand gewählt, nicht an echten Belegen gemessen.
+
 ## 2026-12-22 (Nachmittag) — Ränder des Systems: Android-Tasten verdecken nichts (Bausitzung BLP, Klaus über HS-WPP)
 
 **Was getan:** gemessen, was unter Tasten und Statuszeile liegt; ein gemeinsamer Abstandswert `--sicher-*` in `tokens.css`, alle Ansichten, Dialoge, Meldungen, Scanner, Karten-Vollbild,

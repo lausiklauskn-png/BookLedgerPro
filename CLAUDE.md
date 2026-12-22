@@ -40,6 +40,13 @@ dabei App-Fehler gefunden und behoben: die Marke „gereinigt“ lag unter dem B
 Bilder an die Cloud-Texterkennung gehen unverdeckt (mit Rückfrage); die Netz-Frage im Mycel-Fenster und bei „Netz“ (nur mit Haken) geht im Klartext an andere Knoten; Cloud-Sprache bekommt den Ton; die eingebetteten Apps gehen nicht durch diese Tür;
 nichts am Gerät. Offen: weggelassene PDF-Seiten (wartet auf `pro-pdf-rein.js` von HS-WPP), „Text ändern“ am Ort.
 
+**Maske nachgebessert (22.12.2026, für die Fassung nach 0.1.29; nicht veröffentlicht):** „Straße des 17. Juni 5“ (Straßenwort vorn) wird verdeckt; Bindestrich-Ketten ab zwölf Strichen gehen
+als Ganzes verdeckt hinaus (`kettenVerdecken`, **vor** allen anderen Regeln: der gepinnte Kern rechnete daran mit jedem Strich doppelt so lange, 28 Striche 4,5 s); Tabellen lesen über ein bis zwei
+Leerzeilen weiter (vorher blieben dort Geburtsdaten lesbar); Wortfolgen über drei Wörter gelten als eine (vorher blieb der Nachname am Ende stehen). Gewöhnliche Belegzeilen bleiben lesbar:
+`BELEGWORT`/`MARKEN` in `namensmuster.js` (**keine Vornamen, keine gängigen Nachnamen eintragen**; lesbar nur, wenn alle Wörter bekannt sind), Sachwörter neben einem Namen (`istSachwort`), Belegnummern
+„RE-2026-0815“ (außer sie stehen in den Hand-Listen). `moeglicheAnker` wählt vor dem Verdecken aus, welche Stammdaten im Text überhaupt vorkommen können (500 Kunden 3,2 s → 0,3 s); `grob`
+übersetzt jedes Zeichen für sich – **nie eine Regel über zwei Zeichen einbauen**, sonst fallen Schreibweisen heraus. CSS: jede `dvh`-Höhe hat davor eine `vh`-Höhe (ältere WebViews). `sw.js` v325.
+
 **Windows: kein Service Worker in der App (22.12.2026; kommt mit 0.1.29):** ab dem zweiten Start bediente der Worker der Web-App die Seite; kam er nicht an die Dateien des Programms, fehlte die Hülle
 (kein Tresorordner, kein Speichern). Windows 0.1.28 hat den Fehler (6 von 32 Starts), nach dem Wechsel auf einen neuen Stand blieb er bis zu fünf Starts lang. `windows/bridge/ohne-worker.js` läuft
 zuerst in jeder Seite: meldet Worker ab, lädt einmal neu, lässt keinen neuen zu; `sw.js` übernimmt unter `tauri.localhost` nichts. IndexedDB, localStorage und Modell-Vorräte bleiben unberührt. Fehlt die Hülle trotzdem, steht eine
