@@ -21,18 +21,31 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50   # Platz für die Pausen bei Drosselung (4 und 8 Minuten)
+    env:
+      WIEDERHOLUNG_PAUSE: '240'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
+      # Schlüssel des Gradle-Vorrats: was die Abhängigkeiten bestimmt, ohne Fassungsnummer. Ab Werk zählt setup-java jede *.gradle-Datei; dann fehlte der
+      # Vorrat genau bei einer neuen Fassung, und der Bau hing an der Drosselung von Maven Central (Job 157928769801).
+      - name: Schlüssel für den Gradle-Vorrat
+        run: mkdir -p android/build && grep -vE '^[[:space:]]*version(Code|Name) ' android/app/build.gradle > android/build/abhaengigkeiten.txt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle   # Maven Central drosselt (HTTP 429): Abhängigkeiten aus dem Cache (Vorlage Workflow PDF Pro #100)
+          cache-dependency-path: |
+            android/build/abhaengigkeiten.txt
+            android/build.gradle
+            android/variables.gradle
+            android/capacitor.settings.gradle
+            android/gradle/wrapper/gradle-wrapper.properties
+            package-lock.json
       - run: npm ci
       - name: Web-Paket und Hülle prüfen (ohne Android)
         run: node tools/native/test-native.mjs

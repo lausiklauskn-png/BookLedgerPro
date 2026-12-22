@@ -88,10 +88,22 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      # Schlüssel des Gradle-Vorrats: was die Abhängigkeiten bestimmt, ohne Fassungsnummer. Ab Werk zählt setup-java jede *.gradle-Datei; dann fehlte der
+      # Vorrat genau bei einer neuen Fassung, und der Bau hing an der Drosselung von Maven Central (Job 157928769801).
+      - name: Schlüssel für den Gradle-Vorrat
+        run: mkdir -p android/build && grep -vE '^[[:space:]]*version(Code|Name) ' android/app/build.gradle > android/build/abhaengigkeiten.txt
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle   # derselbe Vorrat wie android.yml auf main
+          cache-dependency-path: |
+            android/build/abhaengigkeiten.txt
+            android/build.gradle
+            android/variables.gradle
+            android/capacitor.settings.gradle
+            android/gradle/wrapper/gradle-wrapper.properties
+            package-lock.json
       - name: Proben
         run: |
           set -euo pipefail
