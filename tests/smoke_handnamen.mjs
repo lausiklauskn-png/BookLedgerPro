@@ -15,7 +15,6 @@ const require = createRequire(import.meta.url);
 let pw;
 try { pw = require('playwright-core'); } catch { try { pw = require('playwright'); } catch { console.log('nicht lauffähig: playwright(-core) fehlt'); process.exit(2); } }
 const CHROMIUM = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', process.env.CHROMIUM].find((p) => p && existsSync(p));
-if (!CHROMIUM) { console.log('nicht lauffähig: Chromium fehlt'); process.exit(2); }
 
 let gruen = 0, rot = 0;
 const ok = (name, cond, info) => { if (cond) { gruen++; console.log('  ✓ ' + name); } else { rot++; console.log('  ✗ ROT: ' + name + (info ? '  — ' + info : '')); } };
