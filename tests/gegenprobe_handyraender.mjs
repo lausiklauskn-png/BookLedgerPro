@@ -5,11 +5,12 @@ import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 
 const WURZEL = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const NIMM = new Set(['assets', 'native', 'sbkim', 'src', 'apps', 'vendor', 'version.json', 'index.html']);
 const T = 'assets/tokens.css', A = 'assets/app.css', S = 'assets/sbkim-blp.css';
-const FAELLE = [
+const ALLE = [
   [1, 'unten wird nicht gelesen', T, '--sicher-unten: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))', '--sicher-unten: 0px'],
   [1, 'oben wird nicht gelesen', T, '--sicher-oben: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))', '--sicher-oben: 0px'],
   [2, 'rechts wird nicht gelesen', T, '--sicher-rechts: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px))', '--sicher-rechts: 0px'],
@@ -25,6 +26,7 @@ const FAELLE = [
   [1, 'Hinweis der Hülle unter den Tasten', 'native/blp-native.js', 'bottom:calc(24px + var(--sicher-unten, 0px));', 'bottom:24px;'],
   [1, 'Lampenleiste und Mycel-Knopf ohne Rand', S, 'margin: 0 var(--sicher-rechts) var(--sicher-unten) var(--sicher-links) !important;', ''],
 ];
+const DATEI = 2, FAELLE = ALLE.filter((f) => !nurInDerApp(WURZEL, / der Hülle /.test(f[1]) ? 'native/blp-native.js' : f[DATEI]) || auslassen(f[1]));
 const lauf = (teil, wurzel) => new Promise((ok) => {
   let aus = ''; const k = spawn(process.execPath, [join(WURZEL, 'tests/smoke_handyraender.mjs')], { env: { ...process.env, BLP_WURZEL: wurzel, TEIL: `${teil}/8`, FOTOS: '' } });
   const u = setTimeout(() => k.kill('SIGKILL'), 150000);

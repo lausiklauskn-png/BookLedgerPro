@@ -7,6 +7,7 @@
 //  C  Windows-Lage: COOP/COEP auf allen Antworten (wie tauri.conf.json) → isoliert, mehrere Fäden, „Genau“ ab Werk, Rahmen
 //     (Angebotsplaner, Verbund-Karte) und fremdes Bild ohne CORP laden, Blob-Worker/WASM nicht blockiert.
 // Rückgabe 0 grün · 1 ROT · 2 nicht lauffähig.
+import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
@@ -138,6 +139,7 @@ try {
   await page.close();
 
   // ---------- C: Windows-Lage (COOP/COEP auf allen Antworten) ----------
+  if (nurInDerApp(WURZEL, 'windows/src-tauri/tauri.conf.json')) auslassen('Teil C, Windows-Lage'); else {
   const s2 = await server(true);
   const { page: p3 } = await seite(s2); // isolierte PWA: trotzdem „Schnell“ (Klaus: Genau ab Werk nur unter Windows)
   ok('isolierte PWA (kein Windows): „Schnell“ ab Werk', await p3.evaluate(() => self.crossOriginIsolated && window.WFPLesekern.vorgabe === 'schnell')); await p3.close();
@@ -161,6 +163,7 @@ try {
   ok('keine Blockade durch Isolation (Worker, blob:, Cross-Origin)', blockiert.length === 0, blockiert.join(' | '));
   ok('keine Seitenfehler (C)', f2.length === 0, f2.join(' | '));
   s2.close();
+  }
 } catch (e) { ok('Probe lief durch', false, e.stack || e.message); }
 await browser.close(); s1.close(); fremd.close();
 console.log(`\n— ${gruen} grün, ${rot} ROT —`);
