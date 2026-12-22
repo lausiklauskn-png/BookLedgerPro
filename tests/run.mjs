@@ -8529,6 +8529,13 @@ await section('KI-Maske: jeder Text an die KI wird verdeckt (src/ai/maske.js, er
   ok('feste Teile bleiben, Eingesetztes wird verdeckt', nachrichtenVerdecken([{ role: 'user', ...ki`${fest('Regel §14: ')}${'Mara Mustermann'}` }], { P, anker: stamm }).nachrichten[0].content === 'Regel §14: [[PERSON_1]]');
 });
 
+await section('Browser-Proben warten wirklich', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const muster = new RegExp('waitForFunction\\(\\s*async');   // ein Versprechen gilt Playwright sofort als erfüllt
+  const treffer = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.mjs') && muster.test(readFileSync(new URL(f, import.meta.url), 'utf8')));
+  ok('keine Probe wartet mit einer async-Funktion in waitForFunction', !treffer.length, treffer.join());
+});
+
 await section('Ältere WebViews: jede dvh-Höhe hat davor eine vh-Höhe, keine Bereichs-Abfragen', async () => {
   const { readFileSync } = await import('node:fs');
   for (const f of ['assets/app.css', 'assets/tokens.css', 'assets/sbkim-blp.css', 'assets/wfpdf/scanner.css', 'apps/blp-thema.css']) {

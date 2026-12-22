@@ -129,8 +129,10 @@ try {
   ok('Zeile über den Belegen nennt Zahl und Herkunft', /1 neue Belege von Workflow PDF Pro/.test(zeile), zeile);
   ok('fremdes Fach (Private Brain) steht getrennt als „Neu im Tresorordner“', /Neu im Tresorordner: 1/.test(await page.textContent('[data-belege-tresor-neu]')));
   await page.click('[data-belege-eingang-uebernehmen]');
-  await page.waitForFunction(async () => (await window.__p.listBelege()).some((b) => /Scan-Tankbeleg/.test(b.name || '')));
-  ok('Beleg ist übernommen', true);
+  // Kein waitForFunction mit einer async-Funktion: Playwright hält das zurückgegebene Versprechen sofort für erfüllt.
+  let belegDa = false;
+  for (let i = 0; i < 150 && !belegDa; i++) { belegDa = await page.evaluate(async () => (await window.__p.listBelege()).some((b) => /Scan-Tankbeleg/.test(b.name || ''))); if (!belegDa) await page.waitForTimeout(100); }
+  ok('Beleg ist übernommen', belegDa);
   // Markiert wird erst NACH dem dauerhaften Speichern (die gestellte Brücke prüft das) — darauf warten.
   await page.waitForFunction(() => window.__log.some((x) => x[0] === 'markieren'));
   const mk = await page.evaluate(() => window.__log.filter((x) => x[0] === 'markieren').map((x) => x[1]));
