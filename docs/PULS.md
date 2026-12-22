@@ -1,5 +1,11 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: Android-Tasten verdecken nichts mehr (22. Dezember 2026, Klaus über HS-WPP; eigener Entwurfs-PR auf dem Übertrag, nicht veröffentlicht)
+
+App-Fassung bleibt 0.1.28, `sw.js` v323. **Was ist neu (für Klaus):** Knöpfe, Menü, Dialoge, Meldungen, Scanner und die eingebetteten Apps halten jetzt Abstand zu den
+Android-Tasten und zur Statuszeile – hoch, quer und mit offener Tastatur.
+**Nächstes:** Klaus schaut am Gerät (hoch und quer, Drei-Tasten-Leiste); Umbau fester Leisten später nach dem Vorbild aus WPP 1.0.33; danach BookLedger-Basic.
+
 ## Stand: Übertrag aus Workflow PDF Pro (22. Dezember 2026, geleitet von HS-WPP; Entwurfs-PR, nicht veröffentlicht)
 
 App-Fassung bleibt 0.1.28, `sw.js` v322. **Was ist neu (für Klaus):**

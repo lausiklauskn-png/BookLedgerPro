@@ -5,8 +5,10 @@ Gemessen am Ereignisprotokoll des Systems (wm_relaunch…/wm_on_destroy…), nic
 
   umstellungen-pruefen.py <App.apk> <Gegenprobe.apk>   Gegenprobe = dieselbe App mit der alten, kürzeren configChanges-Liste: dort MUSS bei
                                                        Schrift und Sprache ein Neustart zu sehen sein, sonst misst die Probe nichts.
-Rückgabe 0 = kein Neustart, Gegenprobe gefangen."""
-import re, subprocess, sys, time
+Danach die Ränder des Systems (22.12.2026): Drei-Tasten-Leiste hoch und quer – das Startbild ans Ende gerollt, kein tippbares Teil der App
+liegt unter Tasten oder Statuszeile (Lage aus uiautomator, Leisten aus dumpsys window); Bilder nach raender/.
+Rückgabe 0 = kein Neustart, Gegenprobe gefangen, nichts unter den Leisten."""
+import os, re, subprocess, sys, time
 
 PAKET = 'de.familyprojekt.bookledgerpro.debug'          # Debug-Bau (applicationIdSuffix); die Klasse heißt ohne Endung
 START = PAKET + '/de.familyprojekt.bookledgerpro.MainActivity'
@@ -44,12 +46,45 @@ def messen(apk):
         if PAKET not in sh('dumpsys', 'activity', 'activities').split('mCurrentFocus')[0]: raise RuntimeError('App nicht mehr da bei: ' + name)
     return aus
 
+def leisten():
+    """Sichtbare Status- und Tastenleiste als Rechtecke (links, oben, rechts, unten)."""
+    aus = {}
+    for z in sh('dumpsys', 'window').splitlines():
+        m = re.search(r'type=(statusBars|navigationBars) frame=\[(\d+),(\d+)\]\[(\d+),(\d+)\] visible=true', z)
+        if m: aus[m[1]] = tuple(map(int, m.groups()[1:]))
+    return aus
+
+def raender():
+    """Tippbares der App, das in einer Leiste liegt. Hoch und quer mit Drei-Tasten-Leiste."""
+    os.makedirs('raender', exist_ok=True); rot = 0
+    sh('cmd', 'overlay', 'enable-exclusive', '--category', 'com.android.internal.systemui.navbar.threebutton'); time.sleep(4)
+    for name, drehung in (('hoch', 0), ('quer', 1)):
+        sh('settings', 'put', 'system', 'user_rotation', drehung); time.sleep(5)
+        b, h = map(int, re.search(r'cur=(\d+)x(\d+)', sh('dumpsys', 'window', 'displays')).groups())
+        for _ in range(16): sh('input', 'swipe', b // 2, h * 7 // 10, b // 2, h * 2 // 10, 120)
+        time.sleep(3)
+        with open(f'raender/{name}.png', 'wb') as f: f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=subprocess.PIPE, timeout=60, check=True).stdout)
+        sh('uiautomator', 'dump', '/sdcard/fenster.xml'); xml = sh('cat', '/sdcard/fenster.xml'); l = leisten(); teile, schlecht = 0, []
+        for k in re.findall(r'<node [^>]*>', xml):
+            if f'package="{PAKET}"' not in k or 'clickable="true"' not in k or 'WebView' in k: continue
+            x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', k).groups())
+            if x2 - x1 < 5 or y2 - y1 < 5: continue
+            teile += 1
+            # die Statuszeile zählt hier nicht: der gerollte Inhalt des Startbilds darf darunter durchlaufen
+            n = l.get('navigationBars')
+            if n and x1 < n[2] - 2 and x2 > n[0] + 2 and y1 < n[3] - 2 and y2 > n[1] + 2: schlecht.append(re.search(r'text="([^"]*)"', k)[1][:30] + f' [{x1},{y1}][{x2},{y2}]')
+        gut = teile > 0 and 'navigationBars' in l and not schlecht
+        print(('  ✓ ' if gut else '  ✗ ROT: ') + f'Ränder {name}: {b}x{h}, Leisten {l}, {teile} tippbare Teile, unter den Tasten: {schlecht or "nichts"}', flush=True); rot += not gut
+    sh('settings', 'put', 'system', 'user_rotation', 0); time.sleep(3)
+    return rot
+
 def main(app, gegen):
     sh('settings', 'put', 'global', 'hide_error_dialogs', '1'); sh('settings', 'put', 'system', 'accelerometer_rotation', '0')
     print('API', sh('getprop', 'ro.build.version.sdk'), flush=True)
     rot = 0
     for name, n in messen(app).items():
         print(('  ✓ ' if n == 0 else '  ✗ ROT: ') + f'{name}: {n} Neustarts'); rot += n > 0
+    rot += raender()
     alt = messen(gegen)
     for name, _, _, neu in UMSTELLUNGEN:
         if not neu: continue

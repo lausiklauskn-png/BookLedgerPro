@@ -38,6 +38,15 @@ dabei App-Fehler gefunden und behoben: die Marke „gereinigt“ lag unter dem B
 Bilder an die Cloud-Texterkennung gehen unverdeckt (mit Rückfrage); die KI-Richter der SBKIM-Fenster (Sage-Kanon) und der eingebetteten Apps gehen nicht durch diese Tür;
 nichts am Gerät. Offen: weggelassene PDF-Seiten (wartet auf `pro-pdf-rein.js` von HS-WPP), „Text ändern“ am Ort.
 
+**Ränder des Systems – Android-Tasten (Klaus 22.12.2026 über HS-WPP; nicht veröffentlicht, App-Fassung bleibt 0.1.28):** nichts Bedienbares liegt unter Statuszeile,
+Drei-Tasten-Leiste (hoch unten, quer seitlich), Wischleiste oder Kameraloch. **Ein Abstandswert**, Namen in allen Pro-Apps gleich: `--sicher-oben/-unten/-links/-rechts` in
+`assets/tokens.css` (`max(env(…), var(--safe-area-inset-…))`, der zweite Teil für ältere WebViews über Capacitor); **kein Blatt liest `env(safe-area-inset-*)` selbst**
+(`run.mjs`). Regeln am Ende von `assets/app.css`, `assets/sbkim-blp.css` (Kanon-Module unverändert), `assets/wfpdf/scanner.css`, Hinweis in `native/blp-native.js`; `.pros` nur über
+`app.css` (Datei byte-gleich aus WPP). `--leisten-platz` enthält den unteren Rand schon. Dialoge nie höher als der freie Platz. `sw.js` v323. Proben `tests/smoke_handyraender.mjs`
+(8 Lagen mit gestellten Rändern, 25 Ansichten, 22 Überlagerungen; `TEIL=i/4` gleichzeitig, `FOTOS=<Ordner>`) · `gegenprobe_handyraender` 14/14 · Emulator-Job „umstellungen“ misst
+das Startbild mit Drei-Tasten-Leiste (Bilder im Anhang `raender`). ⚠ Grenzen: Lampenleiste und Mycel-Knopf lassen sich von Hand unter die Tasten ziehen (Sage-Kanon);
+nicht am Gerät.
+
 **0.1.28 – Test-Modus ohne ☑, ein ⓘ, Fassung sichtbar + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über die Hauptsitzung/Leitsitzung M 10.12.2026; nicht veröffentlicht):**
 Name bleibt **„Test“** (Klaus hat „Übungs-Tresor“ zurückgenommen). Das „🧪“ wurde von `strich.js` als Kästchen mit Haken gezeichnet (las sich wie „eingeschaltet“) – aus
 `test.open`/`test.title`/`settings.test` entfernt; Banner im aktiven Test unverändert. Seite „Tests“: **ein** ⓘ direkt an der Überschrift mit **einem** zusammengefassten Satz

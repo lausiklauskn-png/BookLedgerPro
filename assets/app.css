@@ -738,7 +738,7 @@ tr.suche-markiert td { background: var(--accent-soft); }
 
 /* Eingebettete Apps (Workflow Calculate / Needs, Klaus 2026-10-26): Rahmen mit App-Bild, Leiste, Vollbild */
 .ic-img { stroke: none; object-fit: contain; border-radius: 5px; }
-.app-rahmen { display: flex; flex-direction: column; gap: .5rem; height: calc(100dvh - 7.5rem - var(--leisten-platz)); min-height: 420px; }
+.app-rahmen { display: flex; flex-direction: column; gap: .5rem; height: calc(100dvh - 7.5rem - var(--sicher-oben) - var(--leisten-platz)); min-height: 420px; }
 .app-rahmen.vollbild { position: fixed; inset: 0; z-index: 60; height: auto; min-height: 0; padding: .5rem; background: var(--bg); }
 .app-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
 .app-bild { width: 28px; height: 28px; border-radius: 6px; flex: none; }
@@ -747,7 +747,7 @@ tr.suche-markiert td { background: var(--accent-soft); }
 .app-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .app-frame-platz { flex: 1; min-height: 0; }
 #blp-app-frames .app-frame { display: none; border: 1px solid var(--border); border-radius: var(--radius-sm, 8px); background: #fff; box-sizing: border-box; }
-@media (max-width: 640px) { .app-rahmen { height: calc(100dvh - 9.5rem - var(--leisten-platz)); } .app-titel .small { display: none; } }
+@media (max-width: 640px) { .app-rahmen { height: calc(100dvh - 9.5rem - var(--sicher-oben) - var(--leisten-platz)); } .app-titel .small { display: none; } }
 
 /* Geschäftsjahr in der Kopfleiste (Klaus 2026-10-28): ruhige Kontextzeile; am Handy nur die Zahl. */
 .gj-kopf { font-size: .85rem; color: var(--text-muted, inherit); white-space: nowrap; padding: 0 4px; }
@@ -1062,20 +1062,9 @@ input[type="password"], input[type="text"], input[type="number"], input[type="da
 .verbund-kopf {
   display: flex; align-items: center; justify-content: space-between; gap: .6rem;
   padding: .35rem .8rem; border-bottom: 1px solid var(--border);
-  padding-top: max(.35rem, env(safe-area-inset-top));
 }
 .verbund-titel { font-size: .95rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .verbund-rahmen { flex: 1 1 auto; width: 100%; border: 0; background: #fff; }
-
-/* Klaus 27.11.2026 (Bilder am DeX-Monitor, alle Pro-Apps geprüft): der Kopf lag in der App unter der Fensterleiste des Systems.
-   Kopf und Seitenleiste halten oben den Abstand, den Android meldet (safe-area-inset-top); im Browser ist er 0. */
-.app-header { padding-top: calc(.45rem + env(safe-area-inset-top, 0px)); }
-@media (min-width: 641px) {
-  .app-nav { top: calc(48px + env(safe-area-inset-top, 0px)); max-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px)); }
-}
-@media (max-width: 640px) {
-  .app-nav, .app.nav-zu .app-nav { padding-top: calc(.6rem + env(safe-area-inset-top, 0px)); }
-}
 
 /* Spracherkennung (Whisper auf dem Gerät, Nachtsitzung 01.12.2026): Gruppe, Stufen, Testfeld, „Modell lädt … N s“ */
 .sr-gruppe { display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
@@ -1229,3 +1218,42 @@ input[type="password"], input[type="text"], input[type="number"], input[type="da
 @media (max-width: 640px) { .pl-leiste { display: none; } .modal.stapel-pruefen { height: 100vh; max-height: 100vh; border-radius: 0; padding: .5rem; } .modal-overlay:has(.stapel-pruefen) { padding: 0; } }
 /* Fassung am Sperrbildschirm unter dem Namen (Klaus 10.12.2026) */
 .lock-card .lock-fassung { margin: -.35rem 0 .2rem 50px; font-size: .74rem; }
+
+/* ── Ränder des Systems (Klaus 27.11. DeX-Monitor, 22.12.2026 Android-Tasten) ──────────────────────────────────────
+   Statuszeile oben, Drei-Tasten-Leiste unten oder (quer) seitlich, Wischleiste, Kameraloch: nichts Bedienbares liegt darunter.
+   Werte nur über --sicher-oben/-unten/-links/-rechts (assets/tokens.css); im Browser sind sie 0, dort ändert sich nichts.
+   Steht am Ende, damit es die Grundmaße oben ergänzt. Gemessen in tests/smoke_handyraender.mjs. */
+.app-header { padding-top: calc(.45rem + var(--sicher-oben)); padding-left: calc(.9rem + var(--sicher-links)); padding-right: calc(.9rem + var(--sicher-rechts)); }
+.app-nav { padding-left: calc(.5rem + var(--sicher-links)); width: calc(var(--nav-w) + var(--sicher-links)); }
+.app.nav-zu .app-nav { padding-left: calc(.4rem + var(--sicher-links)); width: calc(var(--nav-w-zu) + var(--sicher-links)); }
+.content { padding-left: calc(1.25rem + var(--sicher-links)); padding-right: calc(1.25rem + var(--sicher-rechts)); }
+.thema-popover { right: calc(.9rem + var(--sicher-rechts)); }
+.update-popover { left: calc(.9rem + var(--sicher-links)); right: auto; }
+@media (min-width: 641px) {
+  .content { padding-left: 1.25rem; }   /* links hält die Seitenleiste den Rand */
+  .app-nav { top: calc(48px + var(--sicher-oben)); max-height: calc(100dvh - 48px - var(--sicher-oben)); }
+  .nav-klapp { left: calc(var(--nav-w) + var(--sicher-links) - 13px); }
+  .app.nav-zu .nav-klapp { left: calc(var(--nav-w-zu) + var(--sicher-links) - 13px); }
+}
+@media (max-width: 640px) {
+  .app-header { padding-left: calc(.6rem + var(--sicher-links)); padding-right: calc(.6rem + var(--sicher-rechts)); }
+  .content { padding-left: calc(.8rem + var(--sicher-links)); padding-right: calc(.8rem + var(--sicher-rechts)); }
+  /* Schublade: der Rand oben ist ein Rahmen, damit gerollte Punkte nicht unter die Statuszeile laufen. */
+  .app-nav, .app.nav-zu .app-nav { width: calc(min(86vw, 300px) + var(--sicher-links)); padding-left: calc(.5rem + var(--sicher-links)); border-top: var(--sicher-oben) solid var(--surface); }
+}
+.lock-screen, .intro-screen { padding: calc(1.25rem + var(--sicher-oben)) calc(1.25rem + var(--sicher-rechts)) calc(1.25rem + var(--sicher-unten)) calc(1.25rem + var(--sicher-links)); }
+.intro-screen { padding: calc(1.5rem + var(--sicher-oben)) calc(1rem + var(--sicher-rechts)) calc(1.5rem + var(--leisten-platz)) calc(1rem + var(--sicher-links)); }
+/* Dialoge: nie höher als der freie Platz (auch bei offener Tastatur), sonst rollt der Dialog selbst. */
+.modal-overlay { padding: max(1rem, var(--sicher-oben)) max(1rem, var(--sicher-rechts)) max(1rem, var(--sicher-unten)) max(1rem, var(--sicher-links)); }
+.modal { max-height: 100%; overflow: auto; }
+.modal.modal-weit { max-height: min(88vh, 100%); }
+.modal.stapel-pruefen { height: min(92vh, 100%); max-height: 100%; overflow: hidden; }
+@media (max-width: 640px) {
+  .modal-overlay:has(.stapel-pruefen) { padding: var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); }
+  .modal.stapel-pruefen { height: 100%; }
+}
+.arbeits-leiste { bottom: calc(1rem + var(--sicher-unten)); max-width: calc(100vw - 2rem - var(--sicher-links) - var(--sicher-rechts)); }
+.app-rahmen.vollbild { padding: max(.5rem, var(--sicher-oben)) max(.5rem, var(--sicher-rechts)) max(.5rem, var(--sicher-unten)) max(.5rem, var(--sicher-links)); }
+.verbund-overlay { padding: var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); }
+/* Scanner-Auswahl der Pro-Apps (native/pro-scanner.css ist byte-gleich aus Workflow PDF Pro, darum hier). */
+body .pros { inset: var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); max-height: min(92vh, 760px, calc(100dvh - var(--sicher-oben) - var(--sicher-unten))); }

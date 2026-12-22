@@ -1,5 +1,12 @@
 # Sitzungs-Log
 
+## 2026-12-22 (Nachmittag) — Ränder des Systems: Android-Tasten verdecken nichts (Bausitzung BLP, Klaus über HS-WPP)
+
+**Was getan:** gemessen, was unter Tasten und Statuszeile liegt; ein gemeinsamer Abstandswert `--sicher-*` in `tokens.css`, alle Ansichten, Dialoge, Meldungen, Scanner, Karten-Vollbild,
+eingebettete Apps und die schwebenden SBKIM-Teile darauf umgestellt; Emulator-Messung mit Drei-Tasten-Leiste samt Bildern; `sw.js` v323.
+**Stand:** `run.mjs` 3178/0 · `smoke_handyraender` 0 ROT (alter Stand 153 ROT) · `gegenprobe_handyraender` 14/14 · `design` 92 · `umbau11` 129 · `befunde10` 54 · `scanner` 13 · `stapel` 32 ·
+`belegliste` 23 · `eingaben` 9. **Nächstes:** feste Leisten nach WPP 1.0.33; Basic. **Offen:** nicht am Gerät; von Hand gezogene Lampenleiste/Mycel-Knopf können unter die Tasten geraten (Sage-Kanon).
+
 ## 2026-12-22 — Übertrag aus Workflow PDF Pro: KI-Maske, Eingaben, Prüfkern (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Prüfung A–E an HS-WPP berichtet, dann gebaut: eine Tür für alle Textwege an die KI (`kiTor.js`, `maske.js`, Maskenkern gepinnt), Eingaben bleiben bei neuer

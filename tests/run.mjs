@@ -8539,5 +8539,14 @@ await section('Eingaben bleiben: Seitenleiste und Android-Umstellungen', () => {
   ok('Manifest: Tastatur verkleinert das Fenster (adjustResize)', am.includes('android:windowSoftInputMode="adjustResize"'));
 });
 
+await section('Ränder des Systems: ein gemeinsamer Abstandswert (--sicher-*)', () => {
+  const L = (f) => _readSpore(new URL('../' + f, import.meta.url), 'utf8');
+  const tok = L('assets/tokens.css');
+  ok('vier Namen, je aus env() und Capacitors --safe-area-inset-*', [['oben', 'top'], ['unten', 'bottom'], ['links', 'left'], ['rechts', 'right']].every(([n, e]) => tok.includes(`--sicher-${n}: max(env(safe-area-inset-${e}, 0px), var(--safe-area-inset-${e}, 0px));`)));
+  ok('sonst liest kein eigenes Blatt die Ränder selbst', ['assets/app.css', 'assets/sbkim-blp.css', 'assets/wfpdf/scanner.css', 'native/blp-native.js'].every((f) => !L(f).includes('safe-area-inset') && L(f).includes('--sicher-')));
+  ok('Platz für die schwebenden Leisten rechnet die Android-Tasten mit', tok.includes('--leisten-platz: calc(76px + var(--sicher-unten));'));
+  ok('index.html: viewport-fit=cover (sonst meldet der Browser keine Ränder)', /viewport-fit=cover/.test(L('index.html')));
+});
+
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);
 process.exit(failed ? 1 : 0);
