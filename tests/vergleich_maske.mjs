@@ -3,7 +3,7 @@
 // und was hinter einer eindeutigen Beschriftung oder Anrede steht, ist ganz verdeckt. Alle Namen sind erfunden.
 // Alte Fassung: tests/maske-0.1.31/ (byte-gleich aus d4b9c59), nur zum Vergleichen, wird nie geladen.
 // Aufruf: node tests/vergleich_maske.mjs [Anzahl] [Startzahl]   Rückgabe 0 grün · 1 ROT. BLP_WURZEL = andere Kopie (Gegenprobe).
-import { mkdtempSync, cpSync, rmSync } from 'node:fs';
+import { mkdtempSync, cpSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,9 +12,9 @@ const alt = mkdtempSync(join(tmpdir(), 'blp-maske-alt-'));
 cpSync(join(WURZEL, 'src'), join(alt, 'src'), { recursive: true }); cpSync(join(WURZEL, 'package.json'), join(alt, 'package.json'));
 cpSync(join(HIER, 'maske-0.1.31'), join(alt, 'src/ai'), { recursive: true });
 await import(pathToFileURL(join(WURZEL, 'sbkim/25_pseudonym.js')).href);
-async function maske(w) {
+async function maske(w, mehr = []) {
   const von = (d) => import(pathToFileURL(join(w, 'src/ai', d)).href), { nachrichtenVerdecken, ki, daten } = await von('maske.js'), { kombiniereAnker } = await von('ner.js'), { musterAnker } = await von('namensmuster.js'), { baueAnker } = await von('anker.js');
-  const stamm = baueAnker({ kunden: [{ name: 'Mara Achterkirch', telefon: '04321 987654' }], mitarbeiter: [{ name: 'Tore Sandmoor' }], firma: { name: 'Werkstatt Beispiel' } });
+  const stamm = baueAnker({ kunden: [{ name: 'Mara Achterkirch', telefon: '04321 987654' }, ...mehr], mitarbeiter: [{ name: 'Tore Sandmoor' }], firma: { name: 'Werkstatt Beispiel' } });
   return (t) => { const a = kombiniereAnker(stamm, t, {}), anker = [...a, ...musterAnker(t, { bekannt: a.map((x) => x.wert) })];
     try { return nachrichtenVerdecken([{ role: 'user', ...ki`${daten(t)}` }], { P: globalThis.SbkimPseudonym, anker }).nachrichten[0].content; } catch (e) { return e.name === 'KiSperre' ? '' : 'FEHLER ' + e.message; } };   // Sperre = nichts geht hinaus
 }
@@ -47,9 +47,25 @@ for (let i = 0; i < ANZAHL; i++) {
   // getippten Wörtern (benannte Grenzen)
   else if (lb.length && f.art === 'sicher' && /:/.test(f.trenn) && !((f.einTeil || (f.form === 'klein' && /\S\s+\S+\n/.test(f.w))) && f.w.includes('\n'))) { offen++; zeigen.push(['lesbar hinter eindeutiger Beschriftung', f.t, b]); }
 }
+// Lange Texte mit vielen Namen: die Vorauswahl (nur Namen, die noch im Text stehen können) spart Zeit und darf nichts am Ergebnis ändern.
+// Verglichen wird mit derselben Fassung ohne Vorauswahl; dazu Lesefehler, gesperrte Schrift, Trennung am Zeilenende, zusammengeschriebene Namen.
+const ohne = join(alt, 'ohne'), datei = join(ohne, 'src/ai/maske.js'); cpSync(join(WURZEL, 'src'), join(ohne, 'src'), { recursive: true }); cpSync(join(WURZEL, 'package.json'), join(ohne, 'package.json'));
+const quelle = readFileSync(datei, 'utf8'), stelle = /length < 20\)/g, stellenZahl = (quelle.match(stelle) || []).length; writeFileSync(datei, quelle.replace(stelle, 'length < 1e9)'));
+const SILBE = ['ba', 'ke', 'lo', 'mi', 'ru', 'te', 'wo', 'schi', 'gra', 'eck', 'ole', 'jo', 'ce', 'öh', 'ü', 'wem'], ENDE = ['kamp', 'berg', 'mann', 'sen', 'eck', 'oe', 'witz', 'ing'];
+const wort = (n) => { let s = ''; for (let i = 0; i < n; i++) s += aus(SILBE); return s[0].toUpperCase() + s.slice(1); }, viele = Array.from({ length: 60 }, () => ({ v: aus([...VOR, wort(1), wort(2)]), n: wort(1) + aus(ENDE) }));
+const kunden = viele.slice(0, 40).map((x) => ({ name: `${x.v} ${x.n}` })), mit = await maske(WURZEL, kunden), voll = await maske(ohne, kunden);
+const ENTSTELLT = [(x) => x, (x) => x, (x) => x, (x) => x.toUpperCase(), (x) => x.toLowerCase(), (x) => x.replace(/m/g, 'rn'), (x) => x.replace(/i/g, 'l'), (x) => x.split('').join(' '), (x) => x.slice(0, 3) + '-\n' + x.slice(3), (x) => 'Scan' + x, (x) => x + 's', (x) => x + '2026', (x) => x.replace(/ü/g, 'ue').replace(/ö/g, 'oe')];
+const langZahl = Math.max(20, Math.round(ANZAHL / 60)); let anders = 0, hinaus = 0;
+for (let i = 0; i < langZahl; i++) {
+  const arten = [ENTSTELLT[0], aus(ENTSTELLT), aus(ENTSTELLT)];   // je Text wenige: gesperrte Schrift irgendwo schaltet die genaue Prüfung ab
+  const t = Array.from({ length: 30 }, () => { const x = aus(viele), v = aus(arten)(x.v), n = aus(arten)(x.n); return aus(['Kunde: ', 'Name: ', 'Herr ', 'an ', '', '', 'Miete ']) + aus([`${v} ${n}`, n, v, `${n}, ${v}`, v + n]) + aus([' 20,00', '', ' hat bezahlt', ', Lindenweg 5, 24103 Kiel']); }).join('\n');
+  const a = voll(t), b = mit(t); hinaus += Boolean(a); if (a !== b) { anders++; const x = a.split('\n'), y = b.split('\n'), j = x.findIndex((z, k) => z !== y[k]); zeigen.push(['Vorauswahl ändert', t.split('\n').slice(0, 80)[j] ?? '', x[j] ?? a, y[j] ?? b]); }
+}
+const gross = Array.from({ length: 1200 }, (_, i) => `Kunde: ${aus(VOR)} ${wort(3)}berg ${i % 90 + 10},00`).join('\n'), ab = performance.now(); neu(gross); const dauer = Math.round(performance.now() - ab);
 rmSync(alt, { recursive: true, force: true });
 for (const z of zeigen.slice(0, Number(process.env.ZEIGEN || 12))) console.log('  ' + z.map((x) => JSON.stringify(x)).join(' → '));
 console.log(`${ANZAHL} erfundene Texte · Name lesbar: 0.1.31 in ${zahl.alt}, jetzt in ${zahl.neu}`);
 const ok = (n, w) => console.log((w ? '  ✓ ' : '  ✗ ROT: ') + n);
 ok(`nie mehr lesbar als in 0.1.31 (${rueck})`, !rueck); ok(`hinter einer eindeutigen Beschriftung ist der Name ganz verdeckt (${offen})`, !offen); ok(`Beträge, Belegdaten und gewöhnliche Wörter daneben bleiben lesbar wie vorher (${zuviel})`, !zuviel); ok(`keine Anfrage neu gesperrt (${gesperrt})`, !gesperrt); ok(`kein Fehler beim Verdecken (${fehler})`, !fehler);
-process.exit(rueck || offen || fehler || zuviel || gesperrt ? 1 : 0);
+ok(`${langZahl} lange Texte mit vielen Namen: die Vorauswahl ändert nichts (${anders}; ${hinaus} gingen hinaus)`, stellenZahl === 2 && !anders); ok(`1200 Zeilen „Kunde: …“ in unter 10 s (${dauer} ms, in 0.1.31 20 s)`, dauer < 10000);
+process.exit(rueck || offen || fehler || zuviel || gesperrt || anders || stellenZahl !== 2 || dauer >= 10000 ? 1 : 0);

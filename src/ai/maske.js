@@ -280,6 +280,17 @@ export function maskeBauen({ P, anker = [] }) {
   /** Werte, die nach dem Verdecken nirgends mehr stehen dürfen. Einzelne Wörter ohne Ziffer nicht: „Winter“ kann Name und Jahreszeit sein. */
   const gegenkontrolle = (w) => w.length >= 4 && !istAllgemein(w) && !istGeschuetzt(w) && /[\s\d@]/.test(w);
 
+  // Bei Tausenden Namen zählt nur, was im Text noch stehen kann (dieselbe grobe Fassung wie bei moeglicheAnker): sonst sucht jede Regel jeden Namen
+  // in jeder Zeile, und 1200 Zeilen „Kunde: …“ dauerten 20 Sekunden
+  const personenIm = (roh) => {
+    if (personen.length < 20) return personen;
+    const t = roh.replace(/⟦[mf]\d+⟧/g, ' '), g = grob(t), k = klein(t), worte = [...new Set((t.normalize('NFC').match(/[\p{L}\p{M}\p{N}|]+/gu) || []).map(grob))];
+    const zerlegt = /(?<!\p{L})\p{L}(?:[ ]\p{L}){2,}(?!\p{L})|\p{L}-[ \t]*\n/u.test(t);   // „O c k e“ oder am Zeilenende getrennt
+    // Von „Ocke“ bleibt grob nur „k“, das steht überall: kurze Reste zählen nur als ganzes Wort (auch gebeugt), wörtlich oder in zerlegter Schrift
+    const da = (w) => { const x = grob(w); return g.includes(x) && (x.length > 2 || zerlegt || k.includes(klein(w)) || worte.some((y) => y.startsWith(x) && y.length <= x.length + 2)); };
+    return personen.filter((p) => { const w = wortTeile(p); return !w.length || w.some(da); });
+  };
+
   /** Alle Stellen, auch überlappende */
   const stellen = (re, t) => { const aus = []; if (!re) return aus; re.lastIndex = 0; for (let m; (m = re.exec(t)); re.lastIndex = m.index + 1) aus.push([m.index, m.index + m[0].length]); re.lastIndex = 0; return aus; };
 
@@ -325,7 +336,7 @@ export function maskeBauen({ P, anker = [] }) {
     // Dasselbe Wort in derselben Schreibung gilt dann auch weiter unten im Text („BÄCKEREI SILNER … Bon 12 BÄCKEREI SILNER“).
     if (art !== 'datei') {
       // Was hinter einer Anrede steht, ist als Ganzes erkannt („Dr. Jorin-Ole O’Darrel, Lindenweg 5“): vor der Anschrift-Regel, die nähme nur einen Teil
-      t = werteVerdecken(t, werte.filter((x) => x.anrede), merke);
+      t = werteVerdecken(t, imText(t, werte.filter((x) => x.anrede)), merke);
       const oben = new Set(), istAnschrift = (m) => /^\[\[(?:\w+_)?(?:ADRESSE|ORT)_\d+\]\]$/.test(marken[/^⟦m(\d+)⟧$/.exec(m)?.[1] - 1] ?? '');
       t = namenAmAnschriftfeld(t, (n, typ) => {
         if (n.split(/[\s-]+/).every((w) => istStopp(w) || istBelegwort(w))) return n;
@@ -333,10 +344,10 @@ export function maskeBauen({ P, anker = [] }) {
       }, schutz.map(klein), istAnschrift);
       for (const n of oben) t = t.replace(new RegExp(`(?<![\\p{L}\\p{N}-])${R(n)}(?![\\p{L}\\p{N}-])`, 'gu'), (m) => merke(m, 'NAME'));
     }
-    t = werteVerdecken(t, werte, merke);
+    t = werteVerdecken(t, imText(t, werte), merke);
     if (art !== 'datei') t = beschriftungVerdecken(t, merke);
     // Was an einer Stelle erkannt ist, gilt überall („CAFE AM MARKT“ über der Anschrift und noch einmal unten auf dem Bon) – sonst sperrte die Gegenkontrolle
-    t = werteVerdecken(t, reg.entries.filter((e) => e.wert.length <= LANG && gegenkontrolle(e.wert)).map((e) => ({ wert: e.wert, art: e.typ })), merke);
+    t = werteVerdecken(t, imText(t, reg.entries).filter((e) => e.wert.length <= LANG && gegenkontrolle(e.wert)).map((e) => ({ wert: e.wert, art: e.typ })), merke);
     if (reKomma) t = t.replace(reKomma, (m, v) => (istStopp(v) || istFachwort(v) ? m : m.slice(0, -v.length) + merke(v, 'NAME')));
     if (reBinde) t = t.replace(reBinde, (m) => merke(m, 'NAME'));
     if (reKlein) t = t.replace(reKlein, (m) => merke(m, 'NAME'));
@@ -345,11 +356,11 @@ export function maskeBauen({ P, anker = [] }) {
     t = tokenize(t, namen, { registry: reg, wortgrenze: true }).text.replace(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g, (tok) => { marken.push(tok); return `⟦m${marken.length}⟧`; });
     // Ein Tag aus dem vorigen Jahrhundert gleich hinter einem Namen ist ein Geburtsdatum, kein Belegdatum („Kunde: Mara Testfeld, 03.04.1980“)
     t = t.replace(/⟦m(\d+)⟧([ \t,;|(*]{1,4})(\d{1,2}([./-])\d{1,2}\4(?:19)\d{2})(?!\d)/g, (ganz, n, zwischen, d) => (/^\[\[(?:\w+_)?(?:NAME|PERSON|KUNDE|MITARBEITER)_\d+\]\]$/.test(marken[n - 1]) ? `⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}` : ganz));
-    t = geklebteNamen(dateiNamen(nummernFinden(t, merke), merke), personen, (m) => merke(m, 'NAME'));
+    t = geklebteNamen(dateiNamen(nummernFinden(t, merke), merke), personenIm(t), (m) => merke(m, 'NAME'));
     if (art === 'datei') t = t.split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : dateinameVerdecken(x, merke))).join('');
     else {
       // Schicht 3: der gemeinsame Kern
-      const r = maskieren(P, t, { personen, stellen: [], nieVerdecken: schutz }, kmap);
+      const r = maskieren(P, t, { personen: personenIm(t), stellen: [], nieVerdecken: schutz }, kmap);
       if (r.schonPseudonymisiert) throw new KiSperre('Der Text sieht aus, als wäre er schon verdeckt.');
       if (r.leck) throw new KiSperre('Eine Angabe ließ sich nicht sicher verdecken.');
       kmap = Object.fromEntries(Object.entries(r.map).map(([k, w]) => [k, aufloesen(w)]));
@@ -369,7 +380,7 @@ export function maskeBauen({ P, anker = [] }) {
   function pruefe(text) {
     let t = String(text).replace(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g, ' ■ '); if (reSchutz) t = t.replace(reSchutz, ' ■ ');
     const betraege = [...t.matchAll(BETRAG)];
-    for (const w of [...werte.map((x) => x.wert), ...reg.entries.map((e) => e.wert)]) {
+    for (const { wert: w } of imText(t, [...werte, ...reg.entries])) {
       if (!gegenkontrolle(w)) continue;
       if (w.length > LANG) { if (t.includes(w)) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.'); continue; }   // zu lang für einen Suchausdruck
       const re = wertRe(w); if (re && re.test(t) && stellen(re, t).some(([ab, bis]) => !betraege.some((b) => nurBetrag(b, ab, bis, t.slice(0, b.index))))) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.');
@@ -412,17 +423,20 @@ export const teileVon = (m) => (Array.isArray(m.teile) ? m.teile.map((x) => (x &
  *  jedes Zeichen wird für sich übersetzt, darum steht ein Teil des Textes auch in dessen grober Form. Im Zweifel bleibt der Wert drin. */
 const GROB = { m: 'rn', w: 'vv', i: 'l', 1: 'l', '|': 'l', ß: 'ss', e: '', c: '', o: '', 0: '' };
 const grob = (t) => String(t ?? '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}|]/gu, '').replace(/[mwi1|ßeco0]/g, (z) => GROB[z]);
+const wortTeile = (w) => (String(w).normalize('NFC').match(/[\p{L}\p{M}\p{N}|]+/gu) || []).filter((x) => x.length >= 2);
+const TAG = /^\d{4}-\d{2}-\d{2}$|^\d{1,2}\.\d{1,2}\.\d{2,4}$/;   // ein Datum gilt in jeder Schreibweise
+/** Werte, die als Ganzes im Text stehen können */
+const imText = (t, werte) => { if (werte.length < 20) return werte; const g = grob(t.replace(/⟦[mf]\d+⟧/g, ' ')); return werte.filter(({ wert }) => TAG.test(String(wert).trim()) || wortTeile(wert).every((x) => g.includes(grob(x)))); };
 export function moeglicheAnker(anker, text) {
   const g = grob(text), da = (w) => g.includes(grob(w));
-  const teile = (w) => (String(w).normalize('NFC').match(/[\p{L}\p{M}\p{N}|]+/gu) || []).filter((x) => x.length >= 2);
   return anker.filter((a) => {
     if (!a || a.schutz) return true;
-    const wert = String(a.wert), w = teile(wert);
-    if (!w.length || /^\d{4}-\d{2}-\d{2}$|^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(wert.trim())) return true;   // ein Datum gilt in jeder Schreibweise
+    const wert = String(a.wert), w = wortTeile(wert);
+    if (!w.length || TAG.test(wert.trim())) return true;
     if (PERSON_TYP.test(a.typ || '')) return w.some(da);
     if (/TELEFON$/.test(a.typ || '')) return da(wert.replace(/\D/g, '').slice(-6));   // die Vorwahl kann anders geschrieben sein
     // Alles andere wird nur als Ganzes gesucht, eine Anschrift auch in ihren Teilen
-    return (/ADRESSE$/.test(a.typ || '') ? wert.split(/[,;\n]+/) : [wert]).some((x) => teile(x).length && teile(x).every(da));
+    return (/ADRESSE$/.test(a.typ || '') ? wert.split(/[,;\n]+/) : [wert]).some((x) => wortTeile(x).length && wortTeile(x).every(da));
   });
 }
 
