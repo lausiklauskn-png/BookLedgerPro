@@ -71,10 +71,10 @@ const REGELN = [
  *  „Catering 12.10.2026“): keine Hausnummer, keine Telefonnummer. */
 const BETRAG = /(?<![\p{L}\p{N}.,/-])(?:(?:\d{1,3}(?:\.\d{3})+|\d{1,9}),\d{2}(?!\d)|(?:\d{1,3}(?:\.\d{3})+|\d{1,6})(?=[ ]?(?:EUR|Euro|€|CHF|USD)(?!\p{L})))/gu;
 /** Beschriftung gleich davor („Tel.“, „Kunden-Nr.“, „Konto“): dann ist es keine Summe, auch wenn es so aussieht („Kundennummer 4.711,99“). */
-const NUMMER_DAVOR = new RegExp(`(?<!\\p{L})(?:\\p{L}*-?[ ]?(?:nummern?|nr|no|kennung)|tel(?:efon)?|mobil|handy|(?:tele)?fax|fon|phone|(?:rück|an)?ruf|durchwahl|unter|(?:gegen|personen|debitor(?:en)?|kreditor(?:en)?|bank|spar|giro)?konto|kto|kunden?|kundin|kd|debitor|kreditor|mitglied|versicherte[rn]?|iban|id)\\.?${TRENN}$`, 'iu');
+const NUMMER_DAVOR = new RegExp(`(?<!\\p{L})(?:\\p{L}*-?[ ]?(?:nummern?|nr|no|kennung)|tel(?:efon)?|mobil|handy|(?:tele)?fax|fon|phone|(?:rück|an)?ruf|durchwahl|unter|(?:gegen|personen|debitor(?:en)?|kreditor(?:en)?|bank|spar|giro|vertrags)?konto|kto|kunden?|kundin|kd|debitor|kreditor|mitglied|versicherte[rn]?|iban|id|aktenzeichen|az|(?:personal|dienst|mitglieds)?ausweis)\\.?(?:${TRENN}|[ \\t]*[=–-][ \\t]*)$`, 'iu');
 /** Steht ein bekannter Wert an der Stelle [ab, bis) nur zufällig in einem Betrag? „1.234,56“ ist nicht die gespeicherte Nummer 123456. Sicher ist das nur mit Cent, und nur wenn
  *  der Betrag einen Tausenderpunkt hat oder der Wert ihn ganz ausfüllt. „471199,20“ kann eine Kundennummer mit Komma dahinter sein. */
-const nurBetrag = (b, ab, bis, davor = '') => !NUMMER_DAVOR.test(davor.slice(-60)) && /,\d{2}$/.test(b[0]) && ab >= b.index && bis <= b.index + b[0].length && (b[0].includes('.') || (ab === b.index && bis === b.index + b[0].length));
+const nurBetrag = (b, ab, bis, davor = '') => /,\d{2}$/.test(b[0]) && ab >= b.index && bis <= b.index + b[0].length && (b[0].includes('.') || (ab === b.index && bis === b.index + b[0].length)) && !NUMMER_DAVOR.test(davor.slice(-60));   // zuletzt: die teuerste Frage nur, wenn alles andere passt
 const DATUM_NACH_WORT = new RegExp(`(?<=(?:straße|weg|allee|platz|gasse|ring|damm|ufer|stieg|pfad|kamp)[ ])${DATUM}(?!\\d)`, 'giu');
 /** Rechnungs- und Belegnummern in der üblichen Form mit Jahreszahl („RE-2026-0815“; andere Kürzel nur hinter der Beschriftung „Auftragsnummer A-2026-44“):
  *  sie benennen den Beleg, nicht die Person. Steht eine solche Nummer in den Stammdaten oder Hand-Listen, wird sie trotzdem verdeckt. */
