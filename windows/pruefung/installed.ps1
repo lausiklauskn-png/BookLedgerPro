@@ -29,14 +29,16 @@ Run-Setup $setup
 if (!(Test-Path (Join-Path $appDir 'runtime/jre/bin/java.exe'))) { throw 'Die mitgelieferte Java-Laufzeit fehlt in der Installation.' }
 $registration = Get-ItemProperty 'HKCU:\Software\Classes\Applications\bookledgerpro.exe\shell\open\command'
 if (!$registration.'(default)'.Contains('bookledgerpro.exe')) { throw '„Öffnen mit“ ist nicht eingetragen.' }
-Phase 'erste'
-Phase 'neustart'
-Run-Setup (Join-Path $appDir 'uninstall.exe')
-# NSIS startet den Deinstaller als Kopie im Temp-Ordner: das Ende des Starters heißt noch nicht, dass er fertig ist
-# (gleiche Lehre wie Private Brain Pro, pruefung/uninstall.ps1). Gewartet wird auf Programm UND Eintrag.
-$deadline = [DateTime]::UtcNow.AddSeconds(60)
-while (((Test-Path $exe) -or (Test-Path 'HKCU:\Software\Classes\Applications\bookledgerpro.exe')) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 250 }
-if (Test-Path $exe) { throw 'Die Deinstallation hat das Programm nicht entfernt.' }
-if (Test-Path 'HKCU:\Software\Classes\Applications\bookledgerpro.exe') { throw '„Öffnen mit“ blieb nach der Deinstallation eingetragen.' }
-if (!(Test-Path (Join-Path $env:BLP_WINDOWS_TEST_FOLDER 'tresorordner.json'))) { throw 'Die Deinstallation hat den Tresorordner angefasst.' }
-Write-Output 'PASS Installieren, zweimal starten, Tresorordner, Deinstallieren (Tresorordner bleibt)'
+# NUR MESSUNG (Wegwerf-Zweig): derselbe Ablauf wie bisher, ohne Warten auf den Service Worker, zehnmal mit frischem Profil.
+$profil = Join-Path $env:LOCALAPPDATA 'de.familyprojekt.bookledgerpro'
+Write-Output ("Profilordner: " + ((Get-ChildItem $env:LOCALAPPDATA,$env:APPDATA -Directory | Where-Object Name -match 'bookledger' | ForEach-Object FullName) -join ' | '))
+$rot = 0; $gruen = 0
+for ($n = 1; $n -le 10; $n++) {
+  Get-ChildItem $env:LOCALAPPDATA,$env:APPDATA -Directory | Where-Object { $_.Name -match 'bookledger' -and $_.FullName -ne $appDir } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+  $env:BLP_WINDOWS_TEST_FOLDER = Join-Path $env:RUNNER_TEMP "BLP Tresorordner Probe $n"
+  New-Item -ItemType Directory -Force $env:BLP_WINDOWS_TEST_FOLDER | Out-Null
+  try { Phase 'erste' } catch { Write-Output "RUNDE $n ERSTER START ROT: $_"; continue }
+  try { Phase 'neustart'; $gruen++; Write-Output "RUNDE $n GRUEN" } catch { $rot++; Write-Output "RUNDE $n ROT: $_" }
+}
+Write-Output "ERGEBNIS: $gruen gruen, $rot rot (zweiter Start)"
+exit 0

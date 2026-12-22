@@ -82,7 +82,7 @@ jobs:
       - name: Prüfbau (mit Prüf-Schnittstelle)
         run: npm run tauri --prefix windows -- build --bundles nsis --features messprobe
       - name: Installiert prüfen, zweimal starten, deinstallieren
-        timeout-minutes: 20
+        timeout-minutes: 45
         run: ./windows/pruefung/installed.ps1
         env:
           BLP_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}

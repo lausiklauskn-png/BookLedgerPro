@@ -32,7 +32,7 @@ try{
   for(let i=0;i<120&&!page;i++){page=seiten().find(p=>/^https:\/\/tauri\.localhost\/(index\.html)?$/.test(p.url()));if(!page)await pause(250);}
   assert.ok(page,'Hauptfenster gefunden');
   page.on('pageerror',e=>report.fehler.push(String(e.stack||e.message).slice(0,800)));
-  await page.waitForFunction(()=>window.BLPNative&&window.Capacitor,null,{timeout:90000});
+  await page.waitForFunction(()=>window.BLPNative&&window.Capacitor,null,{timeout:20000});
   ok('Hülle meldet Windows',await page.evaluate(()=>BLPNative.plattform==='windows'&&document.documentElement.dataset.nativ==='windows'));
   ok('Version aus der App = tauri.conf.json',(await page.evaluate(()=>BLPNative.version()))===version);
   ok('Aufruf ohne Sitzungsschlüssel wird verweigert',await page.evaluate(async()=>{try{await __TAURI_INTERNALS__.invoke('blp_call',{plugin:'BlpFiles',method:'appInfo',options:{}});return false;}catch(e){return String(e).includes('NOT_ALLOWED');}}));
@@ -40,6 +40,7 @@ try{
   ok('Tresorordner-Brücke vorhanden',await page.evaluate(()=>!!BLPNative.tresor&&typeof BLPNative.tresor.ablegen==='function'));
   ok('Spracherkennung antwortet (ob ein Mikrofon da ist, hängt vom Rechner ab)',typeof (await call('BlpSpeech','verfuegbar')).verfuegbar==='boolean');
   ok('Schließen-Frage ist eingehängt',await page.evaluate(()=>typeof window.__blpSchliessen==='function'));
+  console.log('Worker am Anfang ('+phase+'): '+await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return JSON.stringify({controller:!!navigator.serviceWorker.controller,installiert:!!r?.installing,wartet:!!r?.waiting,aktiv:r?.active?.state});}));
   if(phase==='erste'){
     let z=await call('BlpTresor','zustand');ok('ohne Ordner: nichts gewählt',z.gewaehlt===false);
     z=await call('BlpTresor','ordnerWaehlen');ok('Ordner gewählt (Prüfordner) mit ganzem Pfad',z.gewaehlt===true&&z.pfad===process.env.BLP_WINDOWS_TEST_FOLDER);
@@ -87,13 +88,15 @@ try{
     const abbruch=await mitDialog(()=>{window.__probe=null;BLPNative.tresor.passwortAendern().then(v=>window.__probe=v,e=>window.__probe={fehler:e.code||'x'});},async d=>{await d.locator('#cancel').click();});
     ok('Abbrechen im Passwort-Fenster ändert nichts',abbruch.abgebrochen===true);
   }
+  console.log('Worker am Ende ('+phase+'): '+await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return JSON.stringify({controller:!!navigator.serviceWorker.controller,installiert:!!r?.installing,wartet:!!r?.waiting,aktiv:r?.active?.state});}));
   ok('keine Skriptfehler in der Seite',report.fehler.length===0);
 }catch(error){report.fehler.push(String(error.stack||error.message));process.exitCode=1;console.error(error);
   // Befund für das Lauf-Protokoll (das Anhang-Paket ist nicht überall abrufbar): welche Seiten offen sind und was die Hauptseite zeigt.
   try{
     console.error('Seiten: '+JSON.stringify(seiten().map(p=>p.url())));
     if(page){const befund=await Promise.race([page.evaluate(()=>({url:location.href,bereit:document.readyState,nativ:typeof window.BLPNative,cap:typeof window.Capacitor,
-      text:(document.body?document.body.innerText:'').slice(0,400)})),pause(5000).then(()=>'Seite antwortet nicht (Dialog offen oder Skript hängt)')]);
+      worker:!!(navigator.serviceWorker&&navigator.serviceWorker.controller),huelle:performance.getEntriesByType('resource').filter(e=>e.name.includes('/native/')).map(e=>e.name.split('/').pop().split('?')[0]+' '+e.responseStatus+' '+e.workerStart.toFixed(0)),skripte:[...document.scripts].filter(x=>x.src.includes('/native/')).length,nav:performance.getEntriesByType('navigation').map(e=>[e.type,e.responseStatus,e.workerStart]),nichtOk:performance.getEntriesByType('resource').filter(e=>e.responseStatus>=400||e.responseStatus===0).map(e=>e.name.split('/').pop()+' '+e.responseStatus).slice(0,12),
+      text:(document.body?document.body.innerText:'').slice(0,60)})),pause(5000).then(()=>'Seite antwortet nicht (Dialog offen oder Skript hängt)')]);
       console.error('Hauptseite: '+JSON.stringify(befund));}
   }catch(e){console.error('Befund nicht lesbar: '+e.message);}
 }
