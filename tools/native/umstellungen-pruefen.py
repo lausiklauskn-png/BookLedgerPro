@@ -64,17 +64,20 @@ def raender():
         for _ in range(16): sh('input', 'swipe', b // 2, h * 7 // 10, b // 2, h * 2 // 10, 120)
         time.sleep(3)
         with open(f'raender/{name}.png', 'wb') as f: f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=subprocess.PIPE, timeout=60, check=True).stdout)
-        sh('uiautomator', 'dump', '/sdcard/fenster.xml'); xml = sh('cat', '/sdcard/fenster.xml'); l = leisten(); teile, schlecht = 0, []
-        for k in re.findall(r'<node [^>]*>', xml):
-            if f'package="{PAKET}"' not in k or 'clickable="true"' not in k or 'WebView' in k: continue
-            x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', k).groups())
-            if x2 - x1 < 5 or y2 - y1 < 5: continue
-            teile += 1
-            # die Statuszeile zählt hier nicht: der gerollte Inhalt des Startbilds darf darunter durchlaufen
-            n = l.get('navigationBars')
-            if n and x1 < n[2] - 2 and x2 > n[0] + 2 and y1 < n[3] - 2 and y2 > n[1] + 2: schlecht.append(re.search(r'text="([^"]*)"', k)[1][:30] + f' [{x1},{y1}][{x2},{y2}]')
-        gut = teile > 0 and 'navigationBars' in l and not schlecht
-        print(('  ✓ ' if gut else '  ✗ ROT: ') + f'Ränder {name}: {b}x{h}, Leisten {l}, {teile} tippbare Teile, unter den Tasten: {schlecht or "nichts"}', flush=True); rot += not gut
+        # Die WebView baut ihren Bedienungshilfen-Baum erst auf, wenn ihn jemand abfragt: der erste Abruf nach dem Start ist leer (Lauf 51078675499).
+        for versuch in range(1, 7):
+            sh('uiautomator', 'dump', '/sdcard/fenster.xml')
+            knoten = [(k, tuple(map(int, re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', k).groups())))
+                      for k in re.findall(r'<node [^>]*>', sh('cat', '/sdcard/fenster.xml')) if f'package="{PAKET}"' in k]
+            teile = [(k, r) for k, r in knoten if 'clickable="true"' in k and 'WebView' not in k and r[2] - r[0] > 4 and r[3] - r[1] > 4]
+            if teile: break
+            time.sleep(4)
+        seiten = [r for k, r in knoten if 'class="android.webkit.WebView"' in k]; l = leisten()
+        unter = lambda r, n: r[0] < n[2] - 2 and r[2] > n[0] + 2 and r[1] < n[3] - 2 and r[3] > n[1] + 2
+        schlecht = [re.search(r'text="([^"]*)"', k)[1][:30] + f' {r}' for k, r in teile for n in l.values() if unter(r, n)]
+        seite_frei = bool(seiten) and not any(unter(r, n) for r in seiten for n in l.values())   # Capacitor rückt die ganze Seite aus den Leisten
+        gut = bool(teile) and len(l) == 2 and seite_frei and not schlecht
+        print(('  ✓ ' if gut else '  ✗ ROT: ') + f'Ränder {name}: {b}x{h}, Leisten {l}, Seite {seiten[:1]}, {len(teile)} tippbare Teile (Abruf {versuch}), tiefstes bis {max((r[3] for _, r in teile), default=None)}, unter den Leisten: {schlecht or "nichts"}', flush=True); rot += not gut
     sh('settings', 'put', 'system', 'user_rotation', 0); time.sleep(3)
     return rot
 
