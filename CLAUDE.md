@@ -21,7 +21,7 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
-**Vorarbeit 0.1.32, nicht veröffentlicht (22.12.2026, geleitet von HS-WPP; `sw.js` v330):** „Genau“ unter Windows: seit 0.1.29 läuft dort kein Service Worker mehr, und die Rechenfäden von onnxruntime bekommen in der WebView2 ihre
+**0.1.32 vorbereitet, nicht veröffentlicht (22.12.2026, geleitet von HS-WPP; Android Code 33, Windows gleich, `sw.js` v330; ausgelöst wird von der Hauptsitzung):** „Genau“ unter Windows: seit 0.1.29 läuft dort kein Service Worker mehr, und die Rechenfäden von onnxruntime bekommen in der WebView2 ihre
 Datei nicht; jede gescannte Seite wartete 120 s, dann las „Schnell“ (im Browser nachgestellt; am echten Windows nur in Workflow PDF Pro gemessen). **Die Behebung steckt im gemeinsamen Lesekern und kommt nur über den neuen Pin, sobald sie auf
 WPP-main liegt; bis dahin sind zwei Zeilen in `smoke_lesekern` (Teil C) und eine in `installed.mjs` mit Absicht rot.** BLP-eigen fertig: nach einem Fehlschlag liest „Schnell“ bis zum Neustart (`stand.ausgefallen` in
 `assets/lesekern-anschluss.js`, Hinweis in den Einstellungen) · `ohne-worker.js` räumt den alten Programm-Vorrat auch ohne angemeldeten Worker weg. Umweg bis dahin: Einstellungen → Texterkennung → „Schnell“.
@@ -41,7 +41,7 @@ ohne führende 0. ⚠ „04321 987654 EUR“ und „04321 987654,20“ sperren w
 gespeicherter 123456 sperren weiter; „49 4321 …“ ohne „+“ bleibt lesbar; schlechtester Fall 0,5 s statt 0,1 s (1000 Zeilen); eine **unbekannte** Nummer mit acht oder neun Ziffern am Stück („047960225“, auch hinter „Rückruf“) bleibt lesbar, wie auf main; ebenso „45,00 556677“ (ohne führende 0) und
 „45,00/01712345678“. Emulator-Proben lesen das Fenster gemeinsam über `tools/native/fenster.py`.
 
-**0.1.31 vorbereitet** (Android Code 32, Windows gleich, `sw.js` v329; #521, #523): nicht veröffentlicht, ausgelöst wird von der Hauptsitzung; Text „Was ist neu“ in `docs/PULS.md`.
+**Windows 0.1.31 veröffentlicht 22.12.2026** (`37d4f3a4…a1d7`, aus `d4b9c59`, eigener Server; #521, #523); Android 0.1.31 (Code 32) bis zum Stand dieses Eintrags nicht (Maven Central drosselte). Nachweis `docs/PULS.md`; nicht erneut auslösen.
 
 **Rückfrage bei fremdsprachigem Text (22.12.2026, für 0.1.31, Zwischenlösung auf Bitte von HS-WPP; `sw.js` v329):** die Maske ist auf Deutsch ausgelegt; in anderen Sprachen bleiben Anschriften, Geburtsdaten,
 Ausweis- und Steuernummern oft lesbar (gemessen: 44 von 67 schweren Formen in acht Sprachen; auch in 0.1.29/0.1.30 und Basic). Bis der Baustein aus Workflow PDF Pro (`pro-copilot-fremd.mjs`, 1.0.33) da ist, fragt die eine

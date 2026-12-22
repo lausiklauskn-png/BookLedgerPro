@@ -1,15 +1,32 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## 0.1.31 vorbereitet (22. Dezember 2026; nicht veröffentlicht, ausgelöst wird von der Hauptsitzung)
+## 0.1.32 vorbereitet (22. Dezember 2026; nicht veröffentlicht, ausgelöst wird von der Hauptsitzung)
 
-Android Code 32, Windows gleich, `sw.js` v329. Inhalt #521 (KI-Maske: Beträge und Nummern), #523 (Rückfrage bei fremdsprachigem Text); #519, #520, #522 betreffen nur Unterlagen und Bau.
+Android Code 33, Windows gleich, `sw.js` v330. Inhalt #525.
+**Was ist neu in 0.1.32 (Text für Klaus, alles seit 0.1.31):**
+- Namen hinter „Name:“, „Kunde:“ oder „Patient:“ werden vor der KI in viel mehr Schreibweisen verdeckt: klein, ganz groß, „Nachname, Vorname“ und hinter englischen Beschriftungen.
+- Antwortet die Texterkennung „Genau“ einmal nicht, liest „Schnell“ weiter, bis du die App neu startest. Vorher wartete jede Seite zwei Minuten. In den Einstellungen steht dann ein Hinweis.
+- Unter Windows werden alte Programmreste zuverlässig weggeräumt. Buchungen und Belege bleiben unberührt.
+**Grenzen:** Ein klein geschriebener Name hinter „Kunde:“ bleibt lesbar. Ein fremdsprachiges Stück mitten in deutschem Text fällt noch nicht auf. Nicht am Gerät geprüft.
+**Offen vor der Freigabe:** Lesekern mit der Behebung für „Genau“ unter Windows (Pin aus Workflow PDF Pro) – bis dahin ist die Probe dazu in `windows/pruefung/installed.mjs` rot und damit der Check „windows“; Prüfsummenliste für den Android-Bau.
+**Danach:** gemeinsame Erkennung fremder Sprachen (Quelle Familienakte), Baustein für andere Sprachen, weitere Telefon-Schreibweisen, „Text ändern“ am Ort.
+**Nach dem Ja:** CI auf main vollständig grün, auch „windows“ auf genau dem Stand · `android-release.yml` (Tag `v0.1.32`, Commit = main) · `windows-release.yml` · Prüfsummen nachlesen · Nachweis hier.
+
+## Stand: Windows 0.1.31 veröffentlicht, 22. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro, Klaus' Ja dort); Android 0.1.31 noch nicht
+
+**BookLedgerPro 0.1.31** (Android Code 32, Windows gleich, `sw.js` v329), Inhalt #521, #523 (#519, #520, #522 nur Unterlagen und Bau), main `d4b9c59`.
+- **Windows:** Lauf 51169841549, `BookLedgerPro-Windows-0.1.31-x64-setup.exe`, 118 213 975 B, SHA-256
+  `37d4f3a45961ca957c1c03345cb41eef621344d2ee4b1048315799ef525ea1d7` (Wert von HS-WPP; der Lauf hat die Datei nach dem Hochladen von außen geladen, Prüfsumme gleich), eigener Server
+  `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.31-x64-setup.exe`.
+- **Android:** Lauf 51169836470, Versuch 1 rot: Maven Central wies Anfragen ab (HTTP 429), nichts veröffentlicht. Ein Neustart durch HS-WPP; scheitert auch er, geht es mit 0.1.32 weiter.
+- **Bekannt unter Windows (auch 0.1.29 und 0.1.30):** „Genau“ wartet je gescannter Seite vermutlich zwei Minuten, dann liest „Schnell“ (nach dem Quelltext und im Browser nachgestellt). Umweg: Einstellungen → Texterkennung → „Schnell“.
+- **Nicht erneut auslösen.**
+
 **Was ist neu in 0.1.31 (Text für Klaus, alles seit 0.1.30):**
 - Ist ein Text überwiegend nicht auf Deutsch, fragt die App, bevor er an die KI geht. In anderen Sprachen kann sie Namen, Anschriften, Geburtsdaten und Ausweisnummern noch nicht sicher verdecken. Ohne dein „Trotzdem senden“ bleibt der Text auf dem Gerät.
 - Zeilen wie „Rechnung 01-12-26 45,00“ halten die KI nicht mehr auf. Auch ein Betrag, der zufällig wie eine gespeicherte Telefonnummer aussieht, sperrt nichts mehr.
 - Gespeicherte Telefonnummern werden auch ohne die führende 0 verdeckt.
-**Grenzen:** Sehr kurze fremdsprachige Zeilen fallen der App nicht immer auf. Eine unbekannte Telefonnummer mit acht oder neun Ziffern am Stück bleibt lesbar. Nicht am Gerät geprüft.
-**Danach (0.1.32, außer Workflow PDF Pro 1.0.33 ist vorher auf main):** Baustein für andere Sprachen, weitere Telefon-Schreibweisen, „Text ändern“ am Ort.
-**Nach dem Ja:** CI auf main vollständig grün, auch „windows“ auf genau dem Stand · `android-release.yml` (Tag `v0.1.31`, Commit = main) · `windows-release.yml` · Prüfsummen nachlesen · Nachweis hier.
+**Grenzen:** Ein fremdsprachiges Stück mitten in deutschem Text fällt der App noch nicht auf. Sehr kurze fremdsprachige Zeilen fallen der App nicht immer auf. Eine unbekannte Telefonnummer mit acht oder neun Ziffern am Stück bleibt lesbar. Nicht am Gerät geprüft.
 
 ## Stand: 0.1.30 veröffentlicht, 22. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro, Klaus' Ja dort)
 

@@ -7702,7 +7702,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.31 · Code 32 (Android), Windows gleich', /versionCode 32\b/.test(gr) && /versionName "0\.1\.31"/.test(gr) && tc.version === '0.1.31');
+    ok('Version 0.1.32 · Code 33 (Android), Windows gleich', /versionCode 33\b/.test(gr) && /versionName "0\.1\.32"/.test(gr) && tc.version === '0.1.32');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
@@ -8376,7 +8376,7 @@ await section('Lesekern (09.12.2026): byte-gleich aus Workflow PDF Pro, Anschlus
     ok('Gradle-Vorrat: der Prüfbau hat ihn, der signierte Bau lädt frisch (ohne Prüfsummenliste); beide warten bei Drosselung 10 und 20 Minuten', liste(A) && befehl(A) && A.indexOf(befehl(A)) < A.indexOf('cache: gradle') && !/^\s*(cache: *['"]?gradle|- uses: (actions\/cache|gradle\/))/m.test(Rel)
       && [[A, 'android'], [Rel, 'build']].every(([y, job]) => /WIEDERHOLUNG_PAUSE: '600'/.test((new RegExp(`\\n  ${job}:\\n([\\s\\S]*?)\\n    steps:`).exec(y) || [])[1] || '')));
     if ((await import('node:fs')).existsSync(new URL('../android/app/build.gradle', import.meta.url))) {
-      // 0.1.31: Maven Central drosselte den signierten Bau. Der Spiegel steht VOR jeder anderen Quelle (Gradle weicht bei 429 nicht aus), auch in den Teilprojekten
+      // Android 0.1.31, Versuch 1: Maven Central drosselte den signierten Bau. Der Spiegel steht VOR jeder anderen Quelle (Gradle weicht bei 429 nicht aus), auch in den Teilprojekten
       const Sp = R('android/maven-spiegel.gradle').replace(/^\s*\/\/.*$/gm, ''), Se = R('android/settings.gradle');
       ok('Maven-Spiegel: zuerst eingebunden, gilt vor jedem Bauskript für Projekte und Bau-Werkzeuge, nur über https', /^apply from: 'maven-spiegel\.gradle'\n/.test(Se) && /gradle\.projectsLoaded \{ g ->\s*g\.rootProject\.allprojects \{ p ->\s*spiegel\(p\.buildscript\.repositories\)\s*spiegel\(p\.repositories\)/.test(Sp)
         && [...Sp.matchAll(/url = '([^']+)'/g)].map((m) => m[1]).join() === 'https://maven-central.storage-download.googleapis.com/maven2/' && !/allowInsecureProtocol/.test(Sp));
