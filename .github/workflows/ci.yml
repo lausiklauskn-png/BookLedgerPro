@@ -35,7 +35,7 @@ jobs:
 
   # Was wirklich an die KI geht, bleibende Eingaben, Prüfkern: im echten Browser, Anfragen abgefangen, nur erfundene Angaben (22.12.2026).
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # playwright-core 1.56.1 (windows/package.json) kennt ubuntu-latest (26.04) nicht
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
