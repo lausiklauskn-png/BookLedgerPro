@@ -4,5 +4,5 @@
   "pr": 100,
   "commit": "b21607e8f43a8fc27781f921a0fc1b61cf815aaf",
   "dateien": { "gradle-mit-wiederholung.sh": "c15511b6139ab4b6edf521e669360b598f4f2c338c0b29d308c9094dbe00a327" },
-  "dazu": "android.yml: setup-java cache: gradle + Wiederholung; android-release.yml: Wiederholung und seit #520 derselbe Vorrat wie android.yml (Workflow PDF Pro liest im Release keinen Vorrat). android-sdk-holen.sh ist BLP-eigen, ohne Pin."
+  "dazu": "android.yml: setup-java cache: gradle + Wiederholung; android-release.yml: nur Wiederholung, kein Cache (wie Workflow PDF Pro). android-sdk-holen.sh ist BLP-eigen, ohne Pin."
 }

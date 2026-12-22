@@ -63,7 +63,9 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main' && !inputs.entwurf_freigeben && !inputs.nur_server
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60   # Platz für die Pausen bei Drosselung (4 und 8 Minuten)
+    env:
+      WIEDERHOLUNG_PAUSE: '240'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Geprüften Stand verlangen
@@ -88,22 +90,10 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      # Schlüssel des Gradle-Vorrats: was die Abhängigkeiten bestimmt, ohne Fassungsnummer. Ab Werk zählt setup-java jede *.gradle-Datei; dann fehlte der
-      # Vorrat genau bei einer neuen Fassung, und der Bau hing an der Drosselung von Maven Central (Job 157928769801).
-      - name: Schlüssel für den Gradle-Vorrat
-        run: mkdir -p android/build && grep -vE '^[[:space:]]*version(Code|Name) ' android/app/build.gradle > android/build/abhaengigkeiten.txt
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle   # derselbe Vorrat wie android.yml auf main
-          cache-dependency-path: |
-            android/build/abhaengigkeiten.txt
-            android/build.gradle
-            android/variables.gradle
-            android/capacitor.settings.gradle
-            android/gradle/wrapper/gradle-wrapper.properties
-            package-lock.json
       - name: Proben
         run: |
           set -euo pipefail
@@ -112,6 +102,7 @@ jobs:
           node tools/native/test-native.mjs
           node --test tools/signing/test-identity.mjs tools/signing/test-unlock-file.mjs tools/signing/test-release-policy.mjs
           npm run sync:android
+      # Bewusst ohne Gradle-Vorrat (Entscheidung HS-WPP 22.12.2026): ohne Prüfsummenliste lädt der signierte Bau frisch; bei Drosselung wartet er.
       - name: Unsignierte Release-APK bauen
         working-directory: android
         run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleRelease lintRelease testReleaseUnitTest
