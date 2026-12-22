@@ -53,6 +53,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ModellAblagePlugin.class);   // gemeinsame Ablage der KI-Modelle (Whisper, Bedeutungsmodell), Nachtsitzung 01.12.2026
         registerPlugin(de.familyprojekt.hintergrund.ProHintergrundPlugin.class);
         super.onCreate(state);
+        de.familyprojekt.fenster.FensterRaender.anInhalt(this);   // Leisten, Android-Tasten, Fensterleiste, Tastatur; Capacitors eigener Abstand ist aus (capacitor.config.json)
         if (bridge == null) return;
         // Klaus 2026-10-29 spät: „warum die APK-Variante im Gegensatz zur PWA immer eine größere Schrift hat“. Die WebView übernimmt
         // die Schriftgröße aus Androids Einstellungen (textZoom = Systemschrift in Prozent), der Browser der PWA nicht. Die App startet
