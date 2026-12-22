@@ -22,9 +22,9 @@ import { saveEingangsrechnung, listEingangsrechnungen, zahlungHinzufuegen } from
 import { listAuftraege, listKunden, auftragZahlungHinzufuegen } from '../../domain/crm-store.js';
 import { loadAccounts, saveEntwurf } from '../../domain/store.js';
 import { extractFromText } from '../../ai/extract.js';
-import { categorize as categorizeAI, chat } from '../../ai/mistral.js';
-import { ladeAnker } from '../../ai/anker.js';
-import { tokenize, maskierungsBericht, reidentify } from '../../ai/pseudonym.js';
+import { categorize as categorizeAI, sendeVorbereitet } from '../../ai/mistral.js';
+import { vorbereiten, verdeckeText, zurueck } from '../../ai/kiTor.js';
+import { maskierungsBericht } from '../../ai/pseudonym.js';
 import { ocr } from '../../ai/vision.js';
 import { isOcrAktiv, getAiConfig, isMistralConfigured } from '../../ai/aiConfig.js';
 import { belegKontierung } from '../../ai/belegRichter.js';
@@ -69,20 +69,12 @@ let _idx = {};
 // speichert die Einstellungen, und die Ansicht wird neu gebaut (gefunden von smoke_handnamen).
 let _schnellText = '';
 
-// Anker nur laden, wenn der Datenschutz-Modus „pseudonym" aktiv ist (sonst null →
-// KI-Module senden den Text unverändert). `text` (optional) erlaubt zusätzlich die
-// NER-PII-Erkennung Dritter im Belegtext (siehe ai/anker.ladeAnker). Browser/IndexedDB.
-async function kiAnker(text) {
-  return getSettings().datenschutzModus === 'pseudonym' ? await ladeAnker(text) : null;
-}
-
 // Transparenz-Bauteil: zeigt bei aktivem Datenschutz-Modus, was an die KI ging.
 // Liefert null, wenn der Modus aus ist oder nichts maskiert wurde. Browser-UI.
 async function pseudonymBadge(quelltext) {
   if (!quelltext) return null;
-  const anker = await kiAnker(quelltext);
-  if (!anker || !anker.length) return null;
-  const { text: pseudo, map } = tokenize(quelltext, anker, { wortgrenze: true });
+  let pseudo, map;
+  try { ({ text: pseudo, map } = await verdeckeText(quelltext)); } catch { return null; }   // nicht sicher verdeckt: es ging nichts hinaus
   const bericht = maskierungsBericht(map);
   if (!bericht.gesamt) return null;
   const proTyp = Object.entries(bericht.proTyp)
@@ -261,7 +253,7 @@ function schnellerfassung() {
       out.replaceChildren();
       const ex = extractFromText(ta.value);
       const frei = await kiTextFreigabe(ta.value);
-      const kat = await categorizeAI(frei.kiText, _idx, { anker: await kiAnker(frei.kiText), nurLokal: frei.nurLokal, eigenerName: getSettings().firma?.name });
+      const kat = await categorizeAI(frei.kiText, _idx, { nurLokal: frei.nurLokal, eigenerName: getSettings().firma?.name });
       const res = buildVorschlag(ex, kat, _idx, { kleinunternehmer: getSettings().kleinunternehmer });
       if (!res.ok) { out.appendChild(el('p', { class: 'form-error', text: res.fehler })); return; }
       if (frei.hinweis) out.appendChild(el('p', { class: 'hinweis small', text: frei.hinweis }));
@@ -335,7 +327,7 @@ async function vorschlagKarte(vorschlag, belegId, quelltext) {
     onClick: async () => {
       beraterStatus.textContent = '…';
       try {
-        const r = await begruendeBuchung(beraterKontext, { anker: await kiAnker(beraterKontext.text) });
+        const r = await begruendeBuchung(beraterKontext);
         fBegruendung.value = r.text;
         beraterStatus.textContent = r.quelle === 'mistral' ? t('journal.aiReasonMistral') : t('journal.aiReasonLocal');
       } catch (e) { beraterStatus.textContent = String(e.message || e); }
@@ -461,7 +453,7 @@ function eRechnungKarte() {
         // Der Lieferantenname stammt aus einer FREMDEN Datei und geht an die Kontierung (Mistral EU) —
         // dieselbe Prüfung wie beim OCR-Text (Klaus 2026-10-14: „E-Rechnung und Bank-Import nachziehen").
         const frei = await kiTextFreigabe(p.lieferant || '');
-        const kat = await categorizeAI(frei.kiText, _idx, { anker: await kiAnker(frei.kiText), nurLokal: frei.nurLokal });
+        const kat = await categorizeAI(frei.kiText, _idx, { nurLokal: frei.nurLokal });
         const res = buildVorschlag(ex, kat, _idx, { kleinunternehmer: getSettings().kleinunternehmer });
         if (!res.ok) { out.appendChild(el('p', { class: 'form-error', text: res.fehler })); return; }
         if (frei.hinweis) out.appendChild(el('p', { class: 'hinweis small', text: frei.hinweis }));
@@ -913,7 +905,7 @@ function umsatzRow(u, posten = [], { gegenkonto = null, fach = '' } = {}) {
       // Verwendungszweck und Gegenpartei schreibt der ABSENDER einer Zahlung — fremder Text, der an
       // die Kontierung geht. Dieselbe Prüfung wie beim OCR-Text (Klaus 2026-10-14).
       const frei = await kiTextFreigabe(u.zweck || u.gegen || '');
-      const kat = await categorizeAI(frei.kiText, _idx, { anker: await kiAnker(frei.kiText), nurLokal: frei.nurLokal });
+      const kat = await categorizeAI(frei.kiText, _idx, { nurLokal: frei.nurLokal });
       kat.richtung = u.richtung; // Kontoauszug bestimmt die Richtung verbindlich
       const res = buildVorschlag(ex, kat, _idx, { kleinunternehmer: getSettings().kleinunternehmer, ...(gegenkonto ? { gegenkonto } : {}) });
       if (!res.ok) { slot.appendChild(el('p', { class: 'form-error', text: res.fehler })); return; }
@@ -1713,8 +1705,9 @@ async function textZuVorschlag(b, text, hinweis) {
   const frei = await kiTextFreigabe(text);
   const arbeit = arbeitsAnzeige(t('beleg.arbeitKontierung'));
   let kat;
-  try { kat = await categorizeAI(frei.kiText, _idx, { anker: await kiAnker(frei.kiText), nurLokal: frei.nurLokal, eigenerName: getSettings().firma?.name }); }   // Mistral EU, sonst Heuristik
+  try { kat = await categorizeAI(frei.kiText, _idx, { nurLokal: frei.nurLokal, eigenerName: getSettings().firma?.name }); }   // Mistral EU, sonst Heuristik
   finally { arbeit.weg(); }
+  if (hinweis) hinweis += ' ' + t(!kat.gesendet ? 'beleg.kiNichts' : getSettings().datenschutzModus === 'aus' ? 'beleg.kiOffen' : 'beleg.kiVerdeckt');
   const res = buildVorschlag(ex, kat, _idx);
   if (!res.ok) { alert(res.fehler); await repaint(); return; }
   // R3: Aus dem OCR-Beleg lässt sich entweder direkt buchen (Buchungsvorschlag) ODER eine
@@ -1947,7 +1940,6 @@ async function frageAnBelege(frage, ziel) {
   if (!kand.length) { alert(t('docs.frage.keineBelege')); return; }
   const alle = await listBelege();
   const belege = [];
-  const karten = [];
   let nr = 0;
   for (const k of kand) {
     const b = alle.find((x) => x.id === k.id);
@@ -1955,42 +1947,42 @@ async function frageAnBelege(frage, ziel) {
     const text = await textVon(b);
     if (!text) continue;
     nr++;
-    const anker = await kiAnker(text);
-    const { text: pseudo, map } = (anker && anker.length) ? tokenize(text, anker, { wortgrenze: true }) : { text, map: [] };
-    belege.push({ nummer: nr, id: b.id, name: b.name, text: pseudo, map });
+    belege.push({ nummer: nr, id: b.id, name: b.name, text });
   }
   if (!belege.length) { alert(t('docs.frage.keineBelege')); return; }
   // Halt bei Anweisungen an eine KI — über alle Texte zusammen (einmal anhalten, wie bei der Kontierung).
-  const frei = await kiTextFreigabe(belege.map((b) => b.text).join('\n\n'));
-  if (frei.nurLokal) { alert(frei.hinweis || t('docs.frage.nurLokal')); return; }
   const gesamt = belege.map((b) => b.text).join('\n\n');
+  const frei = await kiTextFreigabe(gesamt);
+  if (frei.nurLokal) { alert(frei.hinweis || t('docs.frage.nurLokal')); return; }
   if (frei.kiText !== gesamt) {
     // Der Halt nimmt ganze Zeilen heraus (ohneZeilen): dieselben Zeilen je Beleg entfernen, Reihenfolge und Rest unverändert.
     const bleibt = new Set(frei.kiText.split('\n').map((z) => z.trim()));
     const weg = gesamt.split('\n').map((z) => z.trim()).filter((z) => z && !bleibt.has(z));
     for (const b of belege) b.text = ohneZeilen(b.text, weg);
   }
-  // Vorschau je Beleg — mit dem Text, der wirklich hinausginge (nach Pseudonymisierung UND Halt).
-  for (const b of belege) karten.push(el('details', { class: 'hinweis pseudonym-info', open: b.nummer === 1 ? '' : null }, [
-    el('summary', { class: 'small', text: `[${b.nummer}] ${b.name} · ${t('pseudonym.badge').replace('{n}', String(b.map.length))}` }),
-    el('pre', { class: 'mono small pseudonym-preview', text: b.text.slice(0, FRAGE_TEXT_MAX) + (b.text.length > FRAGE_TEXT_MAX ? ' …' : '') }),
+  // Verdecken: Frage, Dateinamen und Texte zusammen, eine Zuordnung für alle (ai/kiTor.js). Geht das nicht sicher, wird nichts gesendet.
+  let v;
+  try { v = await vorbereiten(frageNachrichten(f, belege)); } catch (e) { alert(t('docs.frage.fehler').replace('{e}', String((e && e.message) || e))); return; }
+  // Vorschau je Beleg — genau das, was hinausginge (Angaben in der Reihenfolge der Nachricht: Frage, dann je Beleg Name und Text).
+  const zahl = (x) => new Set(x.match(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g) || []).size;
+  belege.forEach((b, i) => { b.kiName = v.daten[1 + 2 * i]; b.kiText = v.daten[2 + 2 * i]; b.verdeckt = zahl(b.kiName + b.kiText); });
+  const karten = belege.map((b) => el('details', { class: 'hinweis pseudonym-info', open: b.nummer === 1 ? '' : null }, [
+    el('summary', { class: 'small', text: `[${b.nummer}] ${b.kiName} · ${t('pseudonym.badge').replace('{n}', String(b.verdeckt))}` }),
+    el('pre', { class: 'mono small pseudonym-preview', text: b.kiText + (b.text.length > FRAGE_TEXT_MAX ? ' …' : '') }),
   ]));
   const antwortSlot = el('div', { class: 'frage-antwort', 'data-frage-antwort': '' });
   const vorschau = el('div', { class: 'card frage-vorschau', 'data-frage-vorschau': '' }, [
     el('h3', { class: 'small', text: t('docs.frage.vorschauTitel') }),
     el('p', { class: 'muted small', text: t('docs.frage.vorschauText').replace('{n}', String(belege.length)) }),
-    el('p', { class: 'mono small', text: t('docs.frage.frage') + ' ' + f }),
+    el('p', { class: 'mono small', text: t('docs.frage.frage') + ' ' + v.daten[0] }),
     ...karten,
     el('div', { class: 'suche-zeile' }, [
       el('button', { class: 'btn btn-primary btn-sm', type: 'button', 'data-frage-senden': '', text: t('docs.frage.senden'), onClick: async () => {
         vorschau.querySelectorAll('button').forEach((x) => x.setAttribute('disabled', ''));
         antwortSlot.replaceChildren(el('p', { class: 'muted small', text: t('docs.frage.wartet') }));
         try {
-          const nachrichten = frageNachrichten(f, belege);
-          if (typeof window !== 'undefined') window.__blpFrage = { belege: belege.map((b) => ({ nummer: b.nummer, id: b.id, verdeckt: b.map.length })), gesendet: nachrichten[1].content };
-          const roh = await chat(nachrichten, { maxTokens: 500 });
-          const map = belege.flatMap((b) => b.map);
-          const klar = reidentify(roh, map);
+          if (typeof window !== 'undefined') window.__blpFrage = { belege: belege.map((b) => ({ nummer: b.nummer, id: b.id, verdeckt: b.verdeckt })), gesendet: v.nachrichten[1].content };
+          const klar = zurueck(await sendeVorbereitet(v, { maxTokens: 500 }), v);
           antwortSlot.replaceChildren(
             el('h3', { class: 'small', text: t('docs.frage.antwortTitel') }),
             el('p', { 'data-frage-text': '' }, antwortTeile(klar, belege).map((x) => x.verweis

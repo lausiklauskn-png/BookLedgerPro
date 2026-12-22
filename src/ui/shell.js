@@ -199,7 +199,8 @@ export function renderShell(container, { onLock } = {}) {
   if (!_teilbildMql && window.matchMedia) {
     _teilbildMql = window.matchMedia(TEILBILD);
     // Fensterbreite wechselt (Teilbild ↔ Vollbild): Leiste nach Regel neu stellen, nur wenn nicht von Hand gesetzt.
-    _teilbildMql.onchange = () => { if (!leisteGewuenscht()) paint(); };
+    // Nur die Leiste: ein ganzes Neuzeichnen nähme mit, was gerade in ein Feld getippt ist (Tablet drehen, Bildschirm teilen, 22.12.2026).
+    _teilbildMql.onchange = () => { if (!leisteGewuenscht()) leisteStellen(); };
   }
   subscribe(() => paint());
   paint();
@@ -216,6 +217,20 @@ async function refreshMandant() {
     _mandant = { id: akt?.id || null, name: akt?.name || null, count: registry.mandanten.length, sandbox: istSandbox(akt) };
   } catch { _mandant = { id: null, name: null, count: 0, sandbox: false }; }
   paint();
+}
+
+/** Seitenleiste neu stellen (Breite gewechselt, von Hand ein-/ausgeklappt). Kopf und Inhalt bleiben dieselben Elemente: Eingaben, Schreibmarke,
+ *  Fokus, Auswahl, Rollstand und offene Fenster bleiben, wie sie sind. */
+function leisteStellen() {
+  const app = _container && _container.querySelector('.app'), alt = app && app.querySelector('.app-nav');
+  if (!alt) return paint();
+  const zu = leisteEingeklappt(leisteGewuenscht(), _teilbildMql ? _teilbildMql.matches : false);
+  const hatte = alt.contains(document.activeElement), rollstand = alt.scrollTop, neu = nav(zu);
+  app.classList.toggle('nav-zu', zu);
+  alt.replaceWith(neu);
+  neu.scrollTop = rollstand;
+  if (hatte) neu.querySelector('.nav-klapp')?.focus({ preventScroll: true });
+  refreshDurability();
 }
 
 function paint() {
@@ -593,7 +608,7 @@ function nav(zu) {
   const klapp = el('button', {
     class: 'nav-klapp', title: zu ? t('nav.ausklappen') : t('nav.einklappen'), 'aria-label': zu ? t('nav.ausklappen') : t('nav.einklappen'),
     'aria-expanded': zu ? 'false' : 'true',
-    onClick: () => { try { localStorage.setItem(NAV_KEY, zu ? 'auf' : 'zu'); } catch { /* ignore */ } paint(); },
+    onClick: () => { try { localStorage.setItem(NAV_KEY, zu ? 'auf' : 'zu'); } catch { /* ignore */ } leisteStellen(); },
   }, [icon(zu ? 'blp-ausklappen' : 'blp-einklappen'), el('span', { class: 'ic-text', text: t('nav.einklappen') })]);
   // Sicherung oben in der Leiste (Klaus 2026-10-29: „eher in der Menüleiste links … farblich gekennzeichnet“, kein Balken).
   const sicherung = el('div', { class: 'nav-gruppe nav-gruppe-solo nav-sicherung' }, [

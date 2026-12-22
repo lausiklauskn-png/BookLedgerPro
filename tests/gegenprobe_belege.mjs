@@ -3,6 +3,7 @@
 //   node tests/gegenprobe_belege.mjs              # alle Fälle (Wegwerf-Kopie unter /tmp)
 //   NUR_ANKER=1 node tests/gegenprobe_belege.mjs  # nur: trifft jeder Anker genau einmal? (Sekunden)
 //   NUR_FALL="TEXT:" node tests/gegenprobe_belege.mjs
+//   TEIL="1/4" node tests/gegenprobe_belege.mjs  # nur der erste von vier Teilen
 //
 // Ausgänge je Fall: gefangen · DURCHGERUTSCHT (blinder Wächter) · STOLPERT (die Probe stürzte ab
 // oder die erste rote Zeile trägt einen fremden Namen) · TOTER ANKER (der Eingriff ändert nichts).
@@ -23,12 +24,12 @@ if (!process.env.WFPDF_KLON && existsSync(resolve(WURZEL, '../Workflow-PDF/asset
 // [Name, Datei, Anker, Ersatz, Probe ('smoke'|'run'), erwartete erste rote Zeile]
 const FAELLE = [
   ['SCAN: das Foto wird nicht zum Scan-PDF', 'src/ui/views/documents.js',
-    "  if (/^image\\//.test(art)) {\n    try {\n      const sc = await fotoZuScan(file);",
-    "  if (false) {\n    try {\n      const sc = await fotoZuScan(file);",
+    "  if (/^image\\//.test(art)) {\n    try {\n      const sc = await fotoZuScan(file, ",
+    "  if (false) {\n    try {\n      const sc = await fotoZuScan(file, ",
     'smoke', 'das Foto liegt als Scan-PDF'],
   ['SCAN: das Originalfoto wird nicht aufbewahrt', 'src/ui/views/documents.js',
-    "await saveBeleg(pdf, { original: file, originalTyp: art, scan: sc });",
-    "await saveBeleg(pdf, { scan: sc });",
+    "await saveBeleg(pdf, { original: file, originalTyp: art, scan: sc, ",
+    "await saveBeleg(pdf, { scan: sc, ",
     'smoke', 'das Originalfoto liegt verschlüsselt dabei'],
   ['SCAN: wieder 200 dpi', 'src/core/scanPdf.js',
     'export const SCAN_DPI = 300;', 'export const SCAN_DPI = 200;',
@@ -102,11 +103,11 @@ const FAELLE = [
   ['TEXT: der OCR-Text hält nie an', 'src/ui/views/documents.js',
     'if (!zeilen.length) return { kiText: text, nurLokal: false };',
     'return { kiText: text, nurLokal: false };',
-    'smoke', 'Halt: Anweisung an eine KI im erkannten Text'],
+    'smoke', 'der unsichtbare Satz in der Textebene hält vor der KI an'],
   ['TEXT: „Ohne diese Zeilen" lässt sie drin', 'src/domain/kiReinigung.js',
     'if (wahl === TEXT_WAHL.TROTZDEM) return',
     'if (wahl !== TEXT_WAHL.LOKAL) return',
-    'smoke', '… OHNE die Anweisung'],
+    'smoke', 'an die Kontierung geht der Text OHNE den unsichtbaren Satz'],
   ['TEXT: „Nur auf dem Gerät" geht trotzdem an Mistral', 'src/ai/mistral.js',
     'if (useMistral && !opts.nurLokal) {',
     'if (useMistral) {',
@@ -120,8 +121,8 @@ const FAELLE = [
     "const frei = { kiText: u.zweck || u.gegen || '', nurLokal: false };",
     'smoke', 'Halt: Anweisung im Verwendungszweck'],
   ['ANZEIGE: kein Drehkreis an der Zeile', 'src/ui/views/documents.js',
-    "role: 'status' }, [drehkreis(), t('beleg.laeuft')]);",
-    "role: 'status' }, [t('beleg.laeuft')]);",
+    "'aria-label': t('beleg.laeuft') }, [drehkreis()]);",
+    "'aria-label': t('beleg.laeuft') }, []);",
     'smoke', 'Drehkreis an der Zeile'],
   ['ANZEIGE: kein Fortschrittsbalken', 'src/ui/views/documents.js',
     "el('progress', { max: String(_pruefStapel.n), value: String(_pruefStapel.i - 1), 'data-pruef-balken': '' }),",
@@ -132,8 +133,8 @@ const FAELLE = [
     "onSeiteAus: (i, n) => arbeit.setzen(",
     'smoke', 'Arbeitsleiste: Seiten werden gezeichnet'],
   ['IMPORT: beim Einlesen wird geprüft', 'src/ui/views/documents.js',
-    'const r = await belegAblegen(nehmen[i].file, nehmen[i].typ); n++;',
-    'const r = await belegAblegen(nehmen[i].file, nehmen[i].typ); n++; for (const bb of await listBelege()) if (!bb.pruefung) await pruefeBeleg(bb.id);',
+    'const r = await belegAblegen(nehmen[i].file, nehmen[i].typ, quelle); n++;',
+    'const r = await belegAblegen(nehmen[i].file, nehmen[i].typ, quelle); n++; for (const bb of await listBelege()) if (!bb.pruefung) await pruefeBeleg(bb.id);',
     'smoke', 'beim Einlesen wird NICHT geprüft'],
   ['IMPORT: Übersprungenes verschwindet still', 'src/domain/kiReinigung.js',
     "if (!typ) { ueberspringen.push({ pfad, grund: 'art' }); continue; }",
@@ -156,14 +157,16 @@ const FAELLE = [
     '_meta: { herkunft: "PWA Toolpoint 2026-09-09", fassung: "1b", zwilling: false }',
     'run', 'assets/pruefer-mail.js unverändert'],
   ['KANON: pdf.js mit eval', 'src/ai/kiVorbereitung.js',
-    'isEvalSupported: false',
-    'isEvalSupported: true',
+    "getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;\n  const n = Math.min(pdf.numPages, KI_PDF_SEITEN_MAX), bilder",
+    "getDocument({ data: bytes.slice(0), isEvalSupported: true }).promise;\n  const n = Math.min(pdf.numPages, KI_PDF_SEITEN_MAX), bilder",
     'run', 'pdf.js läuft ohne eval'],
 ];
 
 const nurAnker = process.env.NUR_ANKER === '1';
 const nurFall = process.env.NUR_FALL || '';
-const faelle = FAELLE.filter((f) => !nurFall || f[0].startsWith(nurFall) || f[0].includes(nurFall));
+// TEIL="2/4": jeder vierte Fall ab dem zweiten – mehrere Teile laufen gleichzeitig.
+const [teil, teile] = (process.env.TEIL || '1/1').split('/').map(Number);
+const faelle = FAELLE.filter((f) => !nurFall || f[0].startsWith(nurFall) || f[0].includes(nurFall)).filter((_, i) => i % teile === teil - 1);
 const zaehle = (s, a) => s.split(a).length - 1;
 
 let tot = 0;

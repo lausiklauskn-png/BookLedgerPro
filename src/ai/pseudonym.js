@@ -118,6 +118,11 @@ function tokenFuer(reg, anker) {
   return token;
 }
 
+/** Platzhalter für einen Wert aus einer anderen Regel (ai/maske.js), im selben Register: gleicher Wert = gleicher Platzhalter. */
+export function tokenFuerWert(reg, wert, typ) {
+  return tokenFuer(reg, { wert: String(wert), typ: normTyp(typ) });
+}
+
 /**
  * Pseudonymisiert `text`, indem jedes EXAKTE Vorkommen eines Ankers durch seinen
  * stabilen Token ersetzt wird. Längere Anker haben an einer Position Vorrang

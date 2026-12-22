@@ -21,6 +21,25 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**Übertrag aus Workflow PDF Pro: KI-Maske, Eingaben, Prüfkern (22.12.2026, Freigabe von Klaus, geleitet von HS-WPP; nicht veröffentlicht, App-Fassung bleibt 0.1.28):**
+**Maske – eine Tür für jeden Text an die KI:** `chat()` in `src/ai/mistral.js` → `src/ai/kiTor.js` (`vorbereiten`, lädt Stammdaten) → `src/ai/maske.js` (reine Rechnung);
+`sendeVorbereitet` nimmt nur an, was `vorbereiten` geliefert hat. Nachrichten baut man mit ``ki`…${angabe}…` ``: was im Quelltext steht, bleibt, **alles Eingesetzte wird
+verdeckt** (`fest()` nur für Texte aus dem Programm: Kontenrahmen, Rechtsregeln, Summen; `daten(x, { art: 'datei', max })`). Fehler, unlesbare Stammdaten oder ein noch lesbarer
+bekannter Wert → `KiSperre`, **nichts geht hinaus** (`ladeAnker` wirft jetzt, statt eine leere Liste zu geben). Drei Schichten: Zeichen ebnen · eigene Regeln, Stammdaten,
+Hand-Listen · gemeinsamer Maskenkern aus Workflow PDF Pro @ `2904649` **byte-gleich** unter `src/vendor/maskenkern/` (Pin `HERKUNFT.json`, nur über
+`node tools/maskenkern-nachziehen.mjs --quelle ../workflow-pdf-pro --commit <Hash>`, `--pruefen` in der CI; **nie von Hand**, Lücken an die Quelle melden, eigene Regeln in
+`maske.js`). Eine Zuordnung für alle Texte einer Anfrage (vorher zählte „Frage an die Belege“ je Beleg neu). Beträge, Daten, Steuersätze, vierstellige Konten bleiben lesbar.
+Tabellen mit Kopfzeile (Name/Vorname/Geburtsdatum …) liest `tabellenVerdecken` spaltenweise. Der Satz „nichts verlässt das Gerät“ an der Textebene heißt jetzt, was wirklich geschah (`kat.gesendet`). **KI-Richter der Netz-Fenster** (Kanon-Module 04/23) ist
+in BLP **aus**: `richterAus()` in `sbkim/sbkim-init.js` nimmt den sendenden Funktionen den Schlüssel, `sbkim-blp.css` blendet die Zeile aus (kein `euOnly`: das sperrte dort das Mikrofon).
+Bleibt in der Begründung ein Platzhalter übrig, kommt sie vom Gerät (`mitPlatzhalterRest`). **Eingaben:** neue Fensterbreite (1024 px) und Klapp-Knopf stellen
+nur die Seitenleiste neu (`leisteStellen` in `shell.js`), nie den Inhalt; Manifest mit voller `configChanges`-Liste + `adjustResize`. **Prüfkern:** `pruefer-anhang.js` aus
+Auslieferung-Pruefer @ `1c48d1c`, `eingang.js` aus Workflow PDF Pro. **`smoke_belege`** war seit „Textebene zuerst“ veraltet (14 rot, Abschnitte E–M liefen nicht); umgestellt,
+dabei App-Fehler gefunden und behoben: die Marke „gereinigt“ lag unter dem Belegnamen. `sw.js` v322. Proben `run.mjs` (drei Abschnitte „KI-Maske“/„Eingaben“) · `smoke_ki_maske` 20 · `smoke_ki_richter` 10 ·
+`smoke_eingaben` 9 · `smoke_pruefkern` 5 · `smoke_belege` 101 · `gegenprobe_uebertrag` 23/23 (CI-Job „browser“) · Emulator-Job „umstellungen“ in `android.yml`
+(`tools/native/umstellungen-pruefen.py`: Schrift, fette Schrift, Sprache, Dunkelmodus, Größe, Drehung ohne Neustart; Gegenprobe-APK mit der alten Liste). ⚠ Grenzen: ein unbekannter Nachname ganz allein ohne Zusammenhang bleibt lesbar;
+Bilder an die Cloud-Texterkennung gehen unverdeckt (mit Rückfrage); die Netz-Frage im Mycel-Fenster und bei „Netz“ (nur mit Haken) geht im Klartext an andere Knoten; Cloud-Sprache bekommt den Ton; die eingebetteten Apps gehen nicht durch diese Tür;
+nichts am Gerät. Offen: weggelassene PDF-Seiten (wartet auf `pro-pdf-rein.js` von HS-WPP), „Text ändern“ am Ort.
+
 **0.1.28 – Test-Modus ohne ☑, ein ⓘ, Fassung sichtbar + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über die Hauptsitzung/Leitsitzung M 10.12.2026; nicht veröffentlicht):**
 Name bleibt **„Test“** (Klaus hat „Übungs-Tresor“ zurückgenommen). Das „🧪“ wurde von `strich.js` als Kästchen mit Haken gezeichnet (las sich wie „eingeschaltet“) – aus
 `test.open`/`test.title`/`settings.test` entfernt; Banner im aktiven Test unverändert. Seite „Tests“: **ein** ⓘ direkt an der Überschrift mit **einem** zusammengefassten Satz

@@ -1,0 +1,25 @@
+{
+ "quelle": "lausiklauskn-png/Workflow-PDF-Pro",
+ "werkzeug": "tools/maskenkern-nachziehen.mjs",
+ "regel": "Nie von Hand ändern. Lücken an die Quelle melden; eigene Regeln stehen in src/ai/maske.js.",
+ "commit": "290464954a099fe8495b397d5e3780554b2f47a7",
+ "modul25Sha256": "8c3092babee80b8fce2c6607cc4c8ced4bbef4addf31a5f0f3de6ba5c92c2ad7",
+ "dateien": {
+  "pro-copilot-vorbereiten.mjs": {
+   "pfad": "native/pro-copilot-vorbereiten.mjs",
+   "sha256": "dfd06277a57ceef25d19a970ccf2d1954ef46d577bed9786c869e663d685fbb0"
+  },
+  "ki-kern/maske.mjs": {
+   "pfad": "native/ki-kern/maske.mjs",
+   "sha256": "6636cb646f506ca9a7d28480b7976d6741be9ce11e92cc934a5172a2f56cf908"
+  },
+  "ki-kern/ki-auftrag.mjs": {
+   "pfad": "native/ki-kern/ki-auftrag.mjs",
+   "sha256": "2f8bdd3c9dc96bcb66cf5b586ca50123118eaafdceec77cece555b8ef3b49f39"
+  },
+  "ki-kern/namensmuster.mjs": {
+   "pfad": "native/ki-kern/namensmuster.mjs",
+   "sha256": "02dde77db2dbd774da44aa2d85183da252d7eba4ab6e5c29a395b9696a85fbcc"
+  }
+ }
+}

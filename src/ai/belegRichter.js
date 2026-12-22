@@ -134,10 +134,22 @@ export async function belegKontierung(ocrText, extracted, konten, opts = {}) {
 
   const corpus = await embedCorpus(entries, embedPassage, opts.onProgress);
 
+  // An die KI geht eine eigene Anfrage aus dem VERDECKTEN Text, ohne die Platzhalter: als lose Wörter wäre ein Name nicht mehr als Name zu
+  // erkennen. Lässt sich der Text nicht sicher verdecken oder bleibt nichts übrig, wird die KI nicht gefragt – der Vorfilter gilt.
+  let apiKey = opts.apiKey, kiText = '';
+  if (apiKey && !opts._chat) {
+    try {
+      const { verdeckeText } = opts.verdeckeText ? opts : await import('./kiTor.js');
+      kiText = buildBelegQuery((await verdeckeText(ocrText)).text.replace(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g, ' '), { ustSatz: extracted && extracted.ustSatz }, opts);
+    } catch { kiText = ''; }
+    if (!kiText) apiKey = '';
+  }
+
   // minScore=0: der Vorfilter ist nie eine Sackgasse — er reicht IMMER die besten Top-k
   // durch; die eigentliche Auswahl trifft (bei opt-in) der Richter, nicht eine starre Schwelle.
   const res = await sbkimHybridSearch(query, corpus, {
-    apiKey: opts.apiKey,
+    apiKey,
+    kiText,
     provider: opts.provider,
     model: opts.model,
     queryLabel: opts.queryLabel || (extracted && extracted.vendor) || null,

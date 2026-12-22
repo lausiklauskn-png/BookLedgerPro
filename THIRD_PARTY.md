@@ -10,6 +10,7 @@
 | `assets/lesekern/modelle/paddle-latin-v5-mobil-rec.onnx`, `paddle-latin-dict.txt` | PaddleOCR PP-OCRv5 latin (mobil), huggingface.co/monkt/paddleocr-onnx | Apache License 2.0 | wie oben |
 | `assets/lesekern/onnxruntime/ort.wasm.min.js`, `ort-wasm-simd-threaded.mjs`, `ort-wasm-simd-threaded.wasm` | ONNX Runtime Web 1.31.1 (Microsoft) | MIT, Text in `assets/lesekern/onnxruntime/LICENSE.txt` | wie oben |
 | `assets/lesekern/seite-putzen.js`, `paddle-leser.js` | Gemeinsamer Lesekern „Seiten putzen“ + PaddleOCR-Leser (eigene Arbeit, Workflow PDF Pro) | wie das Repo | wie oben |
+| `src/vendor/maskenkern/**` | Maskenkern (Text vor einer KI verdecken), eigene Arbeit aus Familienakte und Workflow PDF Pro | wie das Repo | byte-gleich aus Workflow PDF Pro (`tools/maskenkern-nachziehen.mjs`, Pin `HERKUNFT.json`) |
 | `src/vendor/stapelkern/erkennung.js`, `lesbar.js` | Stapel-Kern (Trennblatt, Trennvorschlag, lesbare Kopie), eigene Arbeit der Familienakte | wie das Repo | aus `lib/stapel-kern/*.ts`, nur Typen entfernt (`tools/stapelkern-nachziehen.mjs`, Pin `stapel-herkunft.json`) |
 | `tests/vendor/pdf-lib.min.js` | pdf-lib 1.17.1 — **nur für die Proben**, wird nicht genutzt | MIT | byte-gleich aus Workflow PDF |
 

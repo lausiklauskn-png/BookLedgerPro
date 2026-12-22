@@ -8,9 +8,10 @@
 // es gibt einen On-Device-Heuristik-Fallback, falls Mistral nicht konfiguriert ist.
 
 import { getAiConfig } from './aiConfig.js';
-import { KONTOART } from '../domain/accounts.js';
+import { KONTOART, istRahmenKonto } from '../domain/accounts.js';
 import { categorize as heuristicCategorize } from './categorize.js';
-import { tokenize } from './pseudonym.js';
+import { ki, fest, daten } from './maske.js';
+import { vorbereiten, istVorbereitet, zurueck } from './kiTor.js';
 
 export const MISTRAL_BASE = 'https://api.mistral.ai/v1';
 
@@ -23,12 +24,13 @@ const CLASSIFY_SYSTEM =
 
 /** Baut die Chat-Messages für die Kontierung (nur erlaubte Konten). */
 export function buildClassifyMessages(text, konten) {
+  // Konten des mitgelieferten Rahmens sind fester Text; ein selbst benanntes Konto kann einen Namen tragen und wird verdeckt.
   const liste = konten
     .filter((k) => k.art === KONTOART.AUFWAND || k.art === KONTOART.ERTRAG)
-    .map((k) => `${k.nummer} ${k.name} (${k.art})`).join('; ');
+    .flatMap((k, i) => [fest(i ? '; ' : ''), istRahmenKonto(k) ? fest(`${k.nummer} ${k.name} (${k.art})`) : ki`${fest(k.nummer)} ${k.name} (${fest(k.art)})`]);
   return [
     { role: 'system', content: CLASSIFY_SYSTEM },
-    { role: 'user', content: `Erlaubte Konten: ${liste}\n\nBelegtext:\n${String(text || '').slice(0, 1500)}` },
+    { role: 'user', ...ki`Erlaubte Konten: ${liste}\n\nBelegtext:\n${daten(text || '', { max: 1500 })}` },
   ];
 }
 
@@ -64,8 +66,19 @@ export function resolveKategorie(parsed, kontoIndex) {
 
 // ---- Netzwerk --------------------------------------------------------------
 
-/** Low-Level-Chat-Aufruf gegen Mistral EU. Gibt den Antworttext zurück. */
-export async function chat(messages, { maxTokens = 400, temperature = 0 } = {}) {
+/**
+ * Eine Frage an Mistral EU: verdecken (ai/kiTor.js), senden, Platzhalter der Antwort zurücksetzen. Jeder Textweg der App nimmt diese Funktion.
+ * Lässt sich etwas nicht sicher verdecken, wirft sie, bevor etwas gesendet ist. json: die Antwort ist JSON und muss es bleiben.
+ */
+export async function chat(messages, { json = false, ...opts } = {}) {
+  const v = await vorbereiten(messages);
+  return zurueck(await sendeVorbereitet(v, opts), v, { json });
+}
+
+/** Der einzige Netzaufruf für Text. Nimmt nur an, was kiTor.vorbereiten geliefert hat. Gibt die rohe Antwort (mit Platzhaltern) zurück. */
+export async function sendeVorbereitet(v, { maxTokens = 400, temperature = 0 } = {}) {
+  if (!istVorbereitet(v)) throw new Error('Nicht vorbereitet: es wurde nichts gesendet.');
+  const messages = v.nachrichten;
   const cfg = await getAiConfig();
   if (!cfg.mistralKey) throw new Error('Kein Mistral-Schlüssel hinterlegt (EU)');
   const res = await fetch(`${MISTRAL_BASE}/chat/completions`, {
@@ -85,12 +98,10 @@ export async function chat(messages, { maxTokens = 400, temperature = 0 } = {}) 
  * Kategorisiert einen Belegtext über Mistral EU; fällt bei Nichtkonfiguration oder
  * Fehler auf die On-Device-Heuristik zurück.
  *
- * Datenschutz-Modus: ist `opts.anker` gesetzt (Datenschutz-Modus „pseudonym"), wird
- * der an Mistral GESENDETE Text vorher pseudonymisiert — die lokale Extraktion und
- * der Buchungsvorschlag laufen weiterhin auf dem ECHTEN Text des Aufrufers. Da die
- * Antwort nur `{konto,richtung}` ist (keine Personendaten), ist hier kein
- * reidentify nötig.
- * @returns {{konto, art, label, richtung, confidence, quelle:'mistral'|'heuristik'}}
+ * Verdeckt wird in chat() (ai/kiTor.js); die lokale Extraktion und der Buchungsvorschlag
+ * laufen weiterhin auf dem ECHTEN Text des Aufrufers.
+ * `gesendet` sagt, ob der (verdeckte) Text das Gerät verlassen hat — auch wenn am Ende das Gerät entschied.
+ * @returns {{konto, art, label, richtung, confidence, quelle:'mistral'|'heuristik', gesendet:boolean}}
  */
 export async function categorize(text, kontoIndex, opts = {}) {
   let useMistral = false;
@@ -98,21 +109,22 @@ export async function categorize(text, kontoIndex, opts = {}) {
   catch { useMistral = false; }
   // opts.nurLokal: der Nutzer hat beim Halt „Nur auf dem Gerät auswerten" gewählt (Anweisung an
   // eine KI im Belegtext, Klaus 2026-10-14) — dann geht hier nichts hinaus.
+  let gesendet = false;
   if (useMistral && !opts.nurLokal) {
     try {
       const konten = Object.values(kontoIndex);
-      const sendeText = (opts.anker && opts.anker.length)
-        ? tokenize(text, opts.anker, { wortgrenze: true }).text : text;
-      const content = await chat(buildClassifyMessages(sendeText, konten), { maxTokens: 60 });
+      const v = await vorbereiten(buildClassifyMessages(text, konten));
+      gesendet = true;
+      const content = await sendeVorbereitet(v, { maxTokens: 60 });
       const kat = resolveKategorie(parseClassify(content), kontoIndex);
-      if (kat) return kat;
-    } catch { /* Fallback unten */ }
+      if (kat) return { ...kat, gesendet };
+    } catch { /* auch „nicht sicher verdeckt“: dann entscheidet das Gerät */ }
   }
   // Ohne Mistral: Regeln und gelerntes Wortmodell zusammen (rechnet auf dem Gerät, nichts geht hinaus).
   try {
     const { kontoVorschlag } = await import('./kontoModell.js');
-    return { ...(await kontoVorschlag(text, { eigenerName: opts.eigenerName })), quelle: 'heuristik' };
-  } catch { return { ...heuristicCategorize(text, { eigenerName: opts.eigenerName }), quelle: 'heuristik' }; }
+    return { ...(await kontoVorschlag(text, { eigenerName: opts.eigenerName })), quelle: 'heuristik', gesendet };
+  } catch { return { ...heuristicCategorize(text, { eigenerName: opts.eigenerName }), quelle: 'heuristik', gesendet }; }
 }
 
 /** Minimaler Verbindungstest. @returns {Promise<{ok:boolean, message:string}>} */
@@ -141,6 +153,6 @@ const TAX_SYSTEM =
 export async function erklaereSteuer(kennzahlenText) {
   return (await chat([
     { role: 'system', content: TAX_SYSTEM },
-    { role: 'user', content: kennzahlenText },
+    { role: 'user', ...ki`${fest(kennzahlenText)}` },   // nur Summen (ai/taxAssist.js), keine Eingaben
   ], { maxTokens: 400 })).trim();
 }

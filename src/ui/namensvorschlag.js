@@ -22,7 +22,7 @@ export function namenVorschlagBox(textVon) {
     const text = textVon() || '';
     if (getSettings().datenschutzModus !== 'pseudonym' || !text.trim()) { box.hidden = true; box.dataset.anzahl = '0'; return; }
     const s = getSettings();
-    const anker = await ladeAnker(text);
+    let anker; try { anker = await ladeAnker(text); } catch { box.hidden = true; box.dataset.anzahl = '0'; return; }   // Stammdaten nicht lesbar: kein Vorschlag (gesendet wird dann auch nichts)
     // Nach Muster verdeckte Namen (Klaus 2026-10-26): sie SIND schon Anker (ladeAnker) — hier sichtbar, gelb,
     // je Treffer rücknehmbar („kein Name" → „Nie verdecken"). Was ein Mensch eingetragen hat, zählt nicht dazu.
     const hand = new Set([...handListe(s.kiWeitereNamen), ...handListe(s.kiNieVerdecken)]);

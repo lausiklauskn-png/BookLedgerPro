@@ -11,8 +11,11 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- Kein Neustart im Betrieb: alle Umstellungen, die Android nennt, nimmt die Seite selbst (Drehen, Teilen, DeX, Systemschrift, fette
+             Schrift, Sprache). Fehlt eine, startet die Activity neu: Getipptes ist weg und der Tresor zu. Liste wie Workflow PDF Pro. -->
         <activity
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|layoutDirection|smallestScreenSize|screenLayout|uiMode|navigation|density|fontScale|fontWeightAdjustment|touchscreen|colorMode|grammaticalGender|mcc|mnc"
+            android:windowSoftInputMode="adjustResize"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"

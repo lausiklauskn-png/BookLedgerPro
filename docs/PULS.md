@@ -1,5 +1,14 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: Übertrag aus Workflow PDF Pro (22. Dezember 2026, geleitet von HS-WPP; Entwurfs-PR, nicht veröffentlicht)
+
+App-Fassung bleibt 0.1.28, `sw.js` v322. **Was ist neu (für Klaus):**
+- Bevor ein Text an die KI geht, werden Namen, Anschriften, Kontonummern, Geburtsdaten und Kundennummern verdeckt – jetzt auf jedem Weg, auch bei „Überall suchen“ und in
+  Dateinamen. Klappt das nicht sicher, wird nichts gesendet.
+- Tablet drehen oder Bildschirm teilen: was du gerade tippst, bleibt stehen.
+- Die Datei-Prüfung hält senkrechte Schrift am Rand nicht mehr für versteckten Text.
+**Nächstes:** weggelassene PDF-Seiten (wartet auf den gemeinsamen Baustein), erkannten Text direkt ändern, dann BookLedger-Basic. Veröffentlichen nur auf Wort.
+
 ## Stand: 0.1.28 vorbereitet – Test-Modus ohne ☑, Fassung sichtbar, Lesekern Fassung 2 (10. Dezember 2026, Bausitzung M3; nicht veröffentlicht)
 
 Android Code 29, Windows gleich, `sw.js` v321. **Was ist neu (für Klaus):**

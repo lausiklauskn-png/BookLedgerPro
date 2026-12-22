@@ -40,6 +40,7 @@ export function baueAnker({ kunden = [], mitarbeiter = [], firma = {} } = {}) {
     add(liste, gesehen, k.email, ANKER_TYP.EMAIL);
     add(liste, gesehen, k.adresse, ANKER_TYP.ADRESSE);
     add(liste, gesehen, k.ustId, ANKER_TYP.USTID);
+    add(liste, gesehen, k.telefon, 'TELEFON');
   }
   for (const m of mitarbeiter) add(liste, gesehen, m.name, ANKER_TYP.PERSON);
   return liste;
@@ -80,8 +81,7 @@ export function handAnker(settings = {}) {
 /**
  * Lädt die Anker aus dem verschlüsselten Speicher (Kunden, Mitarbeiter) + dem
  * Firmenprofil (Settings). Browser/IndexedDB — NICHT headless-E2E getestet.
- * Fällt bei Fehlern auf eine leere Liste zurück (kein Anker → keine Maskierung,
- * aber auch kein Absturz der Pipeline).
+ * Wirft bei Fehlern: eine leere Liste hieße „nichts zu verdecken“ (ai/kiTor.js sendet dann nichts).
  *
  * Ist `text` gesetzt UND die Einstellung `nerPii` nicht ausdrücklich `false`, werden
  * zusätzlich im Text erkannte PII-Muster (E-Mail/IBAN/USt-IdNr/Steuernr./Telefon
@@ -96,48 +96,42 @@ export function handAnker(settings = {}) {
  * @returns {Promise<{wert:string,typ:string}[]>}
  */
 export async function ladeAnker(text) {
-  try {
-    const [{ listKunden, listMitarbeiter }, { getSettings }] = await Promise.all([
-      import('../domain/crm-store.js'),
-      import('../state.js'),
+  const [{ listKunden, listMitarbeiter }, { getSettings }] = await Promise.all([
+    import('../domain/crm-store.js'),
+    import('../state.js'),
+  ]);
+  // Kein Auffangen: fehlen die Stammdaten, darf nicht so getan werden, als gäbe es keine.
+  const [kunden, mitarbeiter] = await Promise.all([listKunden(), listMitarbeiter()]);
+  const settings = getSettings() || {};
+  const firma = settings.firma || {};
+  let exakt;
+  if (settings.briefkastenScopes === true) {
+    const [{ baueBriefkasten, briefkastenAnker }, mandant] = await Promise.all([
+      import('./briefkasten.js'),
+      aktiverMandantInfo(),
     ]);
-    const [kunden, mitarbeiter] = await Promise.all([
-      listKunden().catch(() => []),
-      listMitarbeiter().catch(() => []),
-    ]);
-    const settings = getSettings() || {};
-    const firma = settings.firma || {};
-    let exakt;
-    if (settings.briefkastenScopes === true) {
-      const [{ baueBriefkasten, briefkastenAnker }, mandant] = await Promise.all([
-        import('./briefkasten.js'),
-        aktiverMandantInfo(),
-      ]);
-      exakt = briefkastenAnker(baueBriefkasten({ mandant, firma, kunden, mitarbeiter }));
-    } else {
-      exakt = baueAnker({ kunden, mitarbeiter, firma });
-    }
-    // Die Hand-Listen vorn: „nie verdecken" schlägt einen gleichnamigen Stammdaten-Anker.
-    exakt = [...handAnker(settings), ...exakt];
-    const scope = settings.briefkastenScopes === true ? (await import('./ner.js')).EXTERN_SCOPE : undefined;
-    let liste = exakt;
-    if (text && settings.nerPii !== false) {
-      const { kombiniereAnker } = await import('./ner.js');
-      // Im Briefkasten-Modus tragen die exakten Anker Hierarchie-Scopes → die Fremd-PII
-      // wird unter dem externen Scope (EXTERN_*) gruppiert, damit sie sich sichtbar von
-      // den bekannten Mandant-/Firmen-Entitäten abhebt. Im flachen Modus bleibt sie flach.
-      liste = kombiniereAnker(exakt, text, { scope });
-    }
-    // Namen nach Muster (Klaus 2026-10-26, ai/namensmuster.js): Anrede, z. Hd./Ansprechpartner, Vor- + Nachname,
-    // Firma mit Rechtsform. „Nie verdecken" schirmt ab; was schon exakt bekannt ist, bleibt beim exakten Anker.
-    if (text && settings.namensmuster !== false) {
-      const { musterAnker } = await import('./namensmuster.js');
-      liste = [...liste, ...musterAnker(text, { schutz: handListe(settings.kiNieVerdecken), bekannt: liste.map((a) => a.wert), scope })];
-    }
-    return liste;
-  } catch {
-    return [];
+    exakt = briefkastenAnker(baueBriefkasten({ mandant, firma, kunden, mitarbeiter }));
+  } else {
+    exakt = baueAnker({ kunden, mitarbeiter, firma });
   }
+  // Die Hand-Listen vorn: „nie verdecken" schlägt einen gleichnamigen Stammdaten-Anker.
+  exakt = [...handAnker(settings), ...exakt];
+  const scope = settings.briefkastenScopes === true ? (await import('./ner.js')).EXTERN_SCOPE : undefined;
+  let liste = exakt;
+  if (text && settings.nerPii !== false) {
+    const { kombiniereAnker } = await import('./ner.js');
+    // Im Briefkasten-Modus tragen die exakten Anker Hierarchie-Scopes → die Fremd-PII
+    // wird unter dem externen Scope (EXTERN_*) gruppiert, damit sie sich sichtbar von
+    // den bekannten Mandant-/Firmen-Entitäten abhebt. Im flachen Modus bleibt sie flach.
+    liste = kombiniereAnker(exakt, text, { scope });
+  }
+  // Namen nach Muster (Klaus 2026-10-26, ai/namensmuster.js): Anrede, z. Hd./Ansprechpartner, Vor- + Nachname,
+  // Firma mit Rechtsform. „Nie verdecken" schirmt ab; was schon exakt bekannt ist, bleibt beim exakten Anker.
+  if (text && settings.namensmuster !== false) {
+    const { musterAnker } = await import('./namensmuster.js');
+    liste = [...liste, ...musterAnker(text, { schutz: handListe(settings.kiNieVerdecken), bekannt: liste.map((a) => a.wert), scope })];
+  }
+  return liste;
 }
 
 // Liest — best effort — den aktiven Mandanten (Name/ID) aus der unverschlüsselten

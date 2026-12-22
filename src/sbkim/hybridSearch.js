@@ -44,7 +44,7 @@ export async function sbkimHybridSearch(text, corpus, opts = {}) {
   for (const c of corpus) byKey.set(c.anchorId || c.label, c);
   const candidates = prelim.map((r) => {
     const src = byKey.get(r.anchorId || r.label) || {};
-    return { label: r.label, text: src.text || r.label, cosine: r.score, anchorId: r.anchorId };
+    return { label: r.label, text: src.text || r.label, cosine: r.score, anchorId: r.anchorId, fest: src.fest === true };
   });
 
   // 3a. Prüfliste laden (Sage Bau 04.J): ohne sie läuft der Richter nicht. Im Browser wird sie
@@ -55,7 +55,7 @@ export async function sbkimHybridSearch(text, corpus, opts = {}) {
 
   // 3. RICHTER (opt-in) — Mistral EU (BYOK).
   const judgment = await hybridMatch(
-    { text, label: opts.queryLabel || null },
+    { text: opts.kiText || text, label: opts.queryLabel || null },
     candidates,
     {
       apiKey: opts.apiKey,

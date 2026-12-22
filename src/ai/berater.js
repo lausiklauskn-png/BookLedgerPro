@@ -11,7 +11,7 @@
 import { chat } from './mistral.js';
 import { nutzeMistralFuerKontierung } from './aiConfig.js';
 import { findeRechtsregeln, onDeviceBegruendung } from '../domain/rechtsregeln.js';
-import { tokenize, reidentify, createRegistry } from './pseudonym.js';
+import { ki, fest, daten } from './maske.js';
 
 const SYSTEM =
   'Du bist ein nüchterner Buchhaltungs-Erklärer für Kleinunternehmen in Deutschland. ' +
@@ -24,14 +24,14 @@ const SYSTEM =
 /** Baut den Kontext-Text einer Buchung für den Prompt. */
 function kontextText(kontext) {
   const teile = [];
-  if (kontext.beschreibung) teile.push(`Beschreibung: ${kontext.beschreibung}`);
+  if (kontext.beschreibung) teile.push(ki`Beschreibung: ${kontext.beschreibung}`);
   // Bevorzugt die vollständige Kontierung (mit Kontonamen), damit das Modell den
   // Kontonamen NICHT raten muss; sonst zumindest Nummer (+ Name, falls vorhanden).
-  if (kontext.kontierung) teile.push(`Kontierung: ${kontext.kontierung}`);
-  else if (kontext.konto) teile.push(`Konto: ${kontext.konto}${kontext.kontoName ? ' ' + kontext.kontoName : ''}`);
-  if (kontext.text) teile.push(`Belegtext: ${String(kontext.text).slice(0, 800)}`);
-  if (kontext.kleinunternehmer) teile.push('Hinweis: Nutzer ist Kleinunternehmer (§19 UStG).');
-  return teile.join('\n');
+  if (kontext.kontierung) teile.push(ki`Kontierung: ${kontext.kontierung}`);
+  else if (kontext.konto) teile.push(ki`Konto: ${kontext.konto + (kontext.kontoName ? ' ' + kontext.kontoName : '')}`);
+  if (kontext.text) teile.push(ki`Belegtext: ${daten(kontext.text, { max: 800 })}`);
+  if (kontext.kleinunternehmer) teile.push(fest('Hinweis: Nutzer ist Kleinunternehmer (§19 UStG).'));
+  return teile.flatMap((x, i) => (i ? [fest('\n'), x] : [x]));
 }
 
 /** Baut die Chat-Messages (rein, testbar) — inkl. der passenden Regeln als Grundlage. */
@@ -42,7 +42,7 @@ export function buildBegruendungMessages(kontext) {
     : '(keine spezifische Regel — nur allgemeine betriebliche Veranlassung)';
   return [
     { role: 'system', content: SYSTEM },
-    { role: 'user', content: `${kontextText(kontext)}\n\nRechtsregeln (Grundlage):\n${grundlage}` },
+    { role: 'user', ...ki`${kontextText(kontext)}\n\nRechtsregeln (Grundlage):\n${fest(grundlage)}` },
   ];
 }
 
@@ -54,41 +54,27 @@ export function parseBegruendung(content) {
     .trim();
 }
 
+/** Steht in der Antwort noch ein Platzhalter (auch von der KI erfunden oder mit nur einer Klammer)? Dann ist sie unbrauchbar. */
+export const mitPlatzhalterRest = (t) => /\[{1,2}\s*[A-ZÄÖÜ][A-ZÄÖÜ0-9_]*_\d+\s*\]{1,2}/.test(String(t || ''));
+
 /**
  * Schlägt eine Begründung mit §-Bezug vor. Mit Mistral (EU) formuliert, sonst
  * On-Device aus den Regeln. Wirft nie wegen fehlender KI — fällt sauber zurück.
  *
- * Datenschutz-Modus: ist `opts.anker` gesetzt, werden die personenbezogenen Felder
- * des Kontexts (Beschreibung, Belegtext) vor dem Senden pseudonymisiert und die
- * formulierte Antwort wieder re-identifiziert (die Antwort kann den Belegtext
- * zitieren) — die §-Grundlage bleibt unberührt.
+ * Verdeckt wird in chat() (ai/kiTor.js): Beschreibung, Kontierung und Belegtext; die
+ * formulierte Antwort kommt mit den echten Angaben zurück.
  * @param {{beschreibung?:string, konto?:string, text?:string, betragCent?:number, kleinunternehmer?:boolean}} kontext
- * @param {{anker?:Array}} [opts]
  * @returns {Promise<{text:string, quelle:'mistral'|'on-device', regeln:string[]}>}
  */
-export async function begruendeBuchung(kontext, opts = {}) {
+export async function begruendeBuchung(kontext) {
   const k = kontext || {};
   const regeln = findeRechtsregeln(k).map((r) => r.paragraph);
   let useMistral = false;
   try { useMistral = await nutzeMistralFuerKontierung(); } catch { useMistral = false; }
   if (useMistral) {
     try {
-      // Pseudonymisierung der personenbezogenen Kontextfelder (stabile Token über
-      // ein gemeinsames Register, damit reidentify die Antwort verlustfrei umkehrt).
-      let kSend = k, map = null;
-      if (opts.anker && opts.anker.length) {
-        const reg = createRegistry();
-        const o = { registry: reg, wortgrenze: true };
-        kSend = {
-          ...k,
-          beschreibung: k.beschreibung ? tokenize(k.beschreibung, opts.anker, o).text : k.beschreibung,
-          text: k.text ? tokenize(k.text, opts.anker, o).text : k.text,
-        };
-        map = reg.entries;
-      }
-      const content = await chat(buildBegruendungMessages(kSend), { maxTokens: 220, temperature: 0.2 });
-      const text = map ? reidentify(parseBegruendung(content), map) : parseBegruendung(content);
-      if (text) return { text, quelle: 'mistral', regeln };
+      const text = parseBegruendung(await chat(buildBegruendungMessages(k), { maxTokens: 220, temperature: 0.2 }));
+      if (text && !mitPlatzhalterRest(text)) return { text, quelle: 'mistral', regeln };
     } catch { /* Fallback unten */ }
   }
   const fallback = onDeviceBegruendung(k);
