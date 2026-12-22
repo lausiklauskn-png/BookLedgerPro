@@ -59,8 +59,12 @@ def raender():
     os.makedirs('raender', exist_ok=True); rot = 0
     sh('cmd', 'overlay', 'enable-exclusive', '--category', 'com.android.internal.systemui.navbar.threebutton'); time.sleep(4)
     for name, drehung in (('hoch', 0), ('quer', 1)):
-        sh('settings', 'put', 'system', 'user_rotation', drehung); time.sleep(5)
-        b, h = map(int, re.search(r'cur=(\d+)x(\d+)', sh('dumpsys', 'window', 'displays')).groups())
+        # uiautomator schaltet nach seinem Abruf die automatische Drehung wieder ein: vor jeder Lage abschalten und nachsehen, ob gedreht ist
+        # (Lauf 157726934341: „quer“ war in Wahrheit hochkant).
+        for _ in range(6):
+            sh('settings', 'put', 'system', 'accelerometer_rotation', '0'); sh('settings', 'put', 'system', 'user_rotation', drehung); time.sleep(5)
+            b, h = map(int, re.search(r'cur=(\d+)x(\d+)', sh('dumpsys', 'window', 'displays')).groups())
+            if (b > h) == bool(drehung): break
         for _ in range(16): sh('input', 'swipe', b // 2, h * 7 // 10, b // 2, h * 2 // 10, 120)
         time.sleep(3)
         with open(f'raender/{name}.png', 'wb') as f: f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=subprocess.PIPE, timeout=60, check=True).stdout)
@@ -76,7 +80,7 @@ def raender():
         unter = lambda r, n: r[0] < n[2] - 2 and r[2] > n[0] + 2 and r[1] < n[3] - 2 and r[3] > n[1] + 2
         schlecht = [re.search(r'text="([^"]*)"', k)[1][:30] + f' {r}' for k, r in teile for n in l.values() if unter(r, n)]
         seite_frei = bool(seiten) and not any(unter(r, n) for r in seiten for n in l.values())   # Capacitor rückt die ganze Seite aus den Leisten
-        gut = bool(teile) and len(l) == 2 and seite_frei and not schlecht
+        gut = (b > h) == bool(drehung) and bool(teile) and len(l) == 2 and seite_frei and not schlecht
         print(('  ✓ ' if gut else '  ✗ ROT: ') + f'Ränder {name}: {b}x{h}, Leisten {l}, Seite {seiten[:1]}, {len(teile)} tippbare Teile (Abruf {versuch}), tiefstes bis {max((r[3] for _, r in teile), default=None)}, unter den Leisten: {schlecht or "nichts"}', flush=True); rot += not gut
     sh('settings', 'put', 'system', 'user_rotation', 0); time.sleep(3)
     return rot
