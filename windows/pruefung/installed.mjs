@@ -87,12 +87,17 @@ try{
     const abbruch=await mitDialog(()=>{window.__probe=null;BLPNative.tresor.passwortAendern().then(v=>window.__probe=v,e=>window.__probe={fehler:e.code||'x'});},async d=>{await d.locator('#cancel').click();});
     ok('Abbrechen im Passwort-Fenster ändert nichts',abbruch.abgebrochen===true);
   }
+  // Der Service Worker der Web-App ist beim nächsten Start aktiv: hier abwarten, damit der zweite Start immer MIT ihm geprüft wird (22.12.2026:
+  // sonst hing es vom Zufall ab, und der Fehler „zweiter Start ohne Hülle“ fiel nur manchmal auf).
+  if(phase==='erste')console.log('Service Worker am Ende des ersten Starts: '+await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready.then(r=>r.active?r.active.state:'ohne'),new Promise(r=>setTimeout(()=>r('nicht bereit'),60000))])));
+  else console.log('Zweiter Start unter dem Service Worker: '+await page.evaluate(()=>!!navigator.serviceWorker.controller));
   ok('keine Skriptfehler in der Seite',report.fehler.length===0);
 }catch(error){report.fehler.push(String(error.stack||error.message));process.exitCode=1;console.error(error);
   // Befund für das Lauf-Protokoll (das Anhang-Paket ist nicht überall abrufbar): welche Seiten offen sind und was die Hauptseite zeigt.
   try{
     console.error('Seiten: '+JSON.stringify(seiten().map(p=>p.url())));
     if(page){const befund=await Promise.race([page.evaluate(()=>({url:location.href,bereit:document.readyState,nativ:typeof window.BLPNative,cap:typeof window.Capacitor,
+      worker:!!(navigator.serviceWorker&&navigator.serviceWorker.controller),huelle:performance.getEntriesByType('resource').filter(e=>e.name.includes('/native/')).map(e=>e.name.split('/').pop().split('?')[0]+' '+e.responseStatus),nichtOk:performance.getEntriesByType('resource').filter(e=>e.responseStatus>=400).length,
       text:(document.body?document.body.innerText:'').slice(0,400)})),pause(5000).then(()=>'Seite antwortet nicht (Dialog offen oder Skript hängt)')]);
       console.error('Hauptseite: '+JSON.stringify(befund));}
   }catch(e){console.error('Befund nicht lesbar: '+e.message);}

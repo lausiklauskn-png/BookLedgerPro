@@ -8548,5 +8548,23 @@ await section('Ränder des Systems: ein gemeinsamer Abstandswert (--sicher-*)', 
   ok('index.html: viewport-fit=cover (sonst meldet der Browser keine Ränder)', /viewport-fit=cover/.test(L('index.html')));
 });
 
+await section('Windows-App: der Service Worker hält sich heraus (zweiter Start ohne Hülle, 22.12.2026)', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const quelle = _readSpore(new URL('../sw.js', import.meta.url), 'utf8');
+  const lauf = async (host) => {
+    const h = {}; let geholt = 0, geantwortet = 0; const warten = [];
+    const cache = { addAll: async (l) => { geholt += l.length; }, match: async () => null, put: async () => {} };
+    const self = { location: { hostname: host, origin: 'https://' + host, href: `https://${host}/sw.js` }, addEventListener: (n, f) => { h[n] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {} }, registration: { scope: `https://${host}/` } };
+    runInNewContext(quelle, { self, caches: { open: async () => cache, match: async () => null, keys: async () => [], delete: async () => true }, fetch: async () => ({ ok: false }), URL, Request, Response, Headers, Promise, console, setTimeout, clearTimeout, location: self.location });
+    h.install({ waitUntil: (p) => warten.push(p) }); await Promise.all(warten);
+    for (const [pfad, mode] of [['/', 'navigate'], ['/native/blp-native.js?v=1', 'no-cors'], ['/src/main.js', 'cors'], ['/assets/lesekern/x.js', 'cors']])
+      h.fetch({ request: { method: 'GET', url: `https://${host}${pfad}`, mode, headers: new Headers() }, respondWith: (p) => { geantwortet++; Promise.resolve(p).catch(() => {}); }, waitUntil: () => {} });
+    return { geholt, geantwortet };
+  };
+  const win = await lauf('tauri.localhost'), web = await lauf('example.org');
+  ok('Windows-App: nichts abgelegt, keine Anfrage übernommen', win.geholt === 0 && win.geantwortet === 0, JSON.stringify(win));
+  ok('im Browser wie bisher: Vorrat gefüllt, alle Anfragen über den Worker', web.geholt > 100 && web.geantwortet === 4, JSON.stringify(web));
+});
+
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);
 process.exit(failed ? 1 : 0);
