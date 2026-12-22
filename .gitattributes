@@ -1,2 +1,4 @@
 # Gemeinsamer Lesekern: byte-gleich mit Workflow PDF Pro (Pin assets/lesekern-herkunft.json) – nie Zeilenenden umschreiben
 assets/lesekern/** -text
+# Maskenkern: byte-gleich mit Workflow PDF Pro (Pin src/vendor/maskenkern/HERKUNFT.json) – nie Zeilenenden umschreiben
+src/vendor/maskenkern/** -text

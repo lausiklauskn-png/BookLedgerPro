@@ -2,7 +2,7 @@
 // Pro Konto: label = "<nummer> <name>", text = Bedeutungs-Text (für den Richter),
 // anchorId = Kontonummer (eindeutig). passageVec wird via Embedder vorgerechnet.
 
-import { KONTOART } from '../domain/accounts.js';
+import { KONTOART, istRahmenKonto } from '../domain/accounts.js';
 import { EMBED_DIM } from './embed.js';
 import { synonymeFor } from './kontoSynonyme.js';
 
@@ -25,6 +25,7 @@ export function accountCorpusEntries(konten) {
         label: `${k.nummer} ${k.name || ''}`.trim(),
         text: syn ? `${base}. Stichworte: ${syn}` : base,
         anchorId: String(k.nummer),
+        fest: istRahmenKonto(k),   // unverändertes Konto des mitgelieferten Rahmens: fester Text, keine Angabe
       };
     });
 }

@@ -22,6 +22,8 @@ jobs:
           node-version: '20'
       - name: Sprach-Kern gleich dem Pin
         run: node tools/sprachkern-nachziehen.mjs --pruefen
+      - name: Maskenkern gleich dem Pin (byte-gleich aus Workflow PDF Pro)
+        run: node tools/maskenkern-nachziehen.mjs --pruefen
       - name: Lesekern gleich dem Pin (byte-gleich aus Workflow PDF Pro)
         run: node tools/lesekern-nachziehen.mjs --pruefen
       - name: Stapel-Kern gleich dem Pin (nur Typen entfernt, aus der Familienakte)
@@ -30,3 +32,25 @@ jobs:
         run: node tests/gegenprobe_lesekern.mjs
       - name: Logik-Smoke-Test (Krypto + Shamir)
         run: node tests/run.mjs
+
+  # Was wirklich an die KI geht, bleibende Eingaben, Prüfkern: im echten Browser, Anfragen abgefangen, nur erfundene Angaben (22.12.2026).
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Browser bereitstellen
+        run: |
+          npm ci --ignore-scripts --prefix windows
+          npx --prefix windows playwright-core install --with-deps chromium
+      - name: KI-Maske, Eingaben, Prüfkern
+        run: |
+          export NODE_PATH=windows/node_modules
+          node tests/smoke_ki_maske.mjs
+          node tests/smoke_eingaben.mjs
+          node tests/smoke_pruefkern.mjs
+      - name: Gegenprobe (jeder eingebaute Fehler muss rot werden)
+        run: NODE_PATH=windows/node_modules node tests/gegenprobe_uebertrag.mjs

@@ -48,7 +48,7 @@ export const VENDOR_TESSERACT = 'vendor/tesseract/';
 
 /** Der Prüfkern (WFP.Eingang) — erst bei Bedarf geladen. */
 export async function pruefKern() {
-  if (!(window.WFP && window.WFP.Eingang)) await skriptLaden('assets/eingang.js?v=5');
+  if (!(window.WFP && window.WFP.Eingang)) await skriptLaden('assets/eingang.js?v=6');
   const E = window.WFP && window.WFP.Eingang;
   if (!E) throw new Error('Prüfkern fehlt');
   const A = await E.bereit();

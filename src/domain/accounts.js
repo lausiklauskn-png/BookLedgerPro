@@ -177,3 +177,7 @@ export function normalizeKonto(konto) {
   if (konto.rolle) k.rolle = konto.rolle;
   return k;
 }
+
+const RAHMEN = new Map(SKR03_SEED.map((k) => [String(k.nummer), k.name]));
+/** Unverändertes Konto aus dem mitgelieferten Kontenrahmen? */
+export const istRahmenKonto = (k) => RAHMEN.get(String(k.nummer)) === k.name;

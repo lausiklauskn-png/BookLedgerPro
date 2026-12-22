@@ -13,7 +13,7 @@
  *           statische Assets -> stale-while-revalidate (frisch beim nächsten Load).
  */
 
-const CACHE_VERSION = 'v321';
+const CACHE_VERSION = 'v322';
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter,
@@ -188,6 +188,12 @@ const CORE_ASSETS = [
   './src/ai/vision.js',
   './src/ai/kiVorbereitung.js',
   './src/ai/mistral.js',
+  './src/ai/maske.js',
+  './src/ai/kiTor.js',
+  './src/vendor/maskenkern/pro-copilot-vorbereiten.mjs',
+  './src/vendor/maskenkern/ki-kern/maske.mjs',
+  './src/vendor/maskenkern/ki-kern/ki-auftrag.mjs',
+  './src/vendor/maskenkern/ki-kern/namensmuster.mjs',
   './src/ai/speech.js',
   './src/vendor/sprachkern/sprache.mjs',
   './src/vendor/sprachkern/spracherkennung.mjs',
@@ -322,10 +328,10 @@ const CORE_ASSETS = [
   // Prüfung und Reinigung der Belege (Klaus 2026-10-14) — byte-1:1 aus Workflow PDF, mit der
   // Adresse, unter der sie geladen werden (der Vorrat vergleicht samt ?v=). pdf.js (1,5 MB) und die
   // Texterkennung (21 MB) stehen NICHT hier: der Worker legt sie beim ersten Prüfen ab.
-  './assets/eingang.js?v=5',
+  './assets/eingang.js?v=6',
   './assets/pruefer-formate.js?v=2',
   './assets/pruefer-mail.js?v=2',
-  './assets/pruefer-anhang.js?v=4',
+  './assets/pruefer-anhang.js?v=6',
   './assets/reinigung.js?v=1',
 ];
 

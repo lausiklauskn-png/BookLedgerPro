@@ -2749,7 +2749,7 @@ await section('Frage an die Belege (A3): Auswahl, Nachrichten, Verweise', () => 
   ok('Antwort zerlegt: Text und Verweise mit Kennung; unbekannte [7] bleibt Text', teile.length === 7 && teile[1].verweis === 1 && teile[1].id === 'a' && teile[3].verweis === 2 && teile[3].name === 'Tank.pdf' && teile[4].text === '. Unbekannt: ' && teile[5].text === '[7]' && teile[6].text === '.');
   ok('leere Antwort → []', antwortTeile('', []).length === 0 && antwortTeile(null, []).length === 0);
   const doc = _readSpore(new URL('../src/ui/views/documents.js', import.meta.url), 'utf8');
-  ok('Ansicht: Knopf nur mit Mistral-Schlüssel, Text pseudonymisiert (kiAnker+tokenize), Halt (kiTextFreigabe), Vorschau vor dem Senden, reidentify nur auf dem Gerät', /'data-frage-belege'[\s\S]*hidden: true/.test(doc) && /isMistralConfigured\(\)\.then\(\(ja\) => \{ if \(ja\) frageKnopf\.hidden = false/.test(doc) && /async function frageAnBelege[\s\S]*await kiAnker\(text\)[\s\S]*tokenize\(text, anker, \{ wortgrenze: true \}\)[\s\S]*await kiTextFreigabe\(belege\.map/.test(doc) && /'data-frage-senden'[\s\S]*await chat\(nachrichten/.test(doc) && /reidentify\(roh, map\)/.test(doc));
+  ok('Ansicht: Knopf nur mit Mistral-Schlüssel, Halt (kiTextFreigabe), dann Frage + Namen + Texte zusammen verdeckt (kiTor.vorbereiten), Vorschau aus genau dem Vorbereiteten, gesendet wird nur das, Platzhalter erst auf dem Gerät zurück', /'data-frage-belege'[\s\S]*hidden: true/.test(doc) && /isMistralConfigured\(\)\.then\(\(ja\) => \{ if \(ja\) frageKnopf\.hidden = false/.test(doc) && /async function frageAnBelege[\s\S]*await kiTextFreigabe\(gesamt\)[\s\S]*v = await vorbereiten\(frageNachrichten\(f, belege\)\)[\s\S]*b\.kiText = v\.daten\[/.test(doc) && /'data-frage-senden'[\s\S]*zurueck\(await sendeVorbereitet\(v, \{ maxTokens: 500 \}\), v\)/.test(doc) && !/\bchat\(/.test(doc));
   ok('Antwort ohne Senden: Abbrechen entfernt die Vorschau, nichts geht hinaus', /'data-frage-abbrechen'[^\n]*vorschau\.remove\(\)/.test(doc));
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   ok('i18n DE/EN: docs.frage.* vollständig', ['knopf', 'leer', 'keineBelege', 'nurLokal', 'vorschauTitel', 'vorschauText', 'frage', 'senden', 'wartet', 'antwortTitel', 'antwortHinweis', 'fehler'].every((k) => (i18.match(new RegExp(`'docs\\.frage\\.${k}'`, 'g')) || []).length === 2));
@@ -6899,8 +6899,8 @@ await section('Prüfkern: byte-1:1 aus Workflow PDF (SHA-256)', async () => {
   const { createHash } = await import('node:crypto');
   const { readFileSync } = await import('node:fs');
   const PINS = {
-    'assets/eingang.js': 'a0f5fcc3644296bde09064d076bc227a97993012a048957136abe1a4b5955a13',
-    'assets/pruefer-anhang.js': 'c31ddb5cebc293b542e781a5d1f3bca6d558da227db997822c73b2b8a4c1ea17',
+    'assets/eingang.js': '723326db92ef1d9ec34164c828c59a793a19df7c9d1a4c9dbfd0c21d7aa9eee5',
+    'assets/pruefer-anhang.js': '127b44f254f710f7a4a2a3ffa466b9b88381956271215d0d217b162c4bec596e',
     'assets/pruefer-mail.js': 'cdf3ca7881bfa68763a2c0be7436d35a65bea4dbd03f606e02eaec5c613632d7',
     'assets/pruefer-formate.js': 'c7206f163521fd3cf1b09845a7e547e912564838ff1bf899c2575366764d15cd',
     'assets/reinigung.js': 'c3420fb57875db193096b13bd586387d41b383bd9625b54145dece8c4b65ac0e',
@@ -8411,6 +8411,104 @@ await section('Stapel prüfen (09.12.2026): Stapel-Kern der Familienakte, Vorsch
   const ui = R('src/ui/stapelPruefen.js');
   ok('Nichts ohne Bestätigung: zerlegt und gespeichert wird nur in ablegenLos (bestätigte Karten)', (ui.match(/saveBeleg\(/g) || []).length === 1 && /const bestaetigt = S\.karten\.filter\(\(k\) => k\.stimmt\)/.test(ui) && ui.indexOf('stapelTeilen(') > ui.indexOf('async function ablegenLos'));
   ok('Start ohne Extra-Tipp: Dateiwahl startet sofort den Hintergrund-Lauf', /const dazu = \(files\) => \{[\s\S]{0,300}stapelStarten\(/.test(ui) && /ProHintergrund\.beginnen\(\{ art: 'stapel'/.test(ui));
+});
+
+// ===== Übertrag aus Workflow PDF Pro (22.12.2026): Maske vor der KI, Eingaben, Prüfkern =====
+await section('KI-Maske: jeder Text an die KI wird verdeckt (src/ai/maske.js, erfundene Angaben)', async () => {
+  const { nachrichtenVerdecken, ki, fest, daten, kuerzen, KiSperre, maskeBauen } = await import('../src/ai/maske.js');
+  const { kombiniereAnker } = await import('../src/ai/ner.js');
+  const { musterAnker } = await import('../src/ai/namensmuster.js');
+  const { SKR03_SEED } = await import('../src/domain/accounts.js');
+  await import('../sbkim/25_pseudonym.js');
+  const P = globalThis.SbkimPseudonym;
+  const stamm = baueAnker({
+    kunden: [{ name: 'Mara Mustermann', email: 'mara@muster.example', adresse: 'Ärmelweg 14, 12345 Musterstadt', telefon: '0171 2345678' }, { name: 'Lenz-Kamp Handel GmbH' }],
+    mitarbeiter: [{ name: 'Tore Sandmoor' }], firma: { name: 'Werkstatt Beispiel', iban: 'DE02120300000000202051' },
+  });
+  const anker = (t) => { const a = kombiniereAnker(stamm, t, {}); return [...a, ...musterAnker(t, { bekannt: a.map((x) => x.wert) })]; };
+  const geht = (t, art) => nachrichtenVerdecken([{ role: 'user', ...ki`${daten(t, { art })}` }], { P, anker: anker(t) }).nachrichten[0].content;
+  const L = ['\u00a0', '\u2007', '\u2009', '\u202f'], B = ['\u2010', '\u2011'];
+  const FAELLE = [
+    ['Name aus den Stammdaten', 'Rechnung an Mara Mustermann', ['Mara', 'Mustermann']],
+    ['Name in Großbuchstaben', 'Rechnung an MARA MUSTERMANN', ['MARA', 'MUSTERMANN']],
+    ['Nachname, Vorname', 'Mustermann, Mara', ['Mustermann', 'Mara']],
+    ['Nachname allein', 'Gruß Mustermann', ['Mustermann']],
+    ['zusammengeschrieben', 'BriefMaraMustermann', ['Mustermann']],
+    ['weiches Trennzeichen U+00AD', 'an Mara Muster\u00admann', ['Muster', 'mann']],
+    ...L.map((z) => ['Leerzeichen U+' + z.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + ' im Namen und in der IBAN', `an Mara${z}Mustermann\nIBAN DE89${z}3704${z}0044${z}0532${z}0130${z}00`, ['Mustermann', '3704', '0532']]),
+    ...B.map((z) => ['Bindestrich U+' + z.charCodeAt(0).toString(16) + ' im Firmennamen und in der Telefonnummer', `Lenz${z}Kamp Handel GmbH, Tel. 0171${z}2345678`, ['Lenz', 'Kamp', '2345678']]),
+    ['Wert über mehrere Zeilen unter „Name:“', 'Name:\nLorem\nKowalzik\nBetrag: 12,00 EUR', ['Lorem', 'Kowalzik']],
+    ['fremde Anschrift', 'Beispielgasse 7\n54321 Neustadt', ['Beispielgasse', '54321', 'Neustadt']],
+    ['Anschrift ohne Lücke vor der Hausnummer', 'Ärmelweg14, 12345 Musterstadt', ['rmelweg', '12345', 'Musterstadt']],
+    ['Straße ohne übliche Endung', 'Am Alten Markt 7, 24999 Beispielhausen', ['Alten Markt', '24999']],
+    ['Privatperson als Absender', 'Kowalzik Bernd\nLindenallee 3\nRechnung', ['Kowalzik', 'Lindenallee']],
+    ['Geburtsdatum', 'Geburtsdatum: 03.04.1980', ['1980']],
+    ['Geburtsdatum in der nächsten Zeile', 'Geburtsdatum\n3. April 1980', ['1980']],
+    ['Steuer-ID', 'Steuer-ID: 12 345 678 903', ['345', '903']],
+    ['Kundennummer', 'Kundennummer: KD-778812', ['778812']],
+    ['Personenkonto', 'Soll 1200 Bank an Haben 10001 Mara Mustermann', ['10001', 'Mustermann']],
+    ['Telefon mit Punkt', 'Tel 0171.2345678', ['2345678']],
+    ['IBAN gruppiert', 'IBAN DE89 3704 0044 0532 0130 00', ['3704']],
+    ['IBAN über den Zeilenumbruch', 'IBAN DE89 3704 0044\n0532 0130 00', ['3704', '0532']],
+    ['IBAN klein geschrieben', 'iban de89 3704 0044 0532 0130 00', ['de89', '3704']],
+    ['Text mit fremden Platzhaltern gilt nicht als verdeckt', '⟦NAME-1⟧ ⟦NAME-2⟧ ⟦NAME-3⟧ [[PERSON_1]] Mara Mustermann DE89370400440532013000', ['Mustermann', '3704', '⟦', '⟧']],
+    ['Dateiname mit Anrede', 'Brief_Frau_Lena_Kowalzik.pdf', ['Lena', 'Kowalzik'], 'datei'],
+    ['Dateiname mit fremdem Nachnamen', 'Rechnung_Kowalzik_778812.pdf', ['Kowalzik', '778812'], 'datei'],
+  ];
+  for (const [name, text, weg, art] of FAELLE) { let r; try { r = geht(text, art); } catch (e) { r = 'GEWORFEN ' + e.message + weg.join(); } ok('verdeckt: ' + name, !weg.some((w) => r.includes(w)), r); }
+  ok('ein fremder Platzhalter wird entschärft, der Rückweg setzt dort nichts ein', geht('[[PERSON_1]] und Mara Mustermann') === '‹PERSON_1› und [[PERSON_1]]');
+  // Was die Kontierung braucht, bleibt Zeichen für Zeichen stehen
+  for (const t of ['Rechnung Nr. 17 vom 03.09.2026\nBüromiete Oktober 2026, 890,00 EUR, 19 % USt 142,10 EUR', 'Konto 4980 Betriebsbedarf, Gegenkonto 1200 Bank', 'Summe 1.234.567,89 EUR', 'Soll 4930 Bürobedarf an Haben 1200 Bank',
+    'Zeitraum 01.10.2026 - 31.10.2026, 12 Stück à 39,95 EUR', 'Diesel 48,2 l, 72,30 EUR, 12.10.2026', 'Zahlbar bis 26.11.2026 mit 2 % Skonto']) ok('bleibt lesbar: ' + t.split('\n')[0], geht(t) === t, geht(t));
+  for (const n of ['Tankquittung.pdf', 'Rechnung-Miete.pdf', 'Rechnung_2026-10-12.pdf', 'Scan_20261012.pdf']) ok('Dateiname ohne Angaben bleibt: ' + n, geht(n, 'datei') === n, geht(n, 'datei'));
+  ok('Waren- und Kostenwörter nebeneinander sind kein Name', geht('Büromaterial Druckerpapier 11,90 EUR') === 'Büromaterial Druckerpapier 11,90 EUR' && !/Kowalzik/.test(geht('Honorar Lena Kowalzik 11,90 EUR')) && !/Kowalzik/.test(geht('Druckerpapier Kowalzik')));
+  ok('Betrag und Datum hinter einem Wort auf „-platz“ oder „-ring“ sind keine Hausnummer', geht('Stellplatz 20 EUR, Catering 12.10.2026, Parkplatz 1.020,00 €') === 'Stellplatz 20 EUR, Catering 12.10.2026, Parkplatz 1.020,00 €', geht('Stellplatz 20 EUR, Catering 12.10.2026, Parkplatz 1.020,00 €'));
+  // Kontenrahmen: fester Text; eigener Kontoname wird verdeckt
+  const k = buildClassifyMessages('Miete', [...SKR03_SEED, { nummer: '4999', name: 'Miete Mara Mustermann', art: 'aufwand' }]);
+  const kv = nachrichtenVerdecken(k, { P, anker: anker('Miete Mara Mustermann') }).nachrichten[1].content;
+  ok('Kontenrahmen bleibt unverändert, ein selbst benanntes Konto wird verdeckt', SKR03_SEED.filter((x) => x.art === 'aufwand' || x.art === 'ertrag').every((x) => kv.includes(`${x.nummer} ${x.name} (${x.art})`)) && kv.includes('4999 ') && !kv.includes('Mustermann'));
+  // Eine Zuordnung über alle Texte
+  const zwei = nachrichtenVerdecken(frageNachrichten('Was zahlt Kowalzik?', [{ nummer: 1, name: 'a.pdf', text: 'Mieter: Lena Kowalzik' }, { nummer: 2, name: 'b.pdf', text: 'Mieter: Tore Sandmoor' }]), { P, anker: anker('Mieter: Lena Kowalzik\n\nMieter: Tore Sandmoor') });
+  ok('zwei Personen in zwei Belegen bekommen verschiedene Platzhalter', new Set(zwei.map.map((e) => e.token)).size === zwei.map.length && zwei.map.length >= 2 && reidentify(zwei.daten[2], zwei.map) === 'Mieter: Lena Kowalzik' && reidentify(zwei.daten[4], zwei.map) === 'Mieter: Tore Sandmoor', JSON.stringify(zwei));
+  ok('ein Name, den erst der letzte Text verrät, ist auch im ersten verdeckt (die getippte Frage)', !/Kowalzik/.test(zwei.nachrichten[1].content), zwei.nachrichten[1].content);
+  const spaet = nachrichtenVerdecken([{ role: 'user', ...ki`${'Gruß Krähenwinkel'}\n${'Sehr geehrte Familie Krähenwinkel,'}` }], { P, anker: [] });
+  ok('auch wenn erst der Kern ihn im letzten Text als Namen erkennt (zweiter Durchgang)', !/Krähenwinkel/.test(spaet.nachrichten[0].content), spaet.nachrichten[0].content);
+  ok('gekürzt wird nach dem Verdecken und nie mitten im Platzhalter', kuerzen('abc [[IBAN_1]] x', 9) === 'abc ' && !/DE89|\[\[?$|_1\]?$/.test(nachrichtenVerdecken([{ role: 'user', ...ki`${daten('x'.repeat(1490) + ' DE89370400440532013000', { max: 1500 })}` }], { P, anker: [] }).daten[0]));
+  // Im Zweifel nichts senden
+  const wirft = (f) => { try { f(); return false; } catch (e) { return e instanceof KiSperre; } };
+  ok('ohne Baustein oder ohne Stammdaten-Liste: gesperrt', wirft(() => maskeBauen({ P: null })) && wirft(() => maskeBauen({ P, anker: null })));
+  const m = maskeBauen({ P, anker: stamm });
+  ok('Gegenkontrolle: ein bekannter Wert im fertigen Text sperrt, die Meldung nennt ihn nicht', wirft(() => m.pruefe('Rest: Mara Mustermann')) && (() => { try { m.pruefe('Mara Mustermann'); } catch (e) { return !/Mustermann/.test(e.message); } })());
+  ok('„Nie verdecken“ bleibt wörtlich, der Name daneben nicht', (() => { const r = nachrichtenVerdecken([{ role: 'user', ...ki`${'Herr Müller, 12 Flaschen Müller-Thurgau'}` }], { P, anker: [{ wert: 'Müller-Thurgau', schutz: true }, { wert: 'Müller', typ: 'NAME' }] }).daten[0]; return r.includes('Müller-Thurgau') && !/Müller(?!-Thurgau)/.test(r); })());
+  ok('Nutzertext ohne Kennzeichnung gilt ganz als Angabe', !/Mustermann/.test(nachrichtenVerdecken([{ role: 'user', content: 'Frage zu Mara Mustermann' }], { P, anker: stamm }).nachrichten[0].content));
+  ok('feste Teile bleiben, Eingesetztes wird verdeckt', nachrichtenVerdecken([{ role: 'user', ...ki`${fest('Regel §14: ')}${'Mara Mustermann'}` }], { P, anker: stamm }).nachrichten[0].content === 'Regel §14: [[PERSON_1]]');
+});
+
+await section('KI-Maske: eine Tür für alle Textwege, Maskenkern gepinnt', async () => {
+  const { pruefen, DATEIEN } = await import('../tools/maskenkern-nachziehen.mjs');
+  const { readdirSync } = await import('node:fs');
+  const L = (f) => _readSpore(new URL('../' + f, import.meta.url), 'utf8');
+  const pin = JSON.parse(L('src/vendor/maskenkern/HERKUNFT.json'));
+  ok('Pin: Maskenkern byte-gleich mit Workflow PDF Pro, Modul 25 dieselbe Fassung', pruefen().length === 0 && pin.quelle === 'lausiklauskn-png/Workflow-PDF-Pro' && /^[0-9a-f]{40}$/.test(pin.commit) && Object.keys(pin.dateien).length === DATEIEN.length, pruefen().join(' | '));
+  const alle = []; const gehe = (d) => { for (const e of readdirSync(new URL('../' + d, import.meta.url), { withFileTypes: true })) { if (e.isDirectory()) { if (d + e.name !== 'src/vendor') gehe(d + e.name + '/'); } else if (/\.m?js$/.test(e.name)) alle.push(d + e.name); } }; gehe('src/');
+  const code = (f) => L(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  ok('die Adresse der Text-KI steht nur in ai/mistral.js: ein Sendeaufruf und der Verbindungstest', alle.filter((f) => /MISTRAL_BASE|chat\/completions/.test(code(f))).join() === 'src/ai/mistral.js' && (code('src/ai/mistral.js').match(/fetch\(/g) || []).length === 2);
+  const mi = code('src/ai/mistral.js');
+  ok('gesendet wird nur Vorbereitetes', /export async function sendeVorbereitet\(v[\s\S]{0,120}if \(!istVorbereitet\(v\)\) throw/.test(mi) && /const messages = v\.nachrichten;/.test(mi));
+  ok('Stammdaten: Fehler werden nicht verschluckt', !/catch\s*\(?\s*\(?\)?\s*(=>)?\s*\{?\s*\[\]|catch \{\s*return \[\]/.test(code('src/ai/anker.js')));
+  const sw = L('sw.js');
+  ok('Maske und Kern stehen im Vorrat (offline)', ['src/ai/maske.js', 'src/ai/kiTor.js', ...DATEIEN.map(([z]) => 'src/vendor/maskenkern/' + z)].every((f) => sw.includes(`'./${f}'`)));
+  const i18n = L('src/ui/i18n.js');
+  ok('„nichts verlässt das Gerät“ steht nicht mehr fest am Hinweis zur Textebene', !/'beleg\.textebene': '[^']*(verlässt das Gerät|leaves the device)/.test(i18n) && ['beleg.kiNichts', 'beleg.kiVerdeckt', 'beleg.kiOffen'].every((x) => (i18n.match(new RegExp(`'${x.replace('.', '\\.')}'`, 'g')) || []).length === 2));
+});
+
+await section('Eingaben bleiben: Seitenleiste und Android-Umstellungen', () => {
+  const sh = _readSpore(new URL('../src/ui/shell.js', import.meta.url), 'utf8');
+  ok('neue Fensterbreite und Klapp-Knopf stellen nur die Leiste neu', /_teilbildMql\.onchange = \(\) => \{ if \(!leisteGewuenscht\(\)\) leisteStellen\(\); \};/.test(sh) && /ignore \*\/ \} leisteStellen\(\); \}/.test(sh));
+  const am = _readSpore(new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
+  const cc = new Set((am.match(/android:configChanges="([^"]+)"/) || [, ''])[1].split('|'));
+  ok('Manifest: kein Neustart bei Drehen, Teilen, Schrift, fetter Schrift, Sprache, Farbmodus …', ['orientation', 'keyboardHidden', 'keyboard', 'screenSize', 'locale', 'layoutDirection', 'smallestScreenSize', 'screenLayout', 'uiMode', 'navigation', 'density', 'fontScale', 'fontWeightAdjustment', 'touchscreen', 'colorMode', 'grammaticalGender', 'mcc', 'mnc'].every((x) => cc.has(x)), [...cc].join('|'));
+  ok('Manifest: Tastatur verkleinert das Fenster (adjustResize)', am.includes('android:windowSoftInputMode="adjustResize"'));
 });
 
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);

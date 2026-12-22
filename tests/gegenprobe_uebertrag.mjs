@@ -1,0 +1,57 @@
+// tests/gegenprobe_uebertrag.mjs — Gegenprobe zu smoke_ki_maske, smoke_eingaben, smoke_pruefkern und den run.mjs-Abschnitten vom 22.12.2026:
+// je Fall eine Wegwerf-Kopie mit einem gezielten Fehler; die genannte Probe muss ROT werden. Vier Fälle laufen gleichzeitig.
+import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { join, dirname, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const WURZEL = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
+const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs/archiv']);
+const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', R = 'run';
+const FAELLE = [
+  [M, 'Sendestelle verdeckt nicht', 'src/ai/kiTor.js', "datenschutzModus === 'aus'", "datenschutzModus !== 'nie'"],
+  [M, 'Sendestelle nimmt Unvorbereitetes an', 'src/ai/mistral.js', "if (!istVorbereitet(v)) throw new Error('Nicht vorbereitet: es wurde nichts gesendet.');", ''],
+  [M, 'Stammdaten-Fehler wird verschluckt', 'src/ai/anker.js', 'Promise.all([listKunden(), listMitarbeiter()])', 'Promise.all([listKunden().catch(() => []), listMitarbeiter().catch(() => [])])'],
+  [M, 'Dateiname gilt als fester Text', 'src/domain/belegsuche.js', "${daten(b.name, { art: 'datei' })}", '${fest(b.name)}'],
+  [M, 'Suchtreffer gelten als fester Text', 'src/sbkim/match.js', 'c.fest ? fest(', 'true ? fest('],
+  [M, 'Richter bekommt die unverdeckte Anfrage', 'src/ai/belegRichter.js', '    kiText,\n', ''],
+  [M, 'Antwort ohne echte Namen', 'src/ai/kiTor.js', 'return reidentify(', 'return ((a) => a)('],
+  [R, 'eigene Regeln weg (Schicht 2)', 'src/ai/maske.js', 'for (const [typ, re, pruef] of REGELN) {', 'for (const [typ, re, pruef] of []) {'],
+  [R, 'gemeinsamer Kern weg (Schicht 3)', 'src/ai/maske.js', 'const r = maskieren(P, t, { personen, stellen: [], nieVerdecken: schutz }, kmap);', 'const r = { text: t, map: {} };'],
+  [R, 'Zeichen nicht geebnet', 'src/ai/maske.js', 'export const glaetten = (t) => ebnen(t)', 'export const glaetten = (t) => String(t ?? \'\')'],
+  [R, 'nur ein Durchgang (späterer Name bleibt vorn lesbar)', 'src/ai/maske.js', 'i < 3 && m.stand() !== vor', 'i < 0 && m.stand() !== vor'],
+  [R, 'Gegenkontrolle weg', 'src/ai/maske.js', "if (re && re.test(t)) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.');", ''],
+  [R, 'Beträge nicht geschützt', 'src/ai/maske.js', 'for (const re of [BETRAG, DATUM_NACH_WORT])', 'for (const re of [])'],
+  [R, 'ein Byte im Maskenkern', 'src/vendor/maskenkern/ki-kern/maske.mjs', '// Maske (Plan', '// Maske  (Plan'],
+  [R, 'Manifest: Systemschrift startet die App neu', 'android/app/src/main/AndroidManifest.xml', '|fontScale', ''],
+  [E, 'neue Breite zeichnet alles neu', 'src/ui/shell.js', 'if (!leisteGewuenscht()) leisteStellen(); };', 'if (!leisteGewuenscht()) paint(); };'],
+  [E, 'Klapp-Knopf zeichnet alles neu', 'src/ui/shell.js', '/* ignore */ } leisteStellen(); }', '/* ignore */ } paint(); }'],
+  [P, 'senkrechte Schrift wieder waagerecht gerechnet', 'assets/pruefer-anhang.js', 'var rx = breit ? t[0] / breit : 1, ry = breit ? t[1] / breit : 0, hx = hoch ? t[2] / hoch : 0, hy = hoch ? t[3] / hoch : 1;', 'var rx = 1, ry = 0, hx = 0, hy = 1;'],
+];
+async function fall([probe, name, datei, alt, neu]) {
+  const ziel = mkdtempSync(join(tmpdir(), 'blp-gp-ue-'));
+  try {
+    cpSync(WURZEL, ziel, { recursive: true, filter: (q) => { const r = q.slice(WURZEL.length + 1); return !AUSLASSEN.has(r) && !AUSLASSEN.has(r.split('/')[0]) && !r.startsWith('assets/discovery/'); } });
+    const pfad = join(ziel, datei), text = readFileSync(pfad, 'utf8');
+    if (text.split(alt).length !== 2) return [false, `  ? „${name}“: Stelle nicht genau einmal gefunden — Gegenprobe veraltet`];
+    writeFileSync(pfad, text.replace(alt, () => neu));
+    const skript = probe === R ? join(ziel, 'tests/run.mjs') : join(WURZEL, `tests/${probe}.mjs`);
+    const r = await new Promise((ok) => { let aus = ''; const k = spawn(process.execPath, [skript], { env: { ...process.env, BLP_WURZEL: ziel } }); const u = setTimeout(() => k.kill('SIGKILL'), 180000);
+      k.stdout.on('data', (d) => { aus += d; }); k.stderr.on('data', (d) => { aus += d; }); k.on('close', (status) => { clearTimeout(u); ok({ status, aus: aus.replaceAll(ziel, '') }); }); });
+    // run.mjs läuft hier ohne die ausgelassenen Ordner: gezählt werden nur rote Zeilen, die es ohne den Fehler nicht gibt
+    const rote = r.aus.split('\n').filter((z) => /✗/.test(z) && !(probe === R && GRUND.has(z.trim())));
+    return rote.length && r.status === 1 ? [true, `  ✓ gefangen (${probe}): ${name} (${rote.length} ROT)`] : [false, `  ✗ NICHT gefangen (${probe}): ${name} (Status ${r.status})\n${r.aus.slice(-600)}`];
+  } finally { rmSync(ziel, { recursive: true, force: true }); }
+}
+let GRUND = new Set();
+{ // Grundstand von run.mjs in derselben Teilkopie (fehlende Ordner machen dort Zeilen rot, die nichts mit den Fällen zu tun haben)
+  const ziel = mkdtempSync(join(tmpdir(), 'blp-gp-ue-'));
+  cpSync(WURZEL, ziel, { recursive: true, filter: (q) => { const r = q.slice(WURZEL.length + 1); return !AUSLASSEN.has(r) && !AUSLASSEN.has(r.split('/')[0]) && !r.startsWith('assets/discovery/'); } });
+  const aus = await new Promise((ok) => { let a = ''; const k = spawn(process.execPath, [join(ziel, 'tests/run.mjs')]); k.stdout.on('data', (d) => { a += d; }); k.stderr.on('data', (d) => { a += d; }); k.on('close', () => ok(a)); });
+  GRUND = new Set(aus.replaceAll(ziel, '').split('\n').filter((z) => /✗/.test(z)).map((z) => z.trim())); rmSync(ziel, { recursive: true, force: true });
+}
+let gefangen = 0; const offen = FAELLE.slice();
+await Promise.all(Array.from({ length: 4 }, async () => { for (let f; (f = offen.shift());) { const [gut, satz] = await fall(f); if (gut) gefangen++; console.log(satz); } }));
+console.log(`\n— ${gefangen}/${FAELLE.length} gefangen —`);
+process.exit(gefangen === FAELLE.length ? 0 : 1);

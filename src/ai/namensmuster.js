@@ -16,6 +16,8 @@
 // fremdsprachige Anreden außer Mr/Mrs/Ms werden nicht erkannt.
 
 import { ANKER_TYP } from './pseudonym.js';
+import { KONTO_SYNONYME } from '../sbkim/kontoSynonyme.js';
+import { SKR03_SEED } from '../domain/accounts.js';
 
 export const MUSTER_GRUND = Object.freeze({
   ANREDE: 'anrede',        // Herr/Frau/Dr. … Name
@@ -64,9 +66,16 @@ ihr ihre ihrer ihren ihrem unser unsere wir sie ich es dies diese dieser dieses
 total invoice amount date due payment thank you dear regards sincerely best kind yours
 `.split(/\s+/).filter(Boolean));
 
+// Waren- und Kostenwörter aus Kontenrahmen und Konto-Stichworten („Büromaterial Druckerpapier“, „Diesel Kraftstoff“): zwei davon nebeneinander sind
+// kein Name, und die Kontierung lebt von ihnen (22.12.2026). Ein einzelnes neben einem fremden Wort zählt weiter als möglicher Name.
+const FACHWORT = new Set([...Object.values(KONTO_SYNONYME), ...SKR03_SEED.map((k) => k.name)].join(' ').toLowerCase().split(/[^\p{L}-]+/u).filter((w) => w.length >= 4));
+const FACH_ENDE = [...FACHWORT].filter((w) => w.length >= 6);
+/** Fachwort oder ein damit zusammengesetztes Wort („Büromaterial“). */
+const istFachwort = (wort) => { const w = wort.toLowerCase(); return FACHWORT.has(w) || FACH_ENDE.some((f) => w.length > f.length + 2 && w.endsWith(f)); };
+
 const ADRESSE_RE = /(?:straße|strasse|str\.|weg|platz|gasse|allee|ring|damm|ufer|chaussee)$/iu;
 
-function istStopp(wort) {
+export function istStopp(wort) {
   const w = String(wort || '').toLowerCase().replace(/\.$/, '');
   return STOPP.has(w) || ADRESSE_RE.test(w);
 }
@@ -115,7 +124,8 @@ export function namenImText(text, { schutz = [] } = {}) {
   let m;
   while ((m = ZWEI_RE.exec(src))) {
     const [ganz, vor, mitte, nach] = m;
-    if (!istStopp(vor) && !istStopp(nach) && (mitte === undefined || !istStopp(mitte))) {
+    const nurFach = [vor, mitte, nach].every((w) => w === undefined || istFachwort(w));
+    if (!nurFach && !istStopp(vor) && !istStopp(nach) && (mitte === undefined || !istStopp(mitte))) {
       const wert = ganz.trim();
       roh.push({ wert, typ: ANKER_TYP.PERSON, grund: MUSTER_GRUND.ZWEI_WOERTER, start: m.index, end: m.index + wert.length });
     }

@@ -203,5 +203,9 @@ export function gruppieren(treffer, max = JE_HERKUNFT_MAX) {
 /** Prüfung durch eine KI (Klaus m12): nur auf Schalter, nur Titel und Fundstelle, höchstens 12 Zeilen. */
 export function kiKandidaten(treffer, max = 12) {
   return (treffer || []).filter((t) => t && t.herkunft !== 'netz').slice(0, max)
-    .map((t) => ({ label: t.name, text: [t.name, t.stelle].filter(Boolean).join(' — ').slice(0, 400), cosine: 0.5, anchorId: t.herkunft + ':' + t.typ + ':' + t.id }));
+    .map((t) => {
+      // Beleg und Tresor-Eintrag heißen wie ihre Datei: der Name wird als Dateiname verdeckt und steht darum nicht noch einmal im Text.
+      const datei = t.typ === 'beleg' || t.herkunft === 'tresor';
+      return { label: t.name, text: (datei ? [t.stelle] : [t.name, t.stelle]).filter(Boolean).join(' — ').slice(0, 400), ...(datei ? { art: 'datei' } : {}), cosine: 0.5, anchorId: t.herkunft + ':' + t.typ + ':' + t.id };
+    });
 }
