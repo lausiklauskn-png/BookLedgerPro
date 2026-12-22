@@ -1,5 +1,27 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## 0.1.29 bereit zur Freigabe (22. Dezember 2026; #510 und #511 noch Entwurf, veröffentlicht wird nur auf Klaus' Wort)
+
+**Warum nicht 0.1.28:** Windows 0.1.28 ist seit 10.12.2026 mit älterem Inhalt auf dem Update-Server (Lauf 48475411295, Commit `970707f`,
+`BookLedgerPro-Windows-0.1.28-x64-setup.exe`, 118 139 192 B; der Nachweis fehlte hier). Android 0.1.28 gab es nie, dort ist 0.1.27 die letzte. Eine höhere Nummer erreicht alle.
+
+Android Code 30, Windows gleich, `sw.js` v323. **Was ist neu in 0.1.29 (Text für Klaus, alles seit 0.1.27; unter Windows standen die letzten beiden Punkte schon in 0.1.28):**
+- Namen, Anschriften, Kontonummern und Geburtsdaten werden vor jeder Textanfrage an die KI verdeckt. Klappt das nicht sicher, wird nichts gesendet.
+- Der KI-Richter im Mycel-Fenster ist aus: er schickte Frage und Treffer lesbar hinaus.
+- Die Android-Tasten und die Statuszeile verdecken keine Knöpfe mehr, auch quer und mit offener Tastatur.
+- Tablet drehen, Bildschirm teilen oder Schrift ändern: was du gerade tippst, bleibt stehen.
+- Die Datei-Prüfung hält senkrechte Schrift am Rand nicht mehr für versteckten Text.
+- „Test-Modus“ ohne Häkchen-Kästchen, ein ⓘ auf der Seite „Tests“, die Fassung steht am Sperrbildschirm und in der Kopfzeile.
+- Eine fast leere Seite wird beim Lesen nicht mehr schwarz.
+**WebView:** Emulator hier 124; ohne `viewport-fit=cover` rückt Capacitor die Seite in jeder WebView auf demselben Weg ein. Workflow PDF Pro hat diesen Weg nach Angabe von HS-WPP auf API 36/37 mit WebView 145 hochkant grün gemessen.
+**Reihenfolge nach dem Ja:** #510 (erledigt, `719b738`), dann #511 auf main · CI auf main grün · `android-release.yml` (Tag `v0.1.29`, Commit = main) · danach `windows-release.yml` · Downloads mit SHA-256 nachlesen · hier eintragen.
+
+## Stand: Android-Tasten verdecken nichts mehr (22. Dezember 2026, Klaus über HS-WPP; eigener Entwurfs-PR auf dem Übertrag, nicht veröffentlicht)
+
+App-Fassung bleibt 0.1.28, `sw.js` v323. **Was ist neu (für Klaus):** Knöpfe, Menü, Dialoge, Meldungen, Scanner und die eingebetteten Apps halten jetzt Abstand zu den
+Android-Tasten und zur Statuszeile – hoch, quer und mit offener Tastatur.
+**Nächstes:** Klaus schaut am Gerät (hoch und quer, Drei-Tasten-Leiste); Umbau fester Leisten später nach dem Vorbild aus WPP 1.0.33; danach BookLedger-Basic.
+
 ## Stand: Übertrag aus Workflow PDF Pro (22. Dezember 2026, geleitet von HS-WPP; Entwurfs-PR, nicht veröffentlicht)
 
 App-Fassung bleibt 0.1.28, `sw.js` v322. **Was ist neu (für Klaus):**

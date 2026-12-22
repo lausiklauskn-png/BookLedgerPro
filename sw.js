@@ -13,7 +13,7 @@
  *           statische Assets -> stale-while-revalidate (frisch beim nächsten Load).
  */
 
-const CACHE_VERSION = 'v322';
+const CACHE_VERSION = 'v323';
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter,
@@ -335,7 +335,14 @@ const CORE_ASSETS = [
   './assets/reinigung.js?v=1',
 ];
 
+/* Windows-App (Tauri, Adresse https://tauri.localhost): alle Dateien liegen im installierten Programm, ein Vorrat daneben hilft nichts. Er schadete:
+ * beim zweiten Start liefen die Dateien der Huelle (native/…, nicht im Vorrat) ueber den Worker, und die App stand ohne Huelle da – kein Tresorordner,
+ * kein Speichern (22.12.2026, Pruefung „installiert, zweiter Start“). Der Worker nimmt dort darum nichts mehr entgegen und legt nichts ab;
+ * ein frueher angemeldeter wird beim naechsten Start durch diesen ersetzt. */
+const IN_WINDOWS_APP = self.location.hostname === 'tauri.localhost';
+
 self.addEventListener('install', (event) => {
+  if (IN_WINDOWS_APP) { event.waitUntil(self.skipWaiting()); return; }
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(CORE_ASSETS))
@@ -352,6 +359,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (IN_WINDOWS_APP) return;   // ohne respondWith geht die Anfrage direkt an das Programm
   const { request } = event;
   if (request.method === 'POST' && new URL(request.url).pathname.endsWith('/teilen-empfang')) {   // Teilen aus einer anderen App
     event.respondWith(teilenEmpfangen(request));

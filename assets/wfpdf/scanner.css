@@ -187,5 +187,10 @@ body.scan-offen{overflow:hidden}
    Nur innerhalb des Scanners und seiner Dialoge; die App darüber bleibt unberührt. Aufbau, Knöpfe und Bedienung des
    Scanners sind die von Workflow PDF (scanner.js byte-1:1). */
 .scan,.scan-dlg-grund{--line:var(--border);--ink:var(--text);--ink-2:var(--text-muted);--accent-d:var(--accent-strong);--radius-s:var(--radius-sm);--shadow:0 2px 10px rgba(20,24,33,.08)}
-#toasts{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);z-index:100002;display:flex;flex-direction:column;gap:.4rem;pointer-events:none}
+#toasts{position:fixed;left:50%;bottom:calc(1.2rem + var(--sicher-unten));transform:translateX(-50%);z-index:100002;display:flex;flex-direction:column;gap:.4rem;pointer-events:none}
 #toasts .toast{background:var(--text);color:var(--surface);padding:.55rem .9rem;border-radius:999px;font-size:.92rem;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:min(92vw,40rem);overflow-wrap:anywhere}
+/* Ränder des Systems (22.12.2026, --sicher-* aus assets/tokens.css): als Rahmen, damit auch Gerolltes nicht unter Statuszeile und Tasten läuft. */
+.scan{box-sizing:border-box;border-style:solid;border-color:var(--flaeche);border-width:var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links)}
+.scan-dlg-grund{box-sizing:border-box;padding:max(14px,var(--sicher-oben)) max(14px,var(--sicher-rechts)) max(14px,var(--sicher-unten)) max(14px,var(--sicher-links))}
+.scan-dlg{max-height:min(90vh,100%)}
+@media (min-width:761px) and (orientation:landscape){.scan-buehne{height:calc(100dvh - 58px - var(--sicher-oben) - var(--sicher-unten))}}

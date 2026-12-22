@@ -103,3 +103,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: python3 tools/native/umstellungen-pruefen.py umstellungen/app.apk umstellungen/gegenprobe.apk
+      - name: Bilder mit Drei-Tasten-Leiste (hoch, quer)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: raender
+          path: raender
+          if-no-files-found: ignore

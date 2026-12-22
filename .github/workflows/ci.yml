@@ -54,5 +54,8 @@ jobs:
           node tests/smoke_eingaben.mjs
           node tests/smoke_pruefkern.mjs
           node tests/smoke_belege.mjs
+          for i in 1 2 3 4; do TEIL=$i/4 node tests/smoke_handyraender.mjs; done
       - name: Gegenprobe (jeder eingebaute Fehler muss rot werden)
-        run: NODE_PATH=windows/node_modules node tests/gegenprobe_uebertrag.mjs
+        run: |
+          NODE_PATH=windows/node_modules node tests/gegenprobe_uebertrag.mjs
+          NODE_PATH=windows/node_modules node tests/gegenprobe_handyraender.mjs

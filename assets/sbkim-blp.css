@@ -99,5 +99,18 @@
 #sbkim-widget .sbkim-widget-btn { background: transparent !important; color: var(--text-muted) !important; border: 1px solid var(--border) !important; }
 #sbkim-widget .sbkim-widget-btn:hover { color: var(--text) !important; border-color: var(--accent) !important; }
 
+/* ── Ränder des Systems (22.12.2026, --sicher-* aus tokens.css) ───────────────────────────────────────
+   Die Module setzen ihre Lage selbst (Ecke unten = style „bottom: …px“, an der Kopfleiste = data-sbkim-oben, frei gezogen = left/top).
+   In der Ecke hält ein Außenabstand sie über den Android-Tasten; frei gezogen bleibt die Lage, wie der Nutzer sie gewählt hat. */
+:is(#sbkim-widget, #sbkim-rdv-btn, #sbkim-rdv-panel)[style*="bottom:"]:not([style*="bottom: auto"], [data-sbkim-oben]) {
+  margin: 0 var(--sicher-rechts) var(--sicher-unten) var(--sicher-links) !important;
+}
+#sbkim-rdv-panel[style*="bottom:"]:not([style*="bottom: auto"]) { max-height: min(80vh, calc(100dvh - 72px - var(--sicher-oben) - var(--sicher-unten))) !important; }
+/* An der Kopfleiste setzen die Module sie in deren Mitte, samt Statuszeile: um die halbe Statuszeile tiefer. */
+:is(#sbkim-widget, #sbkim-rdv-btn)[data-sbkim-oben] { margin-top: calc(var(--sicher-oben) / 2) !important; }
+body:not(:has(.app-header)) :is(#sbkim-widget, #sbkim-rdv-btn)[data-sbkim-oben] { margin-top: var(--sicher-oben) !important; }
+#sbkim-siegel-modal, #sbkim-membran-modal, .sbkim-widget-modal { box-sizing: border-box; padding: var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); }
+
 /* KI-Richter im Mycel-Fenster: aus (22.12.2026) – er schickte Frage und Treffer-Titel im Klartext hinaus; gesperrt in sbkim/sbkim-init.js (richterAus). */
 #sbkim-rdv-panel div:has(> button + select + input[type="password"]) { display: none !important; }
+

@@ -46,6 +46,8 @@ export function indexAnpassen(html, nativUrl, bedienung = null) {
     + (bedienung.scannerCss ? '<link rel="stylesheet" href="' + bedienung.scannerCss + '">\n  <script src="' + bedienung.scannerJs + '"></script>\n  ' : '')
     + (bedienung.ueberallCss ? '<link rel="stylesheet" href="' + bedienung.ueberallCss + '">\n  <script src="' + bedienung.ueberallJs + '"></script>\n  ' : '')
     + (bedienung.chefcode ? '<script src="' + bedienung.chefcode + '"></script>\n  ' : '') : '';
+  // Ohne viewport-fit=cover rückt Capacitor die ganze Seite selbst aus Statuszeile, Android-Tasten und Kameraloch (22.12.2026); --sicher-* ist dann 0.
+  teile[0] = teile[0].replace(/(<meta name="viewport" content="[^"]*?),\s*viewport-fit=cover/, '$1');
   return teile[0] + vor + '<script src="' + nativUrl + '"></script>\n  ' + ANKER + teile[1];
 }
 
@@ -72,7 +74,7 @@ export async function prepareWeb({ wurzel = root, aus = join(root, 'www') } = {}
 
   await rm(aus, { recursive: true, force: true });
   await mkdir(aus, { recursive: true });
-  const beleg = { quelle: 'BookLedgerPro', abweichungen: ['index.html: native/pro-bedienung.css/.js, native/pro-hintergrund.js, native/pro-scanner.css/.js, native/pro-ueberall.css/.js, native/pro-chefcode.js und <script> für native/blp-native.js vor der Service-Worker-Anmeldung'], dateien: [] };
+  const beleg = { quelle: 'BookLedgerPro', abweichungen: ['index.html: ohne viewport-fit=cover; native/pro-bedienung.css/.js, native/pro-hintergrund.js, native/pro-scanner.css/.js, native/pro-ueberall.css/.js, native/pro-chefcode.js und <script> für native/blp-native.js vor der Service-Worker-Anmeldung'], dateien: [] };
   for (const [p, b] of inhalt) {
     await mkdir(dirname(join(aus, p)), { recursive: true });
     await writeFile(join(aus, p), b);

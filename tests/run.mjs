@@ -7702,7 +7702,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.28 · Code 29 (Android), Windows gleich', /versionCode 29\b/.test(gr) && /versionName "0\.1\.28"/.test(gr) && tc.version === '0.1.28');
+    ok('Version 0.1.29 · Code 30 (Android), Windows gleich', /versionCode 30\b/.test(gr) && /versionName "0\.1\.29"/.test(gr) && tc.version === '0.1.29');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
@@ -8537,6 +8537,33 @@ await section('Eingaben bleiben: Seitenleiste und Android-Umstellungen', () => {
   const cc = new Set((am.match(/android:configChanges="([^"]+)"/) || [, ''])[1].split('|'));
   ok('Manifest: kein Neustart bei Drehen, Teilen, Schrift, fetter Schrift, Sprache, Farbmodus …', ['orientation', 'keyboardHidden', 'keyboard', 'screenSize', 'locale', 'layoutDirection', 'smallestScreenSize', 'screenLayout', 'uiMode', 'navigation', 'density', 'fontScale', 'fontWeightAdjustment', 'touchscreen', 'colorMode', 'grammaticalGender', 'mcc', 'mnc'].every((x) => cc.has(x)), [...cc].join('|'));
   ok('Manifest: Tastatur verkleinert das Fenster (adjustResize)', am.includes('android:windowSoftInputMode="adjustResize"'));
+});
+
+await section('Ränder des Systems: ein gemeinsamer Abstandswert (--sicher-*)', () => {
+  const L = (f) => _readSpore(new URL('../' + f, import.meta.url), 'utf8');
+  const tok = L('assets/tokens.css');
+  ok('vier Namen, je aus env() und Capacitors --safe-area-inset-*', [['oben', 'top'], ['unten', 'bottom'], ['links', 'left'], ['rechts', 'right']].every(([n, e]) => tok.includes(`--sicher-${n}: max(env(safe-area-inset-${e}, 0px), var(--safe-area-inset-${e}, 0px));`)));
+  ok('sonst liest kein eigenes Blatt die Ränder selbst', ['assets/app.css', 'assets/sbkim-blp.css', 'assets/wfpdf/scanner.css', 'native/blp-native.js'].every((f) => !L(f).includes('safe-area-inset') && L(f).includes('--sicher-')));
+  ok('Platz für die schwebenden Leisten rechnet die Android-Tasten mit', tok.includes('--leisten-platz: calc(76px + var(--sicher-unten));'));
+  ok('index.html: viewport-fit=cover (sonst meldet der Browser keine Ränder)', /viewport-fit=cover/.test(L('index.html')));
+});
+
+await section('Windows-App: der Service Worker hält sich heraus (zweiter Start ohne Hülle, 22.12.2026)', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const quelle = _readSpore(new URL('../sw.js', import.meta.url), 'utf8');
+  const lauf = async (host) => {
+    const h = {}; let geholt = 0, geantwortet = 0; const warten = [];
+    const cache = { addAll: async (l) => { geholt += l.length; }, match: async () => null, put: async () => {} };
+    const self = { location: { hostname: host, origin: 'https://' + host, href: `https://${host}/sw.js` }, addEventListener: (n, f) => { h[n] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {} }, registration: { scope: `https://${host}/` } };
+    runInNewContext(quelle, { self, caches: { open: async () => cache, match: async () => null, keys: async () => [], delete: async () => true }, fetch: async () => ({ ok: false }), URL, Request, Response, Headers, Promise, console, setTimeout, clearTimeout, location: self.location });
+    h.install({ waitUntil: (p) => warten.push(p) }); await Promise.all(warten);
+    for (const [pfad, mode] of [['/', 'navigate'], ['/native/blp-native.js?v=1', 'no-cors'], ['/src/main.js', 'cors'], ['/assets/lesekern/x.js', 'cors']])
+      h.fetch({ request: { method: 'GET', url: `https://${host}${pfad}`, mode, headers: new Headers() }, respondWith: (p) => { geantwortet++; Promise.resolve(p).catch(() => {}); }, waitUntil: () => {} });
+    return { geholt, geantwortet };
+  };
+  const win = await lauf('tauri.localhost'), web = await lauf('example.org');
+  ok('Windows-App: nichts abgelegt, keine Anfrage übernommen', win.geholt === 0 && win.geantwortet === 0, JSON.stringify(win));
+  ok('im Browser wie bisher: Vorrat gefüllt, alle Anfragen über den Worker', web.geholt > 100 && web.geantwortet === 4, JSON.stringify(web));
 });
 
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);

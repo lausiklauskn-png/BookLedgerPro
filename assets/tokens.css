@@ -54,8 +54,14 @@
   /* Sichtbare Knopfhöhe und Trefferfläche (PBP-Design-Kit) */
   --control-h: 30px;
   --control-touch: 44px;
-  /* Platz unten für die schwebenden Mycel-/Siegel-Leisten (Sammlung B3): sie verdecken nichts. */
-  --leisten-platz: 76px;
+  /* Ränder des Systems (Statuszeile, Android-Tasten, Wischleiste, Kameraloch) – EINE Stelle, überall nur diese Namen benutzen
+     (gleich in allen Pro-Apps, 22.12.2026). env() meldet der Browser; --safe-area-inset-* setzt Capacitor für ältere WebViews. */
+  --sicher-oben: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sicher-unten: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --sicher-links: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  --sicher-rechts: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  /* Platz unten für die schwebenden Mycel-/Siegel-Leisten (Sammlung B3) und die Android-Tasten: sie verdecken nichts. */
+  --leisten-platz: calc(76px + var(--sicher-unten));
   /* Breite der Seitenleiste (aufgeklappt / eingeklappt) */
   --nav-w: 232px;
   --nav-w-zu: 60px;
