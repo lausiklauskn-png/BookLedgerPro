@@ -12,12 +12,11 @@ import { join, extname, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
-const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const WURZEL = resolve(process.env.BLP_WURZEL || join(dirname(fileURLToPath(import.meta.url)), '..'));   // BLP_WURZEL = andere Kopie (Gegenprobe)
 const require = createRequire(import.meta.url);
 let pw;
 try { pw = require('playwright-core'); } catch { try { pw = require('playwright'); } catch { console.log('nicht lauffähig: playwright(-core) fehlt'); process.exit(2); } }
 const CHROMIUM = [process.env.CHROMIUM, '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome'].find((p) => p && existsSync(p));
-if (!CHROMIUM) { console.log('nicht lauffähig: Chromium fehlt'); process.exit(2); }
 const GEGEN = process.env.GEGENPROBE || '';
 let gruen = 0, rot = 0;
 const ok = (name, cond, info) => { if (cond) { gruen++; console.log('  ✓ ' + name); } else { rot++; console.log('  ✗ ROT: ' + name + (info ? '  — ' + info : '')); } };
@@ -54,11 +53,12 @@ import { hydrateSettings, getSettings, updateSettings, navigate } from './src/st
 import { renderShell } from './src/ui/shell.js';
 import { spracherkennungStart } from './src/ui/spracherkennung.js';
 import { loadEmbedder } from './src/sbkim/embed.js';
+import { saveAiConfig } from './src/ai/aiConfig.js';
 await setupVault('probe-passwort-123');
 await hydrateSettings();
 await updateSettings({ nutzungsmodus: 'selbststaendig', einrichtungFertig: true });
 spracherkennungStart();
-window.__p = { getSettings, updateSettings, navigate, loadEmbedder, shell: () => renderShell(document.getElementById('app'), {}) };
+window.__p = { setAiConfig: saveAiConfig, getSettings, updateSettings, navigate, loadEmbedder, shell: () => renderShell(document.getElementById('app'), {}) };
 window.__p.shell();
 window.__bereit = true;
 </script></body></html>`;
@@ -67,7 +67,8 @@ const TF = `export const env = { backends: { onnx: { wasm: {} } } };
 export async function pipeline(art, modell, o) {
   (globalThis.__tf || (globalThis.__tf = [])).push({ art, modell, host: env.remoteHost, vorlage: env.remotePathTemplate, cache: env.useBrowserCache });
   if (art === 'feature-extraction') { const f = async () => ({ data: new Float32Array(384).fill(0.05) }); return f; }
-  const f = async () => ({ text: 'Miete Büro Hamburg' }); f.dispose = async () => {}; return f;
+  const f = async () => { await new Promise((r) => setTimeout(r, 700)); return { text: 'Miete Büro Hamburg' }; };   // wie ein echtes Modell nicht augenblicklich, sonst ist die Anzeige nie zu sehen
+  f.dispose = async () => {}; return f;
 }`;
 const TYP = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 const server = createServer(async (req, res) => {
@@ -80,7 +81,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 let browser;
-try { browser = await pw.chromium.launch({ executablePath: CHROMIUM, args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] }); }
+try { browser = await pw.chromium.launch({ ...(CHROMIUM ? { executablePath: CHROMIUM } : {}), args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] }); }
 catch (e) { console.log('nicht lauffähig: Chromium startet nicht — ' + e.message); server.close(); process.exit(2); }
 const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, permissions: ['microphone'] });
 await ctx.route(/cdn\.jsdelivr\.net\/npm\/@(huggingface|xenova)\/transformers/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: TF }));
@@ -152,6 +153,44 @@ try {
   ok('… und nicht Google', (await page.evaluate(() => window.__erkannt.length)) === vorher);
   ok('Mikrofon-Erlaubnis vorab über das Plugin gefragt', c.fragen >= 1, String(c.fragen));
   ok('„Modell lädt / erkennt … N s“ mit drei Punkten am Mikrofon', !!punkte);
+
+  // C2 · Stopp, bevor das Mikrofon offen ist (22.12.2026): es geht nicht auf oder sofort wieder zu. Gestellt: 1,5 s bis zum Öffnen bzw. bis zur Erlaubnis.
+  await page.evaluate(() => {
+    const m = navigator.mediaDevices, o = m.getUserMedia.bind(m), x = window.__mik = { langsam: 0, erlaubnis: 0, auf: 0, zu: 0 }, warte = (n) => new Promise((r) => setTimeout(r, n));
+    m.getUserMedia = async (c) => { await warte(x.langsam); const st = await o(c); x.auf++; for (const t of st.getTracks()) { const stop = t.stop.bind(t); t.stop = () => { x.zu++; stop(); }; } return st; };
+    const P = window.Capacitor.Plugins.ModellAblage, e = P.checkPermissions; P.checkPermissions = async () => { await warte(x.erlaubnis); return e(); };
+  });
+  const K = '#content .mikro[data-mikro] [data-mikro-knopf]', knopfStand = () => page.evaluate((k) => ({ an: document.querySelector(k).classList.contains('mikro-an'), status: document.querySelector(k).parentElement.querySelector('.mikro-status').textContent, ...window.__mik }), K);
+  const stellen = (langsam, erlaubnis = 0) => page.evaluate(([l, e]) => Object.assign(window.__mik, { langsam: l, erlaubnis: e, auf: 0, zu: 0 }), [langsam, erlaubnis]);
+  await stellen(1500);
+  await page.click(K); await page.waitForTimeout(600); const m1 = await knopfStand(); await page.click(K); await page.waitForTimeout(300); const m2 = await knopfStand(); await page.waitForTimeout(1800); const m3 = await knopfStand();
+  ok('Diktat auf dem Gerät: bis das Mikrofon offen ist, steht „Mikrofon startet …“', m1.an && /Mikrofon startet/.test(m1.status), JSON.stringify(m1));
+  ok('… Stopp davor beendet sofort, und das spät geöffnete Mikrofon geht gleich wieder zu', !m2.an && !m3.an && m3.auf === m3.zu, JSON.stringify([m2, m3]));
+  await stellen(0, 1500);
+  await page.click(K); await page.waitForTimeout(400); await page.click(K); const m4 = await knopfStand(); await page.waitForTimeout(1900); const m5 = await knopfStand();
+  ok('Stopp während der Erlaubnis-Abfrage: das Mikrofon geht gar nicht mehr auf', !m4.an && !m5.an && m5.auf === 0, JSON.stringify([m4, m5]));
+  await stellen(0);
+  await page.evaluate((k) => { const f = document.querySelector(k).closest('.mikro').previousElementSibling; f.value = ''; }, K);
+  await page.click(K); await page.waitForTimeout(1200); await page.click(K);
+  await page.waitForFunction((k) => /Miete Büro Hamburg/.test(document.querySelector(k).closest('.mikro').previousElementSibling.value), K, { timeout: 12000 }).catch(() => null);
+  const m6 = await page.evaluate((k) => ({ wert: document.querySelector(k).closest('.mikro').previousElementSibling.value, ...window.__mik }), K);
+  ok('danach geht das Diktat ganz normal, das Mikrofon ist am Ende zu', /Miete Büro Hamburg/.test(m6.wert) && m6.auf === 1 && m6.zu === 1, JSON.stringify(m6));
+  // Cloud-Aufnahme (EU): ein zweiter Tipp vor dem Öffnen startete eine zweite Aufnahme, das erste Mikrofon blieb an
+  await page.evaluate(async () => { const s = window.__p.getSettings(); window.__weg = s.spracherkennung; await window.__p.updateSettings({ spracherkennung: { ...s.spracherkennung, weg: 'google' } }); await window.__p.setAiConfig({ speechPolicy: 'bindend' }); });
+  await page.evaluate(() => window.__p.navigate('dashboard')); await page.evaluate(() => window.__p.navigate('journal')); await warte(() => document.querySelector('#content .mikro[data-mikro] [data-mikro-knopf]'));
+  await stellen(1500);
+  await page.click(K); await page.waitForTimeout(400); await page.click(K); const m7 = await knopfStand(); await page.waitForTimeout(2000); const m8 = await knopfStand();
+  ok('Cloud-Aufnahme: Stopp vor dem Öffnen lässt kein Mikrofon an', !m7.an && !m8.an && m8.auf === 1 && m8.zu === 1, JSON.stringify([m7, m8]));
+  await stellen(0); await page.click(K); await page.waitForTimeout(500); const m9 = await knopfStand(); await page.click(K); await page.waitForTimeout(600); const m10 = await knopfStand();
+  ok('… und eine gewöhnliche Aufnahme beginnt und endet wie bisher', m9.an && m9.auf === 1 && !m10.an && m10.zu === 1, JSON.stringify([m9, m10]));
+  await page.evaluate(async () => { await window.__p.setAiConfig({ speechPolicy: 'frei' }); await window.__p.updateSettings({ spracherkennung: window.__weg }); });
+  // Testfeld
+  await page.evaluate(() => window.__p.navigate('settings')); await warte(() => document.querySelector('[data-sr-test-los="geraet"], [data-sr-test]'));
+  if (!(await page.$('[data-sr-test-los="geraet"]'))) await page.click('[data-sr-test]');
+  await stellen(1500); await page.click('[data-sr-test-los="geraet"]'); await warte(() => document.querySelector('[data-sr-test-stopp]')); await page.click('[data-sr-test-stopp]');
+  const m11 = await page.waitForFunction(() => !document.querySelector('[data-sr-test-stopp]') && document.querySelector('[data-sr-test-los="geraet"]'), null, { timeout: 1200 }).then(() => true, () => false);
+  await page.waitForTimeout(1900); const m12 = await page.evaluate(() => ({ ...window.__mik }));
+  ok('Testfeld: „Fertig“ vor dem Öffnen beendet sofort, kein Mikrofon bleibt an', m11 && m12.auf === m12.zu, JSON.stringify([m11, m12]));
 
   // D · Bedeutungsmodell aus der Ablage
   const d = await page.evaluate(async () => { const e = await window.__p.loadEmbedder({}); await e.embedQuery('Miete'); return (window.__tf || []).find((x) => x.art === 'feature-extraction'); });

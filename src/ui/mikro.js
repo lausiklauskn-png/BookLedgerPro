@@ -233,9 +233,20 @@ function anbringen(feld) {
   // Sprechen (Browser- oder EU-Engine)
   let aktiv = null;   // Web-Speech-Recognizer
   let aufnahme = null;   // EU-Aufnahme
+  let oeffnet = null;    // Tipp angenommen, Mikrofon noch nicht offen (Erlaubnis, langsames Gerät): ein zweiter Tipp bricht ab
   const ruhe = () => { knopf.textContent = '🎙'; knopf.classList.remove('mikro-an'); knopf.title = t('mikro.sprechen'); };
+  const laeuft = () => { knopf.textContent = '⏹'; knopf.classList.add('mikro-an'); };
+  // Ohne diesen Stand startete der zweite Tipp eine zweite Aufnahme, und das erste Mikrofon blieb an (22.12.2026)
+  const oeffnen = () => { const o = oeffnet = { aus: false }; laeuft(); o.uhr = setTimeout(() => { if (oeffnet === o) status.textContent = t('mikro.startet'); }, 250); return o; };
+  const offenIst = (o) => { clearTimeout(o.uhr); if (oeffnet === o) { oeffnet = null; if (status.textContent === t('mikro.startet')) status.textContent = ''; } };
+  const abbrechen = () => { const o = oeffnet; o.aus = true; offenIst(o); ruhe(); };
   knopf.addEventListener('click', async () => {
+    if (oeffnet) { abbrechen(); return; }
     status.textContent = '';
+    const start = !aktiv && !aufnahme ? oeffnen() : null;
+    try { await tippen(start); } finally { if (start && !start.aus) { offenIst(start); if (!aktiv && !aufnahme) ruhe(); } }
+  });
+  const tippen = async (start) => {
     const code = await sprachePro(key);
     let cfg = {};
     try { cfg = await getAiConfig(); } catch { /* Tresor zu */ }
@@ -243,7 +254,8 @@ function anbringen(feld) {
     // „Auf dem Gerät“ (Whisper, Nachtsitzung 01.12.2026): rechnet im Gerät, nichts geht hinaus — erlaubt auch bei EU-Politik „bindend“.
     // Fehlt die Stufe oder ist Google gewählt, gibt geraetErkenner null zurück und es geht wie bisher weiter (fail-soft).
     let geraet = null;
-    if (!aktiv && !aufnahme) { try { geraet = await geraetErkenner(code, status); } catch { status.textContent = t('speech.micDenied'); return; } }
+    if (start) { try { geraet = await geraetErkenner(code, status); } catch { if (!start.aus) status.textContent = t('speech.micDenied'); return; } }
+    if (start && start.aus) return;   // inzwischen abgebrochen: das Mikrofon geht nicht mehr auf
     if (geraet || engine === 'browser') {
       if (aktiv) { aktiv.stop(); return; }
       const rec = geraet || makeBrowserRecognizer({ lang: code });
@@ -269,9 +281,12 @@ function anbringen(feld) {
       finally { knopf.removeAttribute('disabled'); ruhe(); }
       return;
     }
-    try { aufnahme = await startRecording(); knopf.textContent = '⏹'; knopf.classList.add('mikro-an'); knopf.title = t('speech.recording'); }
-    catch { status.textContent = t('speech.micDenied'); }
-  });
+    try {
+      const ctl = await startRecording();
+      if (start && start.aus) { ctl.done.catch(() => {}); ctl.stop(); return; }   // zu spät aufgegangen: gleich wieder schließen
+      aufnahme = ctl; laeuft(); knopf.title = t('speech.recording');
+    } catch { if (!(start && start.aus)) status.textContent = t('speech.micDenied'); }
+  };
 
   // Wort-Speicher
   let datalist = null;

@@ -9,7 +9,7 @@ import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 
 const WURZEL = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs/archiv']);
-const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run';
+const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung';
 const ALLE = [
   [M, 'Sendestelle verdeckt nicht', 'src/ai/kiTor.js', "datenschutzModus === 'aus'", "datenschutzModus !== 'nie'"],
   [M, 'Sendestelle nimmt Unvorbereitetes an', 'src/ai/mistral.js', "if (!istVorbereitet(v)) throw new Error('Nicht vorbereitet: es wurde nichts gesendet.');", ''],
@@ -83,6 +83,11 @@ const ALLE = [
   [E, 'neue Breite zeichnet alles neu', 'src/ui/shell.js', 'if (!leisteGewuenscht()) leisteStellen(); };', 'if (!leisteGewuenscht()) paint(); };'],
   [E, 'Klapp-Knopf zeichnet alles neu', 'src/ui/shell.js', '/* ignore */ } leisteStellen(); }', '/* ignore */ } paint(); }'],
   [E, 'Mikrofon nimmt dem Feld den Fokus', 'src/ui/mikro.js', 'if (fokus) { feld.focus(', 'if (false) { feld.focus('],
+  [D, 'Diktat: Stopp vor dem Öffnen lässt das Mikrofon an', 'src/ui/spracherkennung.js', 'aufnahme: (o) => aufnehmenSicher(o, anzeige), ', ''],
+  [D, 'Testfeld: „Fertig“ vor dem Öffnen verschluckt', 'src/ui/spracherkennung.js', 'aufn = aufnehmenSicher({ maxSek', 'aufn = aufnehmen({ maxSek'],
+  [D, 'spät geöffnetes Mikrofon wird nicht geschlossen', 'src/ui/spracherkennung.js', 'if (zu) { strom.getTracks().forEach((s) => s.stop());', 'if (zu) {'],
+  [D, 'Stopp in der Erlaubnis-Abfrage verschluckt', 'src/ui/mikro.js', '    if (start && start.aus) return;   //', '    //'],
+  [D, 'Cloud-Aufnahme: erstes Mikrofon bleibt an', 'src/ui/mikro.js', '{ ctl.done.catch(() => {}); ctl.stop(); return; }', 'return;'],
   [K, 'KI-Richter der Netz-Fenster behält den Schlüssel', 'sbkim/sbkim-init.js', 'ohneSchluessel("hybridMatch", 2);', ''],
   [K, 'Zeile des KI-Richters sichtbar', 'assets/sbkim-blp.css', '#sbkim-rdv-panel div:has(> button + select + input[type="password"])', '#sbkim-x'],
   [M, 'Platzhalter-Rest bleibt in der Begründung', 'src/ai/berater.js', ' && !mitPlatzhalterRest(text)', ''],

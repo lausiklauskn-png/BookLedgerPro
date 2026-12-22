@@ -6,6 +6,7 @@ Android Code 33, Windows gleich, `sw.js` v330. Inhalt #525.
 **Was ist neu in 0.1.32 (Text für Klaus, alles seit 0.1.31):**
 - Namen hinter „Name:“, „Kunde:“ oder „Patient:“ werden vor der KI in viel mehr Schreibweisen verdeckt: klein, ganz groß, „Nachname, Vorname“ und hinter englischen Beschriftungen.
 - Windows: Die Texterkennung „Genau“ liest gescannte Seiten wieder ohne lange Wartezeit. Antwortet sie doch einmal nicht, liest „Schnell“ weiter, bis du die App neu startest; in den Einstellungen steht dann ein Hinweis.
+- Mikrofon: Tippst du auf Stopp, bevor es ganz offen ist, geht es sicher wieder aus. Vorher konnte es anbleiben. Bis es bereit ist, steht dort „Mikrofon startet …“.
 - Unter Windows werden alte Programmreste zuverlässig weggeräumt. Buchungen und Belege bleiben unberührt.
 **Grenzen:** Ein klein geschriebener Name hinter „Kunde:“ bleibt lesbar. Ein fremdsprachiges Stück mitten in deutschem Text fällt noch nicht auf. Nicht am Gerät geprüft.
 **Offen vor der Freigabe:** Funde der unabhängigen Prüfung der Maske und Namen hinter einer Anrede („Herr von …“, „HERR …“); danach CI auf #525 vollständig grün; Lesekern-Pin auf Workflow-PDF-Pro-main nachziehen, sobald 1.0.33 dort liegt.
