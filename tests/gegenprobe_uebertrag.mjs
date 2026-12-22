@@ -39,6 +39,7 @@ const ALLE = [
   [R, 'Manifest: Systemschrift startet die App neu', 'android/app/src/main/AndroidManifest.xml', '|fontScale', ''],
   [E, 'neue Breite zeichnet alles neu', 'src/ui/shell.js', 'if (!leisteGewuenscht()) leisteStellen(); };', 'if (!leisteGewuenscht()) paint(); };'],
   [E, 'Klapp-Knopf zeichnet alles neu', 'src/ui/shell.js', '/* ignore */ } leisteStellen(); }', '/* ignore */ } paint(); }'],
+  [E, 'Mikrofon nimmt dem Feld den Fokus', 'src/ui/mikro.js', 'if (fokus) { feld.focus(', 'if (false) { feld.focus('],
   [K, 'KI-Richter der Netz-Fenster behält den Schlüssel', 'sbkim/sbkim-init.js', 'ohneSchluessel("hybridMatch", 2);', ''],
   [K, 'Zeile des KI-Richters sichtbar', 'assets/sbkim-blp.css', '#sbkim-rdv-panel div:has(> button + select + input[type="password"])', '#sbkim-x'],
   [M, 'Platzhalter-Rest bleibt in der Begründung', 'src/ai/berater.js', ' && !mitPlatzhalterRest(text)', ''],

@@ -316,7 +316,10 @@ function anbringen(feld) {
   // sitzt rechts IM Feld (Hülle .mikro-im-feld). Ohne Mikrofon bleibt nur der unsichtbare Wort-Speicher hinter dem Feld.
   if (mitMik) {
     const huelle = el('span', { class: 'mikro-im-feld' + (mehrzeilig ? ' mikro-mehrzeilig' : ''), 'data-mikro-huelle': '' });
+    // Umhängen nimmt dem Feld den Fokus; wer gleich nach dem Zeichnen tippt, verlöre sonst seine Eingabe
+    const fokus = document.activeElement === feld, von = fokus ? feld.selectionStart : null, bis = fokus ? feld.selectionEnd : null;
     feld.before(huelle); huelle.append(feld, leiste);
+    if (fokus) { feld.focus({ preventScroll: true }); try { feld.setSelectionRange(von, bis); } catch { /* Feldart ohne Schreibmarke */ } }
   } else feld.after(leiste);
 }
 
