@@ -4,13 +4,13 @@
 
 Android Code 33, Windows gleich, `sw.js` v330. Inhalt #525.
 **Was ist neu in 0.1.32 (Text für Klaus, alles seit 0.1.31):**
-- Namen hinter „Name:“, „Kunde:“ oder „Herr/Frau“ werden vor der KI in viel mehr Schreibweisen verdeckt: klein, ganz groß, „Nachname, Vorname“, „Herr von …“, über zwei Zeilen und hinter englischen Beschriftungen.
+- Namen hinter „Name:“, „Kunde:“ oder „Herr/Frau“ werden vor der KI in viel mehr Schreibweisen verdeckt: klein, ganz groß, „Nachname, Vorname“, „Herr von …“ und hinter englischen Beschriftungen, bei „Name:“ auch über zwei Zeilen.
 - Angebotsplaner: Auch „Mit KI lesen“ verdeckt jetzt alle gespeicherten Kunden und Mitarbeiter aus BookLedgerPro. Im eigenen Fenster geht dort nichts mehr an die KI; dafür den Angebotsplaner in BookLedgerPro öffnen.
 - Lange Listen mit vielen Kundennamen werden in Sekunden statt Minuten verdeckt.
 - Windows: Die Texterkennung „Genau“ liest gescannte Seiten wieder ohne lange Wartezeit. Antwortet sie doch einmal nicht, liest „Schnell“ weiter, bis du die App neu startest; in den Einstellungen steht dann ein Hinweis.
 - Mikrofon: Tippst du auf Stopp, bevor es ganz offen ist, geht es sicher wieder aus. Vorher konnte es anbleiben. Bis es bereit ist, steht dort „Mikrofon startet …“.
 - Unter Windows werden alte Programmreste zuverlässig weggeräumt. Buchungen und Belege bleiben unberührt.
-**Grenzen:** Ein klein geschriebener Name hinter „Kunde:“ und ein unbekannter Name ganz ohne Beschriftung oder Anrede können lesbar bleiben. Ein fremdsprachiges Stück mitten in deutschem Text fällt noch nicht auf. Nicht am Gerät geprüft.
+**Grenzen:** Lesbar bleiben können ein klein geschriebener Name hinter „Kunde:“, der Rest eines Namens in der Zeile unter „Kunde:“ oder „Herr“ und ein unbekannter Name ganz ohne Beschriftung oder Anrede. Gespeicherte Kunden und Mitarbeiter sind davon nicht betroffen. Ein fremdsprachiges Stück mitten in deutschem Text fällt noch nicht auf. Nicht am Gerät geprüft.
 **Offen vor der Freigabe:** Nachprüfung der Maske durch HS-WPP (Funde B1–B3, W2–W5, K1–K5 behoben); CI auf #525 vollständig grün; Lesekern-Pin auf Workflow-PDF-Pro-main nachziehen, sobald 1.0.33 dort liegt.
 **Schon belegt (CI auf `5cb1c3a`):** erster echter Android-Bau über den Spiegel grün; „Genau“ liest in der installierten Windows-App selbst (2,5 s, 3 Fäden); Prüfsummenliste erzeugt und gegengeprüft.
 **Danach:** gemeinsame Erkennung fremder Sprachen (Quelle Familienakte), Baustein für andere Sprachen, weitere Telefon-Schreibweisen, „Text ändern“ am Ort.
