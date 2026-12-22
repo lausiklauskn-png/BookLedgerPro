@@ -79,6 +79,14 @@ jobs:
         run: node windows/scanner/test-wia.mjs
       - name: Kindprozess mit der gebündelten Laufzeit
         run: node windows/engine/protocol-test.mjs windows/runtime/jre/bin/java.exe windows/runtime
+      - name: NUR MESSUNG alter Stand (sw.js ohne Behebung) als Installer
+        shell: bash
+        run: |
+          git fetch -q --depth=1 origin 978285a4e589280d3e75ef3b0d06621bee263101
+          cp sw.js /tmp/neu.js; git show 978285a4e589280d3e75ef3b0d06621bee263101:sw.js > sw.js
+          npm run tauri --prefix windows -- build --bundles nsis --features messprobe
+          mkdir -p alt && mv windows/src-tauri/target/release/bundle/nsis/*-setup.exe alt/alt-setup.exe
+          cp /tmp/neu.js sw.js; git diff --exit-code sw.js
       - name: Prüfbau (mit Prüf-Schnittstelle)
         run: npm run tauri --prefix windows -- build --bundles nsis --features messprobe
       - name: Installiert prüfen, zweimal starten, deinstallieren

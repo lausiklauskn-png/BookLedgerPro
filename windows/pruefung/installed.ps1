@@ -29,24 +29,16 @@ Run-Setup $setup
 if (!(Test-Path (Join-Path $appDir 'runtime/jre/bin/java.exe'))) { throw 'Die mitgelieferte Java-Laufzeit fehlt in der Installation.' }
 $registration = Get-ItemProperty 'HKCU:\Software\Classes\Applications\bookledgerpro.exe\shell\open\command'
 if (!$registration.'(default)'.Contains('bookledgerpro.exe')) { throw '„Öffnen mit“ ist nicht eingetragen.' }
-# NUR MESSUNG (Wegwerf-Zweig): derselbe Ablauf wie bisher, ohne Warten auf den Service Worker, zehnmal mit frischem Profil.
-$profil = Join-Path $env:LOCALAPPDATA 'de.familyprojekt.bookledgerpro'
-Write-Output ("Profilordner: " + ((Get-ChildItem $env:LOCALAPPDATA,$env:APPDATA -Directory | Where-Object Name -match 'bookledger' | ForEach-Object FullName) -join ' | '))
-$rot = 0; $gruen = 0
-for ($n = 1; $n -le 10; $n++) {
+# NUR MESSUNG: alter Stand mit aktivem Worker, dann neuer Stand darüber installiert, danach fünf Starts. Sechs Runden.
+$je = @{}
+foreach ($n in 1..6) {
   Get-ChildItem $env:LOCALAPPDATA,$env:APPDATA -Directory | Where-Object { $_.Name -match 'bookledger' -and $_.FullName -ne $appDir } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-  $env:BLP_WINDOWS_TEST_FOLDER = Join-Path $env:RUNNER_TEMP "BLP Tresorordner Probe $n"
-  New-Item -ItemType Directory -Force $env:BLP_WINDOWS_TEST_FOLDER | Out-Null
-  try { Phase 'erste' } catch { Write-Output "RUNDE $n ERSTER START ROT: $_"; continue }
-  try { Phase 'neustart'; $gruen++; Write-Output "RUNDE $n GRUEN" } catch { $rot++; Write-Output "RUNDE $n ROT: $_" }
+  Run-Setup (Resolve-Path 'alt/alt-setup.exe').Path
+  try { Phase 'kurz12000' } catch { Write-Output "WECHSEL $n ERSTER START ALT ROT: $_"; continue }
+  try { Phase 'huelle'; Write-Output "WECHSEL $n alt, Start 2: GRUEN" } catch { Write-Output "WECHSEL $n alt, Start 2: ROT" }
+  Run-Setup $setup
+  foreach ($start in 1..5) { if (!$je[$start]) { $je[$start] = @(0,0) }
+    try { Phase 'huelle'; $je[$start][0]++; Write-Output "WECHSEL $n neu, Start ${start}: GRUEN" } catch { $je[$start][1]++; Write-Output "WECHSEL $n neu, Start ${start}: ROT" } }
 }
-Write-Output "ERGEBNIS: $gruen gruen, $rot rot (zweiter Start)"
-# Hart beenden zu verschiedenen Zeitpunkten der Worker-Einrichtung, danach zwei Starts
-$rot = 0; $gruen = 0
-foreach ($ms in 0,300,700,1200,2000,3000,4500,6500,9000,12000,16000) {
-  Get-ChildItem $env:LOCALAPPDATA,$env:APPDATA -Directory | Where-Object { $_.Name -match 'bookledger' -and $_.FullName -ne $appDir } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-  try { Phase "kurz$ms" } catch { Write-Output "ABBRUCH $ms ms ERSTER START ROT: $_"; continue }
-  foreach ($start in 2,3) { try { Phase 'huelle'; $gruen++; Write-Output "ABBRUCH $ms ms, Start ${start}: GRUEN" } catch { $rot++; Write-Output "ABBRUCH $ms ms, Start ${start}: ROT $_" } }
-}
-Write-Output "ERGEBNIS ABBRUCH: $gruen gruen, $rot rot"
+foreach ($start in 1..5) { Write-Output "ERGEBNIS WECHSEL neu, Start ${start}: $($je[$start][0]) gruen, $($je[$start][1]) rot" }
 exit 0
