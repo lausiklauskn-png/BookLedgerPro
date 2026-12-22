@@ -1,5 +1,18 @@
 # Sitzungs-Log
 
+## 2026-12-22 (Abend) — Maske nachgebessert, ältere WebViews (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** zwei Straßenformen ohne PLZ, sehr lange Bindestrich-Ketten (Rechenzeit), Tabellen mit Leerzeilen und lange Wortfolgen verdeckt; gewöhnliche Belegzeilen, Sachwörter
+neben Namen und Belegnummern bleiben lesbar; Vorauswahl der Stammdaten (500 Kunden 3,2 s → 0,3 s, gemessen in Node im Behälter); `vh` vor jeder `dvh`-Höhe; `smoke_eingang` wartete beim Übernehmen nicht wirklich (grün ohne Prüfung), jetzt mit echter Schleife. `sw.js` v325.
+**Stand:** `run.mjs` 3231/0 (mit #513) · Zufallsvergleich mit und ohne Vorauswahl 4500 Fälle gleich, gegen den alten Stand kein Name neu lesbar (Skript nicht im Repo) · `gegenprobe_uebertrag` 32/32 · `smoke_ki_maske` 20 · `smoke_belege` 101 · `smoke_frage` 16 · `smoke_design` 92 · `smoke_handyraender` 192.
+**Nächstes:** Maskenkern aus WPP nachziehen, „Text ändern“ am Ort, Basic.
+**Offen:** nicht am Gerät; keine echte Antwort von Mistral; die Wortlisten sind von Hand gewählt, nicht an echten Belegen gemessen.
+
+## 2026-12-22 (Abend) — Stapel prüfen: geschnittene Belege ohne Reste anderer Seiten (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** gemeinsamer Aufräumer `assets/pro-pdf-rein.js` (Fassung 7, byte-gleich aus Workflow PDF Pro) beim Zerlegen eines Stapels; bleibt ein Rest, steht es beim Ergebnis und am Beleg. `sw.js` v324 (#513).
+**Offen:** früher abgelegte Belege bleiben unverändert und können Reste tragen; der Pin zeigt auf einen Zweig-Commit in Workflow PDF Pro und wird nachgezogen, sobald 1.0.32 dort auf main ist; nicht am Gerät.
+
 ## 2026-12-22 (Abend) — 0.1.29 veröffentlicht, Windows startet auch beim zweiten Mal richtig (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** #512 (Randabstand der Android-App aus Workflow PDF Pro) und #514 (Windows-App ohne Service Worker, `windows/bridge/ohne-worker.js`); Nachweis für Android und Windows in `docs/PULS.md`.

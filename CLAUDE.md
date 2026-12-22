@@ -38,10 +38,22 @@ Bleibt in der Begründung ein Platzhalter übrig, kommt sie vom Gerät (`mitPlat
 nur die Seitenleiste neu (`leisteStellen` in `shell.js`), nie den Inhalt; Manifest mit voller `configChanges`-Liste + `adjustResize`. **Prüfkern:** `pruefer-anhang.js` aus
 Auslieferung-Pruefer @ `1c48d1c`, `eingang.js` aus Workflow PDF Pro. **`smoke_belege`** war seit „Textebene zuerst“ veraltet (14 rot, Abschnitte E–M liefen nicht); umgestellt,
 dabei App-Fehler gefunden und behoben: die Marke „gereinigt“ lag unter dem Belegnamen. `sw.js` v322. Proben `run.mjs` (drei Abschnitte „KI-Maske“/„Eingaben“) · `smoke_ki_maske` 20 · `smoke_ki_richter` 10 ·
-`smoke_eingaben` 9 · `smoke_pruefkern` 5 · `smoke_belege` 101 · `gegenprobe_uebertrag` 23/23 (CI-Job „browser“) · Emulator-Job „umstellungen“ in `android.yml`
+`smoke_eingaben` 9 · `smoke_pruefkern` 5 · `smoke_belege` 101 · `gegenprobe_uebertrag` 32/32 (CI-Job „browser“) · Emulator-Job „umstellungen“ in `android.yml`
 (`tools/native/umstellungen-pruefen.py`: Schrift, fette Schrift, Sprache, Dunkelmodus, Größe, Drehung ohne Neustart; Gegenprobe-APK mit der alten Liste). ⚠ Grenzen: ein unbekannter Nachname ganz allein ohne Zusammenhang bleibt lesbar;
 Bilder an die Cloud-Texterkennung gehen unverdeckt (mit Rückfrage); die Netz-Frage im Mycel-Fenster und bei „Netz“ (nur mit Haken) geht im Klartext an andere Knoten; Cloud-Sprache bekommt den Ton; die eingebetteten Apps gehen nicht durch diese Tür;
-nichts am Gerät. Offen: weggelassene PDF-Seiten (wartet auf `pro-pdf-rein.js` von HS-WPP), „Text ändern“ am Ort.
+nichts am Gerät. Offen: „Text ändern“ am Ort.
+
+**Maske nachgebessert (22.12.2026, für die Fassung nach 0.1.29; nicht veröffentlicht):** „Straße des 17. Juni 5“ (Straßenwort vorn) wird verdeckt; Bindestrich-Ketten ab zwölf Strichen gehen
+als Ganzes verdeckt hinaus (`kettenVerdecken`, **vor** allen anderen Regeln: der gepinnte Kern rechnete daran mit jedem Strich doppelt so lange, 28 Striche 4,5 s); Tabellen lesen über ein bis zwei
+Leerzeilen weiter (vorher blieben dort Geburtsdaten lesbar); Wortfolgen über drei Wörter gelten als eine (vorher blieb der Nachname am Ende stehen). Gewöhnliche Belegzeilen bleiben lesbar:
+`BELEGWORT`/`MARKEN` in `namensmuster.js` (**keine Vornamen, keine gängigen Nachnamen eintragen**; lesbar nur, wenn alle Wörter bekannt sind), Sachwörter neben einem Namen (`istSachwort`), Belegnummern
+„RE-2026-0815“ (außer sie stehen in den Hand-Listen). `moeglicheAnker` wählt vor dem Verdecken aus, welche Stammdaten im Text überhaupt vorkommen können (500 Kunden 3,2 s → 0,3 s); `grob`
+übersetzt jedes Zeichen für sich – **nie eine Regel über zwei Zeichen einbauen**, sonst fallen Schreibweisen heraus. CSS: jede `dvh`-Höhe hat davor eine `vh`-Höhe (ältere WebViews). `sw.js` v325.
+
+**Stapel prüfen ohne Reste (22.12.2026, HS-WPP; für die Fassung NACH 0.1.29):** beim Schneiden zog pdf-lib über Links, Felder und Notizen unsichtbar Teile weggelassener Seiten in den Beleg. Jetzt räumt
+`assets/pro-pdf-rein.js` (Fassung 7, **byte-gleich** aus Workflow PDF Pro, Pin `assets/pro-pdf-rein-herkunft.json`, nur `node tools/pdf-rein-nachziehen.mjs --quelle … --commit …`, `--pruefen` in der CI)
+bei jedem `save()` auf; `stapelZerlegen` liefert `{ bytes, grund }`, ein Rest steht sichtbar beim Ergebnis und als `stapel.rest` am Beleg. Ohne den Baustein wird nicht zerlegt. **Schon abgelegte Belege
+werden nie umgeschrieben** (benannt: früher geschnittene können Reste tragen). `sw.js` v324. Probe `run.mjs` „nichts von weggelassenen Seiten“ (mit Gegenprobe im Lauf).
 
 **Windows: kein Service Worker in der App (22.12.2026; in 0.1.29):** ab dem zweiten Start bediente der Worker der Web-App die Seite; kam er nicht an die Dateien des Programms, fehlte die Hülle
 (kein Tresorordner, kein Speichern). Windows 0.1.28 hat den Fehler (6 von 32 Starts), nach dem Wechsel auf einen neuen Stand blieb er bis zu fünf Starts lang. `windows/bridge/ohne-worker.js` läuft

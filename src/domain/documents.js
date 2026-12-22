@@ -85,7 +85,7 @@ export async function saveBeleg(file, opt = {}) {
   // Aus „Stapel prüfen“ (09.12.2026): Name des Stapels und welcher Teil – offen, damit die Liste die Herkunft zeigt und
   // „Zurückholen“ die Teile eines Stapels findet. Inhalt (Text, Betrag, Lieferant) bleibt verschlüsselt.
   if (opt.stapel && typeof opt.stapel === 'object') {
-    rec.stapel = { name: String(opt.stapel.name || '').slice(0, 160), teil: Number(opt.stapel.teil) || 1, von: Number(opt.stapel.von) || 1, lauf: String(opt.stapel.lauf || '').slice(0, 40) };
+    rec.stapel = { name: String(opt.stapel.name || '').slice(0, 160), teil: Number(opt.stapel.teil) || 1, von: Number(opt.stapel.von) || 1, lauf: String(opt.stapel.lauf || '').slice(0, 40), ...(opt.stapel.rest ? { rest: String(opt.stapel.rest).slice(0, 40) } : {}) };
   }
   if (opt.original) {
     const ob = await readFileBytes(opt.original);

@@ -13,7 +13,7 @@
  *           statische Assets -> stale-while-revalidate (frisch beim nächsten Load).
  */
 
-const CACHE_VERSION = 'v323';
+const CACHE_VERSION = 'v325';
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter,
@@ -329,6 +329,7 @@ const CORE_ASSETS = [
   // Adresse, unter der sie geladen werden (der Vorrat vergleicht samt ?v=). pdf.js (1,5 MB) und die
   // Texterkennung (21 MB) stehen NICHT hier: der Worker legt sie beim ersten Prüfen ab.
   './assets/eingang.js?v=6',
+  './assets/pro-pdf-rein.js',
   './assets/pruefer-formate.js?v=2',
   './assets/pruefer-mail.js?v=2',
   './assets/pruefer-anhang.js?v=6',
