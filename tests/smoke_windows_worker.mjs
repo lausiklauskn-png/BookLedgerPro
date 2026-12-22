@@ -11,7 +11,7 @@ execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days
 const skript = readFileSync(process.env.BLP_OHNE_WORKER || join(W, 'windows/bridge/ohne-worker.js'), 'utf8');
 // der Worker, wie ihn 0.1.28 hatte: ohne die Ausnahme für die Windows-App; der Vorrat bleibt klein, damit die Probe kurz ist
 const alterWorker = readFileSync(join(W, 'sw.js'), 'utf8').replace("self.location.hostname === 'tauri.localhost'", 'false').replace(/const CORE_ASSETS = \[[\s\S]*?\n\];/, "const CORE_ASSETS = ['./', './index.html'];");
-const SEITE = '<!doctype html><html><head><meta charset="utf-8"><script src="./native/blp-native.js"></script></head><body><p id="da">Seite</p><script>window.__fertig = true; navigator.serviceWorker.register("./sw.js").catch((e) => { window.__abgelehnt = e.message; });</script></body></html>';
+const SEITE = '<!doctype html><html><head><meta charset="utf-8"><script src="./native/blp-native.js"></script></head><body><p id="da">Seite</p><input id="feld"><script>window.__fertig = true; navigator.serviceWorker.register("./sw.js").catch((e) => { window.__abgelehnt = e.message; });</script></body></html>';
 let huelleGeht = true, seiten = 0;
 const server = createServer({ key: readFileSync(join(tmp, 'k')), cert: readFileSync(join(tmp, 'c')) }, async (q, a) => {
   const p = new URL(q.url, 'https://x').pathname; const gib = (t, b) => { a.writeHead(200, { 'content-type': t, 'cache-control': 'no-store' }); a.end(b); };
@@ -41,7 +41,14 @@ try {
   ok('Buchung und Einstellungen unverändert, Geteiltes und Modelle bleiben, nur der alte Programm-Vorrat ist weg', z.buchung === 'Buchung 42' && z.mark === 'bleibt' && z.vorraete.slice().sort().join() === 'blpr-geteilt,blpr-lesekern-probe,transformers-cache', JSON.stringify(z));
   const vorher = seiten; await p.waitForTimeout(1200); ok('keine Schleife beim Neuladen', seiten === vorher && await p.evaluate(() => Number(sessionStorage.getItem('blp_ohne_worker'))) === 1, seiten + ' ' + vorher); await k.close();
   k = await start(); await k.addInitScript(skript); p = k.pages()[0] || await k.newPage(); await p.goto(U); await p.waitForTimeout(500); z = await zustand(p);
+  ok('mit Hülle: keine Meldung, Eingaben gehen', await p.evaluate(() => !document.querySelector('[data-ohne-huelle]') && !document.body.inert));
   ok('nächster Start: sofort sauber, ohne Neuladen', z.huelle === 'object' && !z.controller && z.angemeldet === 0 && await p.evaluate(() => sessionStorage.getItem('blp_ohne_worker')) === null, JSON.stringify(z)); await k.close();
+  // Hülle fehlt ganz ohne Worker (unbekannte Ursache): nicht still weiterlaufen
+  huelleGeht = false; k = await start(); await k.addInitScript(skript); p = k.pages()[0] || await k.newPage(); await p.goto(U); await p.waitForSelector('[data-ohne-huelle]', { timeout: 5000 }).catch(() => {});
+  const meldung = await p.evaluate(() => (document.querySelector('[data-ohne-huelle]') || {}).textContent || ''); await p.mouse.click(200, 60).catch(() => {}); await p.evaluate(() => document.getElementById('feld').focus()); await p.keyboard.type('abc');
+  ok('ohne Hülle: klare Meldung, keine Eingabe möglich', /nicht vollständig gestartet\. Bitte beenden und neu starten\./.test(meldung) && await p.evaluate(() => document.getElementById('feld').value === '' && document.body.inert), meldung);
+  huelleGeht = true; await p.click('[data-ohne-huelle] button').catch(() => {}); await p.waitForTimeout(600);
+  ok('„Neu laden“ hilft, sobald die Hülle wieder da ist', await p.evaluate(() => !!window.BLPNative && !document.querySelector('[data-ohne-huelle]'))); await k.close();
 } catch (e) { rot++; console.log('  ✗ ROT: Probe gestolpert — ' + e.message.slice(0, 600)); }
 server.close(); rmSync(tmp, { recursive: true, force: true });
 console.log(`\n— Windows ohne Worker: ${gruen} grün, ${rot} ROT —`); process.exit(rot ? 1 : 0);
