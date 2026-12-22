@@ -65,7 +65,9 @@ const REGELN = [
   ['ADRESSE', /(?<![\p{L}\p{N}])((?:Am|An der|An den|An dem|Im|In der|In den|Auf dem|Auf der|Auf den|Zum|Zur|Hinter der|Hinter dem|Unter den|Vor dem|Bei der|Beim)[ ](?:\p{Lu}[\p{Ll}-]*[ ]){0,2}\p{Lu}[\p{Ll}-]+[ ]\d{1,4}[ ]?[a-z]?)(?=[ ]*(?:[,;|·•\n]|$|\d{5}[ ]\p{Lu}))/gu, (v) => !KEINE_STRASSE.test(v)],
   ['ORT', /(?<![\p{L}\p{N}.,/-])((?:D-)?\d{5}[ ]\p{Lu}[\p{L}.-]+(?:[ ](?:(?:am|an der|bei|im|ob der)[ ])?\p{Lu}[\p{Ll}-]+){0,2})(?![\p{L}\p{N}])/gu, (v) => !KEIN_ORT.test(v)],
   // Wert auf der Zeile (oder den Zeilen) unter einer Namens-Beschriftung, höchstens bis zum nächsten Feld („Nachname: … Vorname: …“)
-  ['NAME', /(?<![\p{L}])(?:(?:Vor|Nach|Familien|Geburts)name|Name|NAME|Kontoinhaber(?:in)?|Inhaber(?:in)?|Antragsteller(?:in)?|Rechnungsempfänger(?:in)?|Zahlungspflichtige[r]?|Karteninhaber(?:in)?)[ \t]*(?::[ \t]*(?:\n[ \t]*)?|\n[ \t]*)((?![\p{L}'-]+[ ]?:)\p{Lu}[\p{L}'-]+(?:[ ,]{1,2}(?![\p{L}'-]+[ ]?:)\p{Lu}[\p{L}'-]+){0,3}(?:\n[ \t]*\p{Lu}[\p{L}'-]+(?=[ \t]*(?:\n|$)))?)/gu, (v) => !v.split(/[\s,]+/).every(istStopp)],
+  ['NAME', /(?<![\p{L}])(?:(?:Vor|Nach|Familien|Geburts)name|Name|NAME|Kontoinhaber(?:in)?|Inhaber(?:in)?|Antragsteller(?:in)?|Rechnungsempfänger(?:in)?|Zahlungspflichtige[r]?|Karteninhaber(?:in)?)[ \t]*(?::[ \t]*(?:\n[ \t]*)?|\n[ \t]*)((?![\p{L}'-]+[ ]?:)\p{Lu}[\p{L}'-]+(?:[ ,]{1,2}(?![\p{L}'-]+[ ]?:)\p{Lu}[\p{L}'-]+){0,3}(?:\n[ \t]*\p{Lu}[\p{L}'-]+(?=[ \t]*(?:\n|$)))?)/gu, (v) => !v.split(/[\s,]+/).every(istStopp),
+    // „Name: Mara Testfeld⏎Rechnung“: das Belegwort in der nächsten Zeile gehört nicht zum Namen
+    (v) => { const [a, b] = v.split(/\n\s*/); return b && /[ ,]/.test(a) && (istStopp(b) || istBelegwort(b)) ? a : v; }],
 ];
 /** Beträge („20,00“, „1.234,56 EUR“, „20 EUR“) und ein Datum gleich hinter einem Wort, das wie eine Straße endet („Stellplatz 20,00 EUR“,
  *  „Catering 12.10.2026“): keine Hausnummer, keine Telefonnummer. */
@@ -202,7 +204,7 @@ export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => '
     if (!m[3]) {
       const ende = start + w.length, allein = worte.length + marken < 2, passt = (z) => z && (gross ? /^\p{Lu}/u.test(z[1]) : m[1]);
       ZWEITE_ZEILE.lastIndex = ERSTES_WORT.lastIndex = ende; let z = ZWEITE_ZEILE.exec(t);
-      if (passt(z)) { const zw = worteVon(z[1]); if (allein && m[1] ? zw.length > 1 && zw.every(bekanntesWort) : zw.some(bekanntesWort)) z = null; }
+      if (passt(z)) { const zw = worteVon(z[1]); if (allein && m[1] && !marken ? zw.length > 1 && zw.every(bekanntesWort) : zw.some(bekanntesWort)) z = null; }
       else if (m[1] && !EIN_TEIL.test(m[1])) { z = ERSTES_WORT.exec(t); if (!passt(z) || bekanntesWort(z[1]) || !(allein || /^[ ]*(?:[\t;,|]|$)/.test(t.slice(ende + z[0].length, ende + z[0].length + 9)))) z = null; } else z = null;
       if (z) { w += z[0]; worte = worteVon(w); }
     }

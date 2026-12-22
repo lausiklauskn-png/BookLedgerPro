@@ -1,5 +1,11 @@
 # Sitzungs-Log
 
+## 2026-12-22 (Nacht) — 0.1.32: Funde der unabhängigen Maskenprüfung behoben (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Namen hinter Beschriftung und Anrede vollständig (zwei Zeilen, zwei Leerzeichen, Klammern, „Herr von“, „HERR“); Firmen, Behörden, „k. A.“ und Belegwörter bleiben lesbar; Angebotsplaner durch die Maske von BookLedgerPro; Laufzeit langer Listen nicht mehr quadratisch; Zufallsvergleich mit 0.1.31 als feste Probe; `smoke_apps`, `smoke_handnamen`, `smoke_frage` neu in der CI.
+**Stand:** `run.mjs` 3556/0 · Zufallsvergleich mit sieben Startzahlen (je 12 000 bis 20 000 Texte) ohne Rückschritt, Name lesbar in 6411 statt 13406 von 20 000 (der Rest: Namen ohne Beschriftung oder Anrede, klein hinter einer Rolle) · `smoke_ki_maske` 29 · `smoke_belege` 101 · `smoke_frage` 16 · `smoke_handnamen` 21 · `smoke_ki_richter` 10 · `smoke_apps` 28 · `smoke_design` 92. Gegenproben: voller Lauf 99 von 104, danach die offenen und geänderten Fälle geschärft, 12 von 12; der volle Lauf auf dem Endstand läuft in der CI.
+**Nächstes:** Nachprüfung durch HS-WPP; Lesekern-Pin auf Workflow-PDF-Pro-main; nach dem Merge Basic. **Offene Grenzen:** nichts am Gerät geprüft; keine echte KI-Antwort im Angebotsplaner (Gegenseite gestellt).
+
 ## 2026-12-22 (Nacht) — Fremdsprachiger Text: erst fragen, dann an die KI (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Maske an erfundenen Belegen in neun Sprachen gemessen (Fälle an WPP-B3 gegeben); Zwischenlösung: Rückfrage in der einen Sendestelle (`fremdsprache.js`, `kiTor.js`, `fremdHalt`). `sw.js` v329.

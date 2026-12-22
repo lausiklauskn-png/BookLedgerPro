@@ -66,3 +66,10 @@ eigenen Fenstern, gleicher Ursprung), Offline-Vorrat aus HERKUNFT.json. Reine He
   BLPs eigenen. Nichts geht beim Laden ins Netz.
 - Needs → Calculate (Bedarfsanalyse als Angebot) ist nicht gebaut (braucht ein Lesen in Calculate — dort pflegen).
 - Die native BLP-App (später) bekommt die Kopien im Paket und einen eigenen Datenbestand; Austausch dann per Sicherung.
+
+## KI im Angebotsplaner (22.12.2026)
+
+„Mit KI lesen“ und „Zuordnung mit KI“ gehen vorher durch die Maske von BookLedgerPro mit allen Kunden, Mitarbeitern und Hand-Listen
+(`apps/blp-bruecke.js` → `src/ai/appMaske.js`). Danach verdeckt die App wie bisher Beträge, Daten und Nummern. Was hinausgeht, steht vorher
+im Kasten „Geht hinaus (verdeckt)“. Im eigenen Fenster fehlen die Stammdaten, dort geht nichts an die KI. Die Preis-Recherche schickt nur
+Produktangaben (Vorlage, Menge, Maße, Material) und geht nicht durch die Maske. Probe: `tests/smoke_apps.mjs`.
