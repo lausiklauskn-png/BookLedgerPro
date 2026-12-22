@@ -8647,6 +8647,17 @@ await section('KI-Maske: eine Tür für alle Textwege, Maskenkern gepinnt', asyn
   ok('„nichts verlässt das Gerät“ steht nicht mehr fest am Hinweis zur Textebene', !/'beleg\.textebene': '[^']*(verlässt das Gerät|leaves the device)/.test(i18n) && ['beleg.kiNichts', 'beleg.kiVerdeckt', 'beleg.kiOffen'].every((x) => (i18n.match(new RegExp(`'${x.replace('.', '\\.')}'`, 'g')) || []).length === 2));
 });
 
+await section('KI-Maske: überwiegend fremdsprachiger Text geht nur nach Rückfrage hinaus', async () => {
+  const { istFremdsprachig } = await import('../src/ai/fremdsprache.js');
+  for (const [n, t] of [['Englisch', 'INVOICE\nBill to: Eleanor Whitcombe\n14 Maple Street\nTotal due 119.00 GBP'], ['Englisch, ein Satz', 'Please refund 50.00 EUR to Eleanor Whitcombe'], ['Russisch', 'Квитанция\nПолучено от Арсений Вымышленский. Сумма 45,00 EUR'], ['Russisch, zwei Wörter', 'ИНН 770099012345'], ['Ukrainisch', 'РАХУНОК\nПлатник: Остап Вигаданський'], ['Polnisch', 'Proszę zwrócić Zbigniew Przykładowski 50,00 EUR'],
+    ['Türkisch', 'FATURA\nAlıcı: Kerem Örnekoğlu\nToplam 119,00 EUR'], ['Französisch', '12 rue des Tilleuls, 75999 Exempleville'], ['Spanisch', 'Rogamos devolver 50,00 EUR a Lucía Inventada'], ['Italienisch', 'Si prega di rimborsare 50,00 EUR a Ginevra Inventati'], ['Arabisch', 'فاتورة رقم 12'], ['Griechisch', 'Απόδειξη 45,00 EUR']]) ok('fremd: ' + n, istFremdsprachig(t), t);
+  for (const t of ['Rechnung RE-2026-0815\nBüromaterial 11,90 EUR', 'REWE\nMilch 1,29\nBrot 2,49\nSumme 3,78', 'Miete Oktober 2026 890,00 EUR', 'Amazon Prime Mitgliedschaft 8,99', 'Office Paket Online Service 12,00 EUR', 'Café Crème 3,20', 'Tankstelle Shell Super 45,00', 'Mara Mustermann', 'Šimek GmbH Rechnung 12', 'Software Update License Key, Rechnung und Lieferung', '12,00 EUR', '', 'Honorar für den Übersetzer (russisch): счёт, Rechnung 12 vom 01.10.2026 über 200,00 EUR netto']) ok('deutsch oder ohne Sprache: ' + (t.split('\n')[0] || '(leer)'), !istFremdsprachig(t), t);
+  const L = (f) => _readSpore(new URL('../' + f, import.meta.url), 'utf8'), mi = L('src/ai/mistral.js'), tor = L('src/ai/kiTor.js'), i18n = L('src/ui/i18n.js');
+  ok('die Rückfrage steht in der einen Sendestelle, vor dem Netzaufruf, und vor „gesendet“', /await fremdFreigabe\(v\);[^\n]*\n\s*const res = await fetch\(/.test(mi) && /await fremdFreigabe\(v\);\s*gesendet = true;/.test(mi));
+  ok('nur ein ausdrückliches Ja gilt; gemerkt wird die Prüfsumme, nie der Text', /=== true; \} catch \{ ja = false; \}\s*if \(!ja\) throw new KiSperre/.test(tor) && /_erlaubt\.add\(x\.s\)/.test(tor) && !/_erlaubt\.add\([^)]*text/.test(tor));
+  ok('Texte auf Deutsch und Englisch, im Vorrat', ['fremdTitel', 'fremdText', 'fremdZeigen', 'fremdSchluss', 'fremdNein'].every((k) => (i18n.match(new RegExp(`'beleg\\.${k}'`, 'g')) || []).length === 2) && L('sw.js').includes("'./src/ai/fremdsprache.js'"));
+});
+
 await section('Eingaben bleiben: Seitenleiste und Android-Umstellungen', () => {
   const sh = _readSpore(new URL('../src/ui/shell.js', import.meta.url), 'utf8');
   ok('neue Fensterbreite und Klapp-Knopf stellen nur die Leiste neu', /_teilbildMql\.onchange = \(\) => \{ if \(!leisteGewuenscht\(\)\) leisteStellen\(\); \};/.test(sh) && /ignore \*\/ \} leisteStellen\(\); \}/.test(sh));

@@ -2,9 +2,10 @@
 
 ## In Arbeit: für 0.1.31 (22. Dezember 2026; Entwurf, nicht veröffentlicht, nur auf Klaus' neues Ja)
 
-App-Fassung noch 0.1.30, `sw.js` v328. **Was ist neu (Text für Klaus):**
+App-Fassung noch 0.1.30, `sw.js` v329. **Was ist neu (Text für Klaus):**
 - Zeilen wie „Rechnung 01-12-26 45,00“ oder „45,00 01-12-26“ halten die KI nicht mehr auf. Auch ein Betrag, der zufällig wie eine gespeicherte Telefonnummer aussieht, sperrt nichts mehr.
 - Gespeicherte Telefonnummern werden auch ohne die führende 0 verdeckt.
+- Ist ein Text überwiegend nicht auf Deutsch, fragt die App, bevor er an die KI geht. In anderen Sprachen kann sie persönliche Angaben noch nicht sicher verdecken.
 **Zurückgehalten (HS-WPP 22.12.):** 0.1.31 wartet auf Workflow PDF Pro 1.0.33. Weitere Telefon-Schreibweisen (auch unbekannte Nummern mit acht oder neun Ziffern hinter „Rückruf“) und „Text ändern“ am Ort kommen gleich mit hinein; danach Fassung erhöhen.
 
 ## Stand: 0.1.30 veröffentlicht, 22. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro, Klaus' Ja dort)

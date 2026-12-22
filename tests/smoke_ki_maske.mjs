@@ -92,6 +92,29 @@ await probe('KI-Maske', '', SEITE, async ({ page, ok, start }) => {
   raus.length = 0; antwort = 'ok'; await page.evaluate(() => window.__p.erklaereSteuer('USt-VA: Umsätze 19% (Kz81) 12.345,00 €; Zahllast (Kz83) 1.980,00 €.'));
   ok('Summen unverändert gesendet', raus.length === 1 && nutzer().includes('(Kz81) 12.345,00 €; Zahllast (Kz83) 1.980,00 €.'), nutzer().slice(-200));
 
+  console.log('\nF2 · Fremdsprachiger Text: erst fragen');
+  antwort = '{"konto":"4980","richtung":"ausgabe"}'; raus.length = 0;
+  const EN = 'INVOICE\nBill to: Eleanor Whitcombe\n14 Maple Street\nLondon\nOffice supplies, total due 119.00 EUR';
+  const starte = (t) => page.evaluate((x) => { window.__k = null; window.__p.categorize(x, window.__p.idx).then((r) => { window.__k = r; }); }, t), fertig = async () => { await page.waitForFunction(() => window.__k, null, { timeout: 10000 }); return page.evaluate(() => window.__k); };
+  const halt = page.locator('[data-fremd-halt]');
+  await starte(EN); await halt.waitFor({ timeout: 10000 });
+  ok('das Fenster kommt, bevor etwas gesendet ist, und zeigt den verdeckten Text', raus.length === 0 && /Office supplies/.test(await page.locator('[data-fremd-text]').textContent()) && !/Whitcombe/.test(await page.locator('[data-fremd-text]').textContent()));
+  await page.click('[data-fremd-nein]'); const nein = await fertig();
+  ok('„Nicht senden“: nichts gesendet, das Gerät entscheidet', raus.length === 0 && nein.quelle === 'heuristik' && nein.gesendet === false, JSON.stringify(nein));
+  await starte(EN); await halt.waitFor({ timeout: 10000 }); await page.keyboard.press('Escape'); const esc = await fertig();
+  ok('Esc ist ein Nein', raus.length === 0 && esc.gesendet === false && await halt.count() === 0);
+  await starte(EN); await halt.waitFor({ timeout: 10000 }); await page.click('[data-fremd-ja]'); const ja = await fertig();
+  ok('„Trotzdem senden“: eine Anfrage, Bekanntes bleibt verdeckt', raus.length === 1 && ja.gesendet === true && !/Whitcombe/.test(nutzer()), nutzer().slice(-300));
+  await starte(EN); await fertig();
+  ok('derselbe Text wird nicht zweimal gefragt, ein anderer schon', raus.length === 2 && await halt.count() === 0);
+  await starte('Квитанция\nПолучено от Арсений Вымышленский\nСумма 45,00 EUR'); await halt.waitFor({ timeout: 10000 }); await page.click('[data-fremd-nein]'); await fertig();
+  ok('kyrillisch: gefragt, nichts gesendet', raus.length === 2);
+  const direkt = page.evaluate((t) => window.__p.chat([{ role: 'user', content: t }]).then(() => 'gesendet', (e) => e.name + ': ' + e.message), 'Please pay the invoice of Oliver Fairbanks');
+  await halt.waitFor({ timeout: 10000 }); await page.click('[data-fremd-nein]');
+  ok('auch jeder andere Weg (chat) fragt; die Meldung nennt den Text nicht', /^KiSperre: Der Text ist überwiegend nicht deutsch/.test(await direkt) && !/Fairbanks/.test(await direkt) && raus.length === 2, await direkt);
+  await starte('Rechnung Büromaterial 11,90 EUR'); await fertig();
+  ok('deutscher Text geht ohne Rückfrage', raus.length === 3 && await halt.count() === 0);
+
   console.log('\nG · Im Zweifel nichts senden');
   raus.length = 0;
   ok('nicht Vorbereitetes nimmt die Sendestelle nicht an', await page.evaluate(() => window.__p.sendeVorbereitet({ nachrichten: [{ role: 'user', content: 'x' }], daten: [], map: [] }).then(() => false, () => true)) && raus.length === 0);

@@ -11,7 +11,7 @@ import { getAiConfig } from './aiConfig.js';
 import { KONTOART, istRahmenKonto } from '../domain/accounts.js';
 import { categorize as heuristicCategorize } from './categorize.js';
 import { ki, fest, daten } from './maske.js';
-import { vorbereiten, istVorbereitet, zurueck } from './kiTor.js';
+import { vorbereiten, istVorbereitet, fremdFreigabe, zurueck } from './kiTor.js';
 
 export const MISTRAL_BASE = 'https://api.mistral.ai/v1';
 
@@ -81,6 +81,7 @@ export async function sendeVorbereitet(v, { maxTokens = 400, temperature = 0 } =
   const messages = v.nachrichten;
   const cfg = await getAiConfig();
   if (!cfg.mistralKey) throw new Error('Kein Mistral-Schlüssel hinterlegt (EU)');
+  await fremdFreigabe(v);   // fremdsprachiger Text: nur nach ausdrücklichem Ja, sonst wirft es hier
   const res = await fetch(`${MISTRAL_BASE}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.mistralKey },
@@ -114,6 +115,7 @@ export async function categorize(text, kontoIndex, opts = {}) {
     try {
       const konten = Object.values(kontoIndex);
       const v = await vorbereiten(buildClassifyMessages(text, konten));
+      await fremdFreigabe(v);
       gesendet = true;
       const content = await sendeVorbereitet(v, { maxTokens: 60 });
       const kat = resolveKategorie(parseClassify(content), kontoIndex);

@@ -123,6 +123,22 @@ export async function textHalt(zeilen) {
   return w || 'lokal';   // Esc = nichts zusätzlich hinaus
 }
 
+/** Halt: der Text ist überwiegend nicht deutsch, die Maske verdeckt darin noch nicht sicher (ai/kiTor.js). verdeckt = die Texte, wie sie hinausgingen. → true nur bei „Trotzdem senden“ */
+export async function fremdHalt(verdeckt) {
+  const w = await dialog(t('beleg.fremdTitel'), [
+    el('p', { text: t('beleg.fremdText') }),
+    el('details', { class: 'hinweis pseudonym-info' }, [
+      el('summary', { class: 'small', text: t('beleg.fremdZeigen') }),
+      el('pre', { class: 'mono small pseudonym-preview', 'data-fremd-text': '', text: (verdeckt || []).join('\n\n').slice(0, 6000) }),
+    ]),
+    el('p', { class: 'small', text: t('beleg.fremdSchluss') }),
+  ], [
+    { text: t('beleg.trotzdem'), wert: true, data: 'data-fremd-ja' },
+    { text: t('beleg.fremdNein'), wert: false, primaer: true, data: 'data-fremd-nein' },
+  ], { 'data-fremd-halt': '' });
+  return w === true;   // Esc = nichts geht hinaus
+}
+
 /**
  * Der Prüfbericht eines Belegs. aktionen: {erneut: async () => void}
  * @param {object|null} p  Ergebnis der Prüfung (null = noch nie geprüft)
