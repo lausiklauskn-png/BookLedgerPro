@@ -31,7 +31,7 @@ $registration = Get-ItemProperty 'HKCU:\Software\Classes\Applications\bookledger
 if (!$registration.'(default)'.Contains('bookledgerpro.exe')) { throw '„Öffnen mit“ ist nicht eingetragen.' }
 # NUR MESSUNG: alter Stand mit aktivem Worker, dann neuer Stand darüber installiert, danach fünf Starts. Sechs Runden.
 $je = @{}
-foreach ($n in 1..6) {
+foreach ($n in 1..10) {
   Get-ChildItem $env:LOCALAPPDATA,$env:APPDATA -Directory | Where-Object { $_.Name -match 'bookledger' -and $_.FullName -ne $appDir } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
   Run-Setup (Resolve-Path 'alt/alt-setup.exe').Path
   try { Phase 'kurz12000' } catch { Write-Output "WECHSEL $n ERSTER START ALT ROT: $_"; continue }

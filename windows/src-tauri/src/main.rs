@@ -43,6 +43,7 @@ fn main(){
                 .title("BookLedgerPro").inner_size(1280.,860.).min_inner_size(360.,480.).use_https_scheme(true)
                 .devtools(cfg!(feature="messprobe")).disable_drag_drop_handler()
                 .additional_browser_args(host::BROWSER_ARGS)
+                .initialization_script(include_str!("../../bridge/ohne-worker.js"))   // zuerst: ein Service Worker älterer Fassungen wird abgemeldet
                 .initialization_script(include_str!("../../bridge/capacitor-tauri.js").replace("__BLP_SESSION_TOKEN__",&serde_json::to_string(&host.session).unwrap()))
                 // Eigene Seiten bleiben im Fenster; Adressen nach draußen gehen an den Browser bzw. das Mailprogramm, nie in dieses Fenster.
                 .on_navigation(|url|{
