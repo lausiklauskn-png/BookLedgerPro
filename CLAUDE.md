@@ -21,7 +21,10 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
-**Übertrag aus Workflow PDF Pro: KI-Maske, Eingaben, Prüfkern (22.12.2026, Freigabe von Klaus, geleitet von HS-WPP; nicht veröffentlicht, kommt mit 0.1.29 / Code 30):**
+**0.1.29 veröffentlicht 22.12.2026** (Klaus' Ja über HS-WPP; Android Code 30 `798dcfea…dc17` aus `48963d2`, Windows `a7430c7d…fee8` aus `5ec6581`, eigener Server; Inhalt #510–#512, unter Windows dazu #514);
+Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.30** nur auf Klaus' neues Ja. Nicht am Gerät.
+
+**Übertrag aus Workflow PDF Pro: KI-Maske, Eingaben, Prüfkern (22.12.2026, Freigabe von Klaus, geleitet von HS-WPP; in 0.1.29):**
 **Maske – eine Tür für jeden Text an die KI:** `chat()` in `src/ai/mistral.js` → `src/ai/kiTor.js` (`vorbereiten`, lädt Stammdaten) → `src/ai/maske.js` (reine Rechnung);
 `sendeVorbereitet` nimmt nur an, was `vorbereiten` geliefert hat. Nachrichten baut man mit ``ki`…${angabe}…` ``: was im Quelltext steht, bleibt, **alles Eingesetzte wird
 verdeckt** (`fest()` nur für Texte aus dem Programm: Kontenrahmen, Rechtsregeln, Summen; `daten(x, { art: 'datei', max })`). Fehler, unlesbare Stammdaten oder ein noch lesbarer
@@ -40,13 +43,13 @@ dabei App-Fehler gefunden und behoben: die Marke „gereinigt“ lag unter dem B
 Bilder an die Cloud-Texterkennung gehen unverdeckt (mit Rückfrage); die Netz-Frage im Mycel-Fenster und bei „Netz“ (nur mit Haken) geht im Klartext an andere Knoten; Cloud-Sprache bekommt den Ton; die eingebetteten Apps gehen nicht durch diese Tür;
 nichts am Gerät. Offen: weggelassene PDF-Seiten (wartet auf `pro-pdf-rein.js` von HS-WPP), „Text ändern“ am Ort.
 
-**Windows: kein Service Worker in der App (22.12.2026; kommt mit 0.1.29):** ab dem zweiten Start bediente der Worker der Web-App die Seite; kam er nicht an die Dateien des Programms, fehlte die Hülle
+**Windows: kein Service Worker in der App (22.12.2026; in 0.1.29):** ab dem zweiten Start bediente der Worker der Web-App die Seite; kam er nicht an die Dateien des Programms, fehlte die Hülle
 (kein Tresorordner, kein Speichern). Windows 0.1.28 hat den Fehler (6 von 32 Starts), nach dem Wechsel auf einen neuen Stand blieb er bis zu fünf Starts lang. `windows/bridge/ohne-worker.js` läuft
 zuerst in jeder Seite: meldet Worker ab, lädt einmal neu, lässt keinen neuen zu; `sw.js` übernimmt unter `tauri.localhost` nichts. IndexedDB, localStorage und Modell-Vorräte bleiben unberührt. Fehlt die Hülle trotzdem, steht eine
 Meldung über der App und sie nimmt keine Eingaben an. **`windows-release.yml` baut nur
 mit grünem Check „windows“ auf genau dem Stand** (sonst `windows.yml` von Hand starten). Probe `tests/smoke_windows_worker.mjs` 9 (Job „engine“), dazu zweiter Start in `installed.mjs`.
 
-**Ränder des Systems – Android-Tasten (Klaus 22.12.2026 über HS-WPP; nicht veröffentlicht, kommt mit 0.1.29 / Code 30):** nichts Bedienbares liegt unter Statuszeile,
+**Ränder des Systems – Android-Tasten (Klaus 22.12.2026 über HS-WPP; in 0.1.29):** nichts Bedienbares liegt unter Statuszeile,
 Drei-Tasten-Leiste (hoch unten, quer seitlich), Wischleiste oder Kameraloch. **Ein Abstandswert**, Namen in allen Pro-Apps gleich: `--sicher-oben/-unten/-links/-rechts` in
 `assets/tokens.css` (`max(env(…), var(--safe-area-inset-…))`, der zweite Teil für ältere WebViews über Capacitor); **kein Blatt liest `env(safe-area-inset-*)` selbst**
 (`run.mjs`). Regeln am Ende von `assets/app.css`, `assets/sbkim-blp.css` (Kanon-Module unverändert), `assets/wfpdf/scanner.css`, Hinweis in `native/blp-native.js`; `.pros` nur über
@@ -57,7 +60,7 @@ statt am Fenster, sonst schöbe er in freien Fenstern unter Android 12 (DeX) die
 das Startbild mit Drei-Tasten-Leiste (Bilder im Anhang `raender`). ⚠ Grenzen: in der PWA lassen sich Lampenleiste und Mycel-Knopf von Hand unter die Tasten ziehen (Sage-Kanon);
 nicht am Gerät.
 
-**0.1.28 – Test-Modus ohne ☑, ein ⓘ, Fassung sichtbar + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über die Hauptsitzung/Leitsitzung M 10.12.2026; **Windows 0.1.28 veröffentlicht 10.12.2026** (Lauf 48475411295), Android 0.1.28 nie; nächste Fassung 0.1.29):**
+**0.1.28 – Test-Modus ohne ☑, ein ⓘ, Fassung sichtbar + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über die Hauptsitzung/Leitsitzung M 10.12.2026; **Windows 0.1.28 veröffentlicht 10.12.2026** (Lauf 48475411295), Android 0.1.28 nie):**
 Name bleibt **„Test“** (Klaus hat „Übungs-Tresor“ zurückgenommen). Das „🧪“ wurde von `strich.js` als Kästchen mit Haken gezeichnet (las sich wie „eingeschaltet“) – aus
 `test.open`/`test.title`/`settings.test` entfernt; Banner im aktiven Test unverändert. Seite „Tests“: **ein** ⓘ direkt an der Überschrift mit **einem** zusammengefassten Satz
 (`test.info`, Wortlaut von M6/Basic; `src/ui/schlank.js`: auf der `.lock-card` gehört jeder Erklärsatz zum ⓘ an der `h1`). **Fassung sichtbar:** Sperrbildschirm unter dem

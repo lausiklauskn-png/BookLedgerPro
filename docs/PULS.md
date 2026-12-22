@@ -1,6 +1,18 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## 0.1.29 bereit zur Freigabe (22. Dezember 2026; #510 und #511 noch Entwurf, veröffentlicht wird nur auf Klaus' Wort)
+## Stand: 0.1.29 veröffentlicht, 22. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro, Klaus' Ja dort)
+
+**BookLedgerPro 0.1.29** (Android Code 30, Windows gleich, `sw.js` v323), Inhalt #510, #511, #512, unter Windows dazu #514.
+- **Android:** main `48963d2`, Lauf 51104318953, Release `v0.1.29`, `BookLedgerPro-0.1.29.apk`, 105 979 306 B, SHA-256
+  `798dcfea86b79f8c4efff4ca2c0bacae82611ea7759776c0c29945615a7bdc17` (bei GitHub gegengelesen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.29.apk`.
+- **Windows:** main `5ec6581`, Lauf 51115695312, `BookLedgerPro-Windows-0.1.29-x64-setup.exe`, 118 211 187 B, SHA-256
+  `a7430c7d0e6bbb65a1e27c9519d1f2747cd1060b4621966e82c66a67cda8fee8`, eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.29-x64-setup.exe`.
+  Der Lauf hat die Unterschrift von `aktuell-windows.json` geprüft und die Datei von außen geladen, Prüfsumme gleich.
+- **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus den Sitzungen gesperrt, die Downloads dort wurden nur im Lauf nachgelesen.
+
+**Nicht erneut auslösen, nächste Fassung 0.1.30** – nur auf Klaus' neues Ja.
+**Windows, zweiter Start:** 0.1.28 fehlten in 11 von 30 Starts Tresorordner und Speichern; mit dem neuen Startskript in 0 von 150 (Messung in der CI, Wechsel von alt auf neu).
+**Nächstes:** #513 (Seiten aus PDFs ohne Rest) und #515 (KI-Maske nachgebessert) auf main; Klaus schaut am Gerät (hoch und quer, Drei-Tasten-Leiste) und am PC; danach BookLedger-Basic.
 
 **Warum nicht 0.1.28:** Windows 0.1.28 ist seit 10.12.2026 mit älterem Inhalt auf dem Update-Server (Lauf 48475411295, Commit `970707f`,
 `BookLedgerPro-Windows-0.1.28-x64-setup.exe`, 118 139 192 B; der Nachweis fehlte hier). Android 0.1.28 gab es nie, dort ist 0.1.27 die letzte. Eine höhere Nummer erreicht alle.
@@ -14,7 +26,6 @@ Android Code 30, Windows gleich, `sw.js` v323. **Was ist neu in 0.1.29 (Text fü
 - „Test-Modus“ ohne Häkchen-Kästchen, ein ⓘ auf der Seite „Tests“, die Fassung steht am Sperrbildschirm und in der Kopfzeile.
 - Eine fast leere Seite wird beim Lesen nicht mehr schwarz.
 **WebView:** Emulator hier 124; ohne `viewport-fit=cover` rückt Capacitor die Seite in jeder WebView auf demselben Weg ein. Workflow PDF Pro hat diesen Weg nach Angabe von HS-WPP auf API 36/37 mit WebView 145 hochkant grün gemessen.
-**Reihenfolge nach dem Ja:** #510 (erledigt, `719b738`), dann #511 auf main · CI auf main grün · `android-release.yml` (Tag `v0.1.29`, Commit = main) · danach `windows-release.yml` · Downloads mit SHA-256 nachlesen · hier eintragen.
 
 ## Stand: Android-Tasten verdecken nichts mehr (22. Dezember 2026, Klaus über HS-WPP; eigener Entwurfs-PR auf dem Übertrag, nicht veröffentlicht)
 
