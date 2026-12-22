@@ -40,6 +40,11 @@ dabei App-Fehler gefunden und behoben: die Marke „gereinigt“ lag unter dem B
 Bilder an die Cloud-Texterkennung gehen unverdeckt (mit Rückfrage); die Netz-Frage im Mycel-Fenster und bei „Netz“ (nur mit Haken) geht im Klartext an andere Knoten; Cloud-Sprache bekommt den Ton; die eingebetteten Apps gehen nicht durch diese Tür;
 nichts am Gerät. Offen: weggelassene PDF-Seiten (wartet auf `pro-pdf-rein.js` von HS-WPP), „Text ändern“ am Ort.
 
+**Windows: kein Service Worker in der App (22.12.2026; kommt mit 0.1.29):** ab dem zweiten Start bediente der Worker der Web-App die Seite; kam er nicht an die Dateien des Programms, fehlte die Hülle
+(kein Tresorordner, kein Speichern). Windows 0.1.28 hat den Fehler (6 von 32 Starts), nach dem Wechsel auf einen neuen Stand blieb er bis zu fünf Starts lang. `windows/bridge/ohne-worker.js` läuft
+zuerst in jeder Seite: meldet Worker ab, lädt einmal neu, lässt keinen neuen zu; `sw.js` übernimmt unter `tauri.localhost` nichts. IndexedDB und localStorage bleiben unberührt. **`windows-release.yml` baut nur
+mit grünem Check „windows“ auf genau dem Stand** (sonst `windows.yml` von Hand starten). Probe `tests/smoke_windows_worker.mjs` 6 (Job „engine“), dazu zweiter Start in `installed.mjs`.
+
 **Ränder des Systems – Android-Tasten (Klaus 22.12.2026 über HS-WPP; nicht veröffentlicht, kommt mit 0.1.29 / Code 30):** nichts Bedienbares liegt unter Statuszeile,
 Drei-Tasten-Leiste (hoch unten, quer seitlich), Wischleiste oder Kameraloch. **Ein Abstandswert**, Namen in allen Pro-Apps gleich: `--sicher-oben/-unten/-links/-rechts` in
 `assets/tokens.css` (`max(env(…), var(--safe-area-inset-…))`, der zweite Teil für ältere WebViews über Capacitor); **kein Blatt liest `env(safe-area-inset-*)` selbst**

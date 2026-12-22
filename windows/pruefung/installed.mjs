@@ -87,10 +87,10 @@ try{
     const abbruch=await mitDialog(()=>{window.__probe=null;BLPNative.tresor.passwortAendern().then(v=>window.__probe=v,e=>window.__probe={fehler:e.code||'x'});},async d=>{await d.locator('#cancel').click();});
     ok('Abbrechen im Passwort-Fenster ändert nichts',abbruch.abgebrochen===true);
   }
-  // Der Service Worker der Web-App ist beim nächsten Start aktiv: hier abwarten, damit der zweite Start immer MIT ihm geprüft wird (22.12.2026:
-  // sonst hing es vom Zufall ab, und der Fehler „zweiter Start ohne Hülle“ fiel nur manchmal auf).
-  if(phase==='erste')console.log('Service Worker am Ende des ersten Starts: '+await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready.then(r=>r.active?r.active.state:'ohne'),new Promise(r=>setTimeout(()=>r('nicht bereit'),60000))])));
-  else console.log('Zweiter Start unter dem Service Worker: '+await page.evaluate(()=>!!navigator.serviceWorker.controller));
+  // 22.12.2026: in der Windows-App darf kein Service Worker laufen, sonst fehlt nach einem Start oft die Hülle (windows/bridge/ohne-worker.js).
+  await pause(3000);
+  ok('kein Service Worker in der App',await page.evaluate(async()=>!navigator.serviceWorker.controller&&(await navigator.serviceWorker.getRegistrations()).length===0));
+  ok('alle Dateien der Hülle kamen aus dem Programm',await page.evaluate(()=>{const l=performance.getEntriesByType('resource').filter(e=>e.name.includes('/native/'));return l.length>5&&l.every(e=>e.responseStatus===200&&e.workerStart===0);}));
   ok('keine Skriptfehler in der Seite',report.fehler.length===0);
 }catch(error){report.fehler.push(String(error.stack||error.message));process.exitCode=1;console.error(error);
   // Befund für das Lauf-Protokoll (das Anhang-Paket ist nicht überall abrufbar): welche Seiten offen sind und was die Hauptseite zeigt.

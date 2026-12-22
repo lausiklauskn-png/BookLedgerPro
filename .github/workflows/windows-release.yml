@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  checks: read
 
 concurrency:
   group: windows-release
@@ -25,6 +26,17 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
+      # 22.12.2026: Windows 0.1.28 ging hinaus, obwohl die Prüfung „installiert, zweiter Start“ (windows.yml) auf demselben Stand rot war.
+      # Ohne grünen Check „windows“ auf genau diesem Commit wird nichts gebaut. Fehlt er: windows.yml von Hand auf main starten.
+      - name: Grüne Windows-Prüfung auf genau diesem Stand verlangen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          stand=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=windows&filter=latest" --jq '[.check_runs[]|.conclusion]|join(",")')
+          echo "Check windows auf $GITHUB_SHA: ${stand:-fehlt}"
+          [ "$stand" = success ] || { echo "::error::Kein grüner Check „windows“ auf diesem Stand"; exit 1; }
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
