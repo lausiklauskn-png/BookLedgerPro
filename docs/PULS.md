@@ -13,7 +13,8 @@ Android Code 30, Windows gleich, `sw.js` v323. **Was ist neu in 0.1.29 (Text fü
 - Die Datei-Prüfung hält senkrechte Schrift am Rand nicht mehr für versteckten Text.
 - „Test-Modus“ ohne Häkchen-Kästchen, ein ⓘ auf der Seite „Tests“, die Fassung steht am Sperrbildschirm und in der Kopfzeile.
 - Eine fast leere Seite wird beim Lesen nicht mehr schwarz.
-**Reihenfolge nach dem Ja:** #510, dann #511 auf main · CI auf main grün · `android-release.yml` (Tag `v0.1.29`, Commit = main) · danach `windows-release.yml` · Downloads mit SHA-256 nachlesen · hier eintragen.
+**WebView:** Emulator hier 124; ohne `viewport-fit=cover` rückt Capacitor die Seite in jeder WebView auf demselben Weg ein. Workflow PDF Pro hat diesen Weg nach Angabe von HS-WPP auf API 36/37 mit WebView 145 hochkant grün gemessen.
+**Reihenfolge nach dem Ja:** #510 (erledigt, `719b738`), dann #511 auf main · CI auf main grün · `android-release.yml` (Tag `v0.1.29`, Commit = main) · danach `windows-release.yml` · Downloads mit SHA-256 nachlesen · hier eintragen.
 
 ## Stand: Android-Tasten verdecken nichts mehr (22. Dezember 2026, Klaus über HS-WPP; eigener Entwurfs-PR auf dem Übertrag, nicht veröffentlicht)
 
