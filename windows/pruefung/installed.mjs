@@ -41,6 +41,7 @@ try{
   ok('Spracherkennung antwortet (ob ein Mikrofon da ist, hängt vom Rechner ab)',typeof (await call('BlpSpeech','verfuegbar')).verfuegbar==='boolean');
   ok('Schließen-Frage ist eingehängt',await page.evaluate(()=>typeof window.__blpSchliessen==='function'));
   console.log('Startseite ('+phase+'): '+await page.evaluate(()=>JSON.stringify(performance.getEntriesByType('navigation').map(e=>({status:e.responseStatus,workerStart:Math.round(e.workerStart),lieferung:e.deliveryType,uebertragen:e.transferSize})))));
+  console.log('Neu geladen ('+phase+'): '+await page.evaluate(()=>sessionStorage.getItem('blp_ohne_worker')));
   console.log('Worker am Anfang ('+phase+'): '+await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return JSON.stringify({controller:!!navigator.serviceWorker.controller,installiert:!!r?.installing,wartet:!!r?.waiting,aktiv:r?.active?.state});}));
   if(phase.startsWith('kurz')){await pause(Number(phase.slice(4)));}
   else if(phase==='huelle'){/* nur: ist die Hülle da? (oben geprüft) */}
@@ -98,7 +99,7 @@ try{
   try{
     console.error('Seiten: '+JSON.stringify(seiten().map(p=>p.url())));
     if(page){const befund=await Promise.race([page.evaluate(()=>({url:location.href,bereit:document.readyState,nativ:typeof window.BLPNative,cap:typeof window.Capacitor,
-      worker:!!(navigator.serviceWorker&&navigator.serviceWorker.controller),huelle:performance.getEntriesByType('resource').filter(e=>e.name.includes('/native/')).map(e=>e.name.split('/').pop().split('?')[0]+' '+e.responseStatus+' '+e.workerStart.toFixed(0)),skripte:[...document.scripts].filter(x=>x.src.includes('/native/')).length,nav:performance.getEntriesByType('navigation').map(e=>({art:e.type,status:e.responseStatus,workerStart:Math.round(e.workerStart),lieferung:e.deliveryType,uebertragen:e.transferSize,groesse:e.encodedBodySize})),index:document.documentElement.outerHTML.includes('native/blp-native.js'),nichtOk:performance.getEntriesByType('resource').filter(e=>e.responseStatus>=400||e.responseStatus===0).map(e=>e.name.split('/').pop()+' '+e.responseStatus).slice(0,12),
+      worker:!!(navigator.serviceWorker&&navigator.serviceWorker.controller),neuGeladen:sessionStorage.getItem('blp_ohne_worker'),meldung:!!document.querySelector('[data-ohne-huelle]'),huelle:performance.getEntriesByType('resource').filter(e=>e.name.includes('/native/')).map(e=>e.name.split('/').pop().split('?')[0]+' '+e.responseStatus+' '+e.workerStart.toFixed(0)),skripte:[...document.scripts].filter(x=>x.src.includes('/native/')).length,nav:performance.getEntriesByType('navigation').map(e=>({art:e.type,status:e.responseStatus,workerStart:Math.round(e.workerStart),lieferung:e.deliveryType,uebertragen:e.transferSize,groesse:e.encodedBodySize})),index:document.documentElement.outerHTML.includes('native/blp-native.js'),nichtOk:performance.getEntriesByType('resource').filter(e=>e.responseStatus>=400||e.responseStatus===0).map(e=>e.name.split('/').pop()+' '+e.responseStatus).slice(-14),
       text:(document.body?document.body.innerText:'').slice(0,60)})),pause(5000).then(()=>'Seite antwortet nicht (Dialog offen oder Skript hängt)')]);
       console.error('Hauptseite: '+JSON.stringify(befund));}
   }catch(e){console.error('Befund nicht lesbar: '+e.message);}
