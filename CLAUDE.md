@@ -21,7 +21,7 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
-**Übertrag aus Workflow PDF Pro: KI-Maske, Eingaben, Prüfkern (22.12.2026, Freigabe von Klaus, geleitet von HS-WPP; nicht veröffentlicht, App-Fassung bleibt 0.1.28):**
+**Übertrag aus Workflow PDF Pro: KI-Maske, Eingaben, Prüfkern (22.12.2026, Freigabe von Klaus, geleitet von HS-WPP; nicht veröffentlicht, kommt mit 0.1.29 / Code 30):**
 **Maske – eine Tür für jeden Text an die KI:** `chat()` in `src/ai/mistral.js` → `src/ai/kiTor.js` (`vorbereiten`, lädt Stammdaten) → `src/ai/maske.js` (reine Rechnung);
 `sendeVorbereitet` nimmt nur an, was `vorbereiten` geliefert hat. Nachrichten baut man mit ``ki`…${angabe}…` ``: was im Quelltext steht, bleibt, **alles Eingesetzte wird
 verdeckt** (`fest()` nur für Texte aus dem Programm: Kontenrahmen, Rechtsregeln, Summen; `daten(x, { art: 'datei', max })`). Fehler, unlesbare Stammdaten oder ein noch lesbarer
@@ -40,7 +40,7 @@ dabei App-Fehler gefunden und behoben: die Marke „gereinigt“ lag unter dem B
 Bilder an die Cloud-Texterkennung gehen unverdeckt (mit Rückfrage); die Netz-Frage im Mycel-Fenster und bei „Netz“ (nur mit Haken) geht im Klartext an andere Knoten; Cloud-Sprache bekommt den Ton; die eingebetteten Apps gehen nicht durch diese Tür;
 nichts am Gerät. Offen: weggelassene PDF-Seiten (wartet auf `pro-pdf-rein.js` von HS-WPP), „Text ändern“ am Ort.
 
-**Ränder des Systems – Android-Tasten (Klaus 22.12.2026 über HS-WPP; nicht veröffentlicht, App-Fassung bleibt 0.1.28):** nichts Bedienbares liegt unter Statuszeile,
+**Ränder des Systems – Android-Tasten (Klaus 22.12.2026 über HS-WPP; nicht veröffentlicht, kommt mit 0.1.29 / Code 30):** nichts Bedienbares liegt unter Statuszeile,
 Drei-Tasten-Leiste (hoch unten, quer seitlich), Wischleiste oder Kameraloch. **Ein Abstandswert**, Namen in allen Pro-Apps gleich: `--sicher-oben/-unten/-links/-rechts` in
 `assets/tokens.css` (`max(env(…), var(--safe-area-inset-…))`, der zweite Teil für ältere WebViews über Capacitor); **kein Blatt liest `env(safe-area-inset-*)` selbst**
 (`run.mjs`). Regeln am Ende von `assets/app.css`, `assets/sbkim-blp.css` (Kanon-Module unverändert), `assets/wfpdf/scanner.css`, Hinweis in `native/blp-native.js`; `.pros` nur über
@@ -50,7 +50,7 @@ gezogene SBKIM-Teile) und `--sicher-*` ist 0; der Abstandswert trägt PWA und Ba
 das Startbild mit Drei-Tasten-Leiste (Bilder im Anhang `raender`). ⚠ Grenzen: in der PWA lassen sich Lampenleiste und Mycel-Knopf von Hand unter die Tasten ziehen (Sage-Kanon);
 nicht am Gerät.
 
-**0.1.28 – Test-Modus ohne ☑, ein ⓘ, Fassung sichtbar + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über die Hauptsitzung/Leitsitzung M 10.12.2026; nicht veröffentlicht):**
+**0.1.28 – Test-Modus ohne ☑, ein ⓘ, Fassung sichtbar + Lesekern Fassung 2 (Bausitzung M3, Auftrag von Klaus über die Hauptsitzung/Leitsitzung M 10.12.2026; **Windows 0.1.28 veröffentlicht 10.12.2026** (Lauf 48475411295), Android 0.1.28 nie; nächste Fassung 0.1.29):**
 Name bleibt **„Test“** (Klaus hat „Übungs-Tresor“ zurückgenommen). Das „🧪“ wurde von `strich.js` als Kästchen mit Haken gezeichnet (las sich wie „eingeschaltet“) – aus
 `test.open`/`test.title`/`settings.test` entfernt; Banner im aktiven Test unverändert. Seite „Tests“: **ein** ⓘ direkt an der Überschrift mit **einem** zusammengefassten Satz
 (`test.info`, Wortlaut von M6/Basic; `src/ui/schlank.js`: auf der `.lock-card` gehört jeder Erklärsatz zum ⓘ an der `h1`). **Fassung sichtbar:** Sperrbildschirm unter dem
