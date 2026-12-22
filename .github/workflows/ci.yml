@@ -26,6 +26,8 @@ jobs:
         run: node tools/maskenkern-nachziehen.mjs --pruefen
       - name: Lesekern gleich dem Pin (byte-gleich aus Workflow PDF Pro)
         run: node tools/lesekern-nachziehen.mjs --pruefen
+      - name: Baustein „PDFs ohne Reste“ gleich dem Pin (byte-gleich aus Workflow PDF Pro)
+        run: node tools/pdf-rein-nachziehen.mjs --pruefen
       - name: Stapel-Kern gleich dem Pin (nur Typen entfernt, aus der Familienakte)
         run: node tools/stapelkern-nachziehen.mjs --pruefen
       - name: Herkunftsprobe Lesekern – Gegenprobe (ein Byte geändert → muss rot werden)

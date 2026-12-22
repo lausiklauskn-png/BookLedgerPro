@@ -40,6 +40,11 @@ dabei App-Fehler gefunden und behoben: die Marke „gereinigt“ lag unter dem B
 Bilder an die Cloud-Texterkennung gehen unverdeckt (mit Rückfrage); die Netz-Frage im Mycel-Fenster und bei „Netz“ (nur mit Haken) geht im Klartext an andere Knoten; Cloud-Sprache bekommt den Ton; die eingebetteten Apps gehen nicht durch diese Tür;
 nichts am Gerät. Offen: weggelassene PDF-Seiten (wartet auf `pro-pdf-rein.js` von HS-WPP), „Text ändern“ am Ort.
 
+**Stapel prüfen ohne Reste (22.12.2026, HS-WPP; für die Fassung NACH 0.1.29):** beim Schneiden zog pdf-lib über Links, Felder und Notizen unsichtbar Teile weggelassener Seiten in den Beleg. Jetzt räumt
+`assets/pro-pdf-rein.js` (Fassung 7, **byte-gleich** aus Workflow PDF Pro, Pin `assets/pro-pdf-rein-herkunft.json`, nur `node tools/pdf-rein-nachziehen.mjs --quelle … --commit …`, `--pruefen` in der CI)
+bei jedem `save()` auf; `stapelZerlegen` liefert `{ bytes, grund }`, ein Rest steht sichtbar beim Ergebnis und als `stapel.rest` am Beleg. Ohne den Baustein wird nicht zerlegt. **Schon abgelegte Belege
+werden nie umgeschrieben** (benannt: früher geschnittene können Reste tragen). `sw.js` v324. Probe `run.mjs` „nichts von weggelassenen Seiten“ (mit Gegenprobe im Lauf).
+
 **Ränder des Systems – Android-Tasten (Klaus 22.12.2026 über HS-WPP; nicht veröffentlicht, kommt mit 0.1.29 / Code 30):** nichts Bedienbares liegt unter Statuszeile,
 Drei-Tasten-Leiste (hoch unten, quer seitlich), Wischleiste oder Kameraloch. **Ein Abstandswert**, Namen in allen Pro-Apps gleich: `--sicher-oben/-unten/-links/-rechts` in
 `assets/tokens.css` (`max(env(…), var(--safe-area-inset-…))`, der zweite Teil für ältere WebViews über Capacitor); **kein Blatt liest `env(safe-area-inset-*)` selbst**

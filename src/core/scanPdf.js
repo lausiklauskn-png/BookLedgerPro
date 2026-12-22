@@ -118,6 +118,14 @@ export async function pdfLibLaden(basis) {
   return window.PDFLib;
 }
 
+/** „PDFs ohne Reste“ (assets/pro-pdf-rein.js, byte-gleich aus Workflow PDF Pro): danach räumt jedes save() von pdf-lib weg, was zu keiner Seite mehr gehört. */
+export async function pdfReinLaden(basis) {
+  await pdfLibLaden(basis);
+  if (!window.WFPPdfRein) await skript(new URL('./assets/pro-pdf-rein.js', location.href).href);
+  if (!window.WFPPdfRein) throw new Error('Der Baustein „PDFs ohne Reste“ meldet sich nicht');
+  return window.WFPPdfRein;
+}
+
 let _scanner = null;
 /** Lädt den Scanner-Kern von Workflow PDF (zip.js, blatt.js, scan-bild.js, scanner.js) aus assets/wfpdf/ und setzt die Pfade. */
 export function scannerLaden(basis) {

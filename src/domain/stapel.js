@@ -6,7 +6,7 @@
 // entfernt, Pin stapel-herkunft.json). Übertragbar: BookLedger-Basic nimmt dieselbe Datei.
 //
 //   stapelAnalysieren(pdfBytes, werkzeuge) → { seiten, schnitte, weg, wegGrund, beilage, teile, vorschlag, gelesen }
-//   stapelZerlegen(pdfBytes, teile, pdfLib, drehung?) → Uint8Array[]  (je Beleg ein PDF; Original unverändert)
+//   stapelZerlegen(pdfBytes, teile, pdfLib, drehung?, rein?) → { bytes, grund }[]  (je Beleg ein PDF; Original unverändert; grund: '' = ohne Reste)
 //   belegVorschlag(text, { heute }) → { datum, betragCent, lieferant, art, rechnungsnr, ustSatz, konto, termine[] }
 //   faelligkeiten(text, belegDatum) → [{ datum, titel, zitat, stand: 'erkannt' }]
 import { dunkelAnteil, istTrennblattText, leerSeite, schnitteVorschlagen, seitenAbdruck, teileAusSchnitten, trennblattImBild, wegVorschlagen } from '../vendor/stapelkern/erkennung.js';
@@ -105,8 +105,12 @@ export async function stapelAnalysieren(pdfBytes, w) {
 /** Text der Seiten eines Teils (für Vorschlag und Suche, ohne zweite Texterkennung). */
 export const teilText = (a, seiten) => seiten.map((i) => (a.seiten[i]?.zeilen || []).map((z) => z.text).join('\n')).filter(Boolean).join('\n\n');
 
-/** Je Teil ein PDF aus den Seiten des Originals (0-basiert). Das Original bleibt unverändert. */
-export async function stapelZerlegen(pdfBytes, teile, pdfLib, drehung = {}) {
+/**
+ * Je Teil ein PDF aus den Seiten des Originals (0-basiert). Das Original bleibt unverändert.
+ * copyPages zieht über Links, Formularfelder und Notizen unsichtbar Teile der weggelassenen Seiten mit. `rein` (assets/pro-pdf-rein.js, aus Workflow PDF Pro)
+ * hängt sich an pdf-libs save() und räumt sie weg; was es nicht sicher schafft, steht als `grund` am Teil ('' = nichts zurückgeblieben).
+ */
+export async function stapelZerlegen(pdfBytes, teile, pdfLib, drehung = {}, rein = null) {
   const P = pdfLib.PDFDocument; const quelle = await P.load(pdfBytes, { ignoreEncryption: true });
   const out = [];
   for (const seiten of teile) {
@@ -117,7 +121,8 @@ export async function stapelZerlegen(pdfBytes, teile, pdfLib, drehung = {}) {
       if (d && pdfLib.degrees) s.setRotation(pdfLib.degrees((s.getRotation().angle + d) % 360));
       ziel.addPage(s);
     });
-    out.push(await ziel.save());
+    const bytes = await ziel.save(), grund = rein ? rein.grundVon(bytes) : undefined;
+    out.push({ bytes, grund: grund === undefined ? 'rest' : grund });
   }
   return out;
 }
