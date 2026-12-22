@@ -8600,5 +8600,42 @@ await section('Windows-App: der Service Worker hält sich heraus (zweiter Start 
   ok('im Browser wie bisher: Vorrat gefüllt, alle Anfragen über den Worker', web.geholt > 100 && web.geantwortet === 4, JSON.stringify(web));
 });
 
+await section('Stapel prüfen: nichts von weggelassenen Seiten im abgelegten Beleg (pro-pdf-rein.js, 22.12.2026)', async () => {
+  const { pruefen } = await import('../tools/pdf-rein-nachziehen.mjs');
+  ok('Baustein byte-gleich mit dem Pin, im Vorrat (offline)', pruefen().length === 0 && _readSpore(new URL('../sw.js', import.meta.url), 'utf8').includes("'./assets/pro-pdf-rein.js'"));
+  const { createRequire } = await import('node:module'); const hole = createRequire(import.meta.url); const { inflateSync } = await import('node:zlib');
+  const { stapelZerlegen } = await import('../src/domain/stapel.js');
+  const L = hole('./vendor/pdf-lib.min.js'), rein = hole('../assets/pro-pdf-rein.js'), N = L.PDFName.of;
+  // Stapel mit drei erfundenen Belegen: Seite 1 verlinkt Seite 2, ein Feld steht auf Seite 1 und 2, eine Notiz auf Seite 1 antwortet auf eine von Seite 2
+  const stapel = async () => {
+    const d = await L.PDFDocument.create(), f = await d.embedFont(L.StandardFonts.Helvetica); const s = [0, 1, 2].map((i) => { const p = d.addPage([300, 300]); p.drawText('SEITE' + (i + 1) + 'TEXT', { x: 20, y: 200, font: f, size: 14 }); return p; });
+    const c = d.context, reg = (o) => c.register(c.obj(o)), an = (p, ...a) => p.node.set(N('Annots'), c.obj(a));
+    const notiz2 = reg({ Type: 'Annot', Subtype: 'Text', Rect: [10, 10, 30, 30], Contents: L.PDFString.of('NOTIZ2GEHEIM') });
+    const eltern = c.nextRef(), w1 = c.nextRef(), w2 = c.nextRef();
+    c.assign(w1, c.obj({ Type: 'Annot', Subtype: 'Widget', Parent: eltern, Rect: [50, 50, 90, 60], T: L.PDFString.of('a'), V: L.PDFString.of('FELD1') }));
+    c.assign(w2, c.obj({ Type: 'Annot', Subtype: 'Widget', Parent: eltern, Rect: [50, 50, 90, 60], T: L.PDFString.of('b'), V: L.PDFString.of('FELD2GEHEIM') }));
+    c.assign(eltern, c.obj({ FT: 'Tx', T: L.PDFString.of('kunde'), Kids: [w1, w2] })); d.catalog.set(N('AcroForm'), reg({ Fields: [eltern] }));
+    an(s[0], reg({ Type: 'Annot', Subtype: 'Link', Rect: [0, 0, 50, 20], Dest: [s[1].ref, 'Fit'] }), reg({ Type: 'Annot', Subtype: 'Text', Rect: [40, 10, 60, 30], Contents: L.PDFString.of('NOTIZ1'), IRT: notiz2 }), w1); an(s[1], notiz2, w2);
+    return d.save();
+  };
+  // alles Lesbare im PDF: rohe Bytes und jeder gepackte Strom, auch in Hex geschriebene Texte
+  const alles = (b) => { const roh = Buffer.from(b).toString('latin1'); let t = roh; for (const m of roh.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) { try { t += '\n' + inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch { /* kein gepackter Strom */ } } return t + t.replace(/<([0-9A-Fa-f]{4,})>/g, (_, h) => Buffer.from(h, 'hex').toString('latin1')); };
+  const FREMD = ['SEITE2TEXT', 'NOTIZ2GEHEIM', 'FELD2GEHEIM', 'SEITE3TEXT'];
+  const quelle = await stapel(), vorher = Buffer.from(quelle).toString('hex');
+  const ohne = await stapelZerlegen(quelle, [[0], [1, 2]], L);
+  ok('Gegenprobe im Lauf: ohne den Baustein steckt Fremdes im Teil, und es heißt nicht „sauber“', FREMD.slice(0, 3).every((w) => alles(ohne[0].bytes).includes(w)) && ohne[0].grund === 'rest');
+  rein.speichernUmhuellen(L);
+  const teile = await stapelZerlegen(quelle, [[0], [1, 2]], L, { 0: 90 }, rein), a = alles(teile[0].bytes), b = alles(teile[1].bytes);
+  ok('Beleg 1: eigener Text, eigene Notiz, eigenes Feld da – von Seite 2 und 3 nichts', ['SEITE1TEXT', 'NOTIZ1', 'FELD1'].every((w) => a.includes(w)) && FREMD.every((w) => !a.includes(w)) && teile[0].grund === '', FREMD.filter((w) => a.includes(w)).join() + ' ' + teile[0].grund);
+  ok('Beleg 2: beide Seiten vollständig, nichts von Seite 1', FREMD.every((w) => b.includes(w)) && !/SEITE1TEXT|FELD1|NOTIZ1/.test(b) && teile[1].grund === '');
+  const p1 = await L.PDFDocument.load(teile[0].bytes), p2 = await L.PDFDocument.load(teile[1].bytes);
+  ok('Seitenzahl und Drehung stimmen, das Original ist unverändert', p1.getPageCount() === 1 && p1.getPage(0).getRotation().angle === 90 && p2.getPageCount() === 2 && Buffer.from(quelle).toString('hex') === vorher);
+  const abgelegt = Buffer.from(teile[0].bytes); await rein.bytes(teile[0].bytes, L, { unberuehrt: true });
+  ok('ein abgelegter Beleg bleibt Byte für Byte', Buffer.from(teile[0].bytes).equals(abgelegt));
+  ok('bleibt doch etwas zurück, steht der Grund am Teil', (await stapelZerlegen(quelle, [[0]], L, {}, { grundVon: () => 'gemeinsam' }))[0].grund === 'gemeinsam');
+  const ui = _readSpore(new URL('../src/ui/stapelPruefen.js', import.meta.url), 'utf8'), lesen = _readSpore(new URL('../src/ui/stapelLesen.js', import.meta.url), 'utf8');
+  ok('der Baustein wird vor dem Zerlegen geladen, ein Rest wird gezeigt und am Beleg vermerkt', /const rein = await pdfReinLaden\(\);\s*return stapelZerlegen\([^;]*, rein\);/.test(lesen) && ui.includes('rest: pdfs[j].grund') && ui.includes('data-stapel-rest'));
+});
+
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);
 process.exit(failed ? 1 : 0);

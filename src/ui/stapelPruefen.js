@@ -356,7 +356,7 @@ export function stapelOeffnen() {
     S.schritt = 3; S.fehler = ''; schritteMalen();
     const stand = el('p', { class: 'stapel-stand', role: 'status', 'data-stapel-arbeit': '' });
     koerper.replaceChildren(el('section', { class: 'stapel-teil', 'data-stapel-schritt': 'ablegen' }, [stand]));
-    const ergebnis = { belege: [], verbindlichkeiten: [], fehler: [], kopien: null, stapel: new Map() };
+    const ergebnis = { belege: [], verbindlichkeiten: [], fehler: [], reste: [], kopien: null, stapel: new Map() };
     const lauf = 'st-' + Date.now().toString(36);
     try {
       // je Stapel einmal zerlegen – nur die bestätigten Teile
@@ -371,7 +371,8 @@ export function stapelOeffnen() {
         for (const [j, k] of liste.entries()) {
           try {
             const name = nameSaeubern(k.name || belegTeilName(p.q.name, k.ti + 1, k.von));
-            const b = await saveBeleg(new File([pdfs[j]], name, { type: 'application/pdf', lastModified: Date.now() }), { quelle: 'stapel', stapel: { name: p.q.name, teil: k.ti + 1, von: k.von, lauf } });
+            const b = await saveBeleg(new File([pdfs[j].bytes], name, { type: 'application/pdf', lastModified: Date.now() }), { quelle: 'stapel', stapel: { name: p.q.name, teil: k.ti + 1, von: k.von, lauf, rest: pdfs[j].grund } });
+            if (pdfs[j].grund) ergebnis.reste.push(name);
             if (k.text.trim()) await setBelegText(b.id, k.text);
             k.belegId = b.id; merk.belege.push(b.id); ergebnis.belege.push({ id: b.id, name });
             for (const tm of k.termine) {
@@ -395,7 +396,7 @@ export function stapelOeffnen() {
         ergebnis.kopien = await kopienSchreiben(bestaetigt.filter((k) => k.belegId), ergebnis.fehler);
       }
     } catch (e) { ergebnis.fehler.push(e?.message || 'Ablegen nicht möglich.'); }
-    if (typeof window !== 'undefined') window.__stapelErgebnis = { belege: ergebnis.belege, verbindlichkeiten: ergebnis.verbindlichkeiten, fehler: ergebnis.fehler, kopien: ergebnis.kopien }; // Probe
+    if (typeof window !== 'undefined') window.__stapelErgebnis = { belege: ergebnis.belege, verbindlichkeiten: ergebnis.verbindlichkeiten, fehler: ergebnis.fehler, reste: ergebnis.reste, kopien: ergebnis.kopien }; // Probe
     S.ergebnis = ergebnis; maleErgebnis();
   }
   function maleErgebnis() {
@@ -406,6 +407,7 @@ export function stapelOeffnen() {
       el('ul', { class: 'stapel-liste' }, r.belege.map((b) => el('li', { class: 'stapel-zeile-text', text: b.name }))),
       r.kopien ? el('p', { class: 'stapel-unterzeile', 'data-stapel-kopien': String(r.kopien.namen.length), text: `${r.kopien.namen.length} lesbare ${r.kopien.namen.length === 1 ? 'Kopie' : 'Kopien'}${r.kopien.ordner ? ` in „${r.kopien.ordner}“` : ''}${r.kopien.namen.length ? `: ${r.kopien.namen.slice(0, 3).join(', ')}${r.kopien.namen.length > 3 ? ' …' : ''}` : ''}` }) : null,
       ...r.fehler.map((f) => el('p', { class: 'form-error', text: f })),
+      ...r.reste.map((n) => el('p', { class: 'form-error', 'data-stapel-rest': '', text: REST_SATZ(n) })),
       offenRest > 0 ? el('p', { class: 'stapel-unterzeile', text: `${offenRest} nicht bestätigte ${offenRest === 1 ? 'Beleg wurde' : 'Belege wurden'} nicht abgelegt.` }) : null,
       el('div', { class: 'modal-actions' }, [
         r.belege.length ? el('button', { type: 'button', class: 'btn', 'data-stapel-ergebnis-zurueck': '', text: 'Zurückholen', onClick: async () => {
@@ -479,11 +481,12 @@ async function kopienSchreiben(karten, fehler) {
   for (const k of karten) {
     try {
       const p = S_plaene(k);
-      const roh = (await stapelTeilen(p.file, [k.seiten], p.drehung))[0];
+      const { bytes: roh, grund: rest } = (await stapelTeilen(p.file, [k.seiten], p.drehung))[0];
       const zeilen = k.seiten.map((i) => (p.analyse.seiten[i]?.ocr ? p.analyse.seiten[i].zeilen : null));
       let bytes = await lesbareKopie(roh, { datum: k.datum, absender: k.lieferant, titel: k.art === 'Sonstiges' ? k.name.replace(/\.pdf$/i, '') : k.art, art: k.art,
         stichwoerter: [k.rechnungsnr, ...k.termine.filter((t) => t.an).map((t) => `Fällig ${deutsch(t.datum)}`)].filter(Boolean), scan: new Date(k.scan), uhrzeit: wahl.uhrzeit }, zeilen, lib);
       const d = await lib.PDFDocument.load(bytes, { updateMetadata: false }); d.setProducer('BookLedgerPro'); d.setCreator('BookLedgerPro · lesbare Kopie'); bytes = await d.save({ useObjectStreams: false });
+      if (rest || window.WFPPdfRein.grundVon(bytes) !== '') fehler.push(REST_SATZ(k.name));
       const name = eindeutigerName(nameSaeubern(lesbarName({ datum: k.datum, absender: k.lieferant, titel: k.art === 'Sonstiges' ? '' : k.art, scan: new Date(k.scan), uhrzeit: wahl.uhrzeit })), belegt); belegt.add(name);
       if (ordner) { const h = await ordner.getFileHandle(name, { create: true }); const w = await h.createWritable(); await w.write(bytes); await w.close(); }
       else {
@@ -497,4 +500,5 @@ async function kopienSchreiben(karten, fehler) {
   if (typeof window !== 'undefined') window.__lesbareKopien = namen; // Probe
   return { ordner: ordner ? ordner.name : null, namen };
 }
+const REST_SATZ = (name) => `„${name}“: In dieser Datei können unsichtbar noch Teile anderer Seiten des Stapels stecken. Nur weitergeben, wenn das in Ordnung ist.`;
 const S_plaene = (k) => ({ file: k.quelle.file, drehung: k._drehung || {}, analyse: k._analyse });

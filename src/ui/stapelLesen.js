@@ -4,7 +4,7 @@
 // Jede gelesene Seite liegt VERSCHLÜSSELT (Sitzungsschlüssel des Tresors) im Gerätespeicher, bis der Stapel abgelegt ist.
 import { stapelAnalysieren, stapelZerlegen, teilText, wortKorrigieren, StapelAbgebrochen } from '../domain/stapel.js';
 import { skriptLaden, VENDOR_PDFJS, VENDOR_TESSERACT } from '../domain/belegPruefung.js';
-import { pdfLibLaden } from '../core/scanPdf.js';
+import { pdfLibLaden, pdfReinLaden } from '../core/scanPdf.js';
 import { encryptWithKey, decryptWithKey } from '../core/crypto.js';
 import { getSessionKey } from '../core/vault.js';
 import { getActiveDbName } from '../core/db.js';
@@ -119,9 +119,10 @@ export function stapelLesen(file, fortschritt, o = {}) {
   return p;
 }
 
-/** Zerlegt (pdf-lib) – erst beim Ablegen. Original unverändert. */
+/** Zerlegt (pdf-lib) – erst beim Ablegen. Original unverändert. Ohne den Baustein „PDFs ohne Reste“ wird nicht zerlegt (Fehler statt stiller Reste). @returns {Promise<{bytes:Uint8Array, grund:string}[]>} */
 export async function stapelTeilen(file, teile, drehung = {}) {
-  return stapelZerlegen(new Uint8Array(await file.arrayBuffer()), teile, await pdfLibLaden(), drehung);
+  const rein = await pdfReinLaden();
+  return stapelZerlegen(new Uint8Array(await file.arrayBuffer()), teile, await pdfLibLaden(), drehung, rein);
 }
 export { teilText };
 
