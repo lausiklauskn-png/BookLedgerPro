@@ -1,8 +1,21 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## 0.1.32 vorbereitet (22. Dezember 2026; nicht veröffentlicht, ausgelöst wird von der Hauptsitzung)
+## Stand: 0.1.32 veröffentlicht, 23. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
-Android Code 33, Windows gleich, `sw.js` v330. Inhalt #525.
+**BookLedgerPro 0.1.32** (Android Code 33, Windows gleich, `sw.js` v330), Inhalt #525, beide aus main `299ec57`.
+- **Android:** Lauf 51229790129 (Versuch 2), Release `v0.1.32`, `BookLedgerPro-0.1.32.apk`, 106 037 060 B, SHA-256
+  `d16c0c4a42bf625733b15a8cc583ddf1b9dc7d88310a9ba0db5c19a4341239bd` (bei GitHub gegengelesen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.32.apk`.
+  Im Emulator (API 35) installiert, Tresor angelegt, dieselbe APK darüber installiert, Tresor noch da.
+- **Windows:** Lauf 51229792907, `BookLedgerPro-Windows-0.1.32-x64-setup.exe`, 118 247 345 B, SHA-256
+  `1298258f1ba406c370967f9567cb1de9eb9bd411a46e699cf1b8723a8ebd1ed1` (Wert von HS-WPP; Größe im Laufprotokoll gegengelesen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.32-x64-setup.exe`.
+- **Versuch 1 bei Android war rot, Ursache nicht belegt:** nach dem Überinstallieren blieb das Deckblatt 120 s stehen, veröffentlicht wurde dabei nichts. Das Prüfskript schreibt nicht mit, wohin es tippt; Bild und Konsole
+  waren aus der Sitzung nicht abrufbar. Startweg und `src/core` sind seit 0.1.31 unverändert. Im Browser nachgestellt (Web-Dateien der App-Pakete, ohne Hülle, Tresor vorhanden, Tipp gleich nach dem Start): von 0.1.31 auf 0.1.32
+  4 von 42, von 0.1.32 auf 0.1.32 2 von 24, von 0.1.31 auf 0.1.31 0 von 38 Tipps landeten in der schwebenden SBKIM-Leiste, die kurz nach dem Start über „Zur Anmeldung“ erscheint. Kam der Tipp am Knopf an, erschien immer „Entsperren“, der Tresor blieb.
+- **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus den Sitzungen gesperrt, die Downloads dort wurden nur im Lauf nachgelesen.
+
+**Nicht erneut auslösen, nächste Fassung 0.1.33** – nur auf Klaus' neues Ja.
+**BookLedger Basic:** #65 dort steht auf `299ec57` (Entwurf, CI grün), gemergt wird durch die Leitung.
+
 **Was ist neu in 0.1.32 (Text für Klaus, alles seit 0.1.31):**
 - Namen hinter „Name:“, „Kunde:“ oder „Herr/Frau“ werden vor der KI in viel mehr Schreibweisen verdeckt: klein, ganz groß, „Nachname, Vorname“, „Herr von …“ und hinter englischen Beschriftungen, bei „Name:“ auch über zwei Zeilen.
 - Angebotsplaner: Auch „Mit KI lesen“ verdeckt jetzt alle gespeicherten Kunden und Mitarbeiter aus BookLedgerPro. Steht ein Kunde im Namen einer Vorlage, geht er nicht mit hinaus. Im eigenen Fenster geht dort nichts mehr an die KI; dafür den Angebotsplaner in BookLedgerPro öffnen.
@@ -12,8 +25,7 @@ Android Code 33, Windows gleich, `sw.js` v330. Inhalt #525.
 - Unter Windows werden alte Programmreste zuverlässig weggeräumt. Buchungen und Belege bleiben unberührt.
 **Grenzen:** Namen, die nicht als Kunde oder Mitarbeiter gespeichert sind, bleiben oft lesbar, wenn keine Anrede („Herr“, „Frau“) und keine Beschriftung („Name:“) davorsteht, vor allem klein geschriebene. „Kunde:“ hilft, aber nicht immer: ein klein geschriebener Name oder der Rest in der nächsten Zeile kann lesbar bleiben. Ein fremdsprachiges Stück mitten in deutschem Text fällt noch nicht auf. „Schnell“ kann beim Scannen eine Ziffer verwechseln, Beträge vor dem Buchen ansehen. Nicht am Gerät geprüft.
 **Stand:** Maske von HS-WPP freigegeben (fremder Lauf auf `c621a3b`, 72 941 Zufallstexte); danach nur noch sechs Wörter aus `istNieName` gestrichen. Lesekern-Pin bleibt für 0.1.32 auf `7b3ac5b` (Inhalt gleich), danach auf Workflow-PDF-Pro-main umziehen.
-**Für 0.1.33 notiert:** „Kontoinhaber: LEVKE QUARNBEK / YORICK STRULIK“ zweite Person lesbar · „Kunde: PENNY QUARNBEK“ (Marke als Vorname) · „Kind: …, 07.09.2015“ Geburtsdatum ohne „geb.“ · Angebotsplaner: „Schild Mooskamp 2 Stück“ und „10000 Aufkleber“ verlieren die Menge, Vorlagennamen mit nicht gespeicherten Personen · Dateinamen mitten im Text („Anhang: Brief_Mara_Testfeld_2026.pdf“, „Tel_04321_987654.pdf“) lesbar, Straße im Belegnamen („Lindenweg_5_…“) ebenso, beides wie in 0.1.31; Vorlage `dateiNamen()` in Workflow PDF Pro · Belege mit 300 KB Text brauchen 8 s · „Kontoinhaber: H. Berater Datum: 03.12.2026“ verdeckt das Belegdatum mit (zu viel verdeckt, Startzahl 11 des Zufallsvergleichs) · gemeinsame Erkennung fremder Sprachen (Familienakte), Baustein für andere Sprachen, weitere Telefon-Schreibweisen, „Text ändern“ am Ort.
-**Nach dem Ja:** CI auf main vollständig grün, auch „windows“ auf genau dem Stand · `android-release.yml` (Tag `v0.1.32`, Commit = main) · `windows-release.yml` · Prüfsummen nachlesen · Nachweis hier.
+**Für 0.1.33 notiert:** Deckblatt: die SBKIM-Leiste legt sich kurz nach dem Start über „Zur Anmeldung“ und fängt den ersten Tipp ab · App-Paket: der Service Worker wird nie fertig, weil `docs/TRANSPARENZ_ZWISCHENSTAND.html` aus seiner Vorratsliste dort fehlt (auch in 0.1.31; die App braucht ihn nicht) · `verify-signed-install.py` soll jeden Tipp mitschreiben · zwei Namen nebeneinander ganz in GROSSBUCHSTABEN („JORIN MOOSKAMP        SWANTJE QUITTJER“) lesbar, wie in 0.1.31 · „Kontoinhaber: LEVKE QUARNBEK / YORICK STRULIK“ zweite Person lesbar · „Kunde: PENNY QUARNBEK“ (Marke als Vorname) · „Kind: …, 07.09.2015“ Geburtsdatum ohne „geb.“ · Angebotsplaner: „Schild Mooskamp 2 Stück“ und „10000 Aufkleber“ verlieren die Menge, Vorlagennamen mit nicht gespeicherten Personen · Dateinamen mitten im Text („Anhang: Brief_Mara_Testfeld_2026.pdf“, „Tel_04321_987654.pdf“) lesbar, Straße im Belegnamen („Lindenweg_5_…“) ebenso, beides wie in 0.1.31; Vorlage `dateiNamen()` in Workflow PDF Pro · Belege mit 300 KB Text brauchen 8 s · „Kontoinhaber: H. Berater Datum: 03.12.2026“ verdeckt das Belegdatum mit (zu viel verdeckt, Startzahl 11 des Zufallsvergleichs) · gemeinsame Erkennung fremder Sprachen (Familienakte), Baustein für andere Sprachen, weitere Telefon-Schreibweisen, „Text ändern“ am Ort.
 
 ## Stand: 0.1.31 veröffentlicht, 22. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro, Klaus' Ja dort)
 
