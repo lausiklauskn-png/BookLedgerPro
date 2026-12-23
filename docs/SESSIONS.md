@@ -2,7 +2,7 @@
 
 ## 2026-12-23 (Nacht) — 0.1.32: Sicherheitsnetz für die KI-Maske (Bausitzung BLP, geleitet von HS-WPP)
 
-**Was getan:** Die zweite Prüfung fand Namen, die 0.1.31 verdeckte und der neue Stand nicht („Herr PETER POST“, „Kind: Levke / Yorick“). Die Namensregeln von 0.1.31 laufen jetzt als Netz mit. Nachnamen, die auch Wörter sind, und Rufnamen hinter der Anrede; Warenwörter im Angebotsplaner; Vorlagennamen und Preis-Recherche ohne Kunden. Zufallsvergleich um Wort-Nachnamen, mehrere Personen, Rufnamen und Trennzeichen erweitert.
+**Was getan:** Die zweite Prüfung fand Namen, die 0.1.31 verdeckte und der neue Stand nicht („Herr PETER POST“, „Kind: Levke / Yorick“). Die Namensregeln von 0.1.31 laufen jetzt als Netz mit. Nachnamen, die auch Wörter sind, und Rufnamen hinter der Anrede; Warenwörter im Angebotsplaner; Vorlagennamen und Preis-Recherche ohne Kunden. Zufallsvergleich um Wort-Nachnamen, mehrere Personen, Rufnamen und Trennzeichen erweitert. Texterkennung: keine eigene Frist um „Genau“ gefunden; mit absichtlich hängendem „Genau“ steht in Stapel und Scanner am Ende Text (`smoke_genau_haengt` 6, auch in echter Zeit 122 s; Gegenproben 3/3).
 **Stand:** `run.mjs` und `smoke_apps` 29 grün · Zufallsvergleich mit den Startzahlen 3, 4, 5 (je 12 000 schwerere Texte): nie mehr lesbar als 0.1.31, nichts neu gesperrt · Zeit und Überverdecken gemessen (CLAUDE.md).
 **Nächstes:** fremder Zufallslauf von HS-WPP auf dem neuen Stand; Lesekern-Pin; nach dem Merge Basic. **Offene Grenzen:** nichts am Gerät geprüft; KI-Gegenseite im Angebotsplaner gestellt.
 

@@ -9,7 +9,7 @@ import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 
 const WURZEL = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs/archiv']);
-const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps';
+const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt';
 const ALLE = [
   [M, 'Sendestelle verdeckt nicht', 'src/ai/kiTor.js', "datenschutzModus === 'aus'", "datenschutzModus !== 'nie'"],
   [M, 'Sendestelle nimmt Unvorbereitetes an', 'src/ai/mistral.js', "if (!istVorbereitet(v)) throw new Error('Nicht vorbereitet: es wurde nichts gesendet.');", ''],
@@ -121,6 +121,9 @@ const ALLE = [
   [D, 'spät geöffnetes Mikrofon wird nicht geschlossen', 'src/ui/spracherkennung.js', 'if (zu) { strom.getTracks().forEach((s) => s.stop());', 'if (zu) {'],
   [D, 'Stopp in der Erlaubnis-Abfrage verschluckt', 'src/ui/mikro.js', '    if (start && start.aus) return;   //', '    //'],
   [D, 'Cloud-Aufnahme: erstes Mikrofon bleibt an', 'src/ui/mikro.js', '{ ctl.done.catch(() => {}); ctl.stop(); return; }', 'return;'],
+  [H, 'Stapel: eigene Frist kürzer als die von „Genau“', 'src/ui/stapelLesen.js', 'const r = await w.recognize(c, {}, { blocks: true, text: false });', "const r = await Promise.race([w.recognize(c, {}, { blocks: true, text: false }), new Promise((_, n) => setTimeout(() => n(new Error('Frist')), 90000))]);"],
+  [H, 'Scanner: eigene Frist kürzer als die von „Genau“', 'assets/wfpdf/scanner.js', 'const r = await w.recognize(c, {}, { blocks: true, text: false });', "const r = await Promise.race([w.recognize(c, {}, { blocks: true, text: false }), new Promise((_, n) => setTimeout(() => n(new Error('Frist')), 90000))]);"],
+  [H, 'jede Seite wartet die volle Frist', 'assets/lesekern-anschluss.js', "stand.ersatzGrund = m.ersatz; stand.ausgefallen = true;", 'stand.ersatzGrund = m.ersatz;'],
   [K, 'KI-Richter der Netz-Fenster behält den Schlüssel', 'sbkim/sbkim-init.js', 'ohneSchluessel("hybridMatch", 2);', ''],
   [K, 'Zeile des KI-Richters sichtbar', 'assets/sbkim-blp.css', '#sbkim-rdv-panel div:has(> button + select + input[type="password"])', '#sbkim-x'],
   [M, 'Platzhalter-Rest bleibt in der Begründung', 'src/ai/berater.js', ' && !mitPlatzhalterRest(text)', ''],
