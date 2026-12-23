@@ -51,6 +51,7 @@ async function boot() {
 
   // Öffentliches Deckblatt/Datenblatt VOR der Anmeldung (zum Informieren).
   await showIntro(root);
+  window.scrollTo(0, 0);   // „Zur Anmeldung“ steht unten; das nächste Bild soll oben beginnen (23.12.2026)
 
   // Mehrmandanten (M2a): Registry laden, Alt-Tresor migrationsfrei registrieren und die
   // aktive Tresor-DB ausrichten (Default = Legacy). Behält das bisherige Verhalten bei,
@@ -84,6 +85,7 @@ async function boot() {
 
   const { renderShell } = await import('./ui/shell.js');
   renderShell(root, { onLock: () => location.reload() });
+  window.scrollTo(0, 0);
 }
 
 boot().catch((e) => {

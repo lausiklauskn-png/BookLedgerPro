@@ -22,6 +22,12 @@ ok('istLaufzeit: App-Dateien ja, Tests/Doku/Briefe/Werkzeuge/Geheimnis nein',
   ['index.html', 'sw.js', 'src/main.js', 'assets/tokens.css', 'apps/calculate/index.html', 'vendor/pdfjs/pdf.min.js', 'sbkim/spore.json'].every(istLaufzeit)
   && ['tests/run.mjs', 'docs/PULS.md', 'BRIEF_SITZUNG_ANDROID-TRESORORDNER.md', 'tools/native/prepare-web.mjs', 'sbkim/.node-secret.json',
       'android/app/build.gradle', 'package.json', '.github/workflows/ci.yml', 'CLAUDE.md'].every((p) => !istLaufzeit(p)));
+{ // 23.12.2026: jede Datei, auf die ein Knopf der App oder die Vorratsliste zeigt, liegt auch im Paket (der Transparenzbericht hinter „Recht & Doku“ fehlte)
+  const ziele = [...lies('src/ui/views/legal.js').toString('utf8').matchAll(/href: '((?!https?:)[^'#]+)'/g)].map((m) => m[1]), liste = lies('sw.js').toString('utf8').match(/const CORE_ASSETS = \[[\s\S]*?\n\];/)[0];
+  const vorrat = [...liste.matchAll(/^\s*'\.\/([^'?]+)/gm)].map((m) => m[1]), fehlt = [...ziele, ...vorrat].filter((p) => !istLaufzeit(p));
+  ok('Paket enthält alle Dateien hinter Knöpfen in „Recht & Doku“ und in der Vorratsliste', ziele.length > 0 && vorrat.length > 200 && fehlt.length === 0, fehlt.join()); }
+{ const s = lies('tools/native/verify-signed-install.py').toString('utf8'), roh = s.match(/adb\('shell', 'input', '(?:tap|swipe)'/g) || [];
+  ok('Prüfung der signierten App schreibt jeden Tipp und jedes Wischen mit Ziel und Stelle ins Protokoll', roh.length === 2 && /print\(f'  Tipp auf \{ziel\} bei \{x\},\{y\}'/.test(s) && /print\(f'  Wischen /.test(s), roh.length); }
 let wirft = false; try { indexAnpassen('<html></html>', 'x'); } catch { wirft = true; }
 ok('indexAnpassen wirft ohne Anker (nicht raten)', wirft);
 wirft = false; try { indexAnpassen(ANKER + ANKER, 'x'); } catch { wirft = true; }

@@ -21,6 +21,29 @@
   var WINDOWS = PLATTFORM === 'windows';
   document.documentElement.setAttribute('data-nativ', PLATTFORM);
 
+  // ---- 0 · Kein Service Worker in der Android-App (23.12.2026; Windows: windows/bridge/ohne-worker.js) ------------
+  // Alle Dateien liegen im Paket. Ein Worker davor hilft nichts und zeigte nach einem Update erst einmal alte Dateien. Bisher wurde er nur deshalb nie
+  // fertig, weil eine Datei seiner Vorratsliste im Paket fehlte. Dieses Skript läuft vor der Anmeldung in index.html: nichts Neues anmelden, einen alten
+  // abmelden, seinen Programm-Vorrat (blpr-shell-…) wegräumen. Buchungen, Belege, Einstellungen und Modelle bleiben unberührt.
+  if (!WINDOWS) (function ohneWorker() {
+    var sw = typeof navigator !== 'undefined' && navigator.serviceWorker;
+    if (!sw) return;
+    try { sw.register = function () { return Promise.reject(new Error('In der Android-App gibt es keinen Service Worker')); }; } catch (e) { /* dann bleibt es beim Abmelden unten */ }
+    var weg = Promise.resolve().then(function () { return sw.getRegistrations(); })
+      .then(function (alle) { return Promise.all(alle.map(function (r) { return r.unregister().catch(function () { return false; }); })); })
+      .then(function () { return window.caches ? caches.keys() : []; })
+      .then(function (namen) { return Promise.all(namen.filter(function (n) { return n.indexOf('blpr-shell-') === 0; }).map(function (n) { return caches.delete(n); })); })
+      .catch(function () { /* beim nächsten Start noch einmal */ });
+    if (!sw.controller) return;
+    // Diese Seite bediente noch ein alter Worker: einmal neu laden, dann kommt sie aus dem Paket. Der Zähler verhindert eine Schleife.
+    var n = 9;
+    try { n = Number(sessionStorage.getItem('blp_ohne_worker')) || 0; sessionStorage.setItem('blp_ohne_worker', String(n + 1)); } catch (e) { /* ohne Zähler nicht neu laden */ }
+    if (n >= 3) return;
+    window.stop();
+    var neu = function () { location.reload(); };
+    Promise.race([weg, new Promise(function (r) { setTimeout(r, 4000); })]).then(neu, neu);
+  })();
+
   function hinweis(text, ms) {
     try {
       var d = document.createElement('div');

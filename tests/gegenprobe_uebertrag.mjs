@@ -9,7 +9,7 @@ import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 
 const WURZEL = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs/archiv']);
-const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt';
+const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt', L = 'smoke_leiste', N = 'smoke_android_worker';
 const ALLE = [
   [M, 'Sendestelle verdeckt nicht', 'src/ai/kiTor.js', "datenschutzModus === 'aus'", "datenschutzModus !== 'nie'"],
   [M, 'Sendestelle nimmt Unvorbereitetes an', 'src/ai/mistral.js', "if (!istVorbereitet(v)) throw new Error('Nicht vorbereitet: es wurde nichts gesendet.');", ''],
@@ -128,6 +128,14 @@ const ALLE = [
   [K, 'KI-Richter der Netz-Fenster behält den Schlüssel', 'sbkim/sbkim-init.js', 'ohneSchluessel("hybridMatch", 2);', ''],
   [K, 'Zeile des KI-Richters sichtbar', 'assets/sbkim-blp.css', '#sbkim-rdv-panel div:has(> button + select + input[type="password"])', '#sbkim-x'],
   [M, 'Platzhalter-Rest bleibt in der Begründung', 'src/ai/berater.js', ' && !mitPlatzhalterRest(text)', ''],
+  [L, 'Leiste schwebt schon vor der Anmeldung (Marke fehlt)', 'index.html', ' data-vor-anmeldung>', '>'],
+  [L, 'Mycel-Knopf schwebt weiter über dem Deckblatt', 'assets/sbkim-blp.css', ':is(#sbkim-widget#sbkim-widget, #sbkim-rdv-btn#sbkim-rdv-btn) { position: static', ':is(#sbkim-widget#sbkim-widget) { position: static'],
+  [L, 'Leiste schwebt nach dem Entsperren nicht mehr', 'src/ui/shell.js', "document.documentElement.removeAttribute('data-vor-anmeldung');", ''],
+  [L, 'Seite beginnt nach dem Entsperren mitten im Bild', 'src/main.js', "onLock: () => location.reload() });\n  window.scrollTo(0, 0);", 'onLock: () => location.reload() });'],
+  [N, 'Android: neuer Worker wird angemeldet', 'native/blp-native.js', 'try { sw.register = function', 'try { sw.registrieren = function'],
+  [N, 'Android: alter Worker bleibt', 'native/blp-native.js', "return r.unregister().catch(function () { return false; });", 'return false;'],
+  [N, 'Android: Seite kommt noch aus dem alten Vorrat', 'native/blp-native.js', 'if (!sw.controller) return;', 'return;'],
+  [N, 'Android: Vorrat der Modelle und Geteiltes gelöscht', 'native/blp-native.js', "return n.indexOf('blpr-shell-') === 0;", 'return true;'],
   [P, 'senkrechte Schrift wieder waagerecht gerechnet', 'assets/pruefer-anhang.js', 'var rx = breit ? t[0] / breit : 1, ry = breit ? t[1] / breit : 0, hx = hoch ? t[2] / hoch : 0, hy = hoch ? t[3] / hoch : 1;', 'var rx = 1, ry = 0, hx = 0, hy = 1;'],
 ];
 const DATEI = 2, FAELLE = ALLE.filter((f) => !nurInDerApp(WURZEL, f[DATEI]) || auslassen(f[1]));

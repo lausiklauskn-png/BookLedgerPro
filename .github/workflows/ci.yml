@@ -63,6 +63,8 @@ jobs:
           node tests/smoke_handnamen.mjs
           node tests/smoke_frage.mjs
           node tests/smoke_genau_haengt.mjs
+          node tests/smoke_leiste.mjs
+          node tests/smoke_android_worker.mjs
           for i in 1 2 3 4; do TEIL=$i/4 node tests/smoke_handyraender.mjs; done
       - name: Gegenprobe (jeder eingebaute Fehler muss rot werden)
         run: |
