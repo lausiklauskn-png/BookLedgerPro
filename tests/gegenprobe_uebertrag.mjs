@@ -128,6 +128,8 @@ const ALLE = [
   [K, 'KI-Richter der Netz-Fenster behält den Schlüssel', 'sbkim/sbkim-init.js', 'ohneSchluessel("hybridMatch", 2);', ''],
   [K, 'Zeile des KI-Richters sichtbar', 'assets/sbkim-blp.css', '#sbkim-rdv-panel div:has(> button + select + input[type="password"])', '#sbkim-x'],
   [M, 'Platzhalter-Rest bleibt in der Begründung', 'src/ai/berater.js', ' && !mitPlatzhalterRest(text)', ''],
+  [A, 'Hell/Dunkel-Knopf im Angebotsplaner leer', 'src/ui/strich.js', "'☀': 'blp-sonne', '🌙': 'blp-mond', ", ''],
+  [A, 'versteckter Knopf wird leer angezeigt', 'assets/app.css', '.btn[hidden] { display: none !important; }', ''],
   [L, 'Leiste schwebt schon vor der Anmeldung (Marke fehlt)', 'index.html', ' data-vor-anmeldung>', '>'],
   [L, 'Mycel-Knopf schwebt weiter über dem Deckblatt', 'assets/sbkim-blp.css', ':is(#sbkim-widget#sbkim-widget, #sbkim-rdv-btn#sbkim-rdv-btn) { position: static', ':is(#sbkim-widget#sbkim-widget) { position: static'],
   [L, 'Leiste schwebt nach dem Entsperren nicht mehr', 'src/ui/shell.js', "document.documentElement.removeAttribute('data-vor-anmeldung');", ''],

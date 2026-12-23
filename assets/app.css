@@ -846,6 +846,7 @@ input[type="password"], input[type="text"], input[type="number"], input[type="da
   min-height: 30px; height: 30px; padding-block: 0; padding-inline: .5rem; font-size: .92rem; line-height: 1.2;
 }
 .btn { min-height: 30px; padding-block: .1rem; }
+.btn[hidden] { display: none !important; }   /* „display: inline-flex“ oben hob das hidden auf: leerer Knopf über dem Angebotsplaner (23.12.2026) */
 .btn-sm { min-height: 28px; }
 .form-grid { gap: .45rem .6rem; }
 .field { gap: .15rem; }

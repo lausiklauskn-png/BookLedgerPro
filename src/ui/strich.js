@@ -20,7 +20,7 @@ export const STRICH = {
   '✓': 'pb-check', '✔': 'pb-check', '✅': 'pb-check', '🔗': 'pb-link', '🔒': 'pb-lock', '🔐': 'pb-lock', '🔍': 'pb-search', '🔎': 'pb-search',
   '📤': 'pb-send', '🗑': 'pb-trash', '💾': 'pb-save', '🧾': 'blp-beleg', '📄': 'pb-file', '🛠': 'blp-auftrag', 'ℹ': 'pb-info', '🧪': 'blp-pruef',
   '🎙': 'blp-mikro', '🎤': 'blp-mikro', '⏹': 'blp-stopp', '🌐': 'blp-welt', '🔑': 'blp-schluessel', '🧽': 'blp-reinigen', '💶': 'blp-euro',
-  '🧑': 'blp-kunde', '⚖': 'blp-waage', '🛟': 'blp-rettung', '☰': 'pb-menu', '⚙': 'pb-settings',
+  '🧑': 'blp-kunde', '⚖': 'blp-waage', '🛟': 'blp-rettung', '☰': 'pb-menu', '⚙': 'pb-settings', '☀': 'blp-sonne', '🌙': 'blp-mond', '☾': 'blp-mond',
   '🟢': 'blp-punkt ic-gruen', '🟡': 'blp-punkt ic-gelb', '⚪': 'blp-punkt ic-grau', '🔴': 'blp-punkt ic-rot', '🟦': 'blp-punkt ic-blau',
 };
 // Typografische Zeichen, die keine Bilder sind (dieselbe Ausnahme wie der Wächter in Private Brain Pro, test-design-26).
