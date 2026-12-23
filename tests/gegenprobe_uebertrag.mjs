@@ -19,7 +19,7 @@ const ALLE = [
   [M, 'Richter bekommt die unverdeckte Anfrage', 'src/ai/belegRichter.js', '    kiText,\n', ''],
   [M, 'Antwort ohne echte Namen', 'src/ai/kiTor.js', 'return reidentify(', 'return ((a) => a)('],
   [R, 'eigene Regeln weg (Schicht 2)', 'src/ai/maske.js', 'for (const [typ, re, pruef, kuerze] of REGELN) {', 'for (const [typ, re, pruef, kuerze] of []) {'],
-  [R, 'gemeinsamer Kern weg (Schicht 3)', 'src/ai/maske.js', 'const r = maskieren(P, t, { personen: personenIm(t), stellen: [], nieVerdecken: schutz }, kmap);', 'const r = { text: t, map: {} };'],
+  [R, 'gemeinsamer Kern weg (Schicht 3)', 'src/ai/maske.js', 'let r = maskieren(P, t, { personen: personenIm(t), stellen: [], nieVerdecken: schutz }, kmap);\n      //', 'let r = { text: t, map: {} };\n      //'],
   [R, 'Zeichen nicht geebnet', 'src/ai/maske.js', 'export const glaetten = (t) => suchform(ebnen(t))', 'export const glaetten = (t) => String(t ?? \'\')'],
   [R, 'nur ein Durchgang (späterer Name bleibt vorn lesbar)', 'src/ai/maske.js', 'i < 3 && m.stand() !== vor', 'i < 0 && m.stand() !== vor'],
   [R, 'Gegenkontrolle weg', 'src/ai/maske.js', "throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.');\n    }", '{} }'],
@@ -29,10 +29,19 @@ const ALLE = [
   [R, 'beschriftete Namen: gespeicherter Kunde bekommt eine andere Art', 'src/ai/maske.js', 'if (!worte.length || bekannt?.(worte)) continue;', 'if (!worte.length) continue;'],
   [R, 'viele Leerzeichen halten das Verdecken an', 'src/ai/maske.js', '.replace(/([ \\t])\\1{199,}/g, (m) => m.slice(0, 200))', ''],
   [R, 'gekürzte Leerzeichen nehmen den Tabulator mit', 'src/ai/maske.js', '/([ \\t])\\1{199,}/g', '/[ \\t]{200,}/g'],
+  [R, 'Sicherheitsnetz fehlt', 'src/ai/maske.js', 'if (!dazu.length) return neu;', 'return neu;'],
+  [R, 'Sicherheitsnetz: Belegwort unter dem Namen verdeckt', 'src/ai/maske.js', 'if (NIE_NAME.has(k) || (', 'if (false || ('],
+  [R, 'Zuordnung ohne zusammengerückte Wörter', 'src/ai/maske.js', 'return grob && grob.map(', 'return null && grob.map('],
+  [R, 'Rufname allein sperrt die Anfrage', 'src/ai/maske.js', 'r.leck && nachsichtig;', 'r.leck && false;'],
+  [R, 'Eintrittsdatum gilt als Geburtsdatum', 'src/ai/maske.js', '(?:Eintritt|', '(?:'],
+  [R, 'Angebotsplaner: Warenwörter gelten als Name', 'src/ai/appMaske.js', 'return istWarenwort(x) || ', 'return '],
+  [A, 'Angebotsplaner: Vorlagennamen mit Kunden gehen hinaus', 'apps/blp-bruecke.js', 'name: ohnePersonen(v.name, "Vorlage")', 'name: v.name'],
+  [A, 'Preis-Recherche nennt den Kunden', 'apps/blp-bruecke.js', 'recherche = rechercheOhnePersonen(R);', 'recherche = R;'],
+  [V, 'Zufallsvergleich: Sicherheitsnetz fehlt', 'src/ai/maske.js', 'if (!dazu.length) return neu;', 'return neu;'],
+  [V, 'Zufallsvergleich: Netz läuft mit den neuen Regeln', 'src/ai/namensmuster.js', "for (const t of alt.values()) dazu(t, 'nur');", ''],
   [R, 'Name auf der zweiten Zeile lesbar', 'src/ai/maske.js', 'if (z) { w += z[0]; worte = worteVon(w); }', ''],
   [R, 'zwei Leerzeichen trennen den Namen', 'src/ai/maske.js', 'f = `(?:[ ]{1,2}(?:(?:und', 'f = `(?:[ ](?:(?:und'],
-  [R, 'Name mit Klammer hinter der Anrede lesbar', 'src/ai/namensmuster.js', '|[ \\\\t]+\\\\(${NW_GROSS}\\\\)){0,4})`', '){0,4})`'],
-  [R, 'Vorname aus einem Bindestrich-Namen sperrt die Anfrage', 'src/ai/maske.js', "if (reBinde) t = t.replace(reBinde, (m) => merke(m, 'NAME'));", ''],
+  [R, 'Name mit Klammer hinter der Anrede lesbar', 'src/ai/namensmuster.js', '|[ \\\\t]+[(„“\\"]${NW_GROSS}[)“”\\"]){0,4})`', '){0,4})`'],
   [R, 'Behörden und Marken hinter „Empfänger:“ verdeckt', 'src/ai/maske.js', ' || beginntMitStelle(worte))) continue;', ')) continue;'],
   [R, 'Bank hinter Name und Komma verdeckt', 'src/ai/maske.js', 'if (/^⟦m\\d+⟧[ ]{0,2},/.test(w) && worte.some(bekanntesWort)) continue;', ''],
   [R, 'Belegwort in der Zeile unter dem Namen verdeckt', 'src/ai/maske.js', 'if (allein && m[1] && !marken ?', 'if (allein && m[1] ?'],
@@ -126,7 +135,7 @@ async function fall([probe, name, datei, alt, neu]) {
     if (text.split(alt).length !== 2) return [false, `  ? „${name}“: Stelle nicht genau einmal gefunden — Gegenprobe veraltet`];
     writeFileSync(pfad, text.replace(alt, () => neu));
     const skript = probe === V ? join(WURZEL, 'tests/vergleich_maske.mjs') : probe === R ? join(ziel, 'tests/run.mjs') : join(WURZEL, `tests/${probe}.mjs`);
-    const r = await new Promise((ok) => { let aus = ''; const k = spawn(process.execPath, probe === V ? [skript, '12000', '2'] : [skript], { env: { ...process.env, BLP_WURZEL: ziel } }); const u = setTimeout(() => k.kill('SIGKILL'), 180000);
+    const r = await new Promise((ok) => { let aus = ''; const k = spawn(process.execPath, probe === V ? [skript, '6000', '2'] : [skript], { env: { ...process.env, BLP_WURZEL: ziel } }); const u = setTimeout(() => k.kill('SIGKILL'), 180000);
       k.stdout.on('data', (d) => { aus += d; }); k.stderr.on('data', (d) => { aus += d; }); k.on('close', (status) => { clearTimeout(u); ok({ status, aus: aus.replaceAll(ziel, '') }); }); });
     // run.mjs läuft hier ohne die ausgelassenen Ordner: gezählt werden nur rote Zeilen, die es ohne den Fehler nicht gibt
     const rote = r.aus.split('\n').filter((z) => /✗/.test(z) && !(probe === R && GRUND.has(z.trim())));

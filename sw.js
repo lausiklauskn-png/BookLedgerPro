@@ -192,6 +192,7 @@ const CORE_ASSETS = [
   './src/ai/kiTor.js',
   './src/ai/fremdsprache.js',
   './src/ai/appMaske.js',
+  './src/ai/waren.js',
   './src/vendor/maskenkern/pro-copilot-vorbereiten.mjs',
   './src/vendor/maskenkern/ki-kern/maske.mjs',
   './src/vendor/maskenkern/ki-kern/ki-auftrag.mjs',

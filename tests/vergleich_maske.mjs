@@ -20,17 +20,19 @@ async function maske(w, mehr = []) {
 }
 const neu = await maske(WURZEL), vorher = await maske(alt);
 let zustand = START; const zufall = () => { zustand = (zustand + 0x6D2B79F5) | 0; let t = Math.imul(zustand ^ (zustand >>> 15), 1 | zustand); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, aus = (l) => l[Math.floor(zufall() * l.length)];
-const VOR = ['Jorin', 'Tjark', 'Henrike', 'Swantje', 'Ocke', 'Jorin-Ole', 'Wiebke'], NACH = ['Mooskamp', 'Sandkuhl', 'Heydekamp', 'Dornbach', 'Quittjer', 'Vossloh-Reht', "O'Darrel"];
+const VOR = ['Jorin', 'Tjark', 'Henrike', 'Swantje', 'Ocke', 'Jorin-Ole', 'Wiebke', 'Çağla', 'Dörthe', 'Zoë'], NACH = ['Mooskamp', 'Sandkuhl', 'Heydekamp', 'Dornbach', 'Quittjer', 'Vossloh-Reht', "O'Darrel", 'Åkerblom'];
+// Nachnamen, die auch Wörter sind (unabhängige Prüfung 22.12.2026)
+const WORTNAME = ['Post', 'Freitag', 'Mai', 'März', 'Haus', 'Ring', 'Bank', 'Berater', 'Holz', 'Markt', 'Sommer', 'Schrank', 'Wasser', 'Ofen', 'Lager', 'Bahn', 'Glas', 'Tag', 'Reifen', 'Hausmeister'];
 const SICHER = ['Name', 'Kontoinhaber', 'Vorname', 'Nachname', 'Vor- und Zuname', 'Versicherte Person', 'Name des Kindes', 'First name', 'Surname', 'Account holder', 'Customer name'];
 const ROLLEN = ['Kunde', 'Patient', 'Mieter', 'Empfänger', 'Absender', 'Kind', 'Versicherte', 'Vater', 'Halter', 'Rechnung an', 'Auftraggeber', 'Sachbearbeiter', 'Customer', 'Tenant'], ANREDE = ['Herr', 'Herrn', 'Frau', 'HERR', 'FRAU', 'Frau Dr.', 'Prof. Dr.', 'Dr.'];
 const DAVOR = ['', '', 'Rechnung 4711\n', 'Beleg vom 03.12.2026; ', 'Miete 500,00 EUR\n', '- '], DANACH = ['', '', '\nBetrag 20,00 EUR', ' 12,00', '; Ort: Kiel', ' Datum: 03.12.2026', '\nIBAN DE89370400440532013000', '\t03.04.1980', ', Lindenweg 5, 24103 Kiel', ' hat bezahlt'];
 function fall() {
-  const v = aus(VOR), n = aus(NACH), z = aus(VOR), zusatz = aus(['', '', '', 'von ', 'van der ', 'de ']), lz = aus([' ', ' ', ' ', '  ']);
-  let w = aus([() => v + lz + zusatz + n, () => v + lz + zusatz + n, () => n, () => n + aus([', ', ' , ', ',']) + v, () => v + lz + z + lz + n, () => `${v} (${z}) ${n}`, () => v + '\n' + n, () => v + ' ' + z + '\n' + n, () => v[0] + '. ' + n, () => v + ' und ' + z + ' ' + n])();
+  const v = aus(VOR), n = aus(aus([NACH, NACH, WORTNAME])), z = aus(VOR), n2 = aus(NACH), tr = aus([' / ', '/', ' | ', ' - ', '; ', ' + ', ', ']), zusatz = aus(['', '', '', 'von ', 'van der ', 'de ']), lz = aus([' ', ' ', ' ', '  ']);
+  let w = aus([() => v + lz + zusatz + n, () => v + lz + zusatz + n, () => n, () => n + aus([', ', ' , ', ',']) + v, () => v + lz + z + lz + n, () => `${v} (${z}) ${n}`, () => v + '\n' + n, () => v + ' ' + z + '\n' + n, () => v[0] + '. ' + n, () => v + ' und ' + z + ' ' + n, () => v + tr + z + tr + n2, () => `${v} ${n}${tr}${z} ${n2}`, () => `${v} „${z}“ ${n}`, () => `${v} "${z}" ${n}`, () => v + tr + n])();
   const form = aus(['', '', '', 'GROSS', 'klein']); if (form === 'GROSS') w = w.toUpperCase(); else if (form === 'klein') w = w.toLowerCase();
   const art = aus(['sicher', 'sicher', 'rolle', 'rolle', 'anrede', 'frei']), trenn = aus([': ', ': ', ':', ' : ', ':\n', '\t', '   ']);
   const kopf = art === 'sicher' ? aus(SICHER) + trenn : art === 'rolle' ? aus(ROLLEN) + trenn : art === 'anrede' ? aus(ANREDE) + ' ' : aus(['', 'an ', 'Zahlung ']);
-  return { t: aus(DAVOR) + kopf + w + aus(DANACH), namen: [v, z, n].filter((x) => w.toLowerCase().includes(x.toLowerCase())), art, form, trenn, w, einTeil: /^(?:Vorname|Nachname|First name|Surname)/.test(kopf) };
+  return { mehrere: w.toLowerCase().includes((z + ' ' + n2).toLowerCase()) || w.toLowerCase().includes((z + tr + n2).toLowerCase()), t: aus(DAVOR) + kopf + w + aus(DANACH), namen: [v, z, n, n2].filter((x) => w.toLowerCase().includes(x.toLowerCase())), art, form, trenn, w, einTeil: /^(?:Vorname|Nachname|First name|Surname)/.test(kopf) };
 }
 const lesbar = (a, namen) => { const t = a.replace(/\[\[[^\]]*\]\]/g, ' ').toLowerCase(); return namen.filter((x) => x.toLowerCase().split('-').some((y) => t.includes(y))); };
 const SACHE = ['Rechnung 4711', 'Miete 500,00 EUR', 'Betrag 20,00 EUR', '12,00', '03.12.2026', 'Datum:', 'hat bezahlt', 'IBAN'];   // braucht die Kontierung
@@ -45,7 +47,7 @@ for (let i = 0; i < ANZAHL; i++) {
   if (mehr.length || datum) { rueck++; zeigen.push(['Rückschritt', f.t, b, a]); }
   // „Vorname: Jorin⏎Mooskamp hat bezahlt“: hinter einer Beschriftung für EINEN Namensteil gehört die nächste Zeile nicht sicher dazu, ebenso nach zwei klein
   // getippten Wörtern (benannte Grenzen)
-  else if (lb.length && f.art === 'sicher' && /:/.test(f.trenn) && !((f.einTeil || (f.form === 'klein' && /\S\s+\S+\n/.test(f.w))) && f.w.includes('\n'))) { offen++; zeigen.push(['lesbar hinter eindeutiger Beschriftung', f.t, b]); }
+  else if (lb.length && f.art === 'sicher' && /:/.test(f.trenn) && !((f.einTeil || (f.form === 'klein' && /\S\s+\S+\n/.test(f.w))) && f.w.includes('\n')) && !f.mehrere && !/[/|;+"„]| - /.test(f.w) && !WORTNAME.some((x) => f.w.toLowerCase().includes(x.toLowerCase()))) { offen++; zeigen.push(['lesbar hinter eindeutiger Beschriftung', f.t, b]); }
 }
 // Lange Texte mit vielen Namen: die Vorauswahl (nur Namen, die noch im Text stehen können) spart Zeit und darf nichts am Ergebnis ändern.
 // Verglichen wird mit derselben Fassung ohne Vorauswahl; dazu Lesefehler, gesperrte Schrift, Trennung am Zeilenende, zusammengeschriebene Namen.

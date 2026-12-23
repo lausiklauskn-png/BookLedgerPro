@@ -103,6 +103,10 @@ try {
   ok('Calculate „Mit KI lesen“: Kunde aus BookLedgerPro, Empfänger, Anschrift, Absender und Kundennummer sind verdeckt, Menge und Ware lesbar', kv.text.includes('Betreff: Anfrage Aufkleber') && kv.text.includes('500 Aufkleber 10 x 5 cm') && !PERSOENLICH.test(kv.text) && !/600/.test(kv.text) && !kv.halt, JSON.stringify(kv));
   const raus = await kiSenden(frame);
   ok('… und genau das geht hinaus (eine Anfrage, nichts Persönliches)', raus.length === 1 && raus[0].includes('500 Aufkleber') && !PERSOENLICH.test(raus[0]), JSON.stringify(raus).slice(0, 400));
+  const kat = await frame.evaluate(() => { const g = []; const f = (u, o) => { g.push(o.body); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ content: [] }) }); };
+    const K = WC.kiAnfrage, k = { vorlagen: [{ id: 'v1', name: 'Schild Mooskamp', titelVorgabe: 'Schild Swantje Achterkirch' }, { id: 'v2', name: 'Banner Frontlit' }], materialien: [], verfahren: [] };
+    return K.rufen('x', K.anfrage('500 Banner', k), f).then(() => ({ body: g[0], alt: k.vorlagen[0].name, info: WC.recherche.auftragsText(WC.recherche.auftragsInfo({ name: 'Schild Swantje Achterkirch', slots: [] }, { menge: 2 }, k)) })); });
+  ok('Vorlagennamen in der Anfrage und die Preis-Recherche ohne Kunden, Ware lesbar, der Katalog selbst unverändert', kat.body.includes('Banner Frontlit') && kat.body.includes('Schild') && !/Mooskamp|Swantje|Achterkirch/.test(kat.body + kat.info) && kat.alt === 'Schild Mooskamp' && kat.info.includes('Schild'), JSON.stringify(kat).slice(-300));
   const rueck = await frame.evaluate(() => { const v = WC.kiAnfrage.vorbereiten('x', { betreff: '', text: 'Abholen wird Swantje Achterkirch.', absender: { name: '' }, kunde: null }, [], {}); return { text: v.text, zurueck: SbkimPseudonym.rehydrate(v.text, v.map) }; });
   ok('Platzhalter werden auf dem Gerät zurückgesetzt', /⟦B_\w+-1⟧/.test(rueck.text) && rueck.zurueck === 'Abholen wird Swantje Achterkirch.', JSON.stringify(rueck));
   const fremd = await kiFeld(frame, 'Hello, please send 500 stickers to our office. The invoice should be addressed to the company and delivered with the order next week.');
