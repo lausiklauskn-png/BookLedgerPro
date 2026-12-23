@@ -1,5 +1,10 @@
 # Sitzungs-Log
 
+## 2026-12-23 (Mittag) — 0.1.34 veröffentlicht (Nachweis; Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** #529 von HS-WPP gemergt und für Android und Windows ausgelöst, beide Läufe im ersten Versuch grün; Nachweis in `docs/PULS.md`, Kartendaten mit neuen Bildern `docs/markt/0.1.34/`; Basic #67 auf `8354a44` nachgezogen. Vor dem Merge waren drei Gegenproben blind (Fußzeile weg, zweiter Maskenlauf), Proben geschärft.
+**Stand:** Größen und Prüfsummen bei GitHub (Android) und im Laufprotokoll (Windows) gegengelesen. **Nächstes:** Merge von Basic #67 durch HS-WPP; Liste für 0.1.35 in `docs/PULS.md` (dazu: 0.1.34 als Vergleichsstand der Maskenproben ablegen). **Offene Grenzen:** nichts am Gerät geprüft.
+
 ## 2026-12-23 (Vormittag) — Vorarbeit 0.1.34: Funde der unabhängigen Maskenprüfung behoben (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Name vor einem Postenwort, gelernter Name als Beschriftung in der nächsten Nachricht, Hausnummer im Dorf ohne Straßenwort, Belegdatum aus dem nächsten Jahr; dazu ein eigener Fund: Geburtstag hinter straßenähnlichem Nachnamen. „Rechtliches“ zusammengeführt. Vergleichsstand 0.1.33 neu.
