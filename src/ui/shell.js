@@ -113,6 +113,7 @@ import { wirtschaftsjahrVon } from '../domain/geschaeftsjahr.js';
 import { mountAnleitung } from './views/anleitung.js';
 import { verbundKasten } from './verbundKarte.js';
 import { discoveryKasten, discoveryOeffnen } from './discoveryKarte.js';
+import { rechtlichesAbschnitt } from './rechtliches.js';
 import { schluesselAbgleichSection } from './schluesselabgleich.js';
 import { aboutContent, appNativ, appVersion, updateZeile, versionZeile } from './intro.js';
 import { updateFahne, stillPruefen } from './updateFahne.js';
@@ -906,6 +907,9 @@ function viewSettings() {
     passwortSection(),
 
     backupEinstellungen(),
+
+    // Impressum, Datenschutz, Haftung, Lizenz: hier statt in einer Fußzeile (Klaus 23.12.2026).
+    rechtlichesAbschnitt(),
   ]);
 }
 

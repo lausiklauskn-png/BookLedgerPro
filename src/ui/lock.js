@@ -6,6 +6,7 @@
 import { fassungLesen } from './fassung.js';
 import { el, mount } from './dom.js';
 import { t } from './i18n.js';
+import { rechtlicheZeile } from './rechtliches.js';
 import { setupVault, unlockVault, vaultExists } from '../core/vault.js';
 import { exportBackupSmart } from '../core/backup.js';
 import { supportsDirectoryPicker, pickDirectory } from '../core/files.js';
@@ -299,6 +300,7 @@ function shell(children, hero = './assets/img/hero-lock.png') {
       lockFassung(),
       el('img', { class: 'lock-hero', src: hero, alt: '', loading: 'eager' }),
       ...children,
+      rechtlicheZeile(),
     ]),
   ]);
 }

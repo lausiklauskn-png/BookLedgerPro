@@ -60,6 +60,8 @@ export function fensterLegen() {
     const r = platz.getBoundingClientRect();
     const voll = !!platz.closest('.app-rahmen.vollbild');
     Object.assign(f.style, { display: 'block', position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', zIndex: voll ? '61' : '5' });
+    // Im Vollbild schweben Lampenleiste und Mycel-Knopf über dem unteren Rand: apps/blp-thema.css hält dort Platz für den letzten Knopf.
+    try { f.contentDocument.documentElement.toggleAttribute('data-blp-vollbild', voll); } catch { /* noch nicht geladen */ }
   }
 }
 function hoeren() {

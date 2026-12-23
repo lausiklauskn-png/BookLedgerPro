@@ -1,7 +1,7 @@
 /* apps/blp-bruecke.js — Klebstoff von BookLedgerPro in den eingebetteten Apps (Workflow Calculate, Workflow Needs).
    Klaus 2026-10-26: „eins zu eins übernehmen … als Brücke". Die Apps liegen byte-1:1 unter apps/<app>/; diese Datei
    wird nur über die kontrollierte Abweichung in index.html (tools/apps-patch.mjs) VOR jedem Modul der App geladen.
-   Sie tut genau fünf Dinge, 1 bis 4 nur, wenn die App in BLP eingebettet läuft (sonst kehrt sie dann zurück):
+   Sie tut genau sechs Dinge, 1 bis 4 nur, wenn die App in BLP eingebettet läuft (sonst kehrt sie dann zurück):
      1. Thema: BLP schickt {typ:'blp-thema', theme, farbe} per postMessage; hier wird data-theme (hell/dunkel, das kennen
         die Apps selbst) und data-blp-farbe (blau · graphit · petrol, apps/blp-thema.css) am <html> der App gesetzt.
      2. Übergabe ohne Sprung: Calculates „An BookLedgerPro" würde die Seite nach …/BookLedgerPro/?uebernahme= schicken —
@@ -13,6 +13,8 @@
      5. KI-Maske (22.12.2026): was Calculate selbst an eine KI schickt, geht vorher durch die Maske von BookLedgerPro
         (src/ai/appMaske.js) mit allen Stammdaten. Ohne sie – auch im eigenen Fenster, dort fehlen die Stammdaten –
         geht nichts hinaus. Dieser Teil läuft darum immer, nicht nur eingebettet.
+     6. Impressum und Datenschutz unten in den Einstellungen der App statt in einer Fußzeile (Klaus 23.12.2026; die
+        Fußzeile blendet apps/blp-thema.css aus). Läuft ebenfalls immer, sonst wären sie im eigenen Fenster weg.
    Kein Zugriff auf Daten der App, keine Änderung an ihrem Speicher. Klassisches Skript, kein Modul. */
 (function () {
   "use strict";
@@ -82,6 +84,23 @@
     var recherche; Object.defineProperty(wc, "recherche", { configurable: true, enumerable: true, get: function () { return recherche; }, set: function (R) { recherche = rechercheOhnePersonen(R); } });
     Object.defineProperty(wc, "kiAnfrage", { configurable: true, enumerable: true, get: function () { return kiAnfrage; }, set: function (KI) { kiAnfrage = mitMaske(KI); } });
   }
+  // 6. Die App zeichnet #inhalt bei jedem Reiter neu; der Kasten kommt jedes Mal wieder unten dran.
+  function rechtliches() {
+    var main = document.getElementById("inhalt"); if (!main) return;
+    function anhaengen() {
+      if (main.getAttribute("data-reiter") !== "einstellungen" || main.querySelector("[data-blp-recht]")) return;
+      var k = document.createElement("div"); k.className = "karte"; k.setAttribute("data-blp-recht", "");
+      var t = document.createElement("h2"); t.textContent = "Rechtliches"; k.appendChild(t);
+      var z = document.createElement("div"); z.style.cssText = "display:flex;flex-wrap:wrap;gap:8px"; k.appendChild(z);
+      [["impressum.html", "Impressum und Haftungsausschluss"], ["datenschutz.html", "Datenschutz"]].forEach(function (x) {
+        var a = document.createElement("a"); a.className = "btn"; a.href = x[0]; a.textContent = x[1]; z.appendChild(a);
+      });
+      main.appendChild(k);
+    }
+    new MutationObserver(anhaengen).observe(main, { childList: true, attributes: true, attributeFilter: ["data-reiter"] });
+    anhaengen();
+  }
+  if (document.getElementById("inhalt")) rechtliches(); else document.addEventListener("DOMContentLoaded", rechtliches);
   if (window.parent === window) return;
   var html = document.documentElement;
   html.setAttribute("data-blp-eingebettet", "1");

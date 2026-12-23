@@ -9,11 +9,24 @@ import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 
 const WURZEL = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs/archiv']);
-const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt', L = 'smoke_leiste', N = 'smoke_android_worker', T = 'smoke_lesekern_vorrat';
+const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt', L = 'smoke_leiste', J = 'smoke_rechtliches', N = 'smoke_android_worker', T = 'smoke_lesekern_vorrat';
 // Seit 0.1.33 läuft die ganze Fassung 0.1.32 als Netz mit und fängt fast jeden Fehler in den eigenen Regeln auf. Damit die Regeln selbst geprüft bleiben, läuft
 // ein Fall, den das Netz auffängt, ein zweites Mal ohne Netz: dann muss die Probe ROT werden (gegen den Grundstand ohne Netz).
 const NETZ_AN = 'mitNetz(m.basis(x.text), neu, alt.texte[i], m, alt.wertVon, tage)', NETZ = 'src/ai/maske.js';
 const ALLE = [
+  [J, 'Fußzeile wieder da', 'index.html', '</body>', '<footer>Impressum</footer></body>'],
+  [J, 'Einstellungen ohne Rechtliches', 'src/ui/shell.js', '    rechtlichesAbschnitt(),\n', ''],
+  [J, 'Anmeldung ohne Impressum', 'src/ui/lock.js', '      rechtlicheZeile(),\n', ''],
+  [J, 'Deckblatt ohne Impressum', 'src/ui/intro.js', '        rechtlicheZeile(),\n', ''],
+  [J, 'Tippfläche der kleinen Zeile zu klein', 'assets/app.css', 'min-height: 44px; padding: 0 .7rem; color: inherit;', 'padding: 0 .7rem; color: inherit;'],
+  [J, 'Rechtsseite wechselt die Seite und sperrt den Tresor', 'src/ui/rechtliches.js', 'e.preventDefault(); rechtsseiteOeffnen(art);', ''],
+  [J, 'Lizenz fehlt ohne Netz', 'sw.js', "  './LICENSE',\n", ''],
+  [J, 'letzter Knopf unter dem Mycel-Knopf', 'assets/app.css', 'calc(2.75rem + var(--leisten-platz)); min-width: 0;', 'var(--leisten-platz); min-width: 0;'],
+  [J, 'Leiste schwebt über der Rechtsseite', 'assets/app.css', 'body:has([data-rechtsseite]) :is(#sbkim-widget, #sbkim-rdv-btn) { visibility: hidden !important; }', ''],
+  [J, 'Verweis im Rahmen legt Verlaufseinträge an', 'src/ui/rechtliches.js', 'rahmen.contentWindow.location.replace(a.href);', 'rahmen.contentWindow.location.assign(a.href);'],
+  [J, 'eingebettete Apps mit Fußzeile', 'apps/blp-thema.css', '.app-fuss { display: none !important; }', ''],
+  [J, 'eigenes Fenster der Apps ohne Impressum', 'apps/blp-bruecke.js', 'if (document.getElementById("inhalt")) rechtliches(); else document.addEventListener("DOMContentLoaded", rechtliches);\n  if (window.parent === window) return;', 'if (window.parent === window) return;\n  document.addEventListener("DOMContentLoaded", rechtliches);'],
+  [J, 'Vollbild der Apps: letzter Knopf verdeckt', 'src/ui/views/apps.js', "toggleAttribute('data-blp-vollbild', voll)", "toggleAttribute('data-blp-vollbild', false)"],
   [M, 'Sendestelle verdeckt nicht', 'src/ai/kiTor.js', "datenschutzModus === 'aus'", "datenschutzModus !== 'nie'"],
   [M, 'Sendestelle nimmt Unvorbereitetes an', 'src/ai/mistral.js', "if (!istVorbereitet(v)) throw new Error('Nicht vorbereitet: es wurde nichts gesendet.');", ''],
   [M, 'Stammdaten-Fehler wird verschluckt', 'src/ai/anker.js', 'Promise.all([listKunden(), listMitarbeiter()])', 'Promise.all([listKunden().catch(() => []), listMitarbeiter().catch(() => [])])'],

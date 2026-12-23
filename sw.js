@@ -66,6 +66,7 @@ const CORE_ASSETS = [
   './assets/pro-verbund.html',
   // Hilfe-Seite „Discovery“ (Klaus 2026-11-15): nur Einstieg und Pin in der Schale; Seite, Film, Ton im DISCOVERY_VORRAT.
   './src/ui/discoveryKarte.js',
+  './src/ui/rechtliches.js',
   './assets/discovery/HERKUNFT.json',
   './src/ui/belegVorschau.js',
   './src/ui/schlank.js',
@@ -326,6 +327,7 @@ const CORE_ASSETS = [
   './sicherheit.html',
   './impressum.html',
   './datenschutz.html',
+  './LICENSE',
   './sbkim/noble-secp256k1.js',
   './sbkim/17_floating_widget.js',
   // Nachzug 2026-07-30: diese drei fehlten in der Schale — offline war damit das

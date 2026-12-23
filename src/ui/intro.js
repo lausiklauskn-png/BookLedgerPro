@@ -9,6 +9,7 @@
 
 import { el } from './dom.js';
 import { t } from './i18n.js';
+import { rechtlicheZeile } from './rechtliches.js';
 import { MycelMark } from './mycel.js';
 
 const SKIP_KEY = 'blpr_intro_skip';
@@ -202,6 +203,7 @@ export function showIntro(container) {
         aboutContent(),
         el('label', { class: 'intro-skip' }, [skip, el('span', { text: t('intro.skip') })]),
         el('div', { class: 'btn-row' }, [weiter]),
+        rechtlicheZeile(),
       ]),
     ]);
     container.replaceChildren(view);
