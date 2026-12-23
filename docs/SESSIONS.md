@@ -4,7 +4,7 @@
 
 **Was getan:** Die zweite Prüfung fand Namen, die 0.1.31 verdeckte und der neue Stand nicht („Herr PETER POST“, „Kind: Levke / Yorick“). Die Namensregeln von 0.1.31 laufen jetzt als Netz mit. Nachnamen, die auch Wörter sind, und Rufnamen hinter der Anrede; Warenwörter im Angebotsplaner; Vorlagennamen und Preis-Recherche ohne Kunden. Zufallsvergleich um Wort-Nachnamen, mehrere Personen, Rufnamen und Trennzeichen erweitert. Texterkennung: keine eigene Frist um „Genau“ gefunden; mit absichtlich hängendem „Genau“ steht in Stapel und Scanner am Ende Text (`smoke_genau_haengt` 6, auch in echter Zeit 122 s; Gegenproben 3/3).
 **Stand:** `run.mjs` und `smoke_apps` 29 grün · Zufallsvergleich mit den Startzahlen 3, 4, 5 (je 12 000 schwerere Texte): nie mehr lesbar als 0.1.31, nichts neu gesperrt · Zeit und Überverdecken gemessen (CLAUDE.md).
-**Freigabe:** HS-WPP hat die Maske freigegeben (72 941 fremde Zufallstexte); danach nur sechs Wörter, die auch Nachnamen sind, aus `istNieName` gestrichen (Probe, Gegenprobe). `run.mjs` 3592/0.
+**Freigabe:** HS-WPP hat die Maske freigegeben (72 941 fremde Zufallstexte); danach nur sechs Wörter, die auch Nachnamen sind, aus `istNieName` gestrichen (Probe, Gegenprobe). `run.mjs` 3594/0; neue Probe mit eigener Zeitgrenze (40 s, eigener Prozess) gegen Suchausdrücke, die das Verdecken anhalten.
 **Nächstes:** Merge und Veröffentlichung durch HS-WPP; Basic-Entwurf; Lesekern-Pin; Liste für 0.1.33 in `docs/PULS.md`. **Offene Grenzen:** nichts am Gerät geprüft; KI-Gegenseite im Angebotsplaner gestellt.
 
 ## 2026-12-22 (Nacht) — 0.1.32: Funde der unabhängigen Maskenprüfung behoben (Bausitzung BLP, geleitet von HS-WPP)
