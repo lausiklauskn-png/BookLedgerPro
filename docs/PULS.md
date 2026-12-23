@@ -1,8 +1,19 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## In Vorbereitung: 0.1.34, 23. Dezember 2026 (nicht veröffentlicht; Zweig `claude/vorarbeit-0.1.34`, geleitet von der Hauptsitzung Workflow PDF Pro)
+## Stand: 0.1.34 veröffentlicht, 23. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
-Android Code 35, Windows gleich, `sw.js` v332. **Nächste Schritte:** Nachprüfung der Maskenänderungen, Entwurf mit grüner CI, dann Merge und Veröffentlichung durch HS-WPP. Bausteine aus Workflow PDF Pro @ `561c8ff`: `pro-pdf-rein` Fassung 9, `TastenStreifen`.
+**BookLedgerPro 0.1.34** (Android Code 35, Windows gleich, `sw.js` v332), Inhalt #529, beide aus main `8354a44`. Bausteine aus Workflow PDF Pro @ `561c8ff`: `pro-pdf-rein` Fassung 9, `TastenStreifen`.
+- **Android:** Lauf 51308342657, Release `v0.1.34`, `BookLedgerPro-0.1.34.apk`, 106 103 166 B, SHA-256
+  `eb1824d52160fa62993d5a9f0bde50903888fd18d0b48dea6eb19a3c8eac9dab` (bei GitHub gegengelesen, von HS-WPP ohne Anmeldung geladen und verglichen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.34.apk`.
+  Im Emulator (API 35) installiert, Tresor angelegt, dieselbe APK darüber installiert, Tresor noch da.
+- **Windows:** Lauf 51308347341, `BookLedgerPro-Windows-0.1.34-x64-setup.exe`, 118 321 105 B, SHA-256
+  `97fb677512086ae9294c6095686ed07d79d941d62661978cbe16582cdca2cbf7` (Größe und Prüfsumme im Laufprotokoll gegengelesen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.34-x64-setup.exe`.
+- **Maske:** `a3a49ab` unabhängig geprüft und freigegeben (HS-WPP, 9115 Texte und 1630 Gespräche gegen 0.1.33 und 0.1.32): nichts neu lesbar, nichts neu gesperrt. Gegenproben in der CI 190 von 190 und 14 von 14.
+- **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus den Sitzungen gesperrt, die Downloads dort wurden nur im Lauf nachgelesen; E-Mail-Verweise im Impressum innerhalb der Hüllen.
+
+**Nicht erneut auslösen, nächste Fassung 0.1.35** – nur auf Klaus' neues Ja.
+**BookLedger Basic:** Entwurf #67 dort, Pin `8354a44`, Merge durch HS-WPP bei grüner CI.
+**Kartendaten für die Marktplätze:** `docs/markt/0.1.34/`.
 
 **Was ist neu in 0.1.34 (Text für Klaus, alles seit 0.1.33):**
 - Impressum, Datenschutz, Haftungsausschluss und Lizenz stehen jetzt in den Einstellungen. Die Fußzeile ist weg, am Handy ist mehr Platz. Vor der Anmeldung gibt es eine kleine Zeile „Impressum · Datenschutz“.
