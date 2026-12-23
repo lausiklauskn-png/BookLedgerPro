@@ -8463,11 +8463,12 @@ await section('Stapel prüfen (09.12.2026): Stapel-Kern der Familienakte, Vorsch
 // ===== Übertrag aus Workflow PDF Pro (22.12.2026): Maske vor der KI, Eingaben, Prüfkern =====
 await section('KI-Maske: Zeitgrenze (ein Suchausdruck darf die App nicht anhalten)', async () => {
   // In einem eigenen Prozess: ein endlos langsamer Suchausdruck lässt sich im selben Faden nicht abbrechen, die Probe hinge dann selbst.
+  // 300 000 statt 100 000 Leerzeichen (23.12.2026): ohne die Kürzung dauerten 100 000 rund 40 s, auf einem schnellen Rechner blieb der Fehler unter der Grenze und die Gegenprobe lief in ihre eigene Zeitgrenze.
   const GRENZE = 40000, { spawnSync } = await import('node:child_process');
   const kind = `await import(process.argv[1] + 'sbkim/25_pseudonym.js'); const { nachrichtenVerdecken, ki, daten } = await import(process.argv[1] + 'src/ai/maske.js'), { musterAnker } = await import(process.argv[1] + 'src/ai/namensmuster.js');
-    const t = process.argv[2] === 'leer' ? 'Kunde' + ' '.repeat(100000) + 'x' : 'Zeile ' + Array.from({ length: 34 }, (_, i) => 'Teil' + 'abcdefgh'[i % 8]).join('-') + ' 20,00';
+    const t = process.argv[2] === 'leer' ? 'Kunde' + ' '.repeat(300000) + 'x' : 'Zeile ' + Array.from({ length: 34 }, (_, i) => 'Teil' + 'abcdefgh'[i % 8]).join('-') + ' 20,00';
     try { nachrichtenVerdecken([{ role: 'user', ...ki\`\${daten(t)}\` }], { P: globalThis.SbkimPseudonym, anker: musterAnker(t, {}) }); } catch (e) { if (e.name !== 'KiSperre') throw e; }`;
-  for (const [art, name] of [['leer', '100 000 Leerzeichen'], ['striche', 'ein Wort mit 33 Strichen']]) {
+  for (const [art, name] of [['leer', '300 000 Leerzeichen'], ['striche', 'ein Wort mit 33 Strichen']]) {
     const ab = performance.now(), r = spawnSync(process.execPath, ['--input-type=module', '-e', kind, new URL('../', import.meta.url).href, art], { timeout: GRENZE, encoding: 'utf8' }), ms = Math.round(performance.now() - ab);
     ok(`Verdecken hält nicht an: ${name} (Grenze ${GRENZE / 1000} s)`, r.status === 0, r.error?.code === 'ETIMEDOUT' ? `nach ${ms} ms abgebrochen` : ms + ' ms ' + String(r.stderr).slice(-300));
     if (r.error?.code === 'ETIMEDOUT') { console.log('\n— ' + passed + ' bestanden, ' + failed + ' fehlgeschlagen; Zeitgrenze überschritten, die übrigen Proben der Maske hingen ebenso, darum hier Schluss —'); process.exit(1); }
