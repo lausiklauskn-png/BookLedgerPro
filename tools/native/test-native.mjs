@@ -322,5 +322,8 @@ esac
   ok('beide Emulator-Proben lesen über fenster.py, keine ruft uiautomator selbst', [pruef, um].every((x) => x.includes('from fenster import fenster_lesen') && !/['"]uiautomator['"]/.test(x)) && /for versuch in range\(3\):\s+t = fenster_lesen/.test(pruef));
   rmSync(d, { recursive: true, force: true });
 }
+// Windows-Engine: Maven Central drosselt Bau-Rechner (HTTP 429); jede feste Abhängigkeit kommt zuerst über den Spiegel, mit festem Fingerabdruck
+{ const bau = lies('windows/engine/build.mjs').toString('utf8'), von = (/dep\.url\.replace\('([^']+)','(https:\/\/maven-central\.storage-download\.googleapis\.com\/maven2\/)'\)/.exec(bau) || [])[1], deps = JSON.parse(lies('windows/engine/dependencies.json')).dependencies;
+  ok('Windows-Engine: jede Abhängigkeit hat einen Weg über den Spiegel und wird am Fingerabdruck geprüft', !!von && deps.length > 0 && deps.every((d) => d.url.startsWith(von) && /^[0-9a-f]{64}$/.test(d.sha256)) && /if\(sha\(bytes\)!==dep\.sha256\)throw/.test(bau)); }
 console.log(`\n${gruen} grün · ${rot} ROT`);
 process.exit(rot ? 1 : 0);

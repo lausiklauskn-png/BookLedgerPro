@@ -63,9 +63,9 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main' && !inputs.entwurf_freigeben && !inputs.nur_server
     runs-on: ubuntu-24.04
-    timeout-minutes: 60   # Platz für die Pausen bei Drosselung (4 und 8 Minuten)
+    timeout-minutes: 90   # Platz für die Pausen bei Drosselung (10 und 20 Minuten)
     env:
-      WIEDERHOLUNG_PAUSE: '240'
+      WIEDERHOLUNG_PAUSE: '600'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Geprüften Stand verlangen
@@ -102,7 +102,7 @@ jobs:
           node tools/native/test-native.mjs
           node --test tools/signing/test-identity.mjs tools/signing/test-unlock-file.mjs tools/signing/test-release-policy.mjs
           npm run sync:android
-      # Bewusst ohne Gradle-Vorrat (Entscheidung HS-WPP 22.12.2026): ohne Prüfsummenliste lädt der signierte Bau frisch; bei Drosselung wartet er.
+      # Bewusst ohne Gradle-Vorrat (Entscheidung HS-WPP 22.12.2026): der signierte Bau lädt frisch, jede Datei wird gegen android/gradle/verification-metadata.xml geprüft; bei Drosselung wartet er.
       - name: Unsignierte Release-APK bauen
         working-directory: android
         run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleRelease lintRelease testReleaseUnitTest

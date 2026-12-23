@@ -90,6 +90,22 @@ function denkTakt() {
   }
 }
 
+/* ---------- Aufnahme mit sicherem Ende ---------- */
+/** Der gepinnte Sprachkern (aufnehmen) verschluckt einen Stopp, der kommt, bevor das Mikrofon offen ist: danach blieb es AN, und nichts wurde fertig
+ *  (22.12.2026, Fund aus Workflow PDF Pro, Vorlage dort native/native-sprache.mjs). Hier beendet ein früher Stopp sofort (leerer Ton = „nichts gehört“),
+ *  und ein Mikrofon, das dann noch aufgeht, wird im selben Augenblick geschlossen. Bis Ton ankommt, steht „Mikrofon startet …“. */
+export function aufnehmenSicher(o = {}, anzeige = null) {
+  const medien = globalThis.navigator && globalThis.navigator.mediaDevices; let zu = false, offen = false, ton = false, leer;
+  const vorher = new Promise((gut) => { leer = () => gut({ audio: new Float32Array(0), rate: 16000, sek: 0 }); });
+  let gezeigt = false; const uhr = setTimeout(() => { gezeigt = true; denkt(anzeige, L('Mikrofon startet …', 'Microphone is starting …')); }, 250);
+  const da = () => { clearTimeout(uhr); if (gezeigt) { gezeigt = false; denkt(anzeige, ''); } };
+  const kern = aufnehmen({ ...o,
+    medien: medien && { getUserMedia: async (c) => { const strom = await medien.getUserMedia(c); if (zu) { strom.getTracks().forEach((s) => s.stop()); throw new DOMException('beendet', 'AbortError'); } offen = true; return strom; } },
+    beiPegel: (p) => { if (!ton) { ton = true; da(); } if (o.beiPegel) o.beiPegel(p); } });
+  kern.fertig.catch(() => {});   // nach einem frühen Stopp wartet niemand mehr darauf
+  return { fertig: Promise.race([kern.fertig, vorher]).finally(da), stopp: () => { zu = true; if (offen) kern.stopp(); else leer(); } };
+}
+
 /* ---------- Für das Mikrofon der App (src/ui/mikro.js) ---------- */
 /** Erkenner für „Auf dem Gerät“ mit der Form der Web Speech API, oder null (dann gilt Google wie bisher).
  *  anzeige = Element für „Modell lädt / erkennt … N s“. Wirft 'not-allowed', wenn die Mikrofon-Erlaubnis fehlt. */
@@ -99,7 +115,7 @@ export async function geraetErkenner(code, anzeige) {
   if (wegFuer(code, e, !!da[e.stufe]) !== 'geraet') return null;
   if (!(await mikroErlaubnis({ wo: 'mikro', schluessel: WEITER_SCHLUESSEL, vorher: freigeben }))) throw Object.assign(new Error('not-allowed'), { name: 'NotAllowedError' });
   const phase = { laedt: L('Modell lädt …', 'Model is loading …'), erkennt: L('Modell erkennt …', 'Model is recognising …') };
-  const K = geraetErkennung({ stufe: e.stufe, beiPhase: (p) => denkt(anzeige, phase[p] || '') });
+  const K = geraetErkennung({ stufe: e.stufe, aufnahme: (o) => aufnehmenSicher(o, anzeige), beiPhase: (p) => denkt(anzeige, phase[p] || '') });
   const r = new K(); r.lang = code; return r;
 }
 
@@ -359,7 +375,7 @@ export async function testLos(w) {
   if (!stufen.length) return;
   if (!(await mikroErlaubnis({ wo: 'testfeld', schluessel: WEITER_SCHLUESSEL, vorher: freigeben }))) { melde(L('Ohne Mikrofon-Erlaubnis geht es nicht.', 'It does not work without microphone permission.')); return; }
   T.laeuft = 'hoert'; zeichne();
-  aufn = aufnehmen({ maxSek: 60, stilleEnde: Infinity });   // hört bis „Fertig“ (Luft holen beendet nichts)
+  aufn = aufnehmenSicher({ maxSek: 60, stilleEnde: Infinity });   // hört bis „Fertig“ (Luft holen beendet nichts)
   let ton;
   try { ton = await aufn.fertig; } catch (e) { T.laeuft = ''; aufn = null; zeichne(); melde(L('Kein Mikrofon-Zugang.', 'No microphone access.') + ' ' + String((e && e.message) || e).slice(0, 60)); return; }
   aufn = null; T.laeuft = 'rechnet'; zeichne();

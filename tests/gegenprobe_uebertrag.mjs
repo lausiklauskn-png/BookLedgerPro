@@ -9,7 +9,7 @@ import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 
 const WURZEL = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs/archiv']);
-const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run';
+const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt';
 const ALLE = [
   [M, 'Sendestelle verdeckt nicht', 'src/ai/kiTor.js', "datenschutzModus === 'aus'", "datenschutzModus !== 'nie'"],
   [M, 'Sendestelle nimmt Unvorbereitetes an', 'src/ai/mistral.js', "if (!istVorbereitet(v)) throw new Error('Nicht vorbereitet: es wurde nichts gesendet.');", ''],
@@ -18,11 +18,50 @@ const ALLE = [
   [M, 'Suchtreffer gelten als fester Text', 'src/sbkim/match.js', 'c.fest ? fest(', 'true ? fest('],
   [M, 'Richter bekommt die unverdeckte Anfrage', 'src/ai/belegRichter.js', '    kiText,\n', ''],
   [M, 'Antwort ohne echte Namen', 'src/ai/kiTor.js', 'return reidentify(', 'return ((a) => a)('],
-  [R, 'eigene Regeln weg (Schicht 2)', 'src/ai/maske.js', 'for (const [typ, re, pruef, kuerze] of REGELN) {', 'for (const [typ, re, pruef, kuerze] of []) {'],
-  [R, 'gemeinsamer Kern weg (Schicht 3)', 'src/ai/maske.js', 'const r = maskieren(P, t, { personen, stellen: [], nieVerdecken: schutz }, kmap);', 'const r = { text: t, map: {} };'],
+  [R, 'eigene Regeln weg (Schicht 2)', 'src/ai/maske.js', 'for (const [typ, re, pruef, kuerze] of alt ? REGELN_ALT : REGELN) {', 'for (const [typ, re, pruef, kuerze] of []) {'],
+  [R, 'gemeinsamer Kern weg (Schicht 3)', 'src/ai/maske.js', 'let r = maskieren(P, t, { personen: personenIm(t), stellen: [], nieVerdecken: schutz }, kmap);\n      //', 'let r = { text: t, map: {} };\n      //'],
   [R, 'Zeichen nicht geebnet', 'src/ai/maske.js', 'export const glaetten = (t) => suchform(ebnen(t))', 'export const glaetten = (t) => String(t ?? \'\')'],
-  [R, 'nur ein Durchgang (späterer Name bleibt vorn lesbar)', 'src/ai/maske.js', 'i < 3 && m.stand() !== vor', 'i < 0 && m.stand() !== vor'],
+  [R, 'nur ein Durchgang (späterer Name bleibt vorn lesbar)', 'src/ai/maske.js', ['i < 3 && m.stand() !== vor', 'i < 3 && a.stand() !== vor'], ['i < 0 && m.stand() !== vor', 'i < 0 && a.stand() !== vor']],
   [R, 'Gegenkontrolle weg', 'src/ai/maske.js', "throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.');\n    }", '{} }'],
+  [R, 'beschriftete Namen: neue Regel fehlt', 'src/ai/maske.js', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') {', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') { return t;'],
+  [R, 'beschriftete Namen: läuft nur nach den anderen Regeln', 'src/ai/maske.js', "if (!alt && art !== 'datei') t = beschriftungVerdecken(t, merke, istBekannterName, (w) => werte.find((x) => x.wert === w)?.art ?? 'NAME');", ';'],
+  [R, 'beschriftete Namen: nimmt das nächste Feld mit', 'src/ai/maske.js', "const NAMENSWORT = `(?![\\\\p{L}'’.-]*[ ]?:)", 'const NAMENSWORT = `'],
+  [R, 'beschriftete Namen: gespeicherter Kunde bekommt eine andere Art', 'src/ai/maske.js', 'if (!worte.length || bekannt?.(worte)) continue;', 'if (!worte.length) continue;'],
+  [R, 'viele Leerzeichen halten das Verdecken an', 'src/ai/maske.js', '.replace(/([ \\t])\\1{199,}/g, (m) => m.slice(0, 200))', ''],
+  [R, 'gekürzte Leerzeichen nehmen den Tabulator mit', 'src/ai/maske.js', '/([ \\t])\\1{199,}/g', '/[ \\t]{200,}/g'],
+  [R, 'Sicherheitsnetz fehlt', 'src/ai/maske.js', 'if (!dazu.length) return neu;', 'return neu;'],
+  [R, 'Nachname, der auch ein Belegwort ist, lesbar', 'src/ai/namensmuster.js', 'const NIE_NAME = new Set(`', 'const NIE_NAME = new Set(`menge person herr ort stück gebühr '],
+  [R, 'Sicherheitsnetz: Belegwort unter dem Namen verdeckt', 'src/ai/maske.js', 'if (istNieName(wort) || (', 'if (false || ('],
+  [R, 'Zuordnung ohne zusammengerückte Wörter', 'src/ai/maske.js', 'return grob && grob.map(', 'return null && grob.map('],
+  [R, 'Rufname allein sperrt die Anfrage', 'src/ai/maske.js', 'r.leck && nachsichtig;', 'r.leck && false;'],
+  [R, 'Eintrittsdatum gilt als Geburtsdatum', 'src/ai/maske.js', '(?:Eintritt|', '(?:'],
+  [R, 'Angebotsplaner: Warenwörter gelten als Name', 'src/ai/appMaske.js', 'return istWarenwort(x) || ', 'return '],
+  [A, 'Angebotsplaner: Vorlagennamen mit Kunden gehen hinaus', 'apps/blp-bruecke.js', 'name: ohnePersonen(v.name, "Vorlage")', 'name: v.name'],
+  [A, 'Preis-Recherche nennt den Kunden', 'apps/blp-bruecke.js', 'recherche = rechercheOhnePersonen(R);', 'recherche = R;'],
+  [V, 'Zufallsvergleich: Sicherheitsnetz fehlt', 'src/ai/maske.js', 'if (!dazu.length) return neu;', 'return neu;'],
+  [V, 'Zufallsvergleich: Netz läuft mit den neuen Regeln', 'src/ai/namensmuster.js', "for (const t of alt.values()) dazu(t, 'nur');", ''],
+  [R, 'Name auf der zweiten Zeile lesbar', 'src/ai/maske.js', 'if (z) { w += z[0]; worte = worteVon(w); }', ''],
+  [R, 'zwei Leerzeichen trennen den Namen', 'src/ai/maske.js', 'f = `(?:[ ]{1,2}(?:(?:und', 'f = `(?:[ ](?:(?:und'],
+  [R, 'Name mit Klammer hinter der Anrede lesbar', 'src/ai/namensmuster.js', '|[ \\\\t]+[(„“\\"]${NW_GROSS}[)“”\\"]){0,4})`', '){0,4})`'],
+  [R, 'Behörden und Marken hinter „Empfänger:“ verdeckt', 'src/ai/maske.js', ' || beginntMitStelle(worte))) continue;', ')) continue;'],
+  [R, 'Bank hinter Name und Komma verdeckt', 'src/ai/maske.js', 'if (/^⟦m\\d+⟧[ ]{0,2},/.test(w) && worte.some(bekanntesWort)) continue;', ''],
+  [R, 'Belegwort in der Zeile unter dem Namen verdeckt', 'src/ai/maske.js', 'if (allein && m[1] && !marken ?', 'if (allein && m[1] ?'],
+  [R, '„k. A.“ gilt als Name', 'src/ai/maske.js', 'OHNE_ANGABE.test(worte.join(\' \'))', 'false'],
+  [R, '„Schrauben M8“ gilt als Name', 'src/ai/maske.js', 'if (!istSachwort(w)) return m; frei.push(m);', 'return m; frei.push(m);'],
+  [R, 'Geburtsdatum hinter dem Namen lesbar', 'src/ai/maske.js', "`⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}`", 'ganz'],
+  [R, 'Angebotsplaner: Fehlermeldung trägt den Text', 'src/ai/appMaske.js', "e instanceof KiSperre ? e.message : 'Der Text ließ sich nicht sicher verdecken.'", 'e.message'],
+  [R, 'Angebotsplaner: Ware reicht für einen lesbaren Namen', 'src/ai/appMaske.js', 'return w.length ? [{', 'return false ? [{'],
+  [A, 'Angebotsplaner sendet ohne die Maske', 'apps/blp-bruecke.js', 'kiAnfrage = mitMaske(KI);', 'kiAnfrage = KI;'],
+  [A, 'Angebotsplaner im eigenen Fenster sendet', 'apps/blp-bruecke.js', 'if (window.parent === window) return { fehler: EIGEN };', 'if (window.parent === window) return vorher(roh, an, kunden, opt);'],
+  [A, 'Angebotsplaner: fehlende Maske wird übergangen', 'apps/blp-bruecke.js', 'if (typeof maske !== "function") return { fehler:', 'if (typeof maske !== "function") return vorher(roh, an, kunden, opt); if (false) return { fehler:'],
+  [A, 'Angebotsplaner: fremde Sprache hält nicht an', 'apps/blp-bruecke.js', 'if (m.fremd) {', 'if (false) {'],
+  [V, 'Zufallsvergleich: neue Beschriftungsregel fehlt', 'src/ai/maske.js', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') {', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') { return t;'],
+  [V, 'Zufallsvergleich: Vorauswahl lässt Namen weg', 'src/ai/maske.js', '(x.length > 2 || zerlegt || k.includes(klein(w)) || worte.some((y) => y.startsWith(x) && y.length <= x.length + 2))', '(zerlegt || k.includes(klein(w)))'],
+  [V, 'Zufallsvergleich: ohne Vorauswahl zu langsam', 'src/ai/maske.js', 'if (personen.length < 20) return personen;', 'if (personen.length < 20) return personen; if (roh) return personen;', '600'],
+  [R, 'Anrede: Großbuchstaben und Zusatz („von“) nicht erkannt', 'src/ai/namensmuster.js', '[[ANREDE_GROSS_RE, false], ', '['],
+  [R, 'Anrede: klein getippter Name nicht erkannt', 'src/ai/namensmuster.js', ', [ANREDE_KLEIN_RE, true]]', ']'],
+  [R, 'Anrede: „VON“ gilt als Teil des Namens', 'src/ai/namensmuster.js', 'if (x.w === x.w.toUpperCase() && NUR_ZUSATZ.test(x.w)) { auf = null; continue; } ', ''],
+  [R, 'Anrede: Satzwort gilt als Name', 'src/ai/namensmuster.js', 'SATZWORT.has(worte[0].w) || ', ''],
   [R, 'gleicher Betrag sperrt die Anfrage', 'src/ai/maske.js', "const nurBetrag = (b, ab, bis, davor = '') => ", "const nurBetrag = (b, ab, bis, davor = '') => false && "],
   [R, 'jeder Betrag gilt als sicher', 'src/ai/maske.js', '/,\\d{2}$/.test(b[0]) && ab >= b.index && bis <= b.index + b[0].length && (', 'ab >= b.index && bis <= b.index + b[0].length && (true || '],
   [R, 'Betrag hinter „Kundennummer“ lesbar', 'src/ai/maske.js', ' && !NUMMER_DAVOR.test(davor.slice(-60))', ''],
@@ -62,8 +101,8 @@ const ALLE = [
   [R, 'Suchausdruck aus sehr langem Wert', 'src/ai/maske.js', 'const LANG = 400;', 'const LANG = 4e6;'],
   [R, 'Straßen ohne PLZ in weiteren Formen', 'src/ai/maske.js', 't = strassenVorab(t, merke);', ''],
   [R, 'Randzelle verschiebt die Spalten', 'src/ai/maske.js', 'const einzugVon = (z) => (/^[ ]*/', 'const einzugVon = (z) => (/^\\s*/'],
-  [R, 'Vorauswahl übergeht Nummern', 'src/ai/maske.js', 'if (!w.length || ', 'if (!w.some((x) => /\\p{L}{3}/u.test(x)) || '],
-  [R, 'Erkanntes gilt nur an seiner Stelle (Bon gesperrt)', 'src/ai/maske.js', 'reg.entries.filter((e) => e.wert.length <= LANG && gegenkontrolle(e.wert))', '[]'],
+  [R, 'Vorauswahl übergeht Nummern', 'src/ai/maske.js', 'if (!w.length || TAG.test(wert.trim())) return true;', 'if (!w.some((x) => /\\p{L}{3}/u.test(x)) || TAG.test(wert.trim())) return true;'],
+  [R, 'Erkanntes gilt nur an seiner Stelle (Bon gesperrt)', 'src/ai/maske.js', 'imText(t, reg.entries).filter((e) => e.wert.length <= LANG && gegenkontrolle(e.wert))', '[]'],
   [R, 'Name oben gilt unten auf dem Bon nicht', 'src/ai/maske.js', 'for (const n of oben) t =', 'for (const n of []) t ='],
   [R, 'Zeitraum gilt als Telefonnummer', 'src/ai/ner.js', 'if (roh[i].typ === NER_TYP.TELEFON && frei.some(', 'if (false && frei.some('],
   [R, 'Belegzahlen nicht freigegeben', 'src/ai/maske.js', 't = belegZahlen(t.replace(BELEGNR, freigeben), freigeben);', 't = t.replace(BELEGNR, freigeben);'],
@@ -78,21 +117,30 @@ const ALLE = [
   [E, 'neue Breite zeichnet alles neu', 'src/ui/shell.js', 'if (!leisteGewuenscht()) leisteStellen(); };', 'if (!leisteGewuenscht()) paint(); };'],
   [E, 'Klapp-Knopf zeichnet alles neu', 'src/ui/shell.js', '/* ignore */ } leisteStellen(); }', '/* ignore */ } paint(); }'],
   [E, 'Mikrofon nimmt dem Feld den Fokus', 'src/ui/mikro.js', 'if (fokus) { feld.focus(', 'if (false) { feld.focus('],
+  [D, 'Diktat: Stopp vor dem Öffnen lässt das Mikrofon an', 'src/ui/spracherkennung.js', 'aufnahme: (o) => aufnehmenSicher(o, anzeige), ', ''],
+  [D, 'Testfeld: „Fertig“ vor dem Öffnen verschluckt', 'src/ui/spracherkennung.js', 'aufn = aufnehmenSicher({ maxSek', 'aufn = aufnehmen({ maxSek'],
+  [D, 'spät geöffnetes Mikrofon wird nicht geschlossen', 'src/ui/spracherkennung.js', 'if (zu) { strom.getTracks().forEach((s) => s.stop());', 'if (zu) {'],
+  [D, 'Stopp in der Erlaubnis-Abfrage verschluckt', 'src/ui/mikro.js', '    if (start && start.aus) return;   //', '    //'],
+  [D, 'Cloud-Aufnahme: erstes Mikrofon bleibt an', 'src/ui/mikro.js', '{ ctl.done.catch(() => {}); ctl.stop(); return; }', 'return;'],
+  [H, 'Stapel: eigene Frist kürzer als die von „Genau“', 'src/ui/stapelLesen.js', 'const r = await w.recognize(c, {}, { blocks: true, text: false });', "const r = await Promise.race([w.recognize(c, {}, { blocks: true, text: false }), new Promise((_, n) => setTimeout(() => n(new Error('Frist')), 90000))]);"],
+  [H, 'Scanner: eigene Frist kürzer als die von „Genau“', 'assets/wfpdf/scanner.js', 'const r = await w.recognize(c, {}, { blocks: true, text: false });', "const r = await Promise.race([w.recognize(c, {}, { blocks: true, text: false }), new Promise((_, n) => setTimeout(() => n(new Error('Frist')), 90000))]);"],
+  [H, 'jede Seite wartet die volle Frist', 'assets/lesekern-anschluss.js', "stand.ersatzGrund = m.ersatz; stand.ausgefallen = true;", 'stand.ersatzGrund = m.ersatz;'],
   [K, 'KI-Richter der Netz-Fenster behält den Schlüssel', 'sbkim/sbkim-init.js', 'ohneSchluessel("hybridMatch", 2);', ''],
   [K, 'Zeile des KI-Richters sichtbar', 'assets/sbkim-blp.css', '#sbkim-rdv-panel div:has(> button + select + input[type="password"])', '#sbkim-x'],
   [M, 'Platzhalter-Rest bleibt in der Begründung', 'src/ai/berater.js', ' && !mitPlatzhalterRest(text)', ''],
   [P, 'senkrechte Schrift wieder waagerecht gerechnet', 'assets/pruefer-anhang.js', 'var rx = breit ? t[0] / breit : 1, ry = breit ? t[1] / breit : 0, hx = hoch ? t[2] / hoch : 0, hy = hoch ? t[3] / hoch : 1;', 'var rx = 1, ry = 0, hx = 0, hy = 1;'],
 ];
 const DATEI = 2, FAELLE = ALLE.filter((f) => !nurInDerApp(WURZEL, f[DATEI]) || auslassen(f[1]));
-async function fall([probe, name, datei, alt, neu]) {
+async function fall([probe, name, datei, alt, neu, anzahl = '6000']) {
+  const stellen = [alt].flat(), dafuer = [neu].flat();   // anzahl: Texte im Zufallsvergleich; der langsame Fall braucht nur die langen
   const ziel = mkdtempSync(join(tmpdir(), 'blp-gp-ue-'));
   try {
     cpSync(WURZEL, ziel, { recursive: true, filter: (q) => { const r = q.slice(WURZEL.length + 1); return !AUSLASSEN.has(r) && !AUSLASSEN.has(r.split('/')[0]) && !r.startsWith('assets/discovery/'); } });
     const pfad = join(ziel, datei), text = readFileSync(pfad, 'utf8');
-    if (text.split(alt).length !== 2) return [false, `  ? „${name}“: Stelle nicht genau einmal gefunden — Gegenprobe veraltet`];
-    writeFileSync(pfad, text.replace(alt, () => neu));
-    const skript = probe === R ? join(ziel, 'tests/run.mjs') : join(WURZEL, `tests/${probe}.mjs`);
-    const r = await new Promise((ok) => { let aus = ''; const k = spawn(process.execPath, [skript], { env: { ...process.env, BLP_WURZEL: ziel } }); const u = setTimeout(() => k.kill('SIGKILL'), 180000);
+    if (stellen.some((a) => text.split(a).length !== 2)) return [false, `  ? „${name}“: Stelle nicht genau einmal gefunden — Gegenprobe veraltet`];
+    writeFileSync(pfad, stellen.reduce((t, a, i) => t.replace(a, () => dafuer[i]), text));
+    const skript = probe === V ? join(WURZEL, 'tests/vergleich_maske.mjs') : probe === R ? join(ziel, 'tests/run.mjs') : join(WURZEL, `tests/${probe}.mjs`);
+    const r = await new Promise((ok) => { let aus = ''; const k = spawn(process.execPath, probe === V ? [skript, anzahl, '2'] : [skript], { env: { ...process.env, BLP_WURZEL: ziel } }); const u = setTimeout(() => k.kill('SIGKILL'), probe === V ? 420000 : 180000);
       k.stdout.on('data', (d) => { aus += d; }); k.stderr.on('data', (d) => { aus += d; }); k.on('close', (status) => { clearTimeout(u); ok({ status, aus: aus.replaceAll(ziel, '') }); }); });
     // run.mjs läuft hier ohne die ausgelassenen Ordner: gezählt werden nur rote Zeilen, die es ohne den Fehler nicht gibt
     const rote = r.aus.split('\n').filter((z) => /✗/.test(z) && !(probe === R && GRUND.has(z.trim())));

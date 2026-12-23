@@ -1,10 +1,30 @@
 # Sitzungs-Log
 
+## 2026-12-23 (Nacht) — 0.1.32: Sicherheitsnetz für die KI-Maske (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Die zweite Prüfung fand Namen, die 0.1.31 verdeckte und der neue Stand nicht („Herr PETER POST“, „Kind: Levke / Yorick“). Die Namensregeln von 0.1.31 laufen jetzt als Netz mit. Nachnamen, die auch Wörter sind, und Rufnamen hinter der Anrede; Warenwörter im Angebotsplaner; Vorlagennamen und Preis-Recherche ohne Kunden. Zufallsvergleich um Wort-Nachnamen, mehrere Personen, Rufnamen und Trennzeichen erweitert. Texterkennung: keine eigene Frist um „Genau“ gefunden; mit absichtlich hängendem „Genau“ steht in Stapel und Scanner am Ende Text (`smoke_genau_haengt` 6, auch in echter Zeit 122 s; Gegenproben 3/3).
+**Stand:** `run.mjs` und `smoke_apps` 29 grün · Zufallsvergleich mit den Startzahlen 3, 4, 5 (je 12 000 schwerere Texte): nie mehr lesbar als 0.1.31, nichts neu gesperrt · Zeit und Überverdecken gemessen (CLAUDE.md).
+**Freigabe:** HS-WPP hat die Maske freigegeben (72 941 fremde Zufallstexte); danach nur sechs Wörter, die auch Nachnamen sind, aus `istNieName` gestrichen (Probe, Gegenprobe). `run.mjs` 3594/0; neue Probe mit eigener Zeitgrenze (40 s, eigener Prozess) gegen Suchausdrücke, die das Verdecken anhalten.
+**Nächstes:** Merge und Veröffentlichung durch HS-WPP; Basic-Entwurf; Lesekern-Pin; Liste für 0.1.33 in `docs/PULS.md`. **Offene Grenzen:** nichts am Gerät geprüft; KI-Gegenseite im Angebotsplaner gestellt.
+
+## 2026-12-22 (Nacht) — 0.1.32: Funde der unabhängigen Maskenprüfung behoben (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Namen hinter Beschriftung und Anrede in viel mehr Formen (zwei Zeilen, zwei Leerzeichen, Klammern, „Herr von“, „HERR“); Firmen, Behörden, „k. A.“ und Belegwörter bleiben lesbar; Angebotsplaner durch die Maske von BookLedgerPro; Laufzeit langer Listen nicht mehr quadratisch; Zufallsvergleich mit 0.1.31 als feste Probe; `smoke_apps`, `smoke_handnamen`, `smoke_frage` neu in der CI.
+**Stand:** `run.mjs` 3556/0 · Zufallsvergleich mit sieben Startzahlen (je 12 000 bis 20 000 Texte) ohne Rückschritt, Name lesbar in 6411 statt 13406 von 20 000 (der Rest: Namen ohne Beschriftung oder Anrede; hinter Rolle oder Anrede klein Geschriebenes und die zweite Zeile) · `smoke_ki_maske` 29 · `smoke_belege` 101 · `smoke_frage` 16 · `smoke_handnamen` 21 · `smoke_ki_richter` 10 · `smoke_apps` 28 · `smoke_design` 92. Gegenproben: voller Lauf 99 von 104, danach die offenen und geänderten Fälle geschärft, 12 von 12; der volle Lauf auf dem Endstand läuft in der CI.
+**Nächstes:** Nachprüfung durch HS-WPP; Lesekern-Pin auf Workflow-PDF-Pro-main; nach dem Merge Basic. **Offene Grenzen:** nichts am Gerät geprüft; keine echte KI-Antwort im Angebotsplaner (Gegenseite gestellt).
+
 ## 2026-12-22 (Nacht) — Fremdsprachiger Text: erst fragen, dann an die KI (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Maske an erfundenen Belegen in neun Sprachen gemessen (Fälle an WPP-B3 gegeben); Zwischenlösung: Rückfrage in der einen Sendestelle (`fremdsprache.js`, `kiTor.js`, `fremdHalt`). `sw.js` v329.
 **Stand:** `run.mjs` 3432/0 · `smoke_ki_maske` 29 · `smoke_belege` 101 · `smoke_frage` 16 · `smoke_handnamen` 21 · `smoke_design` 92 · `smoke_handyraender` 200 · neue Gegenproben 4/4 · 780 deutsche Zeichenketten aus den Proben: 5 gefragt, alle mit englischem Text.
 **Nächstes:** Baustein `pro-copilot-fremd.mjs` aus Workflow PDF Pro 1.0.33 mit Pin, danach entscheiden, ob die Rückfrage bleibt; BookLedger Basic. **Offen:** nicht am Gerät; keine echte Antwort von Mistral; Arabisch nur in der Erkennung geprüft.
+
+## 2026-12-22 (Nacht) — 0.1.31 veröffentlicht, 0.1.32 vorbereitet (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Rückfrage vor dem Senden fremdsprachiger Texte (#523), 0.1.31 vorbereitet (#524), von HS-WPP für Android und Windows veröffentlicht, Basic #64 nachgezogen; Nachweis in `docs/PULS.md`. Auf #525: „Genau“ unter Windows (Lesekern Fassung 3, Merker nach einem Ausfall), Vorrat aufräumen, Namen hinter Beschriftungen, Spiegel für Maven Central mit Prüfsummen-Lauf.
+**Stand:** #525 ist Entwurf, Fassung 0.1.32 (Android Code 33, `sw.js` v330). Eine andere Sitzung prüft die Maskenregel unabhängig.
+**Nächstes:** Funde der Prüfung und „Herr von …“, „HERR …“ in Großbuchstaben beheben; Prüfsummenliste eintragen; CI grün; Lesekern-Pin auf Workflow-PDF-Pro-main, sobald 1.0.33 dort liegt; danach gemeinsame Erkennung fremder Sprachen, weitere Telefon-Schreibweisen, „Text ändern“ am Ort.
+**Offene Grenzen:** nichts am Gerät geprüft; ein fremdsprachiges Stück mitten in deutschem Text fällt der App noch nicht auf.
 
 ## 2026-12-22 (Nacht) — Vorarbeit 0.1.31: zwei unnötige Sperren der KI-Maske (Bausitzung BLP, geleitet von HS-WPP)
 

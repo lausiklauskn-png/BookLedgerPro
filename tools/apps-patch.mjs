@@ -6,7 +6,7 @@
 //   3. KEIN eigener Service Worker in der Einbettung: die App-Dateien kommen aus dem Vorrat von BookLedgerPro.
 //      (Der eigene Worker der App hätte unter dem Ursprung lausiklauskn-png.github.io denselben Vorratsnamen wie die
 //      installierte Einzel-PWA — eine ältere Kopie in BLP würde beim Aktivieren deren Vorrat löschen.)
-export const BRUECKE_ZEILE = '<script src="../blp-bruecke.js?v=1"></script>';
+export const BRUECKE_ZEILE = '<script src="../blp-bruecke.js?v=3"></script>';
 export const THEMA_ZEILE = '<link rel="stylesheet" href="../blp-thema.css?v=1">';
 export const SW_ERSATZ = '<!-- BookLedgerPro: kein eigener Service Worker in der Einbettung — der Vorrat kommt von BLP (apps/HERKUNFT.json) -->';
 

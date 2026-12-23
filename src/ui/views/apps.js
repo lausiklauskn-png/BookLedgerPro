@@ -13,6 +13,7 @@ import { merkeUebernahme, merkeUebernahmeFehler } from '../../domain/uebernahmeE
 import { listAngebote } from '../../domain/angebote-store.js';
 import { APPS_VORRAT, themaNachricht, uebernahmeAusAdresse, appDateien } from '../../domain/eingebettet.js';
 import { resolveHelligkeit } from '../theme.js';
+import { appMaskeLaden } from '../../ai/appMaske.js';
 
 export const APPS = Object.freeze({
   calculate: { pfad: './apps/calculate/index.html', bild: './apps/calculate/icons/icon-192.png', name: 'Workflow Calculate', unter: 'apps.calculate.unter', titel: 'nav.calculate' },
@@ -104,6 +105,7 @@ export function mountApp(host, key) {
   const a = APPS[key];
   if (!a) return;
   hoeren();
+  if (key === 'calculate') appMaskeLaden();   // bei jedem Öffnen neu: Kunden können dazugekommen sein
   const stand = el('span', { class: 'muted small', 'data-apps-offline-stand': '' });
   const rahmen = el('section', { class: 'app-rahmen', 'data-app': key });
   const platz = el('div', { class: 'app-frame-platz', 'data-app-platz': key });

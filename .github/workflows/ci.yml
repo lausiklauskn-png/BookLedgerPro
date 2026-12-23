@@ -34,11 +34,13 @@ jobs:
         run: node tests/gegenprobe_lesekern.mjs
       - name: Logik-Smoke-Test (Krypto + Shamir)
         run: node tests/run.mjs
+      - name: KI-Maske im Zufallsvergleich mit 0.1.31 (nie mehr lesbar als dort)
+        run: for z in 20261222 1 77; do node tests/vergleich_maske.mjs 5000 $z || exit 1; done
 
   # Was wirklich an die KI geht, bleibende Eingaben, Prüfkern: im echten Browser, Anfragen abgefangen, nur erfundene Angaben (22.12.2026).
   browser:
     runs-on: ubuntu-24.04   # playwright-core 1.56.1 (windows/package.json) kennt ubuntu-latest (26.04) nicht
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,6 +58,11 @@ jobs:
           node tests/smoke_eingaben.mjs
           node tests/smoke_pruefkern.mjs
           node tests/smoke_belege.mjs
+          node tests/smoke_spracherkennung.mjs
+          node tests/smoke_apps.mjs
+          node tests/smoke_handnamen.mjs
+          node tests/smoke_frage.mjs
+          node tests/smoke_genau_haengt.mjs
           for i in 1 2 3 4; do TEIL=$i/4 node tests/smoke_handyraender.mjs; done
       - name: Gegenprobe (jeder eingebaute Fehler muss rot werden)
         run: |

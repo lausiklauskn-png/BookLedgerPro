@@ -18,13 +18,15 @@ for(const dep of deps){
   const path=join(build,'lib',`${dep.name}-${dep.version}.jar`);
   let bytes=await readFile(path).catch(()=>null);
   if(!bytes||sha(bytes)!==dep.sha256){
-    // Maven Central weist Läufer zeitweise ab (429/5xx, wie beim Gradle-Schutz tools/ci/): bis zu fünf Versuche mit Wartezeit, Status im Protokoll.
+    // Maven Central weist Läufer zeitweise minutenlang ab (429/5xx): zuerst der Google-Spiegel (wie android/maven-spiegel.gradle), im Wechsel mit dem
+    // Original, bis zu sechs Versuche mit Wartezeit, Status im Protokoll. Beide Quellen müssen den festen Fingerabdruck liefern.
+    const quellen=[dep.url.replace('https://repo.maven.apache.org/maven2/','https://maven-central.storage-download.googleapis.com/maven2/'),dep.url];
     let response=null;
-    for(let versuch=1;versuch<=5;versuch++){
-      response=await fetch(dep.url).catch(e=>({ok:false,status:'Netz: '+e.message}));
+    for(let versuch=1;versuch<=6;versuch++){
+      response=await fetch(quellen[(versuch-1)%2]).catch(e=>({ok:false,status:'Netz: '+e.message}));
       if(response.ok)break;
-      console.log(`Abhängigkeit ${dep.name}: Versuch ${versuch} – Antwort ${response.status}`);
-      if(versuch<5)await new Promise(r=>setTimeout(r,versuch*15000));
+      console.log(`Abhängigkeit ${dep.name}: Versuch ${versuch} (${new URL(quellen[(versuch-1)%2]).hostname}) – Antwort ${response.status}`);
+      if(versuch<6&&versuch%2===0)await new Promise(r=>setTimeout(r,versuch*15000));
     }
     if(!response.ok)throw Error('Abhängigkeit nicht ladbar: '+dep.name+' (Antwort '+response.status+')');
     bytes=Buffer.from(await response.arrayBuffer());

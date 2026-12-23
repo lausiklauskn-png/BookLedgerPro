@@ -91,6 +91,20 @@ try{
   await pause(3000);
   ok('kein Service Worker in der App',await page.evaluate(async()=>!navigator.serviceWorker.controller&&(await navigator.serviceWorker.getRegistrations()).length===0));
   ok('alle Dateien der Hülle kamen aus dem Programm',await page.evaluate(()=>{const l=performance.getEntriesByType('resource').filter(e=>e.name.includes('/native/'));return l.length>5&&l.every(e=>e.responseStatus===200&&e.workerStart===0);}));
+  // „Genau“ ist unter Windows ab Werk an. Ohne Service Worker bekamen seine Rechenfäden ihre Datei nicht, jede Seite wartete zwei Minuten (22.12.2026).
+  if(phase==='erste'){
+    const g=await page.evaluate(async()=>{
+      const abs=u=>new URL(u,location.href).href;
+      if(!window.Tesseract)await new Promise((j,n)=>{const s=document.createElement('script');s.src='vendor/tesseract/tesseract.min.js';s.onload=j;s.onerror=()=>n(Error('Tesseract lädt nicht'));document.head.append(s);});
+      const w=await Tesseract.createWorker('deu',1,{workerPath:abs('vendor/tesseract/worker.min.js'),corePath:abs('vendor/tesseract/'),langPath:abs('vendor/tesseract/lang'),gzip:false,cacheMethod:'none'});
+      const c=document.createElement('canvas');c.width=1200;c.height=700;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1200,700);x.fillStyle='#111';x.font='34px sans-serif';
+      for(let i=0;i<6;i++)x.fillText('Zeile '+(i+1)+' Erfundene Unterlage Betrag '+(100+i)+' Euro',80,90+i*90);
+      const t=performance.now(),e=await w.recognize(c,{},{blocks:true,text:true});const ms=Math.round(performance.now()-t);await w.terminate();
+      const l=WFPLesekern.stand.letzte||{};return{ms,vorgabe:WFPLesekern.vorgabe,leser:l.leser,ersatz:l.ersatz||null,faeden:WFPPaddleLeser.letzte()?.threads||0,text:e.data.text.slice(0,60)};
+    });
+    console.log('Texterkennung: '+JSON.stringify(g));
+    ok('„Genau“ ab Werk liest in der installierten App selbst, mit mehreren Fäden und ohne Wartezeit',g.vorgabe==='genau'&&g.leser==='paddle'&&!g.ersatz&&g.faeden>1&&g.ms<60000&&/Zeile 1/.test(g.text));
+  }
   ok('keine Skriptfehler in der Seite',report.fehler.length===0);
 }catch(error){report.fehler.push(String(error.stack||error.message));process.exitCode=1;console.error(error);
   // Befund für das Lauf-Protokoll (das Anhang-Paket ist nicht überall abrufbar): welche Seiten offen sind und was die Hauptseite zeigt.

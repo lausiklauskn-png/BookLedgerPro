@@ -34,7 +34,20 @@ const PARTIKEL = '(?:(?:van der|van den|von der|von dem|von|van|de|der|den|zu|zu
 const TITEL = '(?:(?:Dr|Prof|Dipl|Ing|Mag|Med|Jur|Rer|Nat|Phil|Habil|Dent)\\.(?:-Ing\\.)?\\s*)*';
 
 const ANREDE_RE = new RegExp('\\b(?:Herrn?|Frau|Hr\\.|Fr\\.|Mr\\.?|Mrs\\.?|Ms\\.?|Fräulein)\\s+' + TITEL + '(' + WORT + '(?:[ \\t]+' + PARTIKEL + WORT + '){0,2})', 'gu');
-const KONTEXT_RE = new RegExp('(?:z\\.\\s?Hd\\.|z\\.\\s?H\\.|zu Händen(?: von)?|Ansprechpartner(?:in)?|Kontakt(?:person)?|Inhaber(?:in)?|Kund(?:e|in)|Sachbearbeiter(?:in)?|Bearbeiter(?:in)?|Berater(?:in)?|Geschäftsführer(?:in)?|Vertreten durch|Mieter(?:in)?|Vermieter(?:in)?|Patient(?:in)?|Mandant(?:in)?|Empfänger(?:in)?|Auftraggeber(?:in)?|Attn\\.?|Attention)\\s*:?\\s+' + TITEL + '(' + WORT + '(?:[ \\t]+' + PARTIKEL + WORT + '){0,3})', 'gu');
+// Hinter einer Anrede oder „Dr.“ steht ein Name, auch „Herr von Heydekamp“, „FRAU ANNA MÜLLER“ und klein getippt „herr mooskamp“ (22.12.2026, Fund aus Workflow PDF Pro).
+// Der Zusatz davor („von“, „de“) bleibt stehen, verdeckt wird der Name dahinter.
+const ZUSATZ_LISTE = 'von und zu|van der|van den|van de|von der|von dem|von den|de la|vom|von|van|de|der|den|zum|zur|zu|da|di|du|le|la|del|della|ten|ter|al|el';
+const ZUSATZ = `(?:(?:${ZUSATZ_LISTE}|${ZUSATZ_LISTE.toUpperCase()})[ \\t]+)`;
+const VORSATZ = '(?:Herrn?|HERRN?|herrn?|Frau|FRAU|frau|Fräulein|FRÄULEIN|fräulein|Hr\\.|HR\\.|Fr\\.|FR\\.|Mrs?\\.?|MRS?\\.?|Ms\\.?|MS\\.)', GRAD = '(?:(?:Dr|DR|dr|Prof|PROF|prof|Dipl|DIPL|Ing|ING|Mag|MAG|med|MED|jur|JUR|rer|nat|phil|habil|dent|h\\. ?c)\\.(?:-Ing\\.)?[ \\t]*)';
+const NW_GROSS = "\\p{Lu}(?:\\.(?=[ \\t]?\\p{Lu})|[\\p{L}'’-]+)", NW_KLEIN = "\\p{Ll}[\\p{Ll}'’-]{2,}";
+const VOR_NAMEN = `(?<![\\p{L}\\p{N}-])(?:${VORSATZ}[ \\t]+${GRAD}{0,5}|(?:Dr|DR|Prof|PROF)\\.[ \\t]*${GRAD}{0,5})${ZUSATZ}?`;
+const ANREDE_GROSS_RE = new RegExp(`(${VOR_NAMEN})(${NW_GROSS}(?:[ \\t]+(?:und[ \\t]+|u\\.[ \\t]*|&[ \\t]*)?${ZUSATZ}?${NW_GROSS}|[ \\t]+[(„“\"]${NW_GROSS}[)“”\"]){0,4})`, 'gu'), ANREDE_KLEIN_RE = new RegExp(`(${VOR_NAMEN})(${NW_KLEIN}(?:[ \\t]+${NW_KLEIN})?)(?![\\p{L}\\p{N}-])`, 'gu');
+const NUR_ZUSATZ = new RegExp(`^(?:${ZUSATZ_LISTE.replace('von und zu|', '')}|und)$`, 'i');
+// Gewöhnliche Wörter hinter „Herr“/„Frau“ („meine Frau hat bezahlt“)
+export const istSatzwort = (wort) => SATZWORT.has(wort);
+const SATZWORT = new Set('und oder hat habe haben hatte hatten ist sind war waren wird wurde werden wurden kann können konnte will wollte soll sollte muss musste möchte darf zahlt zahlte zahlen bezahlt bezahlte überweist überwies überwiesen kauft kaufte gekauft bekommt bekam erhält erhielt bringt brachte gibt gab sagt sagte arbeitet arbeitete wohnt schreibt schrieb schickt schickte braucht macht machte geht ging kommt kam holt holte nimmt nahm fährt fuhr mit ohne nach nicht noch nur auch schon sehr sowie als wie wenn weil dass aber doch dann dort hier heute gestern jetzt immer wieder den dem des ein eine einen einem einer eines mein meine meinem meiner meinen sein seine seinem seiner ihr ihre ihrem ihrer uns unser unsere ich wir sie ihn ihm mich mir sich'.split(' '));
+const KONTEXT = '(?:z\\.\\s?Hd\\.|z\\.\\s?H\\.|zu Händen(?: von)?|Ansprechpartner(?:in)?|Kontakt(?:person)?|Inhaber(?:in)?|Kund(?:e|in)|Sachbearbeiter(?:in)?|Bearbeiter(?:in)?|Berater(?:in)?|Geschäftsführer(?:in)?|Vertreten durch|Mieter(?:in)?|Vermieter(?:in)?|Patient(?:in)?|Mandant(?:in)?|Empfänger(?:in)?|Auftraggeber(?:in)?|Attn\\.?|Attention)', KONTEXT_WERT = TITEL + '(' + WORT + '(?:[ \\t]+' + PARTIKEL + WORT + '){0,3})';
+const KONTEXT_RE = new RegExp(KONTEXT + '(?:\\s*:)?\\s+' + KONTEXT_WERT, 'gu');
 // „L. Kowalzik“, „gez. Kowalzik“, „i. A. Kowalzik“ – nicht „z. B. Papier“
 const KURZ_RE = new RegExp('(?<![\\p{L}\\p{N}.])(?:(?:[Gg]ez|i\\. ?A|i\\. ?V)\\.[ \\t]*)((?:\\p{Lu}\\.[ \\t]?){0,2}' + WORT + ')|(?<![\\p{L}\\p{N}.]|[zuo]\\.[ \\t]?)((?:\\p{Lu}\\.[ \\t]?){1,2}' + WORT + ')', 'gu');
 // „Tankbeleg-Kowalzik“: ein Name an einem Belegwort
@@ -56,6 +69,7 @@ menge anzahl stück flasche flaschen packung packungen karton kartons paket pake
 kunde kundin kunden kundennummer kundennr lieferant lieferanten lieferantin ansprechpartner ansprechpartnerin kontakt kontaktperson sachbearbeiter sachbearbeiterin bearbeiter bearbeiterin berater beraterin mieter mieterin vermieter vermieterin patient patientin mandant mandantin empfänger empfängerin auftraggeber auftraggeberin absender absenderin zahlungsempfänger rechnungssteller attn attention auftrag auftragsnummer bestellung bestellnummer angebot angebotsnummer vertrag vertragsnummer
 konto kontonummer bank bankverbindung sparkasse volksbank raiffeisenbank postbank commerzbank bic iban swift
 name vorname nachname familienname geburtsname geburtsdatum wohnung fläche etage stockwerk links rechts
+person personen
 sehr geehrte geehrter geehrten damen herren herr herrn frau fräulein dr prof dipl ing mag liebe lieber hallo guten tag morgen abend
 mit freundlichen freundlichem besten herzlichen herzliche viele vielen dank grüßen gruß grüße hochachtungsvoll
 anbei beiliegend bitte danke zahlen prüfen bestätigen senden
@@ -85,6 +99,19 @@ reinigung reinigungsmittel putzmittel werkzeug schrauben lampen leuchtmittel mö
 werbung anzeige flyer visitenkarten schulung seminar fortbildung fachbuch zeitschrift steuerberatung buchhaltung rechtsberatung spende`.split(/\s+/));
 // Marken und Wörter, die auch ein Name sein können: neben einem anderen Belegwort lesbar, neben einem fremden Wort nicht.
 const MARKEN = new Set('lager dach super abo aral shell esso telekom vodafone amazon ebay paypal rewe edeka aldi lidl ikea dhl lufthansa microsoft deutsche bahn post google adobe hetzner ionos strato online cloud'.split(' '));
+// Behörden, Kassen, Verbände, Anbieter: als erstes Wort hinter „Empfänger:“ oder „Absender:“ meinen sie eine Stelle, keine Person (keine Nachnamen eintragen)
+const STELLE = new Set(`stadt gemeinde landkreis kreisverwaltung amt agentur bundesagentur behörde finanzamt hauptzollamt zoll amtsgericht landgericht arbeitsgericht stadtwerke stadtkasse kreiskasse landeskasse bundeskasse ministerium
+hdi arag debeka devk vhv hansemerkur ergo kfz ust zulassungsstelle
+universität hochschule schule grundschule gymnasium volkshochschule kita kindergarten klinik klinikum krankenhaus zahnarztpraxis arztpraxis verein verband kammer handwerkskammer genossenschaft berufsgenossenschaft stiftung krankenkasse
+kirchengemeinde kirchenkreis jobcenter rentenversicherung gema ihk hwk aok bkk ikk dak tkk barmer knappschaft tüv dekra bg vbg adac datev gez dhl dpd ups gls ard zdf netflix spotify paypal amazon ebay aldi lidl rewe edeka penny netto
+ikea shell aral esso telekom vodafone telefonica lufthansa microsoft google adobe hetzner ionos allianz axa ergo huk`.split(/\s+/));
+export const istStelle = (wort) => STELLE.has(String(wort).toLowerCase());
+// Belegwörter, die kein Nachname sind. Nichts eintragen, was auch ein Name sein kann (Post, Bank, Ring, Mai, Freitag, Holz, Menge, Ort, Stück, Herr, Person, Gebühr).
+const NIE_NAME = new Set(`rechnung rechnungen rechnungsnummer rechnungsdatum nummer datum betrag gesamtbetrag gesamt summe netto brutto mwst umsatzsteuer miete nebenkosten kaution quittung beleg belegnummer lieferschein lieferung
+gutschrift überweisung lastschrift zahlung zahlungsziel anzahl artikel artikelnummer einzelpreis gesamtpreis bestellung angebot auftrag vertrag vertragsnummer kundennummer konto kontonummer iban bic
+geburtsdatum geburtsname vorname nachname name familienname straße strasse hausnummer plz telefon telefax mobil email anschrift adresse personen herrn frau firma schrauben
+dübel versicherung beitrag honorar reparatur wartung büromaterial porto`.split(/\s+/));
+export const istNieName = (wort) => NIE_NAME.has(String(wort).toLowerCase());
 const FACHWORT = new Set([...Object.values(KONTO_SYNONYME), ...SKR03_SEED.map((k) => k.name)].join(' ').toLowerCase().split(/[^\p{L}-]+/u).filter((w) => w.length >= 4));
 const FACH_ENDE = [...FACHWORT].filter((w) => w.length >= 6);
 /** Fachwort oder ein damit zusammengesetztes Wort („Büromaterial“). */
@@ -103,6 +130,10 @@ export function istStopp(wort) {
   const w = String(wort || '').toLowerCase().replace(/\.$/, '');
   return STOPP.has(w) || ADRESSE_RE.test(w);
 }
+
+// Fassung 0.1.31 für das Sicherheitsnetz (maske.js): dort waren „Person“ und „Personen“ keine Stoppwörter
+export const stoppAlt = (w) => istStopp(w) && !/^person(?:en)?\.?$/i.test(w);
+const istStoppwort = istStopp;
 
 /** Sechs und mehr Striche in einem Wort: Trennlinie oder Kunstwort, kein Name (sehr lange Ketten verdeckt maske.js als Ganzes). */
 const istKette = (w) => w.split('-').length > 6;
@@ -136,14 +167,17 @@ function geschuetzt(wert, schutz) {
  * @param {{schutz?: string[]}} [options] Begriffe aus „Nie verdecken": ein Treffer, der einen davon enthält, entfällt.
  * @returns {{wert:string, typ:string, grund:string, start:number, end:number}[]} nach Position, überlappungsfrei
  */
-export function namenImText(text, { schutz = [] } = {}) {
+export function namenImText(text, { schutz = [], alt = false } = {}) {
+  const istStopp = alt ? stoppAlt : istStoppwort;
   const src = String(text == null ? '' : text);
   const roh = [];
   const sammle = (re, grund, typ, gruppe = 1) => {
     re.lastIndex = 0;
     let m;
     while ((m = re.exec(src))) {
-      const wert = (m[gruppe] || '').trim();
+      let wert = (m[gruppe] || '').trim();
+      // „Kunde: Jorin Mooskamp Datum: …“ – das nächste Feld gehört nicht zum Namen (sonst gälte „Datum“ überall als Teil davon)
+      if (!alt && /^[ \t]*:/.test(src.slice(re.lastIndex, re.lastIndex + 9))) for (let h; (h = /[ \t]+(\S+)$/.exec(wert)) && istStopp(h[1]);) wert = wert.slice(0, h.index);
       if (wert) roh.push({ wert, typ, grund, start: m.index + m[0].indexOf(wert), end: m.index + m[0].indexOf(wert) + wert.length });
       if (m.index === re.lastIndex) re.lastIndex++;
     }
@@ -161,6 +195,24 @@ export function namenImText(text, { schutz = [] } = {}) {
   }
   sammle(ANREDE_RE, MUSTER_GRUND.ANREDE, ANKER_TYP.PERSON);
   sammle(KONTEXT_RE, MUSTER_GRUND.KONTEXT, ANKER_TYP.PERSON);
+  const ohneKlammer = (w) => w.replace(/^[(„“"]|[)“”"]$/g, ''), kein = (x) => { const w = ohneKlammer(x); return istStopp(w) || istBelegwort(w) || istSachwort(w); };
+  for (const [re, klein] of alt ? [] : [[ANREDE_GROSS_RE, false], [ANREDE_KLEIN_RE, true]]) for (const f of src.matchAll(re)) {
+    // Wort für Wort: das erste zählt immer als Name (außer „Herr und Frau“, „Frau Dr.“), danach ist beim ersten Sachwort Schluss
+    const ab = f.index + f[1].length, worte = [...f[2].matchAll(/\S+/g)].map((w) => ({ w: w[0], start: ab + w.index, end: ab + w.index + w[0].length }));
+    if (/^(?:herrn?|frau|firma|familie|dr|prof|damen|herren|und)\.?$/i.test(worte[0].w) || (klein && (SATZWORT.has(worte[0].w) || kein(worte[0].w)))) continue;
+    // … aber erst, wenn Vor- und Nachname schon dastehen: „Herr Peter Post“, „Frau Dörthe Freitag“ (Rufname in Klammern oder Anführungszeichen zählt nicht)
+    let n = 1, zahl = 1;
+    for (; n < worte.length && !(klein && SATZWORT.has(worte[n].w)); n++) {
+      const w = worte[n].w; if (NUR_ZUSATZ.test(w)) continue;
+      if (kein(w) && (klein || zahl > 1 || istNieName(w))) break;
+      if (!/^[(„“"]/.test(w)) zahl++;
+    }
+    while (n > 1 && NUR_ZUSATZ.test(worte[n - 1].w)) n--;
+    // In Großbuchstaben jedes Stück für sich: sonst gälte „VON“ überall im Text als Teil des Namens
+    const teile = []; let auf = null;
+    for (const x of worte.slice(0, n)) { if (x.w === x.w.toUpperCase() && NUR_ZUSATZ.test(x.w)) { auf = null; continue; } if (auf) auf.end = x.end; else teile.push(auf = { start: x.start, end: x.end }); }
+    for (const x of teile) roh.push({ wert: src.slice(x.start, x.end), typ: ANKER_TYP.PERSON, grund: MUSTER_GRUND.ANREDE, ...x });
+  }
   KURZ_RE.lastIndex = 0;
   for (const k of src.matchAll(KURZ_RE)) {
     const wert = k[1] || k[2], wort = wert.replace(/^(?:\p{Lu}\.[ \t]?)+/u, ''), start = k.index + k[0].lastIndexOf(wert);
@@ -217,17 +269,21 @@ export function namenImText(text, { schutz = [] } = {}) {
  * (EXTERN_PERSON …, wie ner.piiAnker im Briefkasten-Modus).
  * @param {string} text
  * @param {{schutz?:string[], bekannt?:string[], scope?:string}} [options]
- * @returns {{wert:string, typ:string, grund:string}[]}
+ * Dazu, was nur die Regeln von 0.1.31 finden (netz: 'nur') oder auch sie (netz: 'auch'): maske.js lässt sie als Sicherheitsnetz mitlaufen. Für alles andere gilt 'nur' nicht.
+ * @returns {{wert:string, typ:string, grund:string, netz?:'nur'|'auch'}[]}
  */
 export function musterAnker(text, { schutz = [], bekannt = [], scope } = {}) {
   const b = new Set((bekannt || []).map((w) => String(w == null ? '' : w).trim()).filter(Boolean));
   const gesehen = new Set();
   const out = [];
   const s = String(scope == null ? '' : scope).trim();
-  for (const t of namenImText(text, { schutz })) {
-    if (gesehen.has(t.wert) || b.has(t.wert)) continue;
+  const alt = new Map(namenImText(text, { schutz, alt: true }).map((t) => [t.wert, t]));
+  const dazu = (t, netz) => {
+    if (gesehen.has(t.wert) || b.has(t.wert)) return;
     gesehen.add(t.wert);
-    out.push({ wert: t.wert, typ: s ? `${s}_${t.typ}` : t.typ, grund: t.grund });
-  }
+    out.push({ wert: t.wert, typ: s ? `${s}_${t.typ}` : t.typ, grund: t.grund, ...(netz ? { netz } : {}) });
+  };
+  for (const t of namenImText(text, { schutz })) dazu(t, alt.has(t.wert) ? 'auch' : '');
+  for (const t of alt.values()) dazu(t, 'nur');
   return out;
 }

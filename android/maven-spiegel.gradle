@@ -1,0 +1,21 @@
+// Maven Central über den Google-Spiegel (22.12.2026). Maven Central drosselt Bau-Rechner (HTTP 429); daran scheiterte der signierte Bau.
+// Gradle weicht bei 429 NICHT von selbst auf die nächste Quelle aus, es bricht ab. Darum steht der Spiegel VOR Maven Central: was er nicht
+// kennt (404), kommt weiter von dort. Gilt für jedes Teilprojekt, auch für die aus node_modules, und für die Bau-Werkzeuge (buildscript).
+// Pakete von Android selbst liegen nicht auf Maven Central und werden dort gar nicht erst gesucht.
+def spiegel = { r ->
+    r.maven {
+        name = 'MavenCentralSpiegel'
+        url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+        content {
+            excludeGroupByRegex 'androidx(\\..*)?'
+            excludeGroupByRegex 'com\\.android(\\..*)?'
+        }
+    }
+}
+// projectsLoaded läuft vor jedem Bauskript: auch „allprojects { repositories … }“ des Hauptprojekts kommt danach und steht damit hinter dem Spiegel
+gradle.projectsLoaded { g ->
+    g.rootProject.allprojects { p ->
+        spiegel(p.buildscript.repositories)
+        spiegel(p.repositories)
+    }
+}
