@@ -1,5 +1,11 @@
 # Sitzungs-Log
 
+## 2026-12-23 (Nacht) — 0.1.32 veröffentlicht (Nachweis; Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** #525 von HS-WPP gemergt und für Android und Windows ausgelöst; Nachweis in `docs/PULS.md`; Basic #65 auf `299ec57` nachgezogen. Der erste Android-Versuch war rot (Deckblatt blieb nach dem Überinstallieren stehen), der zweite grün; Update von 0.1.31 auf 0.1.32 im Browser nachgestellt.
+**Stand:** main `299ec57` in der CI grün; Basic #65 gemergt. Ursache des roten Versuchs nicht belegt, kein Hinweis auf Datenverlust.
+**Nächstes:** Liste für 0.1.33 in `docs/PULS.md`, zuerst die Leiste über „Zur Anmeldung“; Lesekern-Pin auf Workflow-PDF-Pro-main, sobald 1.0.33 dort liegt. **Offene Grenzen:** nichts am Gerät geprüft; die Nachstellung lief ohne Android-Hülle.
+
 ## 2026-12-23 (Nacht) — 0.1.32: Sicherheitsnetz für die KI-Maske (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Die zweite Prüfung fand Namen, die 0.1.31 verdeckte und der neue Stand nicht („Herr PETER POST“, „Kind: Levke / Yorick“). Die Namensregeln von 0.1.31 laufen jetzt als Netz mit. Nachnamen, die auch Wörter sind, und Rufnamen hinter der Anrede; Warenwörter im Angebotsplaner; Vorlagennamen und Preis-Recherche ohne Kunden. Zufallsvergleich um Wort-Nachnamen, mehrere Personen, Rufnamen und Trennzeichen erweitert. Texterkennung: keine eigene Frist um „Genau“ gefunden; mit absichtlich hängendem „Genau“ steht in Stapel und Scanner am Ende Text (`smoke_genau_haengt` 6, auch in echter Zeit 122 s; Gegenproben 3/3).
