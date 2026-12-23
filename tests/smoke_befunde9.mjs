@@ -257,8 +257,8 @@ for (const art of arten) for (const b of [1000, 640, 400]) {
     const rv = v.getBoundingClientRect(), rn = n.getBoundingClientRect();
     return { da: true, text: v.textContent, unter: rv.top >= rn.bottom - 2, rechts: Math.abs(rv.right - rn.right) <= 2, sichtbar: rv.width > 0 && rv.right <= innerWidth };
   });
-  if (art === 'pwa') { ok(`pwa ${b} px: keine Versionsnummer im Kopf (Updates kommen über Pages)`, !kopf.da); await ctx.close(); continue; }
   ok(`${art} ${b} px: Fassung aus version.json steht unter „BookLedgerPro“, rechtsbündig, im Bild`, kopf.da && kopf.text === 'v' + FASSUNG && kopf.unter && kopf.rechts && kopf.sichtbar, JSON.stringify(kopf));
+  if (art === 'pwa') { await ctx.close(); continue; }   // seit 0.1.28 auch in der Web-App; das Update-Fenster gibt es nur in den Apps
   await page.click('[data-kopf-version]');
   await page.waitForFunction(() => /aktuelle Version 0\.1\.3/.test((document.querySelector('[data-update-popover] [data-update-status]') || {}).textContent || ''), null, { timeout: 4000 }).catch(() => {});
   const pop = await page.evaluate(() => { const p = document.querySelector('[data-update-popover]'); if (!p) return null; const r = p.getBoundingClientRect();
