@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const HIER = dirname(fileURLToPath(import.meta.url)), WURZEL = resolve(process.env.BLP_WURZEL || join(HIER, '..')), ANZAHL = Number(process.argv[2] || 6000), START = Number(process.argv[3] || 20261222);
 const alt = mkdtempSync(join(tmpdir(), 'blp-maske-alt-'));
-cpSync(join(WURZEL, 'src'), join(alt, 'src'), { recursive: true }); cpSync(join(WURZEL, 'package.json'), join(alt, 'package.json'));
+cpSync(join(WURZEL, 'src'), join(alt, 'src'), { recursive: true });
 cpSync(join(HIER, 'maske-0.1.31'), join(alt, 'src/ai'), { recursive: true });
 await import(pathToFileURL(join(WURZEL, 'sbkim/25_pseudonym.js')).href);
 async function maske(w, mehr = []) {
@@ -51,7 +51,7 @@ for (let i = 0; i < ANZAHL; i++) {
 }
 // Lange Texte mit vielen Namen: die Vorauswahl (nur Namen, die noch im Text stehen können) spart Zeit und darf nichts am Ergebnis ändern.
 // Verglichen wird mit derselben Fassung ohne Vorauswahl; dazu Lesefehler, gesperrte Schrift, Trennung am Zeilenende, zusammengeschriebene Namen.
-const ohne = join(alt, 'ohne'), datei = join(ohne, 'src/ai/maske.js'); cpSync(join(WURZEL, 'src'), join(ohne, 'src'), { recursive: true }); cpSync(join(WURZEL, 'package.json'), join(ohne, 'package.json'));
+const ohne = join(alt, 'ohne'), datei = join(ohne, 'src/ai/maske.js'); cpSync(join(WURZEL, 'src'), join(ohne, 'src'), { recursive: true });
 const quelle = readFileSync(datei, 'utf8'), stelle = /length < 20\)/g, stellenZahl = (quelle.match(stelle) || []).length; writeFileSync(datei, quelle.replace(stelle, 'length < 1e9)'));
 const SILBE = ['ba', 'ke', 'lo', 'mi', 'ru', 'te', 'wo', 'schi', 'gra', 'eck', 'ole', 'jo', 'ce', 'öh', 'ü', 'wem'], ENDE = ['kamp', 'berg', 'mann', 'sen', 'eck', 'oe', 'witz', 'ing'];
 const wort = (n) => { let s = ''; for (let i = 0; i < n; i++) s += aus(SILBE); return s[0].toUpperCase() + s.slice(1); }, viele = Array.from({ length: 60 }, () => ({ v: aus([...VOR, wort(1), wort(2)]), n: wort(1) + aus(ENDE) }));

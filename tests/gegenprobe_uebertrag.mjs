@@ -18,7 +18,7 @@ const ALLE = [
   [M, 'Suchtreffer gelten als fester Text', 'src/sbkim/match.js', 'c.fest ? fest(', 'true ? fest('],
   [M, 'Richter bekommt die unverdeckte Anfrage', 'src/ai/belegRichter.js', '    kiText,\n', ''],
   [M, 'Antwort ohne echte Namen', 'src/ai/kiTor.js', 'return reidentify(', 'return ((a) => a)('],
-  [R, 'eigene Regeln weg (Schicht 2)', 'src/ai/maske.js', 'for (const [typ, re, pruef, kuerze] of REGELN) {', 'for (const [typ, re, pruef, kuerze] of []) {'],
+  [R, 'eigene Regeln weg (Schicht 2)', 'src/ai/maske.js', 'for (const [typ, re, pruef, kuerze] of alt ? REGELN_ALT : REGELN) {', 'for (const [typ, re, pruef, kuerze] of []) {'],
   [R, 'gemeinsamer Kern weg (Schicht 3)', 'src/ai/maske.js', 'let r = maskieren(P, t, { personen: personenIm(t), stellen: [], nieVerdecken: schutz }, kmap);\n      //', 'let r = { text: t, map: {} };\n      //'],
   [R, 'Zeichen nicht geebnet', 'src/ai/maske.js', 'export const glaetten = (t) => suchform(ebnen(t))', 'export const glaetten = (t) => String(t ?? \'\')'],
   [R, 'nur ein Durchgang (späterer Name bleibt vorn lesbar)', 'src/ai/maske.js', 'i < 3 && m.stand() !== vor', 'i < 0 && m.stand() !== vor'],
@@ -57,7 +57,7 @@ const ALLE = [
   [A, 'Angebotsplaner: fremde Sprache hält nicht an', 'apps/blp-bruecke.js', 'if (m.fremd) {', 'if (false) {'],
   [V, 'Zufallsvergleich: neue Beschriftungsregel fehlt', 'src/ai/maske.js', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') {', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') { return t;'],
   [V, 'Zufallsvergleich: Vorauswahl lässt Namen weg', 'src/ai/maske.js', '(x.length > 2 || zerlegt || k.includes(klein(w)) || worte.some((y) => y.startsWith(x) && y.length <= x.length + 2))', '(zerlegt || k.includes(klein(w)))'],
-  [V, 'Zufallsvergleich: ohne Vorauswahl zu langsam', 'src/ai/maske.js', 'if (personen.length < 20) return personen;', 'if (personen.length < 20) return personen; if (roh) return personen;'],
+  [V, 'Zufallsvergleich: ohne Vorauswahl zu langsam', 'src/ai/maske.js', 'if (personen.length < 20) return personen;', 'if (personen.length < 20) return personen; if (roh) return personen;', '600'],
   [R, 'Anrede: Großbuchstaben und Zusatz („von“) nicht erkannt', 'src/ai/namensmuster.js', '[[ANREDE_GROSS_RE, false], ', '['],
   [R, 'Anrede: klein getippter Name nicht erkannt', 'src/ai/namensmuster.js', ', [ANREDE_KLEIN_RE, true]]', ']'],
   [R, 'Anrede: „VON“ gilt als Teil des Namens', 'src/ai/namensmuster.js', 'if (x.w === x.w.toUpperCase() && NUR_ZUSATZ.test(x.w)) { auf = null; continue; } ', ''],
@@ -131,7 +131,7 @@ const ALLE = [
   [P, 'senkrechte Schrift wieder waagerecht gerechnet', 'assets/pruefer-anhang.js', 'var rx = breit ? t[0] / breit : 1, ry = breit ? t[1] / breit : 0, hx = hoch ? t[2] / hoch : 0, hy = hoch ? t[3] / hoch : 1;', 'var rx = 1, ry = 0, hx = 0, hy = 1;'],
 ];
 const DATEI = 2, FAELLE = ALLE.filter((f) => !nurInDerApp(WURZEL, f[DATEI]) || auslassen(f[1]));
-async function fall([probe, name, datei, alt, neu]) {
+async function fall([probe, name, datei, alt, neu, anzahl = '6000']) {   // anzahl: Texte im Zufallsvergleich; der langsame Fall braucht nur die langen
   const ziel = mkdtempSync(join(tmpdir(), 'blp-gp-ue-'));
   try {
     cpSync(WURZEL, ziel, { recursive: true, filter: (q) => { const r = q.slice(WURZEL.length + 1); return !AUSLASSEN.has(r) && !AUSLASSEN.has(r.split('/')[0]) && !r.startsWith('assets/discovery/'); } });
@@ -139,7 +139,7 @@ async function fall([probe, name, datei, alt, neu]) {
     if (text.split(alt).length !== 2) return [false, `  ? „${name}“: Stelle nicht genau einmal gefunden — Gegenprobe veraltet`];
     writeFileSync(pfad, text.replace(alt, () => neu));
     const skript = probe === V ? join(WURZEL, 'tests/vergleich_maske.mjs') : probe === R ? join(ziel, 'tests/run.mjs') : join(WURZEL, `tests/${probe}.mjs`);
-    const r = await new Promise((ok) => { let aus = ''; const k = spawn(process.execPath, probe === V ? [skript, '6000', '2'] : [skript], { env: { ...process.env, BLP_WURZEL: ziel } }); const u = setTimeout(() => k.kill('SIGKILL'), 180000);
+    const r = await new Promise((ok) => { let aus = ''; const k = spawn(process.execPath, probe === V ? [skript, anzahl, '2'] : [skript], { env: { ...process.env, BLP_WURZEL: ziel } }); const u = setTimeout(() => k.kill('SIGKILL'), probe === V ? 420000 : 180000);
       k.stdout.on('data', (d) => { aus += d; }); k.stderr.on('data', (d) => { aus += d; }); k.on('close', (status) => { clearTimeout(u); ok({ status, aus: aus.replaceAll(ziel, '') }); }); });
     // run.mjs läuft hier ohne die ausgelassenen Ordner: gezählt werden nur rote Zeilen, die es ohne den Fehler nicht gibt
     const rote = r.aus.split('\n').filter((z) => /✗/.test(z) && !(probe === R && GRUND.has(z.trim())));
