@@ -215,7 +215,7 @@ export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => '
     // „name: jorin mooskamp hat bezahlt“: klein geschrieben endet der Name vor dem ersten Satzwort
     if (!gross) for (const x of w.matchAll(/[ ]+(\p{L}+)(?!\p{L})/gu)) if (istSatzwort(x[1]) && x[1] !== 'und' && !new RegExp(`^${ADEL}$`).test(x[1])) { w = w.slice(0, x.index); break; }
     const worteVon = (x) => x.replace(/⟦m\d+⟧/g, ' ').replace(/[()„“”"]/g, ' ').split(/[ ,\t\n]+/).filter((y) => y && !/^(?:und|u\.|and|&|\+)$/.test(y));
-    const bekanntesWort = (x) => istStopp(x) || istBelegwort(x);
+    const bekanntesWort = (x) => !/^ing$/i.test(x) && (istStopp(x) || istBelegwort(x));   // „Ing“ ohne Punkt ist hinter einer Beschriftung ein Name, „Ing.“ ein Titel
     let worte = worteVon(w); const marken = (w.match(/⟦m\d+⟧/g) || []).length;
     if (!worte.length && !marken) continue;
     if (worte.length && !marken && (keinName(worte) || OHNE_ANGABE.test(worte.join(' ')) || worte.every(bekanntesWort))) continue;

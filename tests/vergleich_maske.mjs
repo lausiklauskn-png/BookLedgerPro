@@ -15,12 +15,17 @@ await import(pathToFileURL(join(WURZEL, 'sbkim/25_pseudonym.js')).href);
 async function maske(w, mehr = []) {
   const von = (d) => import(pathToFileURL(join(w, 'src/ai', d)).href), { nachrichtenVerdecken, ki, daten } = await von('maske.js'), { kombiniereAnker } = await von('ner.js'), { musterAnker } = await von('namensmuster.js'), { baueAnker } = await von('anker.js');
   const stamm = baueAnker({ kunden: [{ name: 'Mara Achterkirch', telefon: '04321 987654' }, ...mehr], mitarbeiter: [{ name: 'Tore Sandmoor' }], firma: { name: 'Werkstatt Beispiel' } });
-  return (t) => { const a = kombiniereAnker(stamm, t, {}), anker = [...a, ...musterAnker(t, { bekannt: a.map((x) => x.wert) })];
+  const voll = (texte) => { const t = texte.join('\n'), a = kombiniereAnker(stamm, t, {}), anker = [...a, ...musterAnker(t, { bekannt: a.map((x) => x.wert) })];
+    try { return nachrichtenVerdecken(texte.map((x) => ({ role: 'user', ...ki`${daten(x)}` })), { P: globalThis.SbkimPseudonym, anker }); } catch (e) { if (e.name === 'KiSperre') return null; throw e; } };
+  const eins = (t) => { const a = kombiniereAnker(stamm, t, {}), anker = [...a, ...musterAnker(t, { bekannt: a.map((x) => x.wert) })];
     try { return nachrichtenVerdecken([{ role: 'user', ...ki`${daten(t)}` }], { P: globalThis.SbkimPseudonym, anker }).nachrichten[0].content; } catch (e) { return e.name === 'KiSperre' ? '' : 'FEHLER ' + e.message; } };   // Sperre = nichts geht hinaus
+  return Object.assign(eins, { voll });
 }
 const neu = await maske(WURZEL), vorher = await maske(alt);
 let zustand = START; const zufall = () => { zustand = (zustand + 0x6D2B79F5) | 0; let t = Math.imul(zustand ^ (zustand >>> 15), 1 | zustand); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, aus = (l) => l[Math.floor(zufall() * l.length)];
-const VOR = ['Jorin', 'Tjark', 'Henrike', 'Swantje', 'Ocke', 'Jorin-Ole', 'Wiebke', 'Çağla', 'Dörthe', 'Zoë'], NACH = ['Mooskamp', 'Sandkuhl', 'Heydekamp', 'Dornbach', 'Quittjer', 'Vossloh-Reht', "O'Darrel", 'Åkerblom'];
+// Kurze Namen, die wie ein Titel oder Kürzel aussehen (Fund aus Workflow PDF Pro, 23.12.2026)
+const KURZ = ['Phil', 'Pol', 'Vet', 'Ing', 'Jur'];
+const VOR = ['Jorin', 'Tjark', 'Henrike', 'Swantje', 'Ocke', 'Jorin-Ole', 'Wiebke', 'Çağla', 'Dörthe', 'Zoë', ...KURZ], NACH = ['Mooskamp', 'Sandkuhl', 'Heydekamp', 'Dornbach', 'Quittjer', 'Vossloh-Reht', "O'Darrel", 'Åkerblom', ...KURZ];
 // Nachnamen, die auch Wörter sind (unabhängige Prüfung 22.12.2026)
 const WORTNAME = ['Post', 'Freitag', 'Mai', 'März', 'Haus', 'Ring', 'Bank', 'Berater', 'Holz', 'Markt', 'Sommer', 'Schrank', 'Wasser', 'Ofen', 'Lager', 'Bahn', 'Glas', 'Tag', 'Reifen', 'Hausmeister'];
 const SICHER = ['Name', 'Kontoinhaber', 'Vorname', 'Nachname', 'Vor- und Zuname', 'Versicherte Person', 'Name des Kindes', 'First name', 'Surname', 'Account holder', 'Customer name'];
@@ -34,7 +39,7 @@ function fall() {
   const kopf = art === 'sicher' ? aus(SICHER) + trenn : art === 'rolle' ? aus(ROLLEN) + trenn : art === 'anrede' ? aus(ANREDE) + ' ' : aus(['', 'an ', 'Zahlung ']);
   return { mehrere: w.toLowerCase().includes((z + ' ' + n2).toLowerCase()) || w.toLowerCase().includes((z + tr + n2).toLowerCase()), t: aus(DAVOR) + kopf + w + aus(DANACH), namen: [v, z, n, n2].filter((x) => w.toLowerCase().includes(x.toLowerCase())), art, form, trenn, w, einTeil: /^(?:Vorname|Nachname|First name|Surname)/.test(kopf) };
 }
-const lesbar = (a, namen) => { const t = a.replace(/\[\[[^\]]*\]\]/g, ' ').toLowerCase(); return namen.filter((x) => x.toLowerCase().split('-').some((y) => t.includes(y))); };
+const lesbar = (a, namen) => { const t = a.replace(/\[\[[^\]]*\]\]/g, ' ').toLowerCase(); return namen.filter((x) => x.toLowerCase().split('-').some((y) => (y.length > 3 ? t.includes(y) : new RegExp(`(?<!\\p{L})${y}(?!\\p{L})`, 'u').test(t)))); };
 const SACHE = ['Rechnung 4711', 'Miete 500,00 EUR', 'Betrag 20,00 EUR', '12,00', '03.12.2026', 'Datum:', 'hat bezahlt', 'IBAN'];   // braucht die Kontierung
 let rueck = 0, offen = 0, fehler = 0, zuviel = 0, gesperrt = 0; const zahl = { alt: 0, neu: 0 }, zeigen = [];
 for (let i = 0; i < ANZAHL; i++) {
@@ -64,10 +69,20 @@ for (let i = 0; i < langZahl; i++) {
   const a = voll(t), b = mit(t); hinaus += Boolean(a); if (a !== b) { anders++; const x = a.split('\n'), y = b.split('\n'), j = x.findIndex((z, k) => z !== y[k]); zeigen.push(['Vorauswahl ändert', t.split('\n').slice(0, 80)[j] ?? '', x[j] ?? a, y[j] ?? b]); }
 }
 const gross = Array.from({ length: 1200 }, (_, i) => `Kunde: ${aus(VOR)} ${wort(3)}berg ${i % 90 + 10},00`).join('\n'), ab = performance.now(); neu(gross); const dauer = Math.round(performance.now() - ab);
+// Rückweg: zwei Texte in einer Anfrage. Setzt man die Namen wieder ein, muss jeder Text derselbe sein wie vorher (Groß- und Kleinschreibung und Abstände ausgenommen:
+// gleicher Name = gleicher Platzhalter). Nie darf ein anderer Name an die Stelle kommen.
+const { reidentify } = await import(pathToFileURL(join(WURZEL, 'src/ai/pseudonym.js')).href), gleich = (x) => x.normalize('NFC').toLowerCase().replace(/[\s-]+/g, '');
+const paare = Math.round(ANZAHL / 6); let falsch = 0, zurueck = 0;
+for (let i = 0; i < paare; i++) {
+  const a = fall(), b = aus([fall, fall, () => ({ t: aus(['Rückfrage zu ', 'Anhang: Brief_', 'Kunde: ', 'Herr ', '']) + aus(a.namen) + aus(['', ' ', '_2026.pdf', ' 2 Stück', ' / ' + aus(VOR) + ' ' + aus(NACH)]) })])();
+  const r = neu.voll([a.t, b.t]); if (!r) continue; zurueck++;
+  r.daten.forEach((x, k) => { const da = reidentify(x, r.map), soll = [a.t, b.t][k]; if (gleich(da) !== gleich(soll)) { falsch++; zeigen.push(['Rückweg', soll, x, da]); } });
+}
 rmSync(alt, { recursive: true, force: true });
 for (const z of zeigen.slice(0, Number(process.env.ZEIGEN || 12))) console.log('  ' + z.map((x) => JSON.stringify(x)).join(' → '));
 console.log(`${ANZAHL} erfundene Texte · Name lesbar: 0.1.31 in ${zahl.alt}, jetzt in ${zahl.neu}`);
 const ok = (n, w) => console.log((w ? '  ✓ ' : '  ✗ ROT: ') + n);
 ok(`nie mehr lesbar als in 0.1.31 (${rueck})`, !rueck); ok(`hinter einer eindeutigen Beschriftung ist der Name ganz verdeckt (${offen})`, !offen); ok(`Beträge, Belegdaten und gewöhnliche Wörter daneben bleiben lesbar wie vorher (${zuviel})`, !zuviel); ok(`keine Anfrage neu gesperrt (${gesperrt})`, !gesperrt); ok(`kein Fehler beim Verdecken (${fehler})`, !fehler);
 ok(`${langZahl} lange Texte mit vielen Namen: die Vorauswahl ändert nichts (${anders}; ${hinaus} gingen hinaus)`, stellenZahl === 2 && !anders); ok(`1200 Zeilen „Kunde: …“ in unter 10 s (${dauer} ms, in 0.1.31 20 s)`, dauer < 10000);
-process.exit(rueck || offen || fehler || zuviel || gesperrt || anders || stellenZahl !== 2 || dauer >= 10000 ? 1 : 0);
+ok(`Rückweg: zwei Texte in einer Anfrage kommen mit denselben Namen zurück (${falsch} von ${zurueck})`, zurueck > paare / 2 && !falsch);
+process.exit(falsch || zurueck <= paare / 2 || rueck || offen || fehler || zuviel || gesperrt || anders || stellenZahl !== 2 || dauer >= 10000 ? 1 : 0);

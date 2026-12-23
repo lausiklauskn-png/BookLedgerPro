@@ -1,5 +1,11 @@
 # Sitzungs-Log
 
+## 2026-12-23 (Nacht) — Vorarbeit 0.1.33: Leiste, Android ohne Service Worker, Maskenpunkte (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Leiste und Mycel-Knopf verdecken vor der Anmeldung nichts mehr; Android-App ohne Service Worker, höchstens einmal neu laden; Transparenzbericht im Paket; Tipp-Protokoll im Prüfskript; leere Knöpfe im Angebotsplaner; Maskenpunkte aus 0.1.32 (Liste in `CLAUDE.md`); Zufallsvergleich um kurze Namen und den Rückweg erweitert; Kartendaten 0.1.32.
+**Stand:** `run.mjs` 3632/0 · `test-native` 77 · `smoke_leiste` 27 · `smoke_android_worker` 11 · `smoke_apps` 31 · `smoke_ki_maske` 29 · `smoke_belege` 101 · Zufallsvergleich mit den Startzahlen 5, 11, 21 (je 12 000 Texte, 2000 Rückwege) grün · neue Gegenproben einzeln gefangen, der ganze Satz läuft in der CI.
+**Nächstes:** Lesekern-Pin, sobald Workflow PDF Pro 1.0.33 auf main liegt; danach Merge und Veröffentlichung durch HS-WPP, Basic nachziehen. **Offene Grenzen:** nichts am Gerät geprüft; der alte Worker nur im Browser mit gestellter Hülle.
+
 ## 2026-12-23 (Nacht) — 0.1.32 veröffentlicht (Nachweis; Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** #525 von HS-WPP gemergt und für Android und Windows ausgelöst; Nachweis in `docs/PULS.md`; Basic #65 auf `299ec57` nachgezogen. Der erste Android-Versuch war rot (Deckblatt blieb nach dem Überinstallieren stehen), der zweite grün; Update von 0.1.31 auf 0.1.32 im Browser nachgestellt.

@@ -21,6 +21,16 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.33 in Vorbereitung, nicht veröffentlicht (23.12.2026, geleitet von HS-WPP, Entwurf #527; Android Code 34, Windows gleich, `sw.js` v331; wartet auf Workflow PDF Pro 1.0.33 für den Lesekern-Pin):**
+**Vor der Anmeldung schwebt nichts:** Lampenleiste und Mycel-Knopf stehen bis zum Entsperren unter dem Inhalt (Marke `data-vor-anmeldung` fest in `index.html`, Regeln am Ende von `assets/sbkim-blp.css`, `renderShell` nimmt die Marke weg; Module unverändert, gewählte Lage bleibt gespeichert). Vorher fing die Leiste den ersten Tipp auf „Zur Anmeldung“ ab
+(4 von 42 Starts). Probe `tests/smoke_leiste.mjs` 27 (misst jedes Bild ab dem ersten Knopf; 360 px, Tablet, Windows-Fenster).
+**Android ohne Service Worker:** `native/blp-native.js` meldet nichts Neues an und einen alten ab, lädt höchstens **einmal** neu (im Kopf der Seite, vor der Anmeldung, auch wenn das Abmelden scheitert). Bis 0.1.32 wurde er dort nur nie fertig, weil eine Datei der Vorratsliste im Paket fehlte (`docs/TRANSPARENZ_ZWISCHENSTAND.html`, liegt jetzt bei). Web und Basic behalten ihn.
+Probe `tests/smoke_android_worker.mjs` 11. `verify-signed-install.py` schreibt jeden Tipp mit Ziel und Stelle ins Protokoll.
+**Maske (nur neue Fassung, `REGELN_NEU`; `REGELN_ALT` unverändert):** zweite Person hinter „/“, „&“, „+“, mit Vor- und Nachnamen auch hinter „;“ und „|“ · „Kunde: PENNY QUARNBEK“ (hinter „Empfänger:“ bleibt Penny der Markt) · zwei Namen nebeneinander ganz groß · Dateiname mitten im Text (`DATEI_IM_TEXT`: lesbar nur Belegwörter und Daten) und Straße darin ·
+Geburtsdatum hinter dem Namen eines Kindes, wenn es aus einem früheren Jahr ist · „(0 43 21) …“, „Rückruf 047960225“ · Bestellmengen (`mengenStellen`, auch im Sicherheitsnetz ausgenommen) · „Datum: 03.12.2026“ geht nicht mehr mit · „Ing“ ohne Punkt hinter einer Beschriftung ist ein Name. **Zufallsvergleich** jetzt mit kurzen Namen (Phil, Pol, Vet, Ing, Jur) und **Rückweg**
+(zwei Texte in einer Anfrage kommen mit denselben Namen zurück).
+**Leere Knöpfe:** `strich.js` kennt „☀“ und „🌙“; `.btn[hidden]` ist wirklich versteckt. Kartendaten für die Marktplätze: `docs/markt/0.1.32/`.
+
 **0.1.32 veröffentlicht 23.12.2026** (ausgelöst von HS-WPP; Android Code 33 `d16c0c4a…39bd`, Windows `1298258f…1ed1`, beide aus `299ec57`, eigener Server; `sw.js` v330; Inhalt #525); Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.33** nur auf Klaus' neues Ja. Nicht am Gerät.
 **Inhalt 0.1.32:** „Genau“ unter Windows: seit 0.1.29 läuft dort kein Service Worker mehr, und die Rechenfäden von onnxruntime bekommen in der WebView2 ihre
 Datei nicht; jede gescannte Seite wartete 120 s, dann las „Schnell“ (im Browser nachgestellt; mit der Behebung liest „Genau“ in der installierten App auf dem Windows-Rechner der CI eine Seite in 2,5 s mit 3 Fäden). **Behoben im gemeinsamen Lesekern** (Fassung 3, Pin auf den WPP-Zweigstand `7b3ac5b`,

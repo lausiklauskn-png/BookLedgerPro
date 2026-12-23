@@ -35,5 +35,12 @@ try {
   ok('Buchung und Einstellungen unverändert, Geteiltes und Modelle bleiben, nur der Programm-Vorrat ist weg', z.buchung === 'Buchung 42' && z.mark === 'bleibt' && z.vorraete === 'blpr-geteilt,blpr-lesekern-probe,transformers-cache', JSON.stringify(z));
   const vorher = seiten; await p.waitForTimeout(1000); ok('genau einmal neu geladen, keine Schleife', seiten === vorher && seiten === 2, seiten + ' ' + vorher); await k.close();
   seiten = 0; [k, p] = await start(); await oeffnen(p); z = await zustand(p); ok('nächster Start: kein Worker, nicht neu geladen', !z.controller && z.angemeldet === 0 && seiten === 1 && z.buchung === 'Buchung 42', seiten + ' ' + JSON.stringify(z)); await k.close();
+  // Das Abmelden scheitert (gestellt): höchstens einmal neu laden, die Seite läuft trotzdem; nichts lädt später von selbst neu
+  huelle = false; [k, p] = await start(); await p.goto(U); await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }); await k.close();
+  for (const [art, was] of [['wird abgelehnt', () => Promise.reject(new Error('gestellt'))], ['meldet „nein“', () => Promise.resolve(false)], ['antwortet nie', () => new Promise(() => {})]]) {
+    huelle = true; seiten = 0; [k, p] = await start(); await k.addInitScript(`ServiceWorkerRegistration.prototype.unregister = ${was};`); await p.goto(U).catch(() => {}); await p.waitForTimeout(6000); await p.waitForFunction(() => window.__fertig, null, { timeout: 15000 });
+    const zuerst = seiten; await p.waitForTimeout(3000); z = await zustand(p); ok(`Abmelden ${art}: höchstens einmal neu geladen, danach Ruhe, die Seite läuft`, zuerst <= 2 && seiten === zuerst && z.nativ === 'android' && z.buchung === 'Buchung 42', zuerst + ' ' + seiten + ' ' + JSON.stringify(z));
+    await p.evaluate(() => { window.__eingabe = 'da'; }); await p.waitForTimeout(1500); ok(`Abmelden ${art}: eine Eingabe danach bleibt stehen`, await p.evaluate(() => window.__eingabe === 'da')); await k.close();
+  }
 } catch (e) { rot++; console.log('  ✗ ROT: Probe gestolpert — ' + String(e.message).slice(0, 600)); }
 server.close(); console.log(`\n— Android ohne Worker: ${gruen} grün, ${rot} ROT —`); process.exit(rot ? 1 : 0);

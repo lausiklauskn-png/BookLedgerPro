@@ -35,10 +35,11 @@
       .then(function (namen) { return Promise.all(namen.filter(function (n) { return n.indexOf('blpr-shell-') === 0; }).map(function (n) { return caches.delete(n); })); })
       .catch(function () { /* beim nächsten Start noch einmal */ });
     if (!sw.controller) return;
-    // Diese Seite bediente noch ein alter Worker: einmal neu laden, dann kommt sie aus dem Paket. Der Zähler verhindert eine Schleife.
+    // Diese Seite bediente noch ein alter Worker: einmal neu laden, dann kommt sie aus dem Paket. Das geschieht im Kopf der Seite, also vor der Anmeldung:
+    // Eingaben gibt es da noch keine.
     var n = 9;
     try { n = Number(sessionStorage.getItem('blp_ohne_worker')) || 0; sessionStorage.setItem('blp_ohne_worker', String(n + 1)); } catch (e) { /* ohne Zähler nicht neu laden */ }
-    if (n >= 3) return;
+    if (n >= 1) return;   // höchstens einmal je Sitzung, auch wenn das Abmelden scheitert
     window.stop();
     var neu = function () { location.reload(); };
     Promise.race([weg, new Promise(function (r) { setTimeout(r, 4000); })]).then(neu, neu);
