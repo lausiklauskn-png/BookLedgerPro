@@ -15,7 +15,8 @@ import { ebnen, suchform, strassenVorab, dateiNamen, geklebteNamen, nummernFinde
 import { tokenize, createRegistry, tokenFuerWert } from './pseudonym.js';
 import { belegZahlen } from './ner.js';
 import { istWarenwort } from './waren.js';
-import { istStopp, istFachwort, istSachwort, istBelegwort, istStelle, istSatzwort, istNieName, stoppAlt } from './namensmuster.js';
+import { istStopp, istFachwort, istSachwort, istBelegwort, istStelle, istSatzwort, istNieName } from './namensmuster.js';
+import * as Fassung32 from '../netz/maske.js';
 
 /** Es wird nichts gesendet. Die Meldung nennt nie den Wert. */
 export class KiSperre extends Error {
@@ -70,8 +71,6 @@ const REGELN = [
     // „Name: Mara Testfeld⏎Rechnung“: das Belegwort in der nächsten Zeile gehört nicht zum Namen
     (v) => { const [a, b] = v.split(/\n\s*/); return b && /[ ,]/.test(a) && (istStopp(b) || istBelegwort(b)) ? a : v; }],
 ];
-// Sicherheitsnetz: dieselben Regeln, nur die für Namen wie in 0.1.31 (gleich gehalten von tests/vergleich_maske.mjs)
-const REGELN_ALT = REGELN.map((r) => (r[0] !== 'NAME' ? r : ['NAME', /(?<![\p{L}])(?:(?:Vor|Nach|Familien|Geburts)name|Name|NAME|Kontoinhaber(?:in)?|Inhaber(?:in)?|Antragsteller(?:in)?|Rechnungsempfänger(?:in)?|Zahlungspflichtige[r]?|Karteninhaber(?:in)?)[ \t]*(?::[ \t]*(?:\n[ \t]*)?|\n[ \t]*)(\p{Lu}[\p{L}'-]+(?:[ ,]{1,2}\p{Lu}[\p{L}'-]+){0,3}(?:\n[ \t]*\p{Lu}[\p{L}'-]+(?=[ \t]*(?:\n|$)))?)/gu, (v) => !v.split(/[\s,]+/).every(stoppAlt)]));
 // Nur in der neuen Fassung (0.1.33): Vorwahl in Zweiergruppen und Klammer, sieben bis elf Ziffern am Stück hinter „Rückruf“ oder „erreichbar unter“
 const REGELN_NEU = [
   ['TELEFON', /(?<![\p{L}\p{N}])(\(0(?:[ ]\d{1,2}){1,3}\)[ ./-]{0,3}\d(?:[ ./-]{0,2}\d){3,9}(?:[ ]?-[ ]?\d{1,4})?)(?![\p{L}\p{N}]|[.,]\d)/gu],
@@ -91,7 +90,10 @@ function mengenStellen(t) {
 }
 /** Zwei Namen nebeneinander, beide ganz groß, allein auf der Zeile: „JORIN MOOSKAMP        SWANTJE QUITTJER“. Nur, wenn in den drei Zeilen davor oder danach etwas auf Personen
  *  hinweist – sonst wären es auch zwei Warenspalten („BIO MILCH    ROGGEN BROT“). */
-const PERSONEN_NAH = /(?<!\p{L})(?:unterschrift(?:en)?|unterzeichne\p{L}*|gez\.|gezeichnet|(?:ver)?mieter(?:in|innen)?|(?:konto)?inhaber(?:in|innen)?|eheleute|ehepaar|ehepartner|bevollmächtigte[rn]?|vertragspartner|auftraggeber(?:in)?|auftragnehmer(?:in)?|(?:ver)?käufer(?:in)?|namen?|teilnehmer|anwesend|ort,[ ]?datum|datum,[ ]?ort)(?!\p{L})/iu;
+const PERSONEN_NAH = /(?<!\p{L})(?:unterschrift(?:en)?|unterzeichne\p{L}*|gez\.|gezeichnet|(?:ver)?mieter(?:in|innen)?|(?:konto)?inhaber(?:in|innen)?|eheleute|ehepaar|ehepartner|bevollmächtigte[rn]?|vertragspartner|auftraggeber(?:in)?|auftragnehmer(?:in)?|(?:ver)?käufer(?:in)?|teilnehmer|anwesend|ort,[ ]?datum|datum,[ ]?ort)(?!\p{L})/iu;
+// „Name“ allein kann auch über einer Artikelliste stehen: dann zählt es nur ohne Artikel, Menge oder Preis in der Nähe
+const NAME_NAH = /(?<!\p{L})namen?(?!\p{L})/iu, POSTEN_NAH = /(?<!\p{L})(?:artikel\p{L}*|menge|anzahl|(?:einzel|gesamt|stück)?preis|ware|bezeichnung|pos(?:ition)?|stück|stk)(?!\p{L})/iu;
+const personenNah = (x) => PERSONEN_NAH.test(x) || (NAME_NAH.test(x) && !POSTEN_NAH.test(x));
 const GROSSNAME = "\\p{Lu}[\\p{Lu}'’-]+(?:[ ]\\p{Lu}[\\p{Lu}'’-]+){1,2}", ZWEI_GROSSE = new RegExp(`^([ \\t]*)(${GROSSNAME})([ ]{3,}|[ ]*\\t[ \\t]*)(${GROSSNAME})(?=[ \\t]*$)`, 'gmu');
 /** Dateiname mitten im Text („Anhang: Brief_Mara_Testfeld_2026.pdf“): lesbar bleiben nur Belegwörter und Daten, wie beim Dateinamen selbst */
 const DATEI_IM_TEXT = /(?<![\p{L}\p{N}_.@/\\⟧-])(?=[\p{L}\p{N}⟦])(?:⟦[mf]\d+⟧|[\p{L}\p{M}\p{N}_()+.-]){1,160}\.(?:pdf|jpe?g|png|webp|heic|tiff?|docx?|xlsx?|odt|csv|txt|eml|msg|zip)(?![\p{L}\p{N}_])/giu;
@@ -200,6 +202,7 @@ const wertRegel = (lu) => { const w = NAMENSWORT.replace('LU', lu), f = `(?:[ ]{
 const WERT_GROSS = wertRegel('\\p{Lu}'), WERT_KLEIN = wertRegel('\\p{L}');
 // Der Name geht auf der nächsten Zeile weiter: allein auf der Zeile (ein bis zwei Wörter) oder als erstes Wort vor etwas anderem
 const WEITERE = /[ ]{0,2}[\/&+;|][ ]{0,2}/y;
+const POSTEN_WORT = /^(?:bio|usb|usb-c|hdmi|led|wlan|tv|milch|vollmilch|joghurt|brötchen|haribo|nivea|lkw|pkw)$/iu;   // keine Nachnamen eintragen
 const ZWEITE_ZEILE = /[ \t]*\n[ \t]*((?![\p{L}'’.-]+[ ]?:)\p{L}[\p{L}'’-]+(?:[ ]{1,2}\p{L}[\p{L}'’-]+)?)(?=[ \t]*(?:\n|$))/uy, ERSTES_WORT = /[ \t]*\n[ \t]*((?![\p{L}'’.-]+[ ]?:)\p{L}[\p{L}'’-]+)(?![\p{L}\p{N}])/uy;
 const EIN_TEIL = /^(?:vor|nach|familien|geburts|mädchen|ruf|zu)name|^(?:first|last|given|family|middle|maiden|birth)[ -]?name|^surname/i;
 const KEIN_NAME = new Set('siehe see s wie oben unten above below unbekannt unknown keine keiner kein none nicht not noch offen entfällt anonym privat gleich same dito ditto idem folgt fehlt leer bitte please der die das the ist is war was wird wurde hat has per via divers diverse alle'.split(' '));
@@ -214,7 +217,10 @@ const vornameWieMarke = (rolle, worte, bekanntesWort) => /^(?:kund|patient|miete
 const FELD_IM_WERT = new RegExp(`(?<=[ ,\\t\\n])(?:${NAME_SICHER}|${NAME_ROLLE})(?=[ \\t]*[:=]|[ ]?\\t|[ ]{2,})`, 'giu');
 function vorDemFeld(t, start, w) {
   FELD_IM_WERT.lastIndex = 1; const m = w && FELD_IM_WERT.exec(t.slice(start, start + w.length + 60));
-  return m && m.index > 0 && m.index < w.length ? w.slice(0, m.index).replace(/[ ,\t\n]+$/, '') : w;
+  if (!m || !(m.index > 0 && m.index < w.length)) return w;
+  // „OKE SCHÜLER  650,00“, „GESCHE KIND⇥REWE“: das Feldwort kann auch der Nachname sein. Gekürzt wird nur, wenn davor schon zwei Wörter oder eine Lücke stehen oder „:“ folgt.
+  const vor = w.slice(0, m.index), rest = vor.replace(/[ ,\t\n]+$/, '');
+  return /[ ]{2,}$|[\t\n]$/.test(vor) || /[ ]/.test(rest) || /^[ \t]*[:=]/.test(t.slice(start + m.index + m[0].length)) ? rest : w;
 }
 /** Läuft zweimal: vor allen anderen Namensregeln (sonst nähme „Nachname: Mooskamp Vorname: Jorin“ das nächste Feld mit; dann nur, wenn kein gespeicherter
  *  Name darin steht: `bekannt`, der behält seinen Platzhalter) – und nach den Stammdaten für den Rest daneben. */
@@ -255,6 +261,8 @@ export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => '
       // hinter „;“ und „|“ nur, wenn danach nichts mehr kommt: „| BIO MILCH 1,19“ ist ein Posten
       if (/[;|]/.test(s[0]) && !/^[ \t]*(?:[;|\n]|$)/.test(t.slice(von + x.length, von + x.length + 40))) break;
       if (wo.length && (keinName(wo) || OHNE_ANGABE.test(wo.join(' ')) || wo.some((y) => bekanntesWort(y) || istSachwort(y) || istFachwort(y)) || beginntMitStelle(wo) || bekannt?.(wo) || (wo.length < 2 && (/[;|]/.test(s[0]) || worte.length > 1)))) break;
+      // „Mieter: T. Kruppke / BIO MILCH 1,19“ ist ein Posten. Ein Betrag allein reicht nicht („Oke Kruppke / LEVKE QUARNBEK 45,00“ sind zwei Mieter), darum nur Wörter, die kein Name sind.
+      if (wo.some((y) => POSTEN_WORT.test(y))) break;
       mehr += s[0] + (wo.length ? verdeckt(x) : x); bis += s[0].length + x.length;
     }
     if (!worte.length && !mehr) continue;
@@ -294,11 +302,11 @@ const PERSON_TYP = /(?:^|_)(?:PERSON|NAME)$/, FIRMA_TYP = /(?:^|_)FIRMA(?:_\d+)?
  * @param {{P:object, anker?:{wert:string,typ?:string,schutz?:boolean}[]}} o  P = SBKIM-Modul 25 (globalThis.SbkimPseudonym)
  * @returns {{verdecke:(text:string, art?:'datei')=>string, map:()=>{token:string,wert:string,typ:string}[]}}
  */
-const istStoppwort = istStopp;
-
-// ── Sicherheitsnetz gegen Rückschritte (22.12.2026, unabhängige Prüfung): die Namensregeln von 0.1.31 laufen auf demselben Text mit. Was sie verdeckt
-// hätten und jetzt noch lesbar ist, wird zusätzlich verdeckt. So kann eine neue Regel nichts lesbar machen, was vorher verdeckt war. Ausgenommen sind nur
-// Wörter, die kein Nachname sind (istNieName: „Name: Mara Testfeld⏎Rechnung“).
+// ── Sicherheitsnetz gegen Rückschritte (22.12.2026, seit 23.12.2026 mit der Fassung 0.1.32) ──────────────────────────────────────────────────────
+// Die ganze Maske der veröffentlichten Fassung 0.1.32 (src/netz/, byte-gleich) läuft auf demselben Text mit. Was sie verdeckt und jetzt noch lesbar ist, wird zusätzlich
+// verdeckt; hält sie die Anfrage an, bleibt sie angehalten. So kann keine neue Regel etwas lesbar machen, was vorher verdeckt war. Die 0.1.32 trägt die Regeln von
+// 0.1.31 schon in sich. Freigegeben ist nur, was hier ausdrücklich steht: Bestellmengen eindeutiger Waren
+// (mengenStellen) und das Belegdatum, das gleich hinter „Datum:“ steht.
 const BINDEWORT = /^(?:von|van|und|u|and|der|den|dem|de|zu|zur|zum|di|da|du|la|le|del|della|ten|ter|al|el|dr|prof|bis|im|in|am|an|für|mit|geb)\.?$/i;
 /** Welche Stellen von t sind in aus (demselben Text mit Platzhaltern) verdeckt? → [[ab, bis, Platzhalter]] oder null, wenn sich die Texte nicht zuordnen lassen. */
 export function verdeckteStellen(t, aus, wertVon) {
@@ -329,10 +337,11 @@ function zuordnen(t, aus, wertVon) {
   }
   return n || t === aus ? ende.slice(0, n) : null;
 }
+const BELEGTAG = /(?<=(?<!\p{L})Datum[ ]?:?[ ]{0,2})\d{1,2}\.\d{1,2}\.20\d\d(?!\d)/gu;
 /** t = Ausgangstext, neu/alt = verdeckte Fassungen. Liefert neu, ergänzt um das, was nur alt verdeckt. */
-function mitNetz(t, neu, alt, m, a) {
+function mitNetz(t, neu, alt, m, wertAlt, tage) {
   const werteVon = (x) => { const k = new Map(x.map().map((e) => [e.token, e.wert])); return (tok) => k.get(tok); };
-  const typVon = (tok) => /^\[\[(.*)_\d+\]\]$/.exec(tok)[1], A = verdeckteStellen(t, alt, werteVon(a)), N = A && verdeckteStellen(t, neu, werteVon(m));
+  const typVon = (tok) => /^\[\[(.*)_\d+\]\]$/.exec(tok)[1], A = verdeckteStellen(t, alt, wertAlt), N = A && verdeckteStellen(t, neu, werteVon(m));
   if (!A || !N) throw new KiSperre('Der verdeckte Text ließ sich nicht nachprüfen.');
   const mengen = mengenStellen(t);
   const lesbar = [];   // Stücke, die alt verdeckt und neu nicht
@@ -347,9 +356,8 @@ function mitNetz(t, neu, alt, m, a) {
     let lauf = null; const fertig = () => { if (lauf && lauf.name) dazu.push([lauf.ab, lauf.bis, tok]); lauf = null; };
     for (const w of t.slice(von, bis).matchAll(/[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}'’.@/+-]*/gu)) {
       const wort = w[0].replace(/[.'’/+-]+$/, ''), ab = von + w.index;
-      if (istNieName(wort) || (istStopp(wort) && /^[ \t]*:/.test(t.slice(ab + w[0].length, ab + w[0].length + 4)))) { fertig(); continue; }
-      // „… Berater Datum: 03.12.2026“: das Belegdatum gehört nicht zum Namen; „10000 Aufkleber“ ist eine Menge
-      if ((/^\d{1,2}\.\d{1,2}\.20\d\d$/.test(wort) && /Datum[ ]?:?[ ]{0,2}$/.test(t.slice(Math.max(0, ab - 12), ab))) || mengen.some(([x, y]) => ab >= x && ab + wort.length <= y)) { fertig(); continue; }
+      // „… Berater Datum: 03.12.2026“: das Belegdatum gehört nicht zum Namen, auch nicht an anderer Stelle; „10000 Aufkleber“ ist eine Menge
+      if ((tage.has(wort) && !/GEBURT/.test(tok)) || mengen.some(([x, y]) => ab >= x && ab + wort.length <= y)) { fertig(); continue; }
       if (BINDEWORT.test(wort)) continue;   // allein kein Name; zwischen zwei Namensteilen geht es mit
       if (lauf && /[\n\t]/.test(t.slice(lauf.bis, ab))) fertig();
       if (lauf) lauf.bis = ab + wort.length; else lauf = { ab, bis: ab + wort.length }; lauf.name = true;
@@ -362,12 +370,11 @@ function mitNetz(t, neu, alt, m, a) {
   return aus + t.slice(p);
 }
 
-export function maskeBauen({ P, anker = [], alt = false }) {
+export function maskeBauen({ P, anker = [] }) {
   if (!P || typeof P.pseudonymize !== 'function') throw new KiSperre('Der Baustein zum Verdecken fehlt.');
   if (!Array.isArray(anker)) throw new KiSperre('Die Stammdaten zum Verdecken fehlen.');
   const reg = createRegistry();
-  const istStopp = alt ? stoppAlt : istStoppwort;
-  const bekannt = anker.filter((a) => (alt ? !a.grund || a.netz : a.netz !== 'nur')).map((a) => ({ ...a, wert: glaetten(a.wert).trim() })).filter((a) => a.wert.length >= 2);
+  const bekannt = anker.filter((a) => a.netz !== 'nur').map((a) => ({ ...a, wert: glaetten(a.wert).trim() })).filter((a) => a.wert.length >= 2);
   const schutz = bekannt.filter((a) => a.schutz).map((a) => a.wert).sort((a, b) => b.length - a.length);
   const klein = (s) => s.toLocaleLowerCase('de');
   const istGeschuetzt = (w) => schutz.some((s) => klein(s) === klein(w));
@@ -376,7 +383,7 @@ export function maskeBauen({ P, anker = [], alt = false }) {
   const personen = [...new Set(namen.filter((a) => a.wert.length <= LANG && PERSON_TYP.test(a.typ || '') && !istFirma(a.wert)).map((a) => a.wert.replace(/^(?:Herrn?|Frau|Familie|Dr\.|Prof\.)[ ]+/u, '').trim()).filter((w) => w.length >= 2))];
   const suchbar = (a) => a.wert.length <= LANG;   // Längeres findet tokenize wörtlich; ein Suchausdruck daraus bräche ab
   const werte = namen.filter(suchbar).flatMap((a) => {
-    const typ = a.typ || 'ID', aus = [{ wert: a.wert, art: typ, anrede: !alt && a.grund === 'anrede' }];
+    const typ = a.typ || 'ID', aus = [{ wert: a.wert, art: typ, anrede: a.grund === 'anrede' }];
     // Eine Anschrift steht auf dem Beleg oft über mehrere Zeilen: ihre Teile gelten auch einzeln.
     if (/ADRESSE$/.test(typ)) for (const teil of a.wert.split(/[,;\n]+/).map((x) => x.trim())) if (teil.length >= 5 && teil !== a.wert) aus.push({ wert: teil, art: typ });
     // Eine Telefonnummer gilt mit und ohne Ländervorwahl („+49 4321 …“, „0049 4321 …“, „04321 …“, „4321 …“)
@@ -394,7 +401,7 @@ export function maskeBauen({ P, anker = [], alt = false }) {
   const reKlein = kleinTeile.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${kleinTeile.map(R).join('|')})s?(?![\\p{L}\\p{N}])`, 'gu') : null;
   const reKomma = nachnamen.length ? new RegExp(`(?<![\\p{L}])(?:${nachnamen.map(R).join('|')}),[ ]?(\\p{Lu}\\p{Ll}+(?:-\\p{Lu}\\p{Ll}+)?)(?![\\p{L}])`, 'giu') : null;
   // nur Gespeichertes, nicht die Funde des Namensmusters (grund): „Mooskamp Vorname“ ist kein Kunde
-  const ganzeWerte = new Set(alt ? [] : namen.filter((a) => !a.grund && suchbar(a)).flatMap((a) => { const w = klein(a.wert).split(/[\s,]+/); return [w.join(' '), [w[w.length - 1], ...w.slice(0, -1)].join(' ')]; }));
+  const ganzeWerte = new Set(namen.filter((a) => !a.grund && suchbar(a)).flatMap((a) => { const w = klein(a.wert).split(/[\s,]+/); return [w.join(' '), [w[w.length - 1], ...w.slice(0, -1)].join(' ')]; }));
   const istBekannterName = (worte) => worte.some((_, i) => worte.some((__, j) => j >= i && ganzeWerte.has(klein(worte.slice(i, j + 1).join(' ')))));
   const nurZeichen = (w) => w.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
   let kmap = {};           // Zuordnung des Kerns (⟦TYP-n⟧ → Klartext), damit Namen aus einem Text im nächsten gelten
@@ -419,9 +426,7 @@ export function maskeBauen({ P, anker = [], alt = false }) {
 
   // Mehr als 200 Leerzeichen am Stück sagen nichts und bremsen die Suchausdrücke (100 000: vier Sekunden)
   const basis = (roh) => entschaerfen(glaetten(roh)).replace(/([ \t])\1{199,}/g, (m) => m.slice(0, 200));
-  let leck = false;   // im letzten verdecke() blieb für den Kern etwas offen
-  function verdecke(roh, art, nachsichtig = false) {
-    leck = false;
+  function verdecke(roh, art) {
     if (roh == null || !String(roh).trim()) return String(roh ?? '');
     const marken = [];     // ⟦m1⟧ … = schon verdeckt, ⟦f1⟧ … = darf bleiben; so sieht keine spätere Regel hinein
     const frei = [];
@@ -445,32 +450,32 @@ export function maskeBauen({ P, anker = [], alt = false }) {
     const freigeben = (m) => { const k = nurZeichen(m); if (bekannteNummern.some((w) => k.includes(w) || w.includes(k) || telKern(k).includes(telKern(w)) || telKern(w).includes(telKern(k)))) return m; frei.push(m); return `⟦f${frei.length}⟧`; };
     t = belegZahlen(t.replace(BELEGNR, freigeben), freigeben);
     // „Name: Schrauben M8“ ist Ware mit Größe, keine Person
-    if (!alt) t = t.replace(/(?<=(?<!\p{L})Name:[ \t]*)(\p{Lu}\p{L}+)[ ]\p{Lu}\d{1,3}(?![\p{L}\p{N}])/gu, (m, w) => { if (!istSachwort(w)) return m; frei.push(m); return `⟦f${frei.length}⟧`; });
-    if (!alt && art !== 'datei') {
+    t = t.replace(/(?<=(?<!\p{L})Name:[ \t]*)(\p{Lu}\p{L}+)[ ]\p{Lu}\d{1,3}(?![\p{L}\p{N}])/gu, (m, w) => { if (!istSachwort(w)) return m; frei.push(m); return `⟦f${frei.length}⟧`; });
+    if (art !== 'datei') {
       const st = mengenStellen(t); let s = '', p = 0;
       for (const [ab, bis] of st) { if (ab < p) continue; const w = t.slice(ab, bis); s += t.slice(p, ab) + (werte.some((x) => klein(x.wert) === klein(w)) ? w : freigeben(w)); p = bis; }
       t = s + t.slice(p);
       const fremd = (n) => n.split(/[ -]/).every((w) => w.length > 1 && !istStopp(w) && !istBelegwort(w) && !istSachwort(w) && !istFachwort(w) && !istStelle(w) && !istWarenwort(w) && !istNieName(w));
-      t = t.replace(ZWEI_GROSSE, (m, a, x, l, y, ab, ganz) => (PERSONEN_NAH.test(ganz.slice(0, ab).split('\n').slice(-4).join('\n').slice(-400) + '\n' + ganz.slice(ab + m.length).split('\n').slice(0, 4).join('\n').slice(0, 400)) && fremd(x) && fremd(y) && !istBekannterName(x.split(' ')) && !istBekannterName(y.split(' ')) ? a + merke(x, 'NAME') + l + merke(y, 'NAME') : m));
+      t = t.replace(ZWEI_GROSSE, (m, a, x, l, y, ab, ganz) => (personenNah(ganz.slice(0, ab).split('\n').slice(-4).join('\n').slice(-400) + '\n' + ganz.slice(ab + m.length).split('\n').slice(0, 4).join('\n').slice(0, 400)) && fremd(x) && fremd(y) && !istBekannterName(x.split(' ')) && !istBekannterName(y.split(' ')) ? a + merke(x, 'NAME') + l + merke(y, 'NAME') : m));
     }
     // Schicht 2
     t = strassenVorab(t, merke);   // „Straße des 17. Juni 5“, „Karl-Marx-Straße Nr. 5“ – ohne PLZ
-    for (const [typ, re, pruef, kuerze] of alt ? REGELN_ALT : REGELN_NEU) {
+    for (const [typ, re, pruef, kuerze] of REGELN_NEU) {
       t = t.replace(re, (ganz, w, ab, alles) => {
-        if (!alt && typ === 'NAME' && w) w = vorDemFeld(alles, ab + ganz.lastIndexOf(w), w);
-        if (w === undefined || /⟦/.test(w) || (pruef && !pruef(w)) || (!alt && typ === 'NAME' && istBekannterName(w.split(/[\s,]+/)))) return ganz;
+        if (typ === 'NAME' && w) w = vorDemFeld(alles, ab + ganz.lastIndexOf(w), w);
+        if (w === undefined || /⟦/.test(w) || (pruef && !pruef(w)) || (typ === 'NAME' && istBekannterName(w.split(/[\s,]+/)))) return ganz;
         if (kuerze) w = kuerze(w);
         const i = ganz.lastIndexOf(w); return ganz.slice(0, i) + merke(w.trim(), typ) + ganz.slice(i + w.trimEnd().length);
       });
     }
-    if (!alt && art !== 'datei') t = beschriftungVerdecken(t, merke, istBekannterName, (w) => werte.find((x) => x.wert === w)?.art ?? 'NAME');   // vor den übrigen Namensregeln, nach den Anschriften
+    if (art !== 'datei') t = beschriftungVerdecken(t, merke, istBekannterName, (w) => werte.find((x) => x.wert === w)?.art ?? 'NAME');   // vor den übrigen Namensregeln, nach den Anschriften
     t = kontaktFinden(t, merke);
     // Name über Straße und PLZ/Ort oder davor in derselben Zeile, auch in Großbuchstaben, allein stehend und hinter „c/o“; „REWE“ und „Aral Tankstelle“ bleiben lesbar.
     // Vor den bekannten Namen: sonst bliebe von „BO REISTEDT“ der unbekannte Teil neben dem bekannten stehen.
     // Dasselbe Wort in derselben Schreibung gilt dann auch weiter unten im Text („BÄCKEREI SILNER … Bon 12 BÄCKEREI SILNER“).
     if (art !== 'datei') {
       // Was hinter einer Anrede steht, ist als Ganzes erkannt („Dr. Jorin-Ole O’Darrel, Lindenweg 5“): vor der Anschrift-Regel, die nähme nur einen Teil
-      if (!alt) t = werteVerdecken(t, imText(t, werte.filter((x) => x.anrede)), merke);
+      t = werteVerdecken(t, imText(t, werte.filter((x) => x.anrede)), merke);
       const oben = new Set(), istAnschrift = (m) => /^\[\[(?:\w+_)?(?:ADRESSE|ORT)_\d+\]\]$/.test(marken[/^⟦m(\d+)⟧$/.exec(m)?.[1] - 1] ?? '');
       t = namenAmAnschriftfeld(t, (n, typ) => {
         if (n.split(/[\s-]+/).every((w) => istStopp(w) || istBelegwort(w))) return n;
@@ -479,7 +484,7 @@ export function maskeBauen({ P, anker = [], alt = false }) {
       for (const n of oben) t = t.replace(new RegExp(`(?<![\\p{L}\\p{N}-])${R(n)}(?![\\p{L}\\p{N}-])`, 'gu'), (m) => merke(m, 'NAME'));
     }
     t = werteVerdecken(t, imText(t, werte), merke);
-    if (!alt && art !== 'datei') t = beschriftungVerdecken(t, merke);
+    if (art !== 'datei') t = beschriftungVerdecken(t, merke);
     // Was an einer Stelle erkannt ist, gilt überall („CAFE AM MARKT“ über der Anschrift und noch einmal unten auf dem Bon) – sonst sperrte die Gegenkontrolle
     t = werteVerdecken(t, imText(t, reg.entries).filter((e) => e.wert.length <= LANG && gegenkontrolle(e.wert)).map((e) => ({ wert: e.wert, art: e.typ })), merke);
     if (reKomma) t = t.replace(reKomma, (m, v) => (istStopp(v) || istFachwort(v) ? m : m.slice(0, -v.length) + merke(v, 'NAME')));
@@ -488,20 +493,19 @@ export function maskeBauen({ P, anker = [], alt = false }) {
     // Stammdaten, Hand-Listen und Muster wie bisher (pseudonym.js: längster Treffer zuerst, nur ganze Wörter)
     t = tokenize(t, namen, { registry: reg, wortgrenze: true }).text.replace(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g, (tok) => { marken.push(tok); return `⟦m${marken.length}⟧`; });
     // Ein Tag aus dem vorigen Jahrhundert gleich hinter einem Namen ist ein Geburtsdatum, kein Belegdatum („Kunde: Mara Testfeld, 03.04.1980“)
-    if (!alt) t = t.replace(/⟦m(\d+)⟧([ \t,;|(*]{1,4})(\d{1,2}([./-])\d{1,2}\4(?:19)\d{2})(?!\d)(?![ \t]*(?:Eintritt|Austritt|Beginn|Einzug|Auszug|Vertrag|Kauf|Baujahr|Gründung|Miete)(?:s|es)?(?!\p{L}))/gu, (ganz, n, zwischen, d) => (/^\[\[(?:\w+_)?(?:NAME|PERSON|KUNDE|MITARBEITER)_\d+\]\]$/.test(marken[n - 1]) ? `⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}` : ganz));
+    t = t.replace(/⟦m(\d+)⟧([ \t,;|(*]{1,4})(\d{1,2}([./-])\d{1,2}\4(?:19)\d{2})(?!\d)(?![ \t]*(?:Eintritt|Austritt|Beginn|Einzug|Auszug|Vertrag|Kauf|Baujahr|Gründung|Miete)(?:s|es)?(?!\p{L}))/gu, (ganz, n, zwischen, d) => (/^\[\[(?:\w+_)?(?:NAME|PERSON|KUNDE|MITARBEITER)_\d+\]\]$/.test(marken[n - 1]) ? `⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}` : ganz));
     // Beim Kind ist jeder Tag aus einem früheren Jahr gleich hinter dem Namen ein Geburtsdatum (steht noch Text dahinter, erst ab dem vorletzten: „…, 07.09.2025 Kita Beitrag“)
-    if (!alt) t = t.replace(/(?<!\p{L})((?:Kind(?:es)?|Sohn(?:es)?|Tochter|Schüler(?:in)?|Child)[ \t]*:?[ \t]*)⟦m(\d+)⟧([ \t,;|(*]{1,4})(\d{1,2}([./-])\d{1,2}\5(20\d{2}))(?!\d)(?=([ \t]+\p{L})?)/gu, (ganz, vor, n, zwischen, d, _t, jahr, wort) => (Number(jahr) < new Date().getFullYear() - (wort ? 1 : 0) && /^\[\[(?:\w+_)?(?:NAME|PERSON|KUNDE|MITARBEITER)_\d+\]\]$/.test(marken[n - 1]) ? `${vor}⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}` : ganz));
-    if (!alt && art !== 'datei') t = t.replace(DATEI_IM_TEXT, (m) => { const e = m.lastIndexOf('.'); return m.slice(0, e).split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : dateiMitStrasse(x, merke))).join('') + m.slice(e); });
+    t = t.replace(/(?<!\p{L})((?:Kind(?:es)?|Sohn(?:es)?|Tochter|Schüler(?:in)?|Child)[ \t]*:?[ \t]*)⟦m(\d+)⟧([ \t,;|(*]{1,4})(\d{1,2}([./-])\d{1,2}\5(20\d{2}))(?!\d)(?=([ \t]+\p{L})?)/gu, (ganz, vor, n, zwischen, d, _t, jahr, wort) => (Number(jahr) < new Date().getFullYear() - (wort ? 1 : 0) && /^\[\[(?:\w+_)?(?:NAME|PERSON|KUNDE|MITARBEITER)_\d+\]\]$/.test(marken[n - 1]) ? `${vor}⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}` : ganz));
+    if (art !== 'datei') t = t.replace(DATEI_IM_TEXT, (m) => { const e = m.lastIndexOf('.'); return m.slice(0, e).split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : dateiMitStrasse(x, merke))).join('') + m.slice(e); });
     t = geklebteNamen(dateiNamen(nummernFinden(t, merke), merke), personenIm(t), (m) => merke(m, 'NAME'));
-    if (art === 'datei') t = t.split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : (alt ? dateinameVerdecken : dateiMitStrasse)(x, merke))).join('');
+    if (art === 'datei') t = t.split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : dateiMitStrasse(x, merke))).join('');
     else {
       // Schicht 3: der gemeinsame Kern
       let r = maskieren(P, t, { personen: personenIm(t), stellen: [], nieVerdecken: schutz }, kmap);
-      // „HERR Jorin-Ole „Jorin“ …“: der Rufname allein sperrte. Ging der Text in 0.1.31 hinaus, wird er verdeckt; war er dort gesperrt, bleibt er es.
-      for (let i = 0; i < 5 && r.leck && nachsichtig; i++) { const vor = t; t = t.replace(new RegExp(`(?<![\\p{L}\\p{N}])${R(r.leck)}(?![\\p{L}\\p{N}])`, 'giu'), (m) => merke(m, 'NAME')); if (t === vor) break; r = maskieren(P, t, { personen: personenIm(t), stellen: [], nieVerdecken: schutz }, kmap); }
-      leck = Boolean(r.leck);
+      // „HERR Jorin-Ole „Jorin“ …“: der Rufname allein sperrte. Hier wird er verdeckt; war der Text in 0.1.32 gesperrt, bleibt er es (fassung32).
+      for (let i = 0; i < 5 && r.leck; i++) { const vor = t; t = t.replace(new RegExp(`(?<![\\p{L}\\p{N}])${R(r.leck)}(?![\\p{L}\\p{N}])`, 'giu'), (m) => merke(m, 'NAME')); if (t === vor) break; r = maskieren(P, t, { personen: personenIm(t), stellen: [], nieVerdecken: schutz }, kmap); }
       if (r.schonPseudonymisiert) throw new KiSperre('Der Text sieht aus, als wäre er schon verdeckt.');
-      if (r.leck && !alt) throw new KiSperre('Eine Angabe ließ sich nicht sicher verdecken.');
+      if (r.leck) throw new KiSperre('Eine Angabe ließ sich nicht sicher verdecken.');
       kmap = Object.fromEntries(Object.entries(r.map).map(([k, w]) => [k, aufloesen(w)]));
       // Der Kern schreibt zu einem Diagnose-Schlüssel die Gruppe dazu („[Psyche]“); für die Buchhaltung wäre das eine Angabe zu viel.
       t = r.text.replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, '').replace(/(⟦ICD-\d+⟧) \[[^\]\n]*\]/g, '$1').replace(/⟦([A-Z][A-Z0-9_]*)-\d+⟧/g, (tok, typ) => {
@@ -525,7 +529,7 @@ export function maskeBauen({ P, anker = [], alt = false }) {
       const re = wertRe(w); if (re && re.test(t) && stellen(re, t).some(([ab, bis]) => !betraege.some((b) => nurBetrag(b, ab, bis, t.slice(0, b.index))))) throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.');
     }
   }
-  return { verdecke, hatLeck: () => leck, pruefe, basis, zeichen: (wert, typ) => tokenFuerWert(reg, wert, typ), schutzStellen: (t) => stellen(reSchutz, t), map: () => reg.entries.slice(), stand: () => reg.entries.length };
+  return { verdecke, pruefe, basis, zeichen: (wert, typ) => tokenFuerWert(reg, wert, typ), schutzStellen: (t) => stellen(reSchutz, t), map: () => reg.entries.slice(), stand: () => reg.entries.length };
 }
 
 /** Nach dem Verdecken kürzen, nie mitten in einem Platzhalter. */
@@ -579,6 +583,14 @@ export function moeglicheAnker(anker, text) {
   });
 }
 
+/** Dieselben Angaben durch die Maske von 0.1.32, ungekürzt. Hätte sie nichts hinausgelassen, geht auch jetzt nichts hinaus. */
+function fassung32(angaben, o) {
+  try {
+    const r = Fassung32.nachrichtenVerdecken([{ role: 'user', teile: angaben.map((x) => Fassung32.daten(x.text, { art: x.art })) }], o), k = new Map(r.map.map((e) => [e.token, e.wert]));
+    return { texte: r.daten, wertVon: (tok) => k.get(tok) };
+  } catch (e) { throw e?.name === 'KiSperre' ? new KiSperre(e.message) : e; }
+}
+
 /**
  * Nachrichten verdecken. Zwei Durchgänge: im ersten lernt die Maske alle Namen, im zweiten wird mit diesem Wissen neu verdeckt – sonst stünde
  * ein Name lesbar im ersten Text, den erst der letzte als Namen verrät. Wirft KiSperre, wenn etwas unsicher ist.
@@ -587,10 +599,9 @@ export function moeglicheAnker(anker, text) {
 export function nachrichtenVerdecken(nachrichten, o) {
   const anker = Array.isArray(o.anker) ? moeglicheAnker(o.anker, nachrichten.flatMap((n) => teileVon(n).filter((x) => !istFest(x)).map((x) => x.text)).join('\n')) : o.anker;
   const m = maskeBauen({ ...o, anker });
-  const a = maskeBauen({ ...o, anker, alt: true }), angabenRoh = nachrichten.flatMap(teileVon).filter((x) => !istFest(x));
-  const altLauf = () => angabenRoh.map((x) => ({ text: a.verdecke(x.text, x.art), leck: a.hatLeck() }));
-  let alt = altLauf(); for (let i = 0, vor = 0; i < 3 && a.stand() !== vor; i++) { vor = a.stand(); alt = altLauf(); }
-  const netz = (x, i) => { const neu = m.verdecke(x.text, x.art, !alt[i].leck); return String(x.text ?? '').trim() ? mitNetz(m.basis(x.text), neu, alt[i].text, m, a) : neu; };
+  const angabenRoh = nachrichten.flatMap(teileVon).filter((x) => !istFest(x)), alt = fassung32(angabenRoh, o);
+  const tage = new Set(angabenRoh.flatMap((x) => [...m.basis(x.text).matchAll(BELEGTAG)].map((y) => y[0])));   // Belegdaten hinter „Datum:“, in allen Texten der Anfrage
+  const netz = (x, i) => { const neu = m.verdecke(x.text, x.art); return String(x.text ?? '').trim() ? mitNetz(m.basis(x.text), neu, alt.texte[i], m, alt.wertVon, tage) : neu; };
   const lauf = () => { let nr = 0; return nachrichten.map((n) => ({ role: n.role, teile: teileVon(n).map((x) => (istFest(x) ? { fest: true, text: x.text } : { text: netz(x, nr++), max: x.max })) })); };
   let aus = lauf();
   for (let i = 0, vor = 0; i < 3 && m.stand() !== vor; i++) { vor = m.stand(); aus = lauf(); }
