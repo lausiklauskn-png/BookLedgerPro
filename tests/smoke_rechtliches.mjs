@@ -5,13 +5,14 @@
 // Rückgabe 0 grün · 1 ROT · 2 nicht lauffähig.
 import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { existsSync } from 'node:fs';
 import { join, extname, resolve, dirname } from 'node:path'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
-const W = resolve(process.env.BLP_WURZEL || join(dirname(fileURLToPath(import.meta.url)), '..')), require = createRequire(import.meta.url);
+const HIER = join(dirname(fileURLToPath(import.meta.url)), '..'), W = resolve(process.env.BLP_WURZEL || HIER), require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright-core'); } catch { try { pw = require('playwright'); } catch { console.log('nicht lauffähig: playwright(-core) fehlt'); process.exit(2); } }
 let gruen = 0, rot = 0; const ok = (n, w, i) => { if (w) { gruen++; console.log('  ✓ ' + n); } else { rot++; console.log('  ✗ ROT: ' + n + '  — ' + String(i ?? '').slice(0, 600)); } };
 const TYP = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (q, r) => {
   let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
-  const d = join(W, p); if (!d.startsWith(W)) { r.writeHead(403); return r.end(); }
+  let d = join(W, p); if (!d.startsWith(W)) { r.writeHead(403); return r.end(); }
+  if (p.startsWith('/assets/discovery/') && !existsSync(d)) d = join(HIER, p);   // Wegwerf-Kopien lassen den großen Ordner weg; ohne ihn wird der Worker nie fertig
   try { const b = await readFile(d); r.writeHead(200, { 'content-type': TYP[extname(d)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); }
 });
 await new Promise((f) => server.listen(0, '127.0.0.1', f)); const url = `http://127.0.0.1:${server.address().port}/`;
@@ -61,7 +62,7 @@ try {
   for (const x of await p.$$('form.lock-form input[type=password]:visible')) await x.fill(PW);
   l = await lesen('[data-recht=datenschutz]'); ok('Ersteinrichtung: Datenschutz öffnet sich, die Eingabe bleibt stehen', /Was diese App nicht tut/.test(l.text) && await zu() && await p.locator('form.lock-form input[type=password]').first().inputValue() === PW);
   await p.click('form.lock-form button[type=submit]'); await p.waitForFunction(() => /Shamir/.test(document.body.innerText), null, { timeout: 60000 });
-  await p.evaluate(() => navigator.serviceWorker.ready); for (let i = 0; i < 120 && !(await p.evaluate(async () => !!(await caches.match('./src/ui/shell.js')))); i++) await p.waitForTimeout(500);
+  for (let i = 0; i < 120 && !(await p.evaluate(async () => !!(await caches.match('./src/ui/shell.js')))); i++) await p.waitForTimeout(500);
   await p.goto(url); await p.getByRole('button', { name: 'Zur Anmeldung' }).tap(); await p.waitForSelector('form.lock-form'); await zeile('Anmeldung'); await foto('3-anmeldung');
   await p.fill('form.lock-form input[type=password]', PW); await p.click('form.lock-form button[type=submit]'); await p.waitForSelector('.app-header', { timeout: 60000 }); await p.waitForTimeout(800);
 
