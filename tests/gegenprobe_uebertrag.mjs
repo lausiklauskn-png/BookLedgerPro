@@ -30,6 +30,7 @@ const ALLE = [
   [R, 'viele Leerzeichen halten das Verdecken an', 'src/ai/maske.js', '.replace(/([ \\t])\\1{199,}/g, (m) => m.slice(0, 200))', ''],
   [R, 'gekürzte Leerzeichen nehmen den Tabulator mit', 'src/ai/maske.js', '/([ \\t])\\1{199,}/g', '/[ \\t]{200,}/g'],
   [R, 'Sicherheitsnetz fehlt', 'src/ai/maske.js', 'if (!dazu.length) return neu;', 'return neu;'],
+  [R, 'Nachname, der auch ein Belegwort ist, lesbar', 'src/ai/namensmuster.js', 'const NIE_NAME = new Set(`', 'const NIE_NAME = new Set(`menge person herr ort stück gebühr '],
   [R, 'Sicherheitsnetz: Belegwort unter dem Namen verdeckt', 'src/ai/maske.js', 'if (istNieName(wort) || (', 'if (false || ('],
   [R, 'Zuordnung ohne zusammengerückte Wörter', 'src/ai/maske.js', 'return grob && grob.map(', 'return null && grob.map('],
   [R, 'Rufname allein sperrt die Anfrage', 'src/ai/maske.js', 'r.leck && nachsichtig;', 'r.leck && false;'],

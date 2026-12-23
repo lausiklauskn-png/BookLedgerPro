@@ -106,11 +106,11 @@ universität hochschule schule grundschule gymnasium volkshochschule kita kinder
 kirchengemeinde kirchenkreis jobcenter rentenversicherung gema ihk hwk aok bkk ikk dak tkk barmer knappschaft tüv dekra bg vbg adac datev gez dhl dpd ups gls ard zdf netflix spotify paypal amazon ebay aldi lidl rewe edeka penny netto
 ikea shell aral esso telekom vodafone telefonica lufthansa microsoft google adobe hetzner ionos allianz axa ergo huk`.split(/\s+/));
 export const istStelle = (wort) => STELLE.has(String(wort).toLowerCase());
-// Belegwörter, die kein Nachname sind. Nichts eintragen, was auch ein Name sein kann (Post, Bank, Ring, Mai, Freitag, Holz).
+// Belegwörter, die kein Nachname sind. Nichts eintragen, was auch ein Name sein kann (Post, Bank, Ring, Mai, Freitag, Holz, Menge, Ort, Stück, Herr, Person, Gebühr).
 const NIE_NAME = new Set(`rechnung rechnungen rechnungsnummer rechnungsdatum nummer datum betrag gesamtbetrag gesamt summe netto brutto mwst umsatzsteuer miete nebenkosten kaution quittung beleg belegnummer lieferschein lieferung
-gutschrift überweisung lastschrift zahlung zahlungsziel menge anzahl stück artikel artikelnummer einzelpreis gesamtpreis bestellung angebot auftrag vertrag vertragsnummer kundennummer konto kontonummer iban bic
-geburtsdatum geburtsname vorname nachname name familienname straße strasse hausnummer plz ort telefon telefax mobil email anschrift adresse person personen herr herrn frau firma schrauben
-dübel versicherung beitrag gebühr honorar reparatur wartung büromaterial porto`.split(/\s+/));
+gutschrift überweisung lastschrift zahlung zahlungsziel anzahl artikel artikelnummer einzelpreis gesamtpreis bestellung angebot auftrag vertrag vertragsnummer kundennummer konto kontonummer iban bic
+geburtsdatum geburtsname vorname nachname name familienname straße strasse hausnummer plz telefon telefax mobil email anschrift adresse personen herrn frau firma schrauben
+dübel versicherung beitrag honorar reparatur wartung büromaterial porto`.split(/\s+/));
 export const istNieName = (wort) => NIE_NAME.has(String(wort).toLowerCase());
 const FACHWORT = new Set([...Object.values(KONTO_SYNONYME), ...SKR03_SEED.map((k) => k.name)].join(' ').toLowerCase().split(/[^\p{L}-]+/u).filter((w) => w.length >= 4));
 const FACH_ENDE = [...FACHWORT].filter((w) => w.length >= 6);
