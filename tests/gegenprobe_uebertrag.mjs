@@ -56,6 +56,8 @@ const ALLE = [
   [A, 'Angebotsplaner sendet ohne die Maske', 'apps/blp-bruecke.js', 'kiAnfrage = mitMaske(KI);', 'kiAnfrage = KI;'],
   [A, 'Angebotsplaner im eigenen Fenster sendet', 'apps/blp-bruecke.js', 'if (window.parent === window) return { fehler: EIGEN };', 'if (window.parent === window) return vorher(roh, an, kunden, opt);'],
   [A, 'Angebotsplaner: fehlende Maske wird übergangen', 'apps/blp-bruecke.js', 'if (typeof maske !== "function") return { fehler:', 'if (typeof maske !== "function") return vorher(roh, an, kunden, opt); if (false) return { fehler:'],
+  [A, 'Angebotsplaner: „unklar“ zeigt den Platzhalter', 'apps/blp-bruecke.js', 'unklar: (e.unklar || []).map(function (u) { return echt(u, map); })', 'unklar: e.unklar || []'],
+  [A, 'Angebotsplaner: verworfene Zeile zeigt den Platzhalter', 'apps/blp-bruecke.js', '{ zeile: echt(x.zeile, map) }', '{}'],
   [A, 'Angebotsplaner: fremde Sprache hält nicht an', 'apps/blp-bruecke.js', 'if (m.fremd) {', 'if (false) {'],
   [V, 'Zufallsvergleich: neue Beschriftungsregel fehlt', 'src/ai/maske.js', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') {', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') { return t;'],
   [V, 'Zufallsvergleich: Vorauswahl lässt Namen weg', 'src/ai/maske.js', '(x.length > 2 || zerlegt || k.includes(klein(w)) || worte.some((y) => y.startsWith(x) && y.length <= x.length + 2))', '(zerlegt || k.includes(klein(w)))'],
