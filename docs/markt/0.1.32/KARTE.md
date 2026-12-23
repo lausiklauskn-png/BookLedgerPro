@@ -6,7 +6,7 @@ Stand 23.12.2026. Alle Bilder zeigen erfundene Daten.
 | | Android | Windows |
 |---|---|---|
 | Fassung | 0.1.32 (Code 33) | 0.1.32 |
-| Ab | Android 7.0 (API 24) | Windows, 64 Bit (geprüft auf dem Rechner der CI) |
+| Ab | Android 7.0 (API 24) | Windows 10 oder 11, 64 Bit |
 | Datei | `BookLedgerPro-0.1.32.apk` | `BookLedgerPro-Windows-0.1.32-x64-setup.exe` |
 | Größe | 106 037 060 Bytes | 118 247 345 Bytes |
 | SHA-256 | `d16c0c4a42bf625733b15a8cc583ddf1b9dc7d88310a9ba0db5c19a4341239bd` | `1298258f1ba406c370967f9567cb1de9eb9bd411a46e699cf1b8723a8ebd1ed1` |
