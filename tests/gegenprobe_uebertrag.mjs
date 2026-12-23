@@ -12,7 +12,7 @@ const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs
 const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt', L = 'smoke_leiste', J = 'smoke_rechtliches', N = 'smoke_android_worker', T = 'smoke_lesekern_vorrat';
 // Seit 0.1.33 läuft die ganze Fassung 0.1.32 als Netz mit und fängt fast jeden Fehler in den eigenen Regeln auf. Damit die Regeln selbst geprüft bleiben, läuft
 // ein Fall, den das Netz auffängt, ein zweites Mal ohne Netz: dann muss die Probe ROT werden (gegen den Grundstand ohne Netz).
-const NETZ_AN = 'mitNetz(t, neu, alt.texte[i], m, alt.wertVon, tage)', NETZ = 'src/ai/maske.js';
+const NETZ_AN = 'mitNetz(t, neu, alt.texte[i], m, alt.wertVon, tage)', NETZ = 'src/ai/maske.js', NETZ_GANZ = `mitNetz(t, ${NETZ_AN}, allein[i].text, m, allein[i].wertVon, tage)`;   // ohne Netz heißt auch: ohne den zweiten Lauf je Text (einzeln)
 const ALLE = [
   [R, 'Name vor einem Postenwort lesbar', 'src/ai/maske.js', 'if (POSTEN_WORT.test(y[1])) { x = x.slice(0, y.index); break; }', 'if (POSTEN_WORT.test(y[1])) { x = ""; break; }'],
   [V, 'Zufallsvergleich gegen 0.1.33: Name vor einem Postenwort lesbar', 'src/ai/maske.js', 'if (POSTEN_WORT.test(y[1])) { x = x.slice(0, y.index); break; }', 'if (POSTEN_WORT.test(y[1])) { x = ""; break; }', '3000'],
@@ -229,7 +229,7 @@ async function einFall([probe, name, datei, alt, neu, anzahl = '6000'], ohneNetz
     return rote.length && r.status === 1 ? [true, `  ✓ gefangen (${probe}): ${name} (${rote.length} ROT)`] : [false, `  ✗ NICHT gefangen (${probe}): ${name} (Status ${r.status})\n${r.aus.slice(-600)}`];
   } finally { rmSync(ziel, { recursive: true, force: true }); }
 }
-function netzAus(ziel) { const p = join(ziel, NETZ), q = readFileSync(p, 'utf8'); if (q.split(NETZ_AN).length !== 2) throw new Error('Netz nicht gefunden – Gegenprobe veraltet'); writeFileSync(p, q.replace(NETZ_AN, 'neu')); }
+function netzAus(ziel) { const p = join(ziel, NETZ), q = readFileSync(p, 'utf8'); if (q.split(NETZ_GANZ).length !== 2) throw new Error('Netz nicht gefunden – Gegenprobe veraltet'); writeFileSync(p, q.replace(NETZ_GANZ, 'neu')); }
 // Grundstand derselben Teilkopie (fehlende Ordner machen in run.mjs Zeilen rot, die nichts mit den Fällen zu tun haben), einmal mit und einmal ohne Netz
 async function grundstand(probe, ohneNetz) {
   const ziel = mkdtempSync(join(tmpdir(), 'blp-gp-ue-'));

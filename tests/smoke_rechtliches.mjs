@@ -9,7 +9,9 @@ const HIER = join(dirname(fileURLToPath(import.meta.url)), '..'), W = resolve(pr
 let pw; try { pw = require('playwright-core'); } catch { try { pw = require('playwright'); } catch { console.log('nicht lauffähig: playwright(-core) fehlt'); process.exit(2); } }
 let gruen = 0, rot = 0; const ok = (n, w, i) => { if (w) { gruen++; console.log('  ✓ ' + n); } else { rot++; console.log('  ✗ ROT: ' + n + '  — ' + String(i ?? '').slice(0, 600)); } };
 const TYP = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+let ohneNetz = false;   // setOffline erreicht je nach Playwright-Fassung den Service Worker nicht (CI 23.12.2026): dann antwortet auch der Server nicht
 const server = createServer(async (q, r) => {
+  if (ohneNetz) { q.socket.destroy(); return; }
   let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
   let d = join(W, p); if (!d.startsWith(W)) { r.writeHead(403); return r.end(); }
   if (p.startsWith('/assets/discovery/') && !existsSync(d)) d = join(HIER, p);   // Wegwerf-Kopien lassen den großen Ordner weg; ohne ihn wird der Worker nie fertig
@@ -77,7 +79,7 @@ try {
   ok('… und am Seitenende liegt nichts Bedienbares unter Lampenleiste oder Mycel-Knopf', !Object.keys(unten).length, JSON.stringify(unten));
 
   // C · Einstellungen, ohne Netz
-  await foto('5-einstellungen'); await k.setOffline(true); server.closeAllConnections?.();
+  await foto('5-einstellungen'); await k.setOffline(true); ohneNetz = true; server.closeAllConnections?.();
   const da = await p.evaluate(() => { const s = document.querySelector('[data-einstellungen] [data-rechtliches]'); return { namen: [...(s?.querySelectorAll('[data-recht]') || [])].map((x) => x.textContent.replace(/\u00ad/g, '')), markt: s?.querySelector('[data-marktplatz]')?.href, urheber: /© 2026/.test(s?.innerText || ''), danach: [...document.querySelectorAll('[data-einstellungen] > *')].slice([...document.querySelectorAll('[data-einstellungen] > *')].indexOf(s) + 1).map((x) => x.id) }; });
   ok('Einstellungen, ganz unten: Impressum, Datenschutz, Haftungsausschluss, Lizenz, Sicherheit, „Mehr Werkzeuge“, Copyright', da.namen.join() === 'Impressum,Datenschutz,Haftungsausschluss,Lizenz,Sicherheit' && da.markt === 'https://family-projekt.de/' && da.urheber && da.danach.every((x) => /^installieren/.test(x)), JSON.stringify(da));
   const ERWARTET = { impressum: /Angaben gemäß § 5 DDG/, datenschutz: /Was diese App nicht tut/, haftung: /Haftungsausschluss/, lizenz: /Nutzungslizenz/, sicherheit: /Mycel/ }, SCHLUSS = ['knopf', 'zurueck', 'esc', 'knopf', 'zurueck']; let i = 0;
@@ -93,7 +95,7 @@ try {
   l = await lesen('[data-rechtliches] [data-recht=datenschutz]'); await l.rahmen.locator('main a[href="impressum.html"]').first().tap(); await p.waitForTimeout(500);
   const f2 = await (await p.$('[data-rechtsseite] iframe')).contentFrame();
   ok('Datenschutz → Impressum bleibt im Rahmen, einmal Zurück schließt', /Angaben gemäß/.test(await f2.evaluate(() => document.body.innerText)) && /Impressum/.test(await p.locator('.verbund-titel').textContent()) && await zu('zurueck') && await p.locator('[data-einstellungen]').count() === 1);
-  await k.setOffline(false);
+  await k.setOffline(false); ohneNetz = false;
 
   // D · Angebotsplaner und Bedarfsanalyse
   for (const a of ['calculate', 'needs']) {
