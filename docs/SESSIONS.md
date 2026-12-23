@@ -1,5 +1,10 @@
 # Sitzungs-Log
 
+## 2026-12-23 (Morgen) — 0.1.33 veröffentlicht (Nachweis; Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** #527 von HS-WPP gemergt und für Android und Windows ausgelöst, beide Läufe im ersten Versuch grün; Nachweis in `docs/PULS.md`, Kartendaten in `docs/markt/0.1.33/`; Basic-Entwurf #66 auf `6bf1c9a`.
+**Stand:** Größen und Prüfsummen bei GitHub (Android) und im Laufprotokoll (Windows) gegengelesen. **Nächstes:** 0.1.34 auf `claude/vorarbeit-0.1.34`; Merge von Basic #66 durch HS-WPP. **Offene Grenzen:** nichts am Gerät geprüft; Reste gemeinsamer Formulare bei „Stapel prüfen“ (0.1.34).
+
 ## 2026-12-23 (Nacht) — Vorarbeit 0.1.33: Leiste, Android ohne Service Worker, Maskenpunkte (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Leiste und Mycel-Knopf verdecken vor der Anmeldung nichts mehr; Android-App ohne Service Worker, höchstens einmal neu laden; Transparenzbericht im Paket; Tipp-Protokoll im Prüfskript; leere Knöpfe im Angebotsplaner; Maskenpunkte aus 0.1.32 (Liste in `CLAUDE.md`); Zufallsvergleich um kurze Namen und den Rückweg erweitert; Kartendaten 0.1.32.
