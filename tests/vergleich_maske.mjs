@@ -21,7 +21,10 @@ async function maske(w, mehr = []) {
     try { return nachrichtenVerdecken([{ role: 'user', ...ki`${daten(t)}` }], { P: globalThis.SbkimPseudonym, anker }).nachrichten[0].content; } catch (e) { return e.name === 'KiSperre' ? '' : 'FEHLER ' + e.message; } };   // Sperre = nichts geht hinaus
   return Object.assign(eins, { voll });
 }
-const neu = await maske(WURZEL), vorher = await maske(alt);
+// Zweiter Vergleichsstand: die zuletzt veröffentlichte Fassung 0.1.32 (tests/maske-0.1.32/, byte-gleich aus 299ec57). 0.1.33 brachte Rückschritte nur gegen sie, das
+// Netz mit den Regeln von 0.1.31 sah sie nicht (unabhängige Prüfung 23.12.2026: „1 Schwarz Peter 45,00“, zwei Felder in einer Zeile).
+const letzte = join(alt, 'letzte'); cpSync(join(WURZEL, 'src'), join(letzte, 'src'), { recursive: true }); cpSync(join(HIER, 'maske-0.1.32'), join(letzte, 'src/ai'), { recursive: true });
+const neu = await maske(WURZEL), vorher = await maske(alt), zuletzt = await maske(letzte);
 let zustand = START; const zufall = () => { zustand = (zustand + 0x6D2B79F5) | 0; let t = Math.imul(zustand ^ (zustand >>> 15), 1 | zustand); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, aus = (l) => l[Math.floor(zufall() * l.length)];
 // Kurze Namen, die wie ein Titel oder Kürzel aussehen (Fund aus Workflow PDF Pro, 23.12.2026)
 const KURZ = ['Phil', 'Pol', 'Vet', 'Ing', 'Jur'];
@@ -41,7 +44,7 @@ function fall() {
 }
 const lesbar = (a, namen) => { const t = a.replace(/\[\[[^\]]*\]\]/g, ' ').toLowerCase(); return namen.filter((x) => x.toLowerCase().split('-').some((y) => (y.length > 3 ? t.includes(y) : new RegExp(`(?<!\\p{L})${y}(?!\\p{L})`, 'u').test(t)))); };
 const SACHE = ['Rechnung 4711', 'Miete 500,00 EUR', 'Betrag 20,00 EUR', '12,00', '03.12.2026', 'Datum:', 'hat bezahlt', 'IBAN'];   // braucht die Kontierung
-let rueck = 0, offen = 0, fehler = 0, zuviel = 0, gesperrt = 0; const zahl = { alt: 0, neu: 0 }, zeigen = [];
+let rueck32 = 0, rueck = 0, offen = 0, fehler = 0, zuviel = 0, gesperrt = 0; const zahl = { alt: 0, neu: 0 }, zeigen = [];
 for (let i = 0; i < ANZAHL; i++) {
   const f = fall(), a = vorher(f.t), b = neu(f.t), la = lesbar(a, f.namen), lb = lesbar(b, f.namen);
   zahl.alt += la.length > 0; zahl.neu += lb.length > 0;
@@ -49,10 +52,25 @@ for (let i = 0; i < ANZAHL; i++) {
   const weg = SACHE.filter((x) => f.t.includes(x) && a.includes(x) && b && !b.includes(x)); if (weg.length) { zuviel++; zeigen.push(['zu viel verdeckt: ' + weg, f.t, b, a]); }
   if (!b && a) { gesperrt++; zeigen.push(['neu gesperrt', f.t, a]); }
   if (b.startsWith('FEHLER')) { fehler++; zeigen.push(['Fehler', f.t, b]); }
+  const c = zuletzt(f.t), mehrAls32 = c ? lb.filter((x) => !lesbar(c, f.namen).includes(x)) : []; if (mehrAls32.length) { rueck32++; zeigen.push(['Rückschritt gegen 0.1.32', f.t, b, c]); }
   if (mehr.length || datum) { rueck++; zeigen.push(['Rückschritt', f.t, b, a]); }
   // „Vorname: Jorin⏎Mooskamp hat bezahlt“: hinter einer Beschriftung für EINEN Namensteil gehört die nächste Zeile nicht sicher dazu, ebenso nach zwei klein
   // getippten Wörtern (benannte Grenzen)
-  else if (lb.length && f.art === 'sicher' && /:/.test(f.trenn) && !((f.einTeil || (f.form === 'klein' && /\S\s+\S+\n/.test(f.w))) && f.w.includes('\n')) && !f.mehrere && !/[/|;+"„]| - /.test(f.w) && !WORTNAME.some((x) => f.w.toLowerCase().includes(x.toLowerCase()))) { offen++; zeigen.push(['lesbar hinter eindeutiger Beschriftung', f.t, b]); }
+  else if (lb.length && f.art === 'sicher' && /:/.test(f.trenn) && !((f.einTeil || (f.form === 'klein' && /\S\s+\S+\n/.test(f.w))) && f.w.includes('\n')) && !f.mehrere && !/[/|;+"„]| - /.test(f.w) && !(/(?<!\p{L})ING(?!\p{L})/u.test(f.w) && !f.einTeil) && !WORTNAME.some((x) => f.w.toLowerCase().includes(x.toLowerCase()))) { offen++; zeigen.push(['lesbar hinter eindeutiger Beschriftung', f.t, b]); }
+}
+// Schwere Zeilen gegen 0.1.32: Nachnamen, die auch Farbe oder Ware sind, hinter einer Zahl; die Bank ING; mehrere Felder in einer Zeile; zwei Warenspalten in Großbuchstaben
+const FARBNAME = ['Schwarz', 'Weiß', 'Grün', 'Rot', 'Braun', 'Blau', 'Becher', 'Stempel', 'Matt', 'Rothschild', 'Schild', 'Karte', 'Tasche', 'Block', 'Stoff', 'Gold', 'Silber'], WARE = ['BIO MILCH', 'ROGGEN BROT', 'LEDER SCHUHE', 'WOLL SOCKEN', 'HDMI Kabel', 'USB Stick', 'NIVEA CREME'];
+const FELD = ['Kunde', 'Versicherte Person', 'Mieter', 'Patient', 'Kontoinhaber', 'Name', 'Empfänger', 'Absender'], P = () => aus([() => `${aus(VOR)} ${aus(NACH)}`, () => aus(NACH), () => `${aus(VOR)} ${aus(NACH)}`.toUpperCase()])();
+const SCHWER = [
+  () => { const f = aus(FARBNAME), v = aus(VOR); return { t: `${aus(['', 'Miete Wohnung ', 'Pos. ', 'Lieferung '])}${aus([1, 2, 4, 12, 250, 10000, 24103])} ${aus([`${f} ${v}`, `${v} ${f}`, f, `${f}, ${v}`])}${aus([' 45,00', '', ' 650,00 EUR', ' 2 Stück'])}`, namen: [f, v] }; },
+  () => { const a = P(), b = P(), c = P(); return { t: `${aus(FELD)}: ${a}${aus([' / ', '/', ' & ', '  ', ' | '])}${b}${aus(['  ', '\t', ' ', '; ', ' | '])}${aus(FELD)}${aus([': ', ':', '\t', '   '])}${c}`, namen: [a, b, c].flatMap((x) => x.split(' ')) }; },
+  () => { const a = P(); return { t: `${aus(['Empfänger', 'Kontoinhaber', 'Absender', 'Auftraggeber'])}: ING${aus([' 500,00 EUR', ' Deutschland', '', '  '])}${aus(['\n', '  ', '\t'])}${aus(['Kunde', 'Mieter', 'Name'])}${aus([': ', '\t'])}${a}`, namen: a.split(' '), sache: ['ING'] }; },
+  () => { const a = aus(WARE), b = aus(WARE), n = aus(['', `Kunde: ${P()} | `, `Empfänger: ${P()} | `]); return n ? { t: `${n}${a} ${aus(['1,19', '9,90', '120,00 EUR'])}`, namen: n.replace(/^\S+ | \| $/g, '').split(' '), sache: [a] } : { t: `${a}${aus(['    ', '\t', '          '])}${b}`, namen: [], sache: [a, b] }; },
+];
+let schwer = 0, schwerRueck = 0, schwerViel = 0, schwerSperre = 0; for (let i = 0; i < Math.round(ANZAHL / 2); i++) {
+  const f = aus(SCHWER)(), a = zuletzt(f.t), b = neu(f.t); schwer++; if (!b && a) { schwerSperre++; zeigen.push(['schwer, neu gesperrt', f.t, a]); } if (!a) continue;
+  const mehr = lesbar(b, f.namen).filter((x) => !lesbar(a, f.namen).includes(x)); if (mehr.length) { schwerRueck++; zeigen.push(['schwer, neu lesbar: ' + mehr, f.t, b, a]); }
+  const weg = (f.sache || []).filter((x) => a.includes(x) && b && !b.includes(x)); if (weg.length) { schwerViel++; zeigen.push(['schwer, zu viel verdeckt: ' + weg, f.t, b, a]); }
 }
 // Lange Texte mit vielen Namen: die Vorauswahl (nur Namen, die noch im Text stehen können) spart Zeit und darf nichts am Ergebnis ändern.
 // Verglichen wird mit derselben Fassung ohne Vorauswahl; dazu Lesefehler, gesperrte Schrift, Trennung am Zeilenende, zusammengeschriebene Namen.
@@ -85,4 +103,5 @@ const ok = (n, w) => console.log((w ? '  ✓ ' : '  ✗ ROT: ') + n);
 ok(`nie mehr lesbar als in 0.1.31 (${rueck})`, !rueck); ok(`hinter einer eindeutigen Beschriftung ist der Name ganz verdeckt (${offen})`, !offen); ok(`Beträge, Belegdaten und gewöhnliche Wörter daneben bleiben lesbar wie vorher (${zuviel})`, !zuviel); ok(`keine Anfrage neu gesperrt (${gesperrt})`, !gesperrt); ok(`kein Fehler beim Verdecken (${fehler})`, !fehler);
 ok(`${langZahl} lange Texte mit vielen Namen: die Vorauswahl ändert nichts (${anders}; ${hinaus} gingen hinaus)`, stellenZahl === 2 && !anders); ok(`1200 Zeilen „Kunde: …“ in unter 10 s (${dauer} ms, in 0.1.31 20 s)`, dauer < 10000);
 ok(`Rückweg: zwei Texte in einer Anfrage kommen mit denselben Namen zurück (${falsch} von ${zurueck})`, zurueck > paare / 2 && !falsch);
-process.exit(falsch || zurueck <= paare / 2 || rueck || offen || fehler || zuviel || gesperrt || anders || stellenZahl !== 2 || dauer >= 10000 ? 1 : 0);
+ok(`nie mehr lesbar als in 0.1.32 (${rueck32})`, !rueck32); ok(`${schwer} schwere Zeilen (Farb- und Warennamen, ING, mehrere Felder, Warenspalten) gegen 0.1.32: nichts neu lesbar (${schwerRueck}), nichts zu viel verdeckt (${schwerViel}), nichts neu gesperrt (${schwerSperre})`, !schwerRueck && !schwerViel && !schwerSperre);
+process.exit(rueck32 || schwerRueck || schwerViel || schwerSperre || falsch || zurueck <= paare / 2 || rueck || offen || fehler || zuviel || gesperrt || anders || stellenZahl !== 2 || dauer >= 10000 ? 1 : 0);
