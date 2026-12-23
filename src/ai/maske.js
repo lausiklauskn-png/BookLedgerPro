@@ -346,7 +346,9 @@ function zuordnen(t, aus, wertVon) {
 // Nicht hinter „Geburts Datum“, „Geb.-Datum“, „Geboren Datum“ (auch über den Zeilenwechsel), und nur aus diesem oder dem vorigen Jahr: ein älterer Tag kann ein Geburtstag sein,
 // der zufällig noch einmal hinter „Datum:“ steht (unabhängige Prüfung 23.12.2026).
 const BELEGTAG = /(?<=(?<!\p{L})(?<!(?<!\p{L})geb(?:urts?|oren)?(?:[ ]am)?[\s.:-]{0,4})Datum[ ]?:?[ ]{0,2})\d{1,2}\.\d{1,2}\.(20\d\d)(?!\d)/giu;
-const belegtageIn = (t) => { const j = new Date().getFullYear(); return [...t.matchAll(BELEGTAG)].filter((m) => Number(m[1]) === j || Number(m[1]) === j - 1).map((m) => m[0]); };
+// Belegjahr: das Jahr der Geräteuhr, nie früher als das dieser Fassung. Geht die Uhr nach (2016), gälte sonst ein Geburtsjahr als Belegjahr; geht sie vor, wird nur mehr verdeckt.
+const FASSUNG_JAHR = 2026, belegJahr = () => Math.max(FASSUNG_JAHR, new Date().getFullYear() || 0);
+const belegtageIn = (t) => { const j = belegJahr(); return [...t.matchAll(BELEGTAG)].filter((m) => Number(m[1]) === j || Number(m[1]) === j - 1).map((m) => m[0]); };
 /** t = Ausgangstext, neu/alt = verdeckte Fassungen. Liefert neu, ergänzt um das, was nur alt verdeckt. */
 function mitNetz(t, neu, alt, m, wertAlt, tage) {
   const werteVon = (x) => { const k = new Map(x.map().map((e) => [e.token, e.wert])); return (tok) => k.get(tok); };
@@ -507,7 +509,7 @@ export function maskeBauen({ P, anker = [] }) {
     // Ein Tag aus dem vorigen Jahrhundert gleich hinter einem Namen ist ein Geburtsdatum, kein Belegdatum („Kunde: Mara Testfeld, 03.04.1980“)
     t = t.replace(/⟦m(\d+)⟧([ \t,;|(*]{1,4})(\d{1,2}([./-])\d{1,2}\4(?:19)\d{2})(?!\d)(?![ \t]*(?:Eintritt|Austritt|Beginn|Einzug|Auszug|Vertrag|Kauf|Baujahr|Gründung|Miete)(?:s|es)?(?!\p{L}))/gu, (ganz, n, zwischen, d) => (/^\[\[(?:\w+_)?(?:NAME|PERSON|KUNDE|MITARBEITER)_\d+\]\]$/.test(marken[n - 1]) ? `⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}` : ganz));
     // Beim Kind ist jeder Tag aus einem früheren Jahr gleich hinter dem Namen ein Geburtsdatum (steht noch Text dahinter, erst ab dem vorletzten: „…, 07.09.2025 Kita Beitrag“)
-    t = t.replace(/(?<!\p{L})((?:Kind(?:es|er)?|Sohn(?:es)?|Tochter|Schüler(?:in)?|Child(?:ren)?)[ \t]*:?[ \t]*(?:⟦m\d+⟧[ ]{0,2}(?:[\/&+,;]|und)[ ]{0,2}){0,5})⟦m(\d+)⟧([ \t,;|(*]{1,4})(\d{1,2}([./-])\d{1,2}\5(20\d{2}))(?!\d)(?=([ \t]+\p{L})?)/gu, (ganz, vor, n, zwischen, d, _t, jahr, wort) => (Number(jahr) < new Date().getFullYear() - (wort ? 1 : 0) && /^\[\[(?:\w+_)?(?:NAME|PERSON|KUNDE|MITARBEITER)_\d+\]\]$/.test(marken[n - 1]) ? `${vor}⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}` : ganz));
+    t = t.replace(/(?<!\p{L})((?:Kind(?:es|er)?|Sohn(?:es)?|Tochter|Schüler(?:in)?|Child(?:ren)?)[ \t]*:?[ \t]*(?:⟦m\d+⟧[ ]{0,2}(?:[\/&+,;]|und)[ ]{0,2}){0,5})⟦m(\d+)⟧([ \t,;|(*]{1,4})(\d{1,2}([./-])\d{1,2}\5(20\d{2}))(?!\d)(?=([ \t]+\p{L})?)/gu, (ganz, vor, n, zwischen, d, _t, jahr, wort) => (Number(jahr) < belegJahr() - (wort ? 1 : 0) && /^\[\[(?:\w+_)?(?:NAME|PERSON|KUNDE|MITARBEITER)_\d+\]\]$/.test(marken[n - 1]) ? `${vor}⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}` : ganz));
     if (art !== 'datei') t = t.replace(DATEI_IM_TEXT, (m) => { const e = m.lastIndexOf('.'); return m.slice(0, e).split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : dateiMitStrasse(x, merke))).join('') + m.slice(e); });
     t = geklebteNamen(dateiNamen(nummernFinden(t, merke), merke), personenIm(t), (m) => merke(m, 'NAME'));
     if (art === 'datei') t = t.split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : dateiMitStrasse(x, merke))).join('');
@@ -596,8 +598,9 @@ export function moeglicheAnker(anker, text) {
 }
 
 /** Leerzeichen und Tabulatoren in langem Wechsel: an ihnen rechnen die Suchausdrücke quadratisch (50 000 Zeichen: Sekunden, nach einem Text mit Tausenden Namen noch länger).
- *  Dann bleiben nur die Tabulatoren, die Spalten also erhalten. Gleiche Zeichen am Stück kürzt schon `basis`. */
-const leerKuerzen = (t) => String(t ?? '').replace(/[^\S\r\n]{200,}/g, (m) => ((m.match(/[^\t]\t/g) || []).length > 50 ? m.replace(/[^\t]+/g, '') : m));
+ *  Dann bleiben nur die Tabulatoren. Bis 2000 leere Spalten bleiben abzählbar (sonst rutschte eine Tabelle, und der Wert stünde nicht mehr unter „Geburtsdatum“): nach je 150
+ *  steht ein Leerzeichen, weil `basis` gleiche Zeichen ab 200 kürzt. */
+const leerKuerzen = (t) => String(t ?? '').replace(/[^\S\r\n]{200,}/g, (m) => { const n = m.split('\t').length - 1; return n <= 50 ? m : n <= 2000 ? '\t'.repeat(n).replace(/\t{150}/g, '$& ') : '\t'.repeat(n); });
 
 /** Dieselben Angaben durch die Maske von 0.1.32, ungekürzt. Hätte sie nichts hinausgelassen, geht auch jetzt nichts hinaus. */
 function fassung32(angaben, o) {

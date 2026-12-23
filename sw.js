@@ -39,9 +39,11 @@ const APPS_VORRAT = 'blpr-apps';
  * weggeraeumt. Ueberlebt ein neues CACHE_VERSION. */
 const DISCOVERY_VORRAT = 'blpr-discovery-b3517cc';
 /* Gemeinsamer Lesekern (09.12.2026; assets/lesekern/, byte-gleich aus Workflow PDF Pro, Pin assets/lesekern-herkunft.json): Modelle und
- * onnxruntime (~27 MB) im eigenen Vorrat, Vorrat zuerst, gefuellt beim ersten Gebrauch. Name traegt den Pin-Commit (tests/run.mjs haelt
- * beides zusammen) und ueberlebt ein neues CACHE_VERSION – sonst kaeme bei jeder Fassung alles neu. */
-const LESEKERN_VORRAT = 'blpr-lesekern-66e0cf5';
+ * onnxruntime (~27 MB) im eigenen Vorrat, Vorrat zuerst, gefuellt beim ersten Gebrauch. Name = Kennung des Inhalts (`inhalt` im
+ * Pin, aus den Pruefsummen; tests/run.mjs haelt beides zusammen), nicht der Commit: gleiche Dateien werden nie neu geladen. Ueberlebt ein neues CACHE_VERSION.
+ * LESEKERN_VORHER: aeltere Namen mit GENAU diesem Inhalt; beim Aktivieren ziehen sie um. Bei neuem Inhalt leeren. */
+const LESEKERN_VORRAT = 'blpr-lesekern-81a95e8b9e83';
+const LESEKERN_VORHER = ['blpr-lesekern-66e0cf5', 'blpr-lesekern-7b3ac5b'];
 const BLEIBT = [GETEILT_VORRAT, APPS_VORRAT, DISCOVERY_VORRAT, LESEKERN_VORRAT];
 
 const CORE_ASSETS = [
@@ -359,9 +361,18 @@ self.addEventListener('install', (event) => {
   );
 });
 
+/* Vorrat mit gleichem Inhalt unter altem Namen weiterbenutzen. Scheitert es, laedt der Lesekern wie beim ersten Mal. */
+async function lesekernUmziehen(keys) {
+  for (const alt of LESEKERN_VORHER.filter((k) => keys.includes(k))) {
+    const von = await caches.open(alt), nach = await caches.open(LESEKERN_VORRAT);
+    for (const anfrage of await von.keys()) if (!(await nach.match(anfrage))) { const da = await von.match(anfrage); if (da) await nach.put(anfrage, da); }
+  }
+}
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
+      .then((keys) => lesekernUmziehen(keys).catch(() => {}).then(() => keys))
       .then((keys) => Promise.all(keys.filter(k => k.startsWith(VORRAT_PRAEFIX) && k !== CACHE_NAME && !BLEIBT.includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );

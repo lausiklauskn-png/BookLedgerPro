@@ -9,7 +9,7 @@ import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 
 const WURZEL = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs/archiv']);
-const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt', L = 'smoke_leiste', N = 'smoke_android_worker';
+const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt', L = 'smoke_leiste', N = 'smoke_android_worker', T = 'smoke_lesekern_vorrat';
 // Seit 0.1.33 läuft die ganze Fassung 0.1.32 als Netz mit und fängt fast jeden Fehler in den eigenen Regeln auf. Damit die Regeln selbst geprüft bleiben, läuft
 // ein Fall, den das Netz auffängt, ein zweites Mal ohne Netz: dann muss die Probe ROT werden (gegen den Grundstand ohne Netz).
 const NETZ_AN = 'mitNetz(m.basis(x.text), neu, alt.texte[i], m, alt.wertVon, tage)', NETZ = 'src/ai/maske.js';
@@ -137,7 +137,7 @@ const ALLE = [
   [R, 'zwei Namen nebeneinander in Großbuchstaben lesbar', 'src/ai/maske.js', 't = t.replace(ZWEI_GROSSE,', 't = t.replace(/(?!)/,'],
   [R, 'Name im Dateinamen mitten im Text lesbar', 'src/ai/maske.js', 't = t.replace(DATEI_IM_TEXT,', 't = t.replace(/(?!)/,'],
   [R, 'Straße im Dateinamen lesbar', 'src/ai/maske.js', "name.replace(DATEI_STRASSE,", "name.replace(/(?!)/,"],
-  [R, 'Geburtsdatum des Kindes lesbar', 'src/ai/maske.js', 'Number(jahr) < new Date().getFullYear() - (wort ? 1 : 0) &&', 'false &&'],
+  [R, 'Geburtsdatum des Kindes lesbar', 'src/ai/maske.js', 'Number(jahr) < belegJahr() - (wort ? 1 : 0) &&', 'false &&'],
   [R, 'neue Telefonregeln fehlen', 'src/ai/maske.js', 'of REGELN_NEU) {', 'of REGELN) {'],
   [R, 'Bestellmenge gilt als Postleitzahl', 'src/ai/maske.js', 'const st = mengenStellen(t, istNachname);', 'const st = [];'],
   [R, 'Netz verdeckt die Bestellmenge wieder', 'src/ai/maske.js', 'const mengen = mengenStellen(t, m.istNachname);', 'const mengen = [];'],
@@ -159,7 +159,10 @@ const ALLE = [
   [R, 'Zwei Lebensmittel hinter „/“ verdeckt', 'src/ai/maske.js', '(worte.length > 1 && worte.every((w) => LEBENSMITTEL.test(w)))', 'false'],
   [R, 'Ein Lebensmittelwort reicht für einen Posten', 'src/ai/maske.js', '(worte.length > 1 && worte.every((w) => LEBENSMITTEL.test(w)))', 'worte.some((w) => LEBENSMITTEL.test(w))'],
   [R, 'Warenspalten neben „Mieter“ verdeckt', 'src/ai/maske.js', "!istPosten(x.split(' ')) && !istPosten(y.split(' ')) && ", ''],
-  [R, 'Leerzeichen und Tabulator im Wechsel bremsen', 'src/ai/maske.js', 'length > 50 ?', 'length > 1e9 ?'],
+  [R, 'Leerzeichen und Tabulator im Wechsel bremsen', 'src/ai/maske.js', 'return n <= 50 ? m :', 'return n <= 1e9 ? m :'],
+  [R, 'Tabelle verrutscht hinter vielen leeren Spalten', 'src/ai/maske.js', "replace(/\\t{150}/g, '$& ')", "replace(/(?!)/g, '')"],
+  [R, 'Uhr geht nach: Geburtsjahr gilt als Belegjahr', 'src/ai/maske.js', 'Math.max(FASSUNG_JAHR, new Date().getFullYear() || 0)', 'new Date().getFullYear()'],
+  [R, 'Jahreswechsel: Beleg aus dem Dezember verdeckt', 'src/ai/maske.js', 'Number(m[1]) === j || Number(m[1]) === j - 1', 'Number(m[1]) === j'],
   [R, 'Artikelliste unter „Name“ verdeckt', 'src/ai/maske.js', '&& !POSTEN_NAH.test(x)', ''],
   [R, 'Posten hinter „/“ verdeckt', 'src/ai/maske.js', 'if (istPosten(wo)) break;', ''],
   [V, 'Zufallsvergleich gegen 0.1.32: Farbnamen (ohne Netz)', 'src/ai/maske.js', ['if (GEGENSTAND.test(m[3]) && !istNachname(m[3]) && !(m[4] && !istNieName(m[4].trim()) && !GEGENSTAND.test(m[4].trim())) &&', NETZ_AN], ['if (istWarenwort(m[3]) &&', 'neu']],
@@ -168,6 +171,8 @@ const ALLE = [
   [L, 'Mycel-Knopf schwebt weiter über dem Deckblatt', 'assets/sbkim-blp.css', ':is(#sbkim-widget#sbkim-widget, #sbkim-rdv-btn#sbkim-rdv-btn) { position: static', ':is(#sbkim-widget#sbkim-widget) { position: static'],
   [L, 'Leiste schwebt nach dem Entsperren nicht mehr', 'src/ui/shell.js', "document.documentElement.removeAttribute('data-vor-anmeldung');", ''],
   [L, 'Seite beginnt nach dem Entsperren mitten im Bild', 'src/main.js', "onLock: () => location.reload() });\n  window.scrollTo(0, 0);", 'onLock: () => location.reload() });'],
+  [T, 'Lesekern: vorhandener Vorrat mit gleichem Inhalt wird nicht übernommen', 'sw.js', 'lesekernUmziehen(keys).catch(() => {}).then(() => keys)', 'keys'],
+  [T, 'Lesekern: Vorrat mit anderem Inhalt wird übernommen', 'sw.js', 'LESEKERN_VORHER.filter((k) => keys.includes(k))', 'keys.filter((k) => /lesekern/.test(k) && k !== LESEKERN_VORRAT)'],
   [N, 'Android: neuer Worker wird angemeldet', 'native/blp-native.js', 'try { sw.register = function', 'try { sw.registrieren = function'],
   [N, 'Android: alter Worker bleibt', 'native/blp-native.js', "return r.unregister().catch(function () { return false; });", 'return false;'],
   [N, 'Android: Seite kommt noch aus dem alten Vorrat', 'native/blp-native.js', 'if (!sw.controller) return;', 'return;'],

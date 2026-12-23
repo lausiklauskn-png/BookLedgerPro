@@ -8343,7 +8343,7 @@ await section('Tresor-Mails, Punkt 3 (Bausitzung J): Auftrag fp_oeffnen an Priva
 
 await section('Lesekern (09.12.2026): byte-gleich aus Workflow PDF Pro, Anschluss vor Tesseract, Hüllen isoliert', async () => {
   const R = (p) => _readSpore(new URL('../' + p, import.meta.url), 'utf8');
-  const { pruefen } = await import('../tools/lesekern-nachziehen.mjs');
+  const { pruefen, inhaltKennung } = await import('../tools/lesekern-nachziehen.mjs');
   const pin = JSON.parse(R('assets/lesekern-herkunft.json'));
   ok('Pin: ganzer Ordner assets/lesekern/ byte-gleich (Quelle + Commit + SHA-256 je Datei)', pruefen().length === 0 && pin.quelle === 'lausiklauskn-png/Workflow-PDF-Pro' && /^[0-9a-f]{40}$/.test(pin.commit) && Object.keys(pin.dateien).length === 11, pruefen().join(' | '));
   const html = R('index.html'), iK = html.indexOf('<script src="./assets/lesekern/seite-putzen.js" defer>'), iP = html.indexOf('<script src="./assets/lesekern/paddle-leser.js" defer>'), iA = html.indexOf('<script src="./assets/lesekern-anschluss.js?v=1" defer>'), iM = html.indexOf('<script type="module" src="./src/main.js">');
@@ -8352,7 +8352,9 @@ await section('Lesekern (09.12.2026): byte-gleich aus Workflow PDF Pro, Anschlus
   ok('Anschluss: fensterAnbinden mit leser/paddle/auslassen (Prüfkern pruefer-anhang.js ausgelassen)', /Kern\.fensterAnbinden\(window, \{/.test(A) && /leser: function \(\) \{ return wahl\(\) === 'genau' \? 'paddle' : 'tesseract'; \}/.test(A) && /pruefer-anhang\\\.js/.test(A) && /auslassen: function/.test(A));
   ok('Anschluss: „Genau“ ab Werk nur unter Windows (Klaus, wie WPP #105), Android/PWA „Schnell“', /var GENAU_AB_WERK = windows;\s*var VORGABE = GENAU_AB_WERK && mehr && \(navigator\.hardwareConcurrency \|\| 1\) >= 2 \? 'genau' : 'schnell';/.test(A));
   const sw = R('sw.js');
-  ok('sw.js: eigener Vorrat trägt den Pin-Commit und bleibt beim Versionswechsel', (sw.match(/const LESEKERN_VORRAT = '([^']+)'/) || [])[1] === 'blpr-lesekern-' + pin.commit.slice(0, 7) && /const BLEIBT = \[[^\]]*LESEKERN_VORRAT[^\]]*\]/.test(sw) && /pathname\.includes\('\/assets\/lesekern\/'\)/.test(sw));
+  ok('sw.js: eigener Vorrat heißt nach dem Inhalt (Prüfsummen, nicht Commit) und bleibt beim Versionswechsel', (sw.match(/const LESEKERN_VORRAT = '([^']+)'/) || [])[1] === 'blpr-lesekern-' + inhaltKennung(pin.dateien) && pin.inhalt === inhaltKennung(pin.dateien) && /const BLEIBT = \[[^\]]*LESEKERN_VORRAT[^\]]*\]/.test(sw) && /pathname\.includes\('\/assets\/lesekern\/'\)/.test(sw));
+  { const anders = { ...pin.dateien, 'seite-putzen.js': { sha256: '0'.repeat(64) } }, vorher = (sw.match(/const LESEKERN_VORHER = \[([^\]]*)\]/) || [])[1];
+    ok('Lesekern-Vorrat: eine geänderte Datei gibt einen neuen Namen; alte Namen nur zu genau diesem Inhalt', inhaltKennung(anders) !== pin.inhalt && (pin.inhalt === '81a95e8b9e83' ? /lesekern-66e0cf5'.*lesekern-7b3ac5b'/.test(vorher) : vorher.trim() === ''), vorher); }
   const tc = JSON.parse(R('windows/src-tauri/tauri.conf.json'));
   ok('Windows (Tauri): COOP same-origin + COEP credentialless auf allen Antworten; keine CSP, die blob:/WASM sperrt', tc.app.security.headers?.['Cross-Origin-Opener-Policy'] === 'same-origin' && tc.app.security.headers?.['Cross-Origin-Embedder-Policy'] === 'credentialless' && tc.app.security.csp === null);
   const M = R('android/app/src/main/java/de/familyprojekt/bookledgerpro/MainActivity.java'), I = R('android/app/src/main/java/de/familyprojekt/bookledgerpro/Isolation.java');
@@ -8667,6 +8669,24 @@ await section('KI-Maske: jeder Text an die KI wird verdeckt (src/ai/maske.js, er
     ok('0.1.34, bleibt lesbar: ' + JSON.stringify(da), geht(x).endsWith(da) && !/kruppke|tomke|erbe/i.test(ohneMarken(x)), geht(x));
   ok('0.1.34: ein Lebensmittelwort allein ist hinter „/“ kein Posten', !/reis|levke/i.test(ohneMarken('Mieter: Oke Kruppke / LEVKE REIS 45,00')), geht('Mieter: Oke Kruppke / LEVKE REIS 45,00'));
   { const ab = performance.now(), x = geht('Kunde: Levke Quarnbek' + ' \t'.repeat(25000) + '45,00'), ms = Math.round(performance.now() - ab); ok('0.1.34: 50 000 Zeichen Leerzeichen und Tabulator im Wechsel halten nicht an', ms < 1000 && /^Kunde: \[\[\w+\]\]\t+45,00$/.test(x), ms + ' ms'); }
+  { // Jahreswechsel und falsch gestellte Uhr: Belegdatum aus dem vorigen Jahr bleibt lesbar, ein Geburtstag nie
+    const Echt = globalThis.Date, um = (jahr, monat, tag, f) => { globalThis.Date = class extends Echt { constructor(...a) { if (a.length) super(...a); else super(jahr, monat - 1, tag, 0, 30); } static now() { return new Echt(jahr, monat - 1, tag, 0, 30).getTime(); } }; try { return f(); } finally { globalThis.Date = Echt; } };
+    const beleg = (d) => geht(`Beleg vom ${d}; Kontoinhaber: O. Berater Datum: ${d}`), kind = (d) => geht(`Kind: Levke / Yorick / Zoë ${d}\nDatum: ${d}`);
+    ok('Jahreswechsel: ein Beleg vom 30.12. bleibt am 01.01. und das ganze folgende Jahr lesbar', [[1, 1], [1, 20], [12, 31]].every(([m, t]) => um(2027, m, t, () => beleg('30.12.2026')).split('30.12.2026').length === 3), um(2027, 1, 1, () => beleg('30.12.2026')));
+    ok('Uhr geht nach (2016, 2020): Geburtstage bleiben verdeckt, der heutige Beleg bleibt lesbar', [2016, 2020].every((j) => ['03.04.2015', '03.04.2016', '03.04.2020'].every((d) => !kind(d).includes(d) && !um(j, 6, 1, () => kind(d)).includes(d)) && um(j, 6, 1, () => beleg('03.12.2026')).split('03.12.2026').length === 3), um(2016, 6, 1, () => kind('03.04.2015')));
+    ok('Uhr geht vor (2035): es wird mehr verdeckt, nie weniger', !um(2035, 6, 1, () => beleg('03.12.2026')).includes('03.12.2026') && !um(2035, 6, 1, () => kind('03.04.2015')).includes('2015')); }
+  { // K3: Spalten und Rückweg
+    const { reidentify } = await import('../src/ai/pseudonym.js'), ohneLeer = (x) => x.replace(/[^\S\n]+/g, ' ');
+    // In der Zeile steht mittendrin etwas, in der Kopfzeile nicht: nur wenn leere Spalten abzählbar bleiben, steht der Tag noch unter „Geburtsdatum“
+    const schlecht = []; let faelle = 0;
+    for (const n of [60, 149, 150, 151, 199, 200, 250, 450, 1900]) for (const leer of ['', ' ', '  ', '\u00a0']) {
+      const zeile = (a, mitte, z) => { const s = Array(n + 1).fill(leer); s[0] = a; s[n] = z; if (mitte) s[Math.floor(n / 2)] = mitte; return s.join('\t'); };
+      const a = geht(zeile('Name', '', 'Geburtsdatum') + '\n' + zeile('Levke Quarnbek', 'Miete', '03.04.2015')); faelle++;
+      if (a === '' || /2015|quarnbek/i.test(a.replace(/\[\[[^\]]*\]\]/g, '')) || !a.includes('Miete')) schlecht.push([n, leer, a.slice(-40)]); }
+    ok(`K3: bis 1900 leere Spalten stehen Name und Geburtsdatum noch unter ihrer Überschrift (${faelle} Fälle)`, faelle === 36 && !schlecht.length, JSON.stringify(schlecht.slice(0, 4)));
+    const texte = ['Kunde: Levke Quarnbek' + ' \t'.repeat(400) + '45,00\nHerr Strulik' + '\t '.repeat(120) + 'Miete', 'A' + ' '.repeat(300) + 'Kunde: Levke Quarnbek'], r = nachrichtenVerdecken(texte.map((x) => ({ role: 'user', ...ki`${daten(x)}` })), { P, anker: [...stamm, ...musterAnker(texte.join('\n'), {})] });
+    ok('K3: der Rückweg setzt überall denselben Text ein, nur die Leerräume sind kürzer', r.daten.every((x, i) => ohneLeer(reidentify(x, r.map)) === ohneLeer(texte[i])), JSON.stringify(r.daten.map((x) => ohneLeer(reidentify(x, r.map)))));
+    const kurz = 'Pos' + ' \t'.repeat(50) + 'Preis\nMiete\t \t500,00\n' + 'x' + ' '.repeat(150) + 'y'; ok('K3: gewöhnliche Spaltentexte (bis 50 Tabulatoren am Stück) bleiben Zeichen für Zeichen', geht(kurz) === kurz); }
   // Sicherheitsnetz: die veröffentlichte Fassung 0.1.32, byte-gleich mit dem Vergleichsstand der Proben
   for (const d of ['maske.js', 'namensmuster.js', 'waren.js']) ok('Netz: ' + d + ' ist byte-gleich mit 0.1.32', _readSpore(new URL('../src/netz/' + d, import.meta.url)).equals(_readSpore(new URL('./maske-0.1.32/' + d, import.meta.url))));
   ok('ein Posten hinter dem Kunden bleibt lesbar', geht('Kunde: Oke Koch | BIO MILCH 1,19').endsWith('| BIO MILCH 1,19') && geht('Empfänger: Oke Koch | HDMI Kabel 9,90').endsWith('| HDMI Kabel 9,90') && geht('Kunde: Oke Koch | LEDER SCHUHE 49,90').endsWith('| LEDER SCHUHE 49,90'));

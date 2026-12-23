@@ -1,5 +1,10 @@
 # Sitzungs-Log
 
+## 2026-12-23 (Morgen) — Vorarbeit 0.1.34: Maskenpunkte aus der Freigabe von 0.1.33, Vorrat des Lesekerns (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Geburtstage hinter „Datum:“, Nachnamen wie Waren, Posten neben Namen, Leerzeichen und Tabulatoren im Wechsel; Vorrat des Lesekerns nach Inhalt benannt, vorhandener Vorrat zieht um. Jahreswechsel, falsch gestellte Uhr, Spalten und Rückweg geprüft.
+**Stand:** `run.mjs` 3695/0 · `smoke_lesekern_vorrat` 5 · Zufallsvergleich um Geburtstage und Warennamen erweitert. **Nächstes:** unabhängige Nachprüfung; `pro-pdf-rein` Fassung 10 und `TastenStreifen`, sobald Workflow PDF Pro 1.0.34 da ist; Fassung und `sw.js` erhöhen; Entwurf-PR. **Offene Grenzen:** nichts am Gerät geprüft.
+
 ## 2026-12-23 (Nacht) — Vorarbeit 0.1.33: Leiste, Android ohne Service Worker, Maskenpunkte (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Leiste und Mycel-Knopf verdecken vor der Anmeldung nichts mehr; Android-App ohne Service Worker, höchstens einmal neu laden; Transparenzbericht im Paket; Tipp-Protokoll im Prüfskript; leere Knöpfe im Angebotsplaner; Maskenpunkte aus 0.1.32 (Liste in `CLAUDE.md`); Zufallsvergleich um kurze Namen und den Rückweg erweitert; Kartendaten 0.1.32.
