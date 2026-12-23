@@ -67,6 +67,10 @@ eigenen Fenstern, gleicher Ursprung), Offline-Vorrat aus HERKUNFT.json. Reine He
 - Needs → Calculate (Bedarfsanalyse als Angebot) ist nicht gebaut (braucht ein Lesen in Calculate — dort pflegen).
 - Die native BLP-App (später) bekommt die Kopien im Paket und einen eigenen Datenbestand; Austausch dann per Sicherung.
 
+## Impressum und Datenschutz (23.12.2026)
+
+Die Fußzeile der Apps ist in BookLedgerPro ausgeblendet (`apps/blp-thema.css`), die Brücke hängt „Rechtliches“ unten an deren Einstellungen, auch im eigenen Fenster. Bekommen die Apps selbst diesen Abschnitt, entfällt Punkt 6 der Brücke beim nächsten Nachzug.
+
 ## KI im Angebotsplaner (22.12.2026)
 
 „Mit KI lesen“ und „Zuordnung mit KI“ gehen vorher durch die Maske von BookLedgerPro mit allen Kunden, Mitarbeitern und Hand-Listen
@@ -74,3 +78,10 @@ eigenen Fenstern, gleicher Ursprung), Offline-Vorrat aus HERKUNFT.json. Reine He
 im Kasten „Geht hinaus (verdeckt)“. Im eigenen Fenster fehlen die Stammdaten, dort geht nichts an die KI. Die Namen von Vorlagen und
 Material, die mitgehen, werden vorher von Kunden und Personen befreit („Schild Mooskamp“ → „Schild“), auch bei der Preis-Recherche. Ein
 einzelnes unbekanntes Wort in einem Vorlagennamen kann lesbar bleiben; vor dem Senden steht dort, was hinausgeht. Probe: `tests/smoke_apps.mjs`.
+
+**Antwort der KI (23.12.2026, ab 0.1.34):** Die App setzt nur die Zitate übernommener Positionen auf die echten Angaben zurück. „unklar“ und
+verworfene Zeilen zeigten bis 0.1.33 den Platzhalter („⟦B_ADRESSE-2⟧“). Das erledigt jetzt `apps/blp-bruecke.js`. Gespeichert wird im Angebot
+weder das Zitat noch ein Platzhalter.
+Hinweis für das einzelne Workflow Calculate (Stand `70d1c06`, dort nicht geprüft): `assets/kern/ki-anfrage.js`, Funktion `uebernehmen`,
+`neu.ki = { unklar: erg.unklar, verworfen: erg.verworfen }` ohne `P.rehydrate`; angezeigt werden die beiden Listen in `assets/app.js`
+(`S.kiErgebnisAnfrage`), ebenfalls ohne Zurücksetzen. `verworfen[].zeile` ist auf 200 Zeichen gekürzt, auch mitten im Platzhalter.

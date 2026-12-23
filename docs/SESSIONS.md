@@ -1,5 +1,20 @@
 # Sitzungs-Log
 
+## 2026-12-23 (Vormittag) — Vorarbeit 0.1.34: Funde der unabhängigen Maskenprüfung behoben (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Name vor einem Postenwort, gelernter Name als Beschriftung in der nächsten Nachricht, Hausnummer im Dorf ohne Straßenwort, Belegdatum aus dem nächsten Jahr; dazu ein eigener Fund: Geburtstag hinter straßenähnlichem Nachnamen. „Rechtliches“ zusammengeführt. Vergleichsstand 0.1.33 neu.
+**Stand:** `run.mjs` 3723/0, 8 neue Gegenproben, Rechenzeit rund ein Zehntel mehr. Ganzer Satz Gegenproben am Stand `febb85d`: 167 von 167 und 14 von 14. **Nächstes:** Nachprüfung der Änderungen; Entwurf mit CI, dann Merge und Veröffentlichung durch HS-WPP. Maske `a3a49ab` von HS-WPP freigegeben; `pro-pdf-rein` Fassung 9 und `TastenStreifen` aus Workflow PDF Pro `561c8ff` übernommen. Für 0.1.35 vorgemerkt: der Netz-Code (Modul 23) gehört in den Tresor statt offen in den localStorage, Vorgabe kommt aus Sage. **Offene Grenzen:** nichts am Gerät geprüft.
+
+## 2026-12-23 (Vormittag) — Rechtliches in den Einstellungen statt in der Fußzeile (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Klaus' Entscheidung für alle Apps umgesetzt: Fußzeile weg, Abschnitt „Rechtliches“ unten in den Einstellungen, kleine Zeile vor der Anmeldung, Rahmen über der App statt Seitenwechsel; Angebotsplaner und Bedarfsanalyse über die Brücke. Platz am Seitenende nachgezogen, sonst lag der letzte Knopf unter dem Mycel-Knopf.
+**Stand:** `run.mjs` 3700/0 · `smoke_rechtliches` 28 · 13 neue Gegenproben · Fotos `docs/design/rechtliches-2026-12-23/`. **Nächstes:** nach dem Maskenergebnis in `claude/vorarbeit-0.1.34` zusammenführen; Basic mit dem normalen Nachzug. **Offene Grenzen:** nichts am Gerät geprüft; E-Mail-Verweis im Rahmen in den nativen Hüllen nicht geprüft.
+
+## 2026-12-23 (Morgen) — Vorarbeit 0.1.34: Maskenpunkte aus der Freigabe von 0.1.33, Vorrat des Lesekerns (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Geburtstage hinter „Datum:“, Nachnamen wie Waren, Posten neben Namen, Leerzeichen und Tabulatoren im Wechsel; Vorrat des Lesekerns nach Inhalt benannt, vorhandener Vorrat zieht um. Jahreswechsel, falsch gestellte Uhr, Spalten und Rückweg geprüft. Angebotsplaner: „unklar“ und verworfene Zeilen zeigen die echten Angaben statt Platzhalter.
+**Stand:** `run.mjs` 3697/0 · `smoke_lesekern_vorrat` 5 · `smoke_frage` 18 · `smoke_apps` 35 · Zufallsvergleich um Geburtstage und Warennamen erweitert. **Nächstes:** unabhängige Nachprüfung; `pro-pdf-rein` Fassung 10 und `TastenStreifen`, sobald Workflow PDF Pro 1.0.34 da ist; Fassung und `sw.js` erhöhen; Entwurf-PR. **Offene Grenzen:** nichts am Gerät geprüft.
+
 ## 2026-12-23 (Morgen) — 0.1.33 veröffentlicht (Nachweis; Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** #527 von HS-WPP gemergt und für Android und Windows ausgelöst, beide Läufe im ersten Versuch grün; Nachweis in `docs/PULS.md`, Kartendaten in `docs/markt/0.1.33/`; Basic-Entwurf #66 auf `6bf1c9a`.

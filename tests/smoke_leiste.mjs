@@ -63,9 +63,14 @@ try {
     await p.goto(url); await p.getByRole('button', { name: 'Zur Anmeldung' }).click(); await p.waitForSelector('form.lock-form'); await leisteDa(p); await p.waitForTimeout(300);
     m = await rollen(p); ok(`${name}: Entsperren – nichts verdeckt`, m.leiste > 0 && m.verdeckt.length === 0 && await breit(p), JSON.stringify(m));
     // 5 · nach dem Entsperren schwebt die Leiste wieder
-    await p.fill('form.lock-form input[type=password]', 'probe-passwort-123'); await p.click('form.lock-form button[type=submit]'); await p.waitForSelector('.app-header', { timeout: 60000 }); await p.waitForTimeout(600);
+    // Nach unten gerollt, und die Seite ist vom ersten Bild an hoch: bis zur Fußzeile (0.1.33) war sie das von selbst, jetzt ist das erste Bild nach dem Entsperren kurz leer
+    // und der Browser rollt allein zurück. Darauf darf es nicht ankommen, darum gibt die Probe die Höhe vor.
+    const hoch = await p.addStyleTag({ content: 'body { min-height: 3000px !important; }' });
+    await p.fill('form.lock-form input[type=password]', 'probe-passwort-123'); await p.evaluate(() => scrollTo(0, 400)); const gerollt = await p.evaluate(() => Math.round(scrollY));
+    await p.evaluate(() => document.querySelector('form.lock-form button[type=submit]').click()); await p.waitForSelector('.app-header', { timeout: 60000 }); await p.waitForTimeout(600);
     const s = await p.evaluate(() => ({ oben: Math.round(scrollY), marke: document.documentElement.hasAttribute('data-vor-anmeldung'), leiste: getComputedStyle(document.querySelector('#sbkim-widget')).position, body: getComputedStyle(document.body).display }));
-    ok(`${name}: nach dem Entsperren schwebt die Leiste wie bisher, die Seite beginnt oben`, !s.marke && s.leiste === 'fixed' && s.body === 'block' && s.oben === 0, JSON.stringify(s));
+    ok(`${name}: nach dem Entsperren schwebt die Leiste wie bisher, die Seite beginnt oben`, !s.marke && s.leiste === 'fixed' && s.body === 'block' && gerollt > 50 && s.oben === 0, JSON.stringify([gerollt, s]));
+    await hoch.evaluate((x) => x.remove());
     if (process.env.FOTOS) await p.screenshot({ path: join(process.env.FOTOS, name.replace(/\W/g, '-') + '-app.png') });
     // 6 · frei in die Mitte gezogen, neu gestartet: vor der Anmeldung trotzdem nichts verdeckt, danach wieder an der gewählten Stelle
     await p.evaluate(async () => { const w = document.querySelector('#sbkim-widget'), b = w.getBoundingClientRect(), y0 = b.top + b.height / 2;

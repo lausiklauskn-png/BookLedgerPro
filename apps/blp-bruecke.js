@@ -1,7 +1,7 @@
 /* apps/blp-bruecke.js — Klebstoff von BookLedgerPro in den eingebetteten Apps (Workflow Calculate, Workflow Needs).
    Klaus 2026-10-26: „eins zu eins übernehmen … als Brücke". Die Apps liegen byte-1:1 unter apps/<app>/; diese Datei
    wird nur über die kontrollierte Abweichung in index.html (tools/apps-patch.mjs) VOR jedem Modul der App geladen.
-   Sie tut genau fünf Dinge, 1 bis 4 nur, wenn die App in BLP eingebettet läuft (sonst kehrt sie dann zurück):
+   Sie tut genau sechs Dinge, 1 bis 4 nur, wenn die App in BLP eingebettet läuft (sonst kehrt sie dann zurück):
      1. Thema: BLP schickt {typ:'blp-thema', theme, farbe} per postMessage; hier wird data-theme (hell/dunkel, das kennen
         die Apps selbst) und data-blp-farbe (blau · graphit · petrol, apps/blp-thema.css) am <html> der App gesetzt.
      2. Übergabe ohne Sprung: Calculates „An BookLedgerPro" würde die Seite nach …/BookLedgerPro/?uebernahme= schicken —
@@ -13,6 +13,8 @@
      5. KI-Maske (22.12.2026): was Calculate selbst an eine KI schickt, geht vorher durch die Maske von BookLedgerPro
         (src/ai/appMaske.js) mit allen Stammdaten. Ohne sie – auch im eigenen Fenster, dort fehlen die Stammdaten –
         geht nichts hinaus. Dieser Teil läuft darum immer, nicht nur eingebettet.
+     6. Impressum und Datenschutz unten in den Einstellungen der App statt in einer Fußzeile (Klaus 23.12.2026; die
+        Fußzeile blendet apps/blp-thema.css aus). Läuft ebenfalls immer, sonst wären sie im eigenen Fenster weg.
    Kein Zugriff auf Daten der App, keine Änderung an ihrem Speicher. Klassisches Skript, kein Modul. */
 (function () {
   "use strict";
@@ -43,7 +45,18 @@
     return R;
   }
   function mitMaske(KI) {
-    var vorher = KI.vorbereiten, anfrageVorher = KI.anfrage;
+    var vorher = KI.vorbereiten, anfrageVorher = KI.anfrage, auswertenVorher = KI.auswerten, zuletzt = [];
+    function merken(v) { zuletzt = zuletzt.filter(function (x) { return x.text !== v.text; }).slice(-9); zuletzt.push({ text: v.text, map: v.map }); return v; }   // die App verdeckt bei jedem Zeichnen neu, die Antwort kommt später
+    // Die App setzt nur die Zitate übernommener Positionen zurück. „unklar“ und die verworfenen Zeilen zeigten den Platzhalter („Liefern an ⟦B_ADRESSE-2⟧?“).
+    function echt(text, map) {
+      var t = String(text == null ? "" : text).replace(/⟦[^⟧]*$/, "…"), P = window.SbkimPseudonym;   // die App kürzt lange Zeilen, auch mitten im Platzhalter
+      return P && map ? P.rehydrate(t, map) : t;
+    }
+    KI.auswerten = function (antwort, verdeckt, kat) {
+      var e = auswertenVorher.call(this, antwort, verdeckt, kat), da = zuletzt.filter(function (x) { return x.text === verdeckt; })[0], map = da && da.map;
+      if (!e || !map) return e;
+      return Object.assign({}, e, { unklar: (e.unklar || []).map(function (u) { return echt(u, map); }), verworfen: (e.verworfen || []).map(function (x) { return Object.assign({}, x, { zeile: echt(x.zeile, map) }); }) });
+    };
     KI.anfrage = function (verdeckt, kat) {   // die Liste der Vorlagen geht mit hinaus
       return anfrageVorher.call(this, verdeckt, Object.assign({}, kat, { vorlagen: ((kat && kat.vorlagen) || []).map(function (v) {
         return Object.assign({}, v, { name: ohnePersonen(v.name, "Vorlage"), titelVorgabe: v.titelVorgabe ? ohnePersonen(v.titelVorgabe, "") : v.titelVorgabe }); }) }));
@@ -55,11 +68,12 @@
       if (typeof maske !== "function") return { fehler: "Die Maske von BookLedgerPro ist nicht geladen. Es geht nichts hinaus." };
       var namen = [an.absender && an.absender.name, an.kunde && an.kunde.kunde && an.kunde.kunde.name].concat((kunden || []).map(function (k) { return k.name; }), (opt && opt.namen) || []).filter(Boolean);
       var m = maske([an.betreff ? "Betreff: " + an.betreff : "", an.text || ""].filter(Boolean).join("\n\n"), namen, warenWoerter());
-      if (m && m.aus) return vorher(roh, an, kunden, opt);   // Datenschutz „Aus“ in den Einstellungen: wie in der einzelnen App
+      if (m && m.aus) { var a = vorher(roh, an, kunden, opt); return a.fehler ? a : merken(a); }   // Datenschutz „Aus“ in den Einstellungen: wie in der einzelnen App
       if (!m || m.fehler || typeof m.text !== "string") return { fehler: (m && m.fehler) || "Der Text ließ sich nicht sicher verdecken. Es geht nichts hinaus." };
       var v = vorher(roh, { betreff: "", text: m.text, absender: { name: "" }, kunde: null }, [], {});
       if (v.fehler) return v;
       Object.keys(m.map).forEach(function (k) { v.map[k] = m.map[k]; });
+      merken(v);
       if (m.fremd) { v.halt = true; v.befunde = v.befunde.concat([{ zeile: 1, kennung: "FREMDE SPRACHE", satz: "Der Text ist überwiegend nicht deutsch. Namen und Anschriften werden darin oft nicht erkannt und gehen dann lesbar hinaus." }]); }
       return v;
     };
@@ -70,6 +84,23 @@
     var recherche; Object.defineProperty(wc, "recherche", { configurable: true, enumerable: true, get: function () { return recherche; }, set: function (R) { recherche = rechercheOhnePersonen(R); } });
     Object.defineProperty(wc, "kiAnfrage", { configurable: true, enumerable: true, get: function () { return kiAnfrage; }, set: function (KI) { kiAnfrage = mitMaske(KI); } });
   }
+  // 6. Die App zeichnet #inhalt bei jedem Reiter neu; der Kasten kommt jedes Mal wieder unten dran.
+  function rechtliches() {
+    var main = document.getElementById("inhalt"); if (!main) return;
+    function anhaengen() {
+      if (main.getAttribute("data-reiter") !== "einstellungen" || main.querySelector("[data-blp-recht]")) return;
+      var k = document.createElement("div"); k.className = "karte"; k.setAttribute("data-blp-recht", "");
+      var t = document.createElement("h2"); t.textContent = "Rechtliches"; k.appendChild(t);
+      var z = document.createElement("div"); z.style.cssText = "display:flex;flex-wrap:wrap;gap:8px"; k.appendChild(z);
+      [["impressum.html", "Impressum und Haftungsausschluss"], ["datenschutz.html", "Datenschutz"]].forEach(function (x) {
+        var a = document.createElement("a"); a.className = "btn"; a.href = x[0]; a.textContent = x[1]; z.appendChild(a);
+      });
+      main.appendChild(k);
+    }
+    new MutationObserver(anhaengen).observe(main, { childList: true, attributes: true, attributeFilter: ["data-reiter"] });
+    anhaengen();
+  }
+  if (document.getElementById("inhalt")) rechtliches(); else document.addEventListener("DOMContentLoaded", rechtliches);
   if (window.parent === window) return;
   var html = document.documentElement;
   html.setAttribute("data-blp-eingebettet", "1");

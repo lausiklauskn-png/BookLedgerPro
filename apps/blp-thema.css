@@ -51,4 +51,9 @@
 :root[data-blp-eingebettet] svg.ic.ic-gruen { color: #2e8b57; } :root[data-blp-eingebettet] svg.ic.ic-gelb { color: #c9a227; }
 :root[data-blp-eingebettet] svg.ic.ic-rot { color: #c0392b; } :root[data-blp-eingebettet] svg.ic.ic-grau { color: #8a8f98; } :root[data-blp-eingebettet] svg.ic.ic-blau { color: var(--accent); }
 /* Im Rahmen gibt es keine Installation der Unter-App (die App IST BookLedgerPro): den Installieren-Knopf der App weg. */
-:root[data-blp-eingebettet] #installieren { display: none !important; }
+:root[data-blp-eingebettet] :is(#installieren, #installieren-einstellungen) { display: none !important; }
+/* Keine Fußzeile, auch nicht im eigenen Fenster (Klaus 23.12.2026): Impressum und Datenschutz stehen in den Einstellungen der App
+   (apps/blp-bruecke.js, Punkt 6). Ihr Platz am Seitenende bleibt frei, damit der letzte Knopf nicht am Rand klebt. */
+.app-fuss { display: none !important; }
+body { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
+:root[data-blp-vollbild] body { padding-bottom: 108px; }   /* im Vollbild schweben Lampenleiste und Mycel-Knopf von BookLedgerPro über dem unteren Rand (src/ui/views/apps.js) */

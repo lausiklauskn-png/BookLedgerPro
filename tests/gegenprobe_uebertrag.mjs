@@ -9,11 +9,32 @@ import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 
 const WURZEL = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs/archiv']);
-const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt', L = 'smoke_leiste', N = 'smoke_android_worker';
+const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt', L = 'smoke_leiste', J = 'smoke_rechtliches', N = 'smoke_android_worker', T = 'smoke_lesekern_vorrat';
 // Seit 0.1.33 läuft die ganze Fassung 0.1.32 als Netz mit und fängt fast jeden Fehler in den eigenen Regeln auf. Damit die Regeln selbst geprüft bleiben, läuft
 // ein Fall, den das Netz auffängt, ein zweites Mal ohne Netz: dann muss die Probe ROT werden (gegen den Grundstand ohne Netz).
-const NETZ_AN = 'mitNetz(m.basis(x.text), neu, alt.texte[i], m, alt.wertVon, tage)', NETZ = 'src/ai/maske.js';
+const NETZ_AN = 'mitNetz(t, neu, alt.texte[i], m, alt.wertVon, tage)', NETZ = 'src/ai/maske.js', NETZ_GANZ = `mitNetz(t, ${NETZ_AN}, allein[i].text, m, allein[i].wertVon, tage)`;   // ohne Netz heißt auch: ohne den zweiten Lauf je Text (einzeln)
 const ALLE = [
+  [R, 'Name vor einem Postenwort lesbar', 'src/ai/maske.js', 'if (POSTEN_WORT.test(y[1])) { x = x.slice(0, y.index); break; }', 'if (POSTEN_WORT.test(y[1])) { x = ""; break; }'],
+  [V, 'Zufallsvergleich gegen 0.1.33: Name vor einem Postenwort lesbar', 'src/ai/maske.js', 'if (POSTEN_WORT.test(y[1])) { x = x.slice(0, y.index); break; }', 'if (POSTEN_WORT.test(y[1])) { x = ""; break; }', '3000'],
+  [R, 'Postenwort als zweites Wort macht den Namen zur Ware', 'src/ai/maske.js', "POSTEN_WORT.test(worte[0] ?? '')", 'worte.some((w) => POSTEN_WORT.test(w))'],
+  [R, 'gelernter Name nimmt der Angabe daneben den Halt', 'src/ai/maske.js', 'allein[i].text, m, allein[i].wertVon, tage)', 'neu, m, ((k) => (tok) => k.get(tok))(new Map(m.map().map((e) => [e.token, e.wert]))), tage)'],
+  [R, 'Geburtstag hinter straßenähnlichem Nachnamen lesbar', 'src/ai/maske.js', 'vor + frei[n - 1] : ganz', 'ganz : ganz'],
+  [R, 'Hausnummer im Dorf über dem Ort lesbar', 'src/ai/maske.js', "m : merke(m, 'ADRESSE')));", 'm : m));'],
+  [R, 'Filiale über dem Ort gilt als Anschrift', 'src/ai/maske.js', ' || KEIN_HAUS.test(x))', ')'],
+  [R, 'Belegdatum aus dem nächsten Jahr verdeckt', 'src/ai/maske.js', 'Math.abs(Number(m[1]) - j) <= 1', 'Number(m[1]) <= j && Number(m[1]) >= j - 1'],
+  [J, 'Fußzeile wieder da', 'index.html', '</body>', '<footer>Impressum</footer></body>'],
+  [J, 'Einstellungen ohne Rechtliches', 'src/ui/shell.js', '    rechtlichesAbschnitt(),\n', ''],
+  [J, 'Anmeldung ohne Impressum', 'src/ui/lock.js', '      rechtlicheZeile(),\n', ''],
+  [J, 'Deckblatt ohne Impressum', 'src/ui/intro.js', '        rechtlicheZeile(),\n', ''],
+  [J, 'Tippfläche der kleinen Zeile zu klein', 'assets/app.css', 'min-height: 44px; padding: 0 .7rem; color: inherit;', 'padding: 0 .7rem; color: inherit;'],
+  [J, 'Rechtsseite wechselt die Seite und sperrt den Tresor', 'src/ui/rechtliches.js', 'e.preventDefault(); rechtsseiteOeffnen(art);', ''],
+  [J, 'Lizenz fehlt ohne Netz', 'sw.js', "  './LICENSE',\n", ''],
+  [J, 'letzter Knopf unter dem Mycel-Knopf', 'assets/app.css', 'calc(2.75rem + var(--leisten-platz)); min-width: 0;', 'var(--leisten-platz); min-width: 0;'],
+  [J, 'Leiste schwebt über der Rechtsseite', 'assets/app.css', 'body:has([data-rechtsseite]) :is(#sbkim-widget, #sbkim-rdv-btn) { visibility: hidden !important; }', ''],
+  [J, 'Verweis im Rahmen legt Verlaufseinträge an', 'src/ui/rechtliches.js', 'rahmen.contentWindow.location.replace(a.href);', 'rahmen.contentWindow.location.assign(a.href);'],
+  [J, 'eingebettete Apps mit Fußzeile', 'apps/blp-thema.css', '.app-fuss { display: none !important; }', ''],
+  [J, 'eigenes Fenster der Apps ohne Impressum', 'apps/blp-bruecke.js', 'if (document.getElementById("inhalt")) rechtliches(); else document.addEventListener("DOMContentLoaded", rechtliches);\n  if (window.parent === window) return;', 'if (window.parent === window) return;\n  document.addEventListener("DOMContentLoaded", rechtliches);'],
+  [J, 'Vollbild der Apps: letzter Knopf verdeckt', 'src/ui/views/apps.js', "toggleAttribute('data-blp-vollbild', voll)", "toggleAttribute('data-blp-vollbild', false)"],
   [M, 'Sendestelle verdeckt nicht', 'src/ai/kiTor.js', "datenschutzModus === 'aus'", "datenschutzModus !== 'nie'"],
   [M, 'Sendestelle nimmt Unvorbereitetes an', 'src/ai/mistral.js', "if (!istVorbereitet(v)) throw new Error('Nicht vorbereitet: es wurde nichts gesendet.');", ''],
   [M, 'Stammdaten-Fehler wird verschluckt', 'src/ai/anker.js', 'Promise.all([listKunden(), listMitarbeiter()])', 'Promise.all([listKunden().catch(() => []), listMitarbeiter().catch(() => [])])'],
@@ -56,6 +77,10 @@ const ALLE = [
   [A, 'Angebotsplaner sendet ohne die Maske', 'apps/blp-bruecke.js', 'kiAnfrage = mitMaske(KI);', 'kiAnfrage = KI;'],
   [A, 'Angebotsplaner im eigenen Fenster sendet', 'apps/blp-bruecke.js', 'if (window.parent === window) return { fehler: EIGEN };', 'if (window.parent === window) return vorher(roh, an, kunden, opt);'],
   [A, 'Angebotsplaner: fehlende Maske wird übergangen', 'apps/blp-bruecke.js', 'if (typeof maske !== "function") return { fehler:', 'if (typeof maske !== "function") return vorher(roh, an, kunden, opt); if (false) return { fehler:'],
+  [A, 'Angebotsplaner: Zuordnung fehlt, Zitat zeigt den Platzhalter', 'apps/blp-bruecke.js', 'Object.keys(m.map).forEach(function (k) { v.map[k] = m.map[k]; });', ''],
+  [A, 'Angebotsplaner: Platzhalter im gespeicherten Angebot', 'apps/calculate/assets/kern/anfrage.js', 'a.notiz = "Aus Anfrage"', 'a.notiz = "⟦B_NAME-1⟧ Aus Anfrage"'],
+  [A, 'Angebotsplaner: „unklar“ zeigt den Platzhalter', 'apps/blp-bruecke.js', 'unklar: (e.unklar || []).map(function (u) { return echt(u, map); })', 'unklar: e.unklar || []'],
+  [A, 'Angebotsplaner: verworfene Zeile zeigt den Platzhalter', 'apps/blp-bruecke.js', '{ zeile: echt(x.zeile, map) }', '{}'],
   [A, 'Angebotsplaner: fremde Sprache hält nicht an', 'apps/blp-bruecke.js', 'if (m.fremd) {', 'if (false) {'],
   [V, 'Zufallsvergleich: neue Beschriftungsregel fehlt', 'src/ai/maske.js', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') {', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') { return t;'],
   [V, 'Zufallsvergleich: Vorauswahl lässt Namen weg', 'src/ai/maske.js', '(x.length > 2 || zerlegt || k.includes(klein(w)) || worte.some((y) => y.startsWith(x) && y.length <= x.length + 2))', '(zerlegt || k.includes(klein(w)))'],
@@ -137,13 +162,13 @@ const ALLE = [
   [R, 'zwei Namen nebeneinander in Großbuchstaben lesbar', 'src/ai/maske.js', 't = t.replace(ZWEI_GROSSE,', 't = t.replace(/(?!)/,'],
   [R, 'Name im Dateinamen mitten im Text lesbar', 'src/ai/maske.js', 't = t.replace(DATEI_IM_TEXT,', 't = t.replace(/(?!)/,'],
   [R, 'Straße im Dateinamen lesbar', 'src/ai/maske.js', "name.replace(DATEI_STRASSE,", "name.replace(/(?!)/,"],
-  [R, 'Geburtsdatum des Kindes lesbar', 'src/ai/maske.js', 'Number(jahr) < new Date().getFullYear() - (wort ? 1 : 0) &&', 'false &&'],
+  [R, 'Geburtsdatum des Kindes lesbar', 'src/ai/maske.js', 'Number(jahr) < belegJahr() - (wort ? 1 : 0) &&', 'false &&'],
   [R, 'neue Telefonregeln fehlen', 'src/ai/maske.js', 'of REGELN_NEU) {', 'of REGELN) {'],
-  [R, 'Bestellmenge gilt als Postleitzahl', 'src/ai/maske.js', 'const st = mengenStellen(t);', 'const st = [];'],
-  [R, 'Netz verdeckt die Bestellmenge wieder', 'src/ai/maske.js', 'const mengen = mengenStellen(t);', 'const mengen = [];'],
+  [R, 'Bestellmenge gilt als Postleitzahl', 'src/ai/maske.js', 'const st = mengenStellen(t, istNachname);', 'const st = [];'],
+  [R, 'Netz verdeckt die Bestellmenge wieder', 'src/ai/maske.js', 'const mengen = mengenStellen(t, m.istNachname);', 'const mengen = [];'],
   [R, 'Belegdatum hinter „Datum:“ verdeckt', 'src/ai/maske.js', '(tage.has(wort) &&', '(false &&'],
   [R, 'Kurzname „Ing“ gilt als Titel', 'src/ai/maske.js', " : /^ing$/i.test(x)) && (", ' : false) && ('],
-  [R, 'Farbname hinter einer Zahl lesbar', 'src/ai/maske.js', 'if (GEGENSTAND.test(m[3]) && !(', 'if (istWarenwort(m[3]) && !('],
+  [R, 'Farbname hinter einer Zahl lesbar', 'src/ai/maske.js', 'if (GEGENSTAND.test(m[3]) && !istNachname(m[3]) && !(', 'if (istWarenwort(m[3]) && !('],
   [R, 'Bestellmenge gibt den Namen dahinter frei', 'src/ai/maske.js', '!(m[4] && !istNieName(m[4].trim()) && !GEGENSTAND.test(m[4].trim())) &&', ''],
   [R, 'Bank ING gilt als Name', 'src/ai/maske.js', "x === 'ING' ? EIN_TEIL.test(m[1] ?? '') : ", ''],
   [R, 'nächstes Feld in derselben Zeile verschluckt', 'src/ai/maske.js', 'if (!m || !(m.index > 0 && m.index < w.length)) return w;', 'return w;'],
@@ -152,14 +177,27 @@ const ALLE = [
   [R, 'Netz mit der Fassung 0.1.32 fehlt', 'src/ai/maske.js', NETZ_AN, 'neu'],
   [R, 'eingefrorene Fassung im Netz verändert', 'src/netz/maske.js', 'export const glaetten =', 'export  const glaetten ='],
   [V, 'Zufallsvergleich gegen 0.1.32: Nachnamen, die auch ein Feld sind (ohne Netz)', 'src/ai/maske.js', ["return /[ ]{2,}$|[\\t\\n]$/.test(vor) || /[ ]/.test(rest) ||", NETZ_AN], ['return true ||', 'neu']],
+  [R, 'Geburtstag gilt hinter „Datum:“ als Belegdatum', 'src/ai/maske.js', 'filter((m) => Math.abs(Number(m[1]) - j) <= 1)', 'filter(() => true)'],
+  [R, '„Geburts Datum: …“ lesbar', 'src/ai/maske.js', "['GEBURTSDATUM', new RegExp(`${L}geb(?:urts?|oren)(?:[ ]am)?[", "['GEBURTSDATUM', new RegExp(`${L}gebx(?:urts?|oren)(?:[ ]am)?["],
+  [R, 'Geburtstag hinter mehreren Kindern lesbar', 'src/ai/maske.js', '(?:[\\/&+,;]|und)[ ]{0,2}){0,5})⟦m', '(?:[\\/&+,;]|und)[ ]{0,2}){0,0})⟦m'],
+  [R, 'Nachname wie eine Ware lesbar', 'src/ai/maske.js', 'if (GEGENSTAND.test(m[3]) && !istNachname(m[3]) &&', 'if (GEGENSTAND.test(m[3]) &&'],
+  [R, 'Zwei Lebensmittel hinter „/“ verdeckt', 'src/ai/maske.js', '(worte.length > 1 && worte.every((w) => LEBENSMITTEL.test(w)))', 'false'],
+  [R, 'Ein Lebensmittelwort reicht für einen Posten', 'src/ai/maske.js', '(worte.length > 1 && worte.every((w) => LEBENSMITTEL.test(w)))', 'worte.some((w) => LEBENSMITTEL.test(w))'],
+  [R, 'Warenspalten neben „Mieter“ verdeckt', 'src/ai/maske.js', "!istPosten(x.split(' ')) && !istPosten(y.split(' ')) && ", ''],
+  [R, 'Leerzeichen und Tabulator im Wechsel bremsen', 'src/ai/maske.js', 'return n <= 50 ? m :', 'return n <= 1e9 ? m :'],
+  [R, 'Tabelle verrutscht hinter vielen leeren Spalten', 'src/ai/maske.js', "replace(/\\t{150}/g, '$& ')", "replace(/(?!)/g, '')"],
+  [R, 'Uhr geht nach: Geburtsjahr gilt als Belegjahr', 'src/ai/maske.js', 'Math.max(FASSUNG_JAHR, new Date().getFullYear() || 0)', 'new Date().getFullYear()'],
+  [R, 'Jahreswechsel: Beleg aus dem Dezember verdeckt', 'src/ai/maske.js', 'Math.abs(Number(m[1]) - j) <= 1', 'Number(m[1]) >= j && Number(m[1]) <= j + 1'],
   [R, 'Artikelliste unter „Name“ verdeckt', 'src/ai/maske.js', '&& !POSTEN_NAH.test(x)', ''],
-  [R, 'Posten hinter „/“ verdeckt', 'src/ai/maske.js', 'if (wo.some((y) => POSTEN_WORT.test(y))) break;', ''],
-  [V, 'Zufallsvergleich gegen 0.1.32: Farbnamen (ohne Netz)', 'src/ai/maske.js', ['if (GEGENSTAND.test(m[3]) && !(m[4] && !istNieName(m[4].trim()) && !GEGENSTAND.test(m[4].trim())) &&', NETZ_AN], ['if (istWarenwort(m[3]) &&', 'neu']],
+  [R, 'Posten hinter „/“ verdeckt', 'src/ai/maske.js', 'if (istPosten(wo)) break;', ''],
+  [V, 'Zufallsvergleich gegen 0.1.32: Farbnamen (ohne Netz)', 'src/ai/maske.js', ['if (GEGENSTAND.test(m[3]) && !istNachname(m[3]) && !(m[4] && !istNieName(m[4].trim()) && !GEGENSTAND.test(m[4].trim())) &&', NETZ_AN], ['if (istWarenwort(m[3]) &&', 'neu']],
   [V, 'Zufallsvergleich: Rückweg setzt einen falschen Namen ein', 'src/ai/pseudonym.js', 'eintraege.sort((a, b) => b.token.length - a.token.length);', "eintraege.sort((a, b) => b.token.length - a.token.length); eintraege.forEach((e, i) => { if (i && i < 3) e.wert = eintraege[0].wert; });"],
   [L, 'Leiste schwebt schon vor der Anmeldung (Marke fehlt)', 'index.html', ' data-vor-anmeldung>', '>'],
   [L, 'Mycel-Knopf schwebt weiter über dem Deckblatt', 'assets/sbkim-blp.css', ':is(#sbkim-widget#sbkim-widget, #sbkim-rdv-btn#sbkim-rdv-btn) { position: static', ':is(#sbkim-widget#sbkim-widget) { position: static'],
   [L, 'Leiste schwebt nach dem Entsperren nicht mehr', 'src/ui/shell.js', "document.documentElement.removeAttribute('data-vor-anmeldung');", ''],
   [L, 'Seite beginnt nach dem Entsperren mitten im Bild', 'src/main.js', "onLock: () => location.reload() });\n  window.scrollTo(0, 0);", 'onLock: () => location.reload() });'],
+  [T, 'Lesekern: vorhandener Vorrat mit gleichem Inhalt wird nicht übernommen', 'sw.js', 'lesekernUmziehen(keys).catch(() => {}).then(() => keys)', 'keys'],
+  [T, 'Lesekern: Vorrat mit anderem Inhalt wird übernommen', 'sw.js', 'LESEKERN_VORHER.filter((k) => keys.includes(k))', 'keys.filter((k) => /lesekern/.test(k) && k !== LESEKERN_VORRAT)'],
   [N, 'Android: neuer Worker wird angemeldet', 'native/blp-native.js', 'try { sw.register = function', 'try { sw.registrieren = function'],
   [N, 'Android: alter Worker bleibt', 'native/blp-native.js', "return r.unregister().catch(function () { return false; });", 'return false;'],
   [N, 'Android: Seite kommt noch aus dem alten Vorrat', 'native/blp-native.js', 'if (!sw.controller) return;', 'return;'],
@@ -167,7 +205,9 @@ const ALLE = [
   [N, 'Android: Vorrat der Modelle und Geteiltes gelöscht', 'native/blp-native.js', "return n.indexOf('blpr-shell-') === 0;", 'return true;'],
   [P, 'senkrechte Schrift wieder waagerecht gerechnet', 'assets/pruefer-anhang.js', 'var rx = breit ? t[0] / breit : 1, ry = breit ? t[1] / breit : 0, hx = hoch ? t[2] / hoch : 0, hy = hoch ? t[3] / hoch : 1;', 'var rx = 1, ry = 0, hx = 0, hy = 1;'],
 ];
-const DATEI = 2, FAELLE = ALLE.filter((f) => !nurInDerApp(WURZEL, f[DATEI]) || auslassen(f[1]));
+// NUR=<Suchausdruck>: nur passende Fälle (Probe, Name, Datei), GLEICHZEITIG=<Zahl>: Vorgabe 4. Ohne beides läuft der ganze Satz (CI).
+const NUR = process.env.NUR ? new RegExp(process.env.NUR) : null, GLEICHZEITIG = Number(process.env.GLEICHZEITIG) || 4;
+const DATEI = 2, FAELLE = ALLE.filter((f) => !NUR || NUR.test(f.slice(0, 3).join(' '))).filter((f) => !nurInDerApp(WURZEL, f[DATEI]) || auslassen(f[1]));
 async function fall(f) {
   const r = await einFall(f); if (r[0] || !/^src\/ai\//.test(f[2]) || ![R, M].includes(f[0]) || r[1].startsWith('  ?')) return r;
   const o = await einFall(f, true); return o[0] ? [true, o[1] + ' – mit Netz unsichtbar, das Netz fängt ihn auf'] : [false, r[1] + '\n  ohne Netz: ' + o[1]];
@@ -189,7 +229,7 @@ async function einFall([probe, name, datei, alt, neu, anzahl = '6000'], ohneNetz
     return rote.length && r.status === 1 ? [true, `  ✓ gefangen (${probe}): ${name} (${rote.length} ROT)`] : [false, `  ✗ NICHT gefangen (${probe}): ${name} (Status ${r.status})\n${r.aus.slice(-600)}`];
   } finally { rmSync(ziel, { recursive: true, force: true }); }
 }
-function netzAus(ziel) { const p = join(ziel, NETZ), q = readFileSync(p, 'utf8'); if (q.split(NETZ_AN).length !== 2) throw new Error('Netz nicht gefunden – Gegenprobe veraltet'); writeFileSync(p, q.replace(NETZ_AN, 'neu')); }
+function netzAus(ziel) { const p = join(ziel, NETZ), q = readFileSync(p, 'utf8'); if (q.split(NETZ_GANZ).length !== 2) throw new Error('Netz nicht gefunden – Gegenprobe veraltet'); writeFileSync(p, q.replace(NETZ_GANZ, 'neu')); }
 // Grundstand derselben Teilkopie (fehlende Ordner machen in run.mjs Zeilen rot, die nichts mit den Fällen zu tun haben), einmal mit und einmal ohne Netz
 async function grundstand(probe, ohneNetz) {
   const ziel = mkdtempSync(join(tmpdir(), 'blp-gp-ue-'));
@@ -200,6 +240,7 @@ async function grundstand(probe, ohneNetz) {
 }
 const [GRUND, ohneR, ohneM] = await Promise.all([grundstand(R), grundstand(R, true), grundstand(M, true)]), GRUND_OHNE = { [R]: ohneR, [M]: ohneM };
 let gefangen = 0; const offen = FAELLE.slice();
-await Promise.all(Array.from({ length: 4 }, async () => { for (let f; (f = offen.shift());) { const [gut, satz] = await fall(f); if (gut) gefangen++; console.log(satz); } }));
+await Promise.all(Array.from({ length: GLEICHZEITIG }, async () => { for (let f; (f = offen.shift());) { const [gut, satz] = await fall(f); if (gut) gefangen++; console.log(satz); } }));
 console.log(`\n— ${gefangen}/${FAELLE.length} gefangen —`);
-process.exit(gefangen === FAELLE.length ? 0 : 1);
+if (NUR) console.log(`(Auswahl: ${FAELLE.length} von ${ALLE.length} Fällen)`);
+process.exit(FAELLE.length && gefangen === FAELLE.length ? 0 : 1);

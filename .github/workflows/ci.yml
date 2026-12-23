@@ -64,7 +64,9 @@ jobs:
           node tests/smoke_frage.mjs
           node tests/smoke_genau_haengt.mjs
           node tests/smoke_leiste.mjs
+          node tests/smoke_rechtliches.mjs
           node tests/smoke_android_worker.mjs
+          node tests/smoke_lesekern_vorrat.mjs
           for i in 1 2 3 4; do TEIL=$i/4 node tests/smoke_handyraender.mjs; done
   # Eigener Job, läuft gleichzeitig: zusammen mit den Browser-Proben waren es am 23.12.2026 schon 25 von 30 Minuten
   gegenproben:

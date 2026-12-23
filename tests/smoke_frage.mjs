@@ -124,6 +124,16 @@ try {
   const antwort = await page.$eval('[data-frage-text]', (e) => e.textContent).catch(() => '');
   ok('Antwort zeigt den Klarnamen wieder (reidentify auf dem Gerät) und die Verweise als Knöpfe', /Muster GmbH/.test(antwort) && !/\[\[/.test(antwort) && (await page.$$('[data-frage-verweis]')).length === 2, antwort);
   ok('Verweis-Knopf nennt den Beleg', /\[1\] (Rechnung-Miete|Tankquittung)\.pdf/.test(await page.$eval('[data-frage-verweis="1"]', (e) => e.textContent).catch(() => '')));
+  // Rückweg im echten Weg (23.12.2026, Fund aus Workflow PDF Pro): Anschrift fragen, zweimal hintereinander. Antwortet die KI mit dem Platzhalter, steht die ganze Anschrift da.
+  await page.evaluate(async () => { const { saveBeleg, setBelegText } = await import('./src/domain/documents.js'); const b = await saveBeleg(new File([new TextEncoder().encode('%PDF-1.4 probe3')], 'Lieferadresse.pdf', { type: 'application/pdf' })); await setBelegText(b.id, 'Lieferhinweis\nAnschrift: Lindenweg 4a, 20415 Tönning'); window.__p.navigate('dashboard'); });
+  await page.waitForTimeout(300); await page.evaluate(() => window.__p.navigate('documents')); await warte(() => document.querySelector('[data-frage-belege]') && !document.querySelector('[data-frage-belege]').hidden);
+  await page.route('**/api.mistral.ai/**', (route) => { const b = route.request().postData() || ''; gesendet.push(b); const wo = (/Anschrift: (.*?)(?:\\n|")/.exec(b.slice(b.indexOf('Lieferhinweis'))) || [])[1] || 'FEHLT'; route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { content: 'Die Anschrift ist ' + wo + ' [1].' } }] }) }); });
+  for (const [n, frage] of [[1, 'anschrift'], [2, 'lieferhinweis']]) {
+    await page.fill('[data-belegsuche]', frage); await warte((f) => window.__blpSuche && window.__blpSuche.frage === f, frage); const vor = gesendet.length;
+    await page.click('[data-frage-belege]'); await warte(() => document.querySelector('[data-frage-senden]')); await page.click('[data-frage-senden]'); await warte(() => document.querySelector('[data-frage-text]'), null, 15000);
+    const a = await page.$eval('[data-frage-text]', (e) => e.textContent).catch(() => ''), b = gesendet[vor] || '';
+    ok(`${n}. Frage nach der Anschrift: hinaus geht nur ein Platzhalter, in der Antwort steht die echte Anschrift`, gesendet.length === vor + 1 && !/Lindenweg|20415|Tönning/.test(b) && a.includes('Die Anschrift ist Lindenweg 4a, 20415 Tönning') && !/\[\[|⟦/.test(a), a + ' | ' + b.slice(-300));
+  }
   ok('keine Skriptfehler auf der Seite', fehler.length === 0, fehler.join(' | ').slice(0, 300));
 } catch (e) {
   rot++; console.log('  ✗ ROT: Probe gestolpert — ' + (e && e.message || e) + '\n  Seitenfehler: ' + fehler.join(' | ').slice(0, 600));
