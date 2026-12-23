@@ -175,7 +175,9 @@ const ALLE = [
   [N, 'Android: Vorrat der Modelle und Geteiltes gelöscht', 'native/blp-native.js', "return n.indexOf('blpr-shell-') === 0;", 'return true;'],
   [P, 'senkrechte Schrift wieder waagerecht gerechnet', 'assets/pruefer-anhang.js', 'var rx = breit ? t[0] / breit : 1, ry = breit ? t[1] / breit : 0, hx = hoch ? t[2] / hoch : 0, hy = hoch ? t[3] / hoch : 1;', 'var rx = 1, ry = 0, hx = 0, hy = 1;'],
 ];
-const DATEI = 2, FAELLE = ALLE.filter((f) => !nurInDerApp(WURZEL, f[DATEI]) || auslassen(f[1]));
+// NUR=<Suchausdruck>: nur passende Fälle (Probe, Name, Datei), GLEICHZEITIG=<Zahl>: Vorgabe 4. Ohne beides läuft der ganze Satz (CI).
+const NUR = process.env.NUR ? new RegExp(process.env.NUR) : null, GLEICHZEITIG = Number(process.env.GLEICHZEITIG) || 4;
+const DATEI = 2, FAELLE = ALLE.filter((f) => !NUR || NUR.test(f.slice(0, 3).join(' '))).filter((f) => !nurInDerApp(WURZEL, f[DATEI]) || auslassen(f[1]));
 async function fall(f) {
   const r = await einFall(f); if (r[0] || !/^src\/ai\//.test(f[2]) || ![R, M].includes(f[0]) || r[1].startsWith('  ?')) return r;
   const o = await einFall(f, true); return o[0] ? [true, o[1] + ' – mit Netz unsichtbar, das Netz fängt ihn auf'] : [false, r[1] + '\n  ohne Netz: ' + o[1]];
@@ -208,6 +210,7 @@ async function grundstand(probe, ohneNetz) {
 }
 const [GRUND, ohneR, ohneM] = await Promise.all([grundstand(R), grundstand(R, true), grundstand(M, true)]), GRUND_OHNE = { [R]: ohneR, [M]: ohneM };
 let gefangen = 0; const offen = FAELLE.slice();
-await Promise.all(Array.from({ length: 4 }, async () => { for (let f; (f = offen.shift());) { const [gut, satz] = await fall(f); if (gut) gefangen++; console.log(satz); } }));
+await Promise.all(Array.from({ length: GLEICHZEITIG }, async () => { for (let f; (f = offen.shift());) { const [gut, satz] = await fall(f); if (gut) gefangen++; console.log(satz); } }));
 console.log(`\n— ${gefangen}/${FAELLE.length} gefangen —`);
-process.exit(gefangen === FAELLE.length ? 0 : 1);
+if (NUR) console.log(`(Auswahl: ${FAELLE.length} von ${ALLE.length} Fällen)`);
+process.exit(FAELLE.length && gefangen === FAELLE.length ? 0 : 1);
