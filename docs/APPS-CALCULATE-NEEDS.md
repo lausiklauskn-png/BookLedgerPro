@@ -71,5 +71,6 @@ eigenen Fenstern, gleicher Ursprung), Offline-Vorrat aus HERKUNFT.json. Reine He
 
 „Mit KI lesen“ und „Zuordnung mit KI“ gehen vorher durch die Maske von BookLedgerPro mit allen Kunden, Mitarbeitern und Hand-Listen
 (`apps/blp-bruecke.js` → `src/ai/appMaske.js`). Danach verdeckt die App wie bisher Beträge, Daten und Nummern. Was hinausgeht, steht vorher
-im Kasten „Geht hinaus (verdeckt)“. Im eigenen Fenster fehlen die Stammdaten, dort geht nichts an die KI. Die Preis-Recherche schickt nur
-Produktangaben (Vorlage, Menge, Maße, Material) und geht nicht durch die Maske. Probe: `tests/smoke_apps.mjs`.
+im Kasten „Geht hinaus (verdeckt)“. Im eigenen Fenster fehlen die Stammdaten, dort geht nichts an die KI. Die Namen von Vorlagen und
+Material, die mitgehen, werden vorher von Kunden und Personen befreit („Schild Mooskamp“ → „Schild“), auch bei der Preis-Recherche. Ein
+einzelnes unbekanntes Wort in einem Vorlagennamen kann lesbar bleiben; vor dem Senden steht dort, was hinausgeht. Probe: `tests/smoke_apps.mjs`.

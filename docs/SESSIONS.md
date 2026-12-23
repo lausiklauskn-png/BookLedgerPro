@@ -1,5 +1,11 @@
 # Sitzungs-Log
 
+## 2026-12-23 (Nacht) — 0.1.32: Sicherheitsnetz für die KI-Maske (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Die zweite Prüfung fand Namen, die 0.1.31 verdeckte und der neue Stand nicht („Herr PETER POST“, „Kind: Levke / Yorick“). Die Namensregeln von 0.1.31 laufen jetzt als Netz mit. Nachnamen, die auch Wörter sind, und Rufnamen hinter der Anrede; Warenwörter im Angebotsplaner; Vorlagennamen und Preis-Recherche ohne Kunden. Zufallsvergleich um Wort-Nachnamen, mehrere Personen, Rufnamen und Trennzeichen erweitert.
+**Stand:** `run.mjs` und `smoke_apps` 29 grün · Zufallsvergleich mit den Startzahlen 3, 4, 5 (je 12 000 schwerere Texte): nie mehr lesbar als 0.1.31, nichts neu gesperrt · Zeit und Überverdecken gemessen (CLAUDE.md).
+**Nächstes:** fremder Zufallslauf von HS-WPP auf dem neuen Stand; Lesekern-Pin; nach dem Merge Basic. **Offene Grenzen:** nichts am Gerät geprüft; KI-Gegenseite im Angebotsplaner gestellt.
+
 ## 2026-12-22 (Nacht) — 0.1.32: Funde der unabhängigen Maskenprüfung behoben (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Namen hinter Beschriftung und Anrede in viel mehr Formen (zwei Zeilen, zwei Leerzeichen, Klammern, „Herr von“, „HERR“); Firmen, Behörden, „k. A.“ und Belegwörter bleiben lesbar; Angebotsplaner durch die Maske von BookLedgerPro; Laufzeit langer Listen nicht mehr quadratisch; Zufallsvergleich mit 0.1.31 als feste Probe; `smoke_apps`, `smoke_handnamen`, `smoke_frage` neu in der CI.

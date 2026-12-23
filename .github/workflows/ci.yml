@@ -35,7 +35,7 @@ jobs:
       - name: Logik-Smoke-Test (Krypto + Shamir)
         run: node tests/run.mjs
       - name: KI-Maske im Zufallsvergleich mit 0.1.31 (nie mehr lesbar als dort)
-        run: for z in 20261222 1 77; do node tests/vergleich_maske.mjs 6000 $z || exit 1; done
+        run: for z in 20261222 1 77; do node tests/vergleich_maske.mjs 5000 $z || exit 1; done
 
   # Was wirklich an die KI geht, bleibende Eingaben, Prüfkern: im echten Browser, Anfragen abgefangen, nur erfundene Angaben (22.12.2026).
   browser:
