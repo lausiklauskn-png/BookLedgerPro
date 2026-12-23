@@ -2,7 +2,7 @@
   "_": "Pin des gemeinsamen Lesekerns in BookLedgerPro. Ordner assets/lesekern/ = native/lesekern/ aus Workflow PDF Pro, byte-gleich, nie von Hand ändern. Nachziehen: node tools/lesekern-nachziehen.mjs --quelle ../workflow-pdf-pro --commit <Hash>; prüfen: --pruefen (CI, tests/run.mjs).",
   "quelle": "lausiklauskn-png/Workflow-PDF-Pro",
   "pfad": "native/lesekern/",
-  "commit": "7b3ac5bb8f18c280e595861504bdd45efe839ad4",
+  "commit": "66e0cf547a20c545f599ba32dbffb6077f1a5ff4",
   "herkunftSha256": "5e2cdcaaa9ae002f0f56970782fedd9b95b7c14c46a4dba7e5e1c5ef35cb37b9",
   "bytesGesamt": 27605107,
   "dateien": {

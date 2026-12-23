@@ -1,0 +1,9 @@
+// src/ai/waren.js — Wörter für Waren und Drucksachen (22.12.2026, unabhängige Prüfung): „Banner Frontlit“, „Visitenkarten Mattpapier“ sind keine Namen.
+// Gilt nur dort, wo Waren zu erwarten sind (Angebotsplaner), und nie allein: neben einem fremden Wort zählt die Folge weiter als Name („Schild Mooskamp“). Rein.
+const WAREN = new Set(`banner plane planen aufkleber sticker etikett etiketten schild schilder flyer plakat plakate poster visitenkarte visitenkarten karte karten postkarten broschüre broschüren folder prospekt prospekte
+stempel tasse tassen becher shirt shirts hoodie hoodies polo poloshirt poloshirts kappe kappen cap caps jacke jacken weste westen tasche taschen beutel fahne fahnen flagge flaggen beachflag beachflags roll-up rollup display displays
+messewand aufsteller kundenstopper leuchtreklame leuchtkasten leuchtbuchstaben folie folien beschriftung schaufenster fahrzeug frontlit backlit mesh textil stoff papier hochglanz matt mattiert glanz glänzend laminat laminiert acryl
+acrylglas plexiglas alu aluminium dibond alu-dibond forex pvc edelstahl messing gravur laser stick stickerei bestickt bedruckt druck digitaldruck siebdruck offsetdruck transferdruck rund eckig oval weiß schwarz rot blau grün gelb
+wetterfest selbstklebend ösen saum din hochformat querformat einseitig beidseitig farbig vierfarbig`.split(/\s+/));
+const ENDE = /(?:aufkleber|etikett|etiketten|schild|schilder|banner|folie|folien|papier|karte|karten|druck|display|displays|plane|planen|platte|platten|fahne|fahnen|flagge|flaggen|tafel|tafeln|beschriftung|gravur|shirt|shirts|tasche|taschen|becher|tassen|ständer|rahmen|poster|plakate|flyer|block|blöcke|mappen|umschläge|stempel|kleber|werbung)$/;
+export const istWarenwort = (wort) => { const k = String(wort).toLowerCase().replace(/[.,;:]+$/, ''); return WAREN.has(k) || (k.length > 6 && ENDE.test(k)); };

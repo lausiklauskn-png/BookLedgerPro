@@ -114,3 +114,12 @@ body:not(:has(.app-header)) :is(#sbkim-widget, #sbkim-rdv-btn)[data-sbkim-oben] 
 /* KI-Richter im Mycel-Fenster: aus (22.12.2026) – er schickte Frage und Treffer-Titel im Klartext hinaus; gesperrt in sbkim/sbkim-init.js (richterAus). */
 #sbkim-rdv-panel div:has(> button + select + input[type="password"]) { display: none !important; }
 
+
+/* ── Vor der Anmeldung (Deckblatt, Sperrbild) schwebt nichts (23.12.2026) ───────────────────────────────
+   Lampenleiste und Mycel-Knopf erscheinen kurz nach dem Start und legten sich dabei genau über „Zur Anmeldung“; der erste Tipp ging in die Leiste.
+   Bis zum Entsperren stehen sie darum im Fluss unter dem Inhalt und können nichts verdecken. Die Marke data-vor-anmeldung steht fest in index.html,
+   gilt also vor jedem Skript; renderShell (src/ui/shell.js) nimmt sie weg. Die Lage, die der Nutzer gewählt hat, bleibt gespeichert. */
+html[data-vor-anmeldung] body { display: flex; flex-direction: column; height: auto; min-height: 100vh; min-height: 100dvh; background: #f5f9f9; padding-bottom: var(--sicher-unten); }
+html[data-vor-anmeldung] #app-root { flex: 1 0 auto; width: 100%; }
+html[data-vor-anmeldung] :is(#sbkim-widget#sbkim-widget, #sbkim-rdv-btn#sbkim-rdv-btn) { position: static !important; flex: none; width: fit-content; max-width: calc(100% - 1rem); margin: .3rem auto !important; box-shadow: none !important; transform: none !important; }
+html[data-vor-anmeldung] :is(.lock-screen, .intro-screen) { min-height: calc(100vh - 110px - var(--sicher-unten)); min-height: calc(100dvh - 110px - var(--sicher-unten)); padding-bottom: 1.25rem; }

@@ -15,7 +15,7 @@ import { join, dirname, resolve } from 'node:path';
 export const root = fileURLToPath(new URL('../../', import.meta.url));
 /** Was die laufende App braucht. */
 export const LAUFZEIT_DATEIEN = ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'impressum.html', 'datenschutz.html',
-  'sicherheit.html', 'LICENSE', 'RECHTE.md', 'THIRD_PARTY.md'];
+  'sicherheit.html', 'LICENSE', 'RECHTE.md', 'THIRD_PARTY.md', 'docs/TRANSPARENZ_ZWISCHENSTAND.html'];   // der Bericht hinter „Recht & Doku“ (src/ui/views/legal.js)
 export const LAUFZEIT_ORDNER = ['src/', 'assets/', 'apps/', 'vendor/', 'sbkim/'];
 /** Was nie hinein darf, auch wenn es unter einem Laufzeit-Ordner liegt. */
 export const NIE = [/(^|\/)\.node-secret\.json$/, /(^|\/)\.[^/]+$/];

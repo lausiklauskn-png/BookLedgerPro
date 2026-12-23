@@ -63,7 +63,22 @@ jobs:
           node tests/smoke_handnamen.mjs
           node tests/smoke_frage.mjs
           node tests/smoke_genau_haengt.mjs
+          node tests/smoke_leiste.mjs
+          node tests/smoke_android_worker.mjs
           for i in 1 2 3 4; do TEIL=$i/4 node tests/smoke_handyraender.mjs; done
+  # Eigener Job, läuft gleichzeitig: zusammen mit den Browser-Proben waren es am 23.12.2026 schon 25 von 30 Minuten
+  gegenproben:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Browser bereitstellen
+        run: |
+          npm ci --ignore-scripts --prefix windows
+          npx --prefix windows playwright-core install --with-deps chromium
       - name: Gegenprobe (jeder eingebaute Fehler muss rot werden)
         run: |
           NODE_PATH=windows/node_modules node tests/gegenprobe_uebertrag.mjs

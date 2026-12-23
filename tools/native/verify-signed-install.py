@@ -62,9 +62,18 @@ def hat(woerter): return lambda a: bool(texte(a) & set(woerter))
 def rahmen(node):
     return list(map(int, re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node['bounds']).groups()))
 
+def tippen(x, y, ziel):
+    # 2026-12-23 (Lauf 51229790129, Versuch 1): das Deckblatt blieb stehen, und niemand konnte sagen, wohin die Probe getippt hatte.
+    print(f'  Tipp auf {ziel} bei {x},{y}', flush=True)
+    adb('shell', 'input', 'tap', x, y)
+
 def tap(node):
-    b = list(map(int, re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node['bounds']).groups()))
-    adb('shell', 'input', 'tap', (b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
+    b = rahmen(node)
+    tippen((b[0] + b[2]) // 2, (b[1] + b[3]) // 2, repr((node.get('content-desc') or ('Passwortfeld' if node.get('password') == 'true' else node.get('text')) or node.get('class', ''))[:60]) + ' ' + node['bounds'])
+
+def wischen(von, bis, grund):
+    print(f'  Wischen {von} nach {bis}: {grund}', flush=True)
+    adb('shell', 'input', 'swipe', 500, von, 500, bis, 300)
 
 def launch():
     r = adb('shell', 'am', 'start', '-W', '-n', package + '/.MainActivity')
@@ -91,20 +100,20 @@ def deckblatt_weg(ziel, seconds=120):
                 b = rahmen(a)
                 if b[3] - b[1] > 4:
                     frei = [y for y in range(b[1] + 2, b[3] - 1, 4) if not any(l[0] <= (b[0] + b[2]) // 2 <= l[2] and l[1] <= y <= l[3] for l in leiste)]
-                    if frei: adb('shell', 'input', 'tap', (b[0] + b[2]) // 2, frei[len(frei) // 2])
+                    if frei: tippen((b[0] + b[2]) // 2, frei[len(frei) // 2], f'„Zur Anmeldung“ {a["bounds"]}, Leiste {leiste}')
                     else:
                         # 2026-10-29 (0.1.3, Lauf 40840596381): die ausgeklappte Leiste deckte den Knopf auch ganz unten ab, zwei
                         # Minuten Wischen ins Leere. Im Wegwerf-Emulator die Leiste über ihren eigenen Knopf schließen, dann tippen.
                         schliessen = next((a for a in knoten if any(t.startswith('Widget schließen') for t in texte(a)) and rahmen(a)[3] - rahmen(a)[1] > 4), None)
                         if schliessen: print('SBKIM-Leiste über „Zur Anmeldung“ — geschlossen', flush=True); tap(schliessen)
-                        else: adb('shell', 'input', 'swipe', 500, 1300, 500, 900, 300)
-                else: adb('shell', 'input', 'swipe', 500, 1500, 500, 400, 300)
+                        else: wischen(1300, 900, 'Leiste liegt über dem Knopf')
+                else: wischen(1500, 400, f'„Zur Anmeldung“ kaum sichtbar {a["bounds"]}')
                 break
         else:
             # 2026-10-29 (0.1.2): seit Version und „Auf Updates prüfen“ auf dem Deckblatt (#400) liegt „Zur Anmeldung“ unter dem
             # sichtbaren Bereich und fehlt im Baum ganz. Steht das Deckblatt da (App-Name sichtbar), nach unten wischen.
             if any('BookLedgerPro' in texte(a) for a in knoten):
-                adb('shell', 'input', 'swipe', 500, 1500, 500, 400, 300)
+                wischen(1500, 400, '„Zur Anmeldung“ noch nicht zu sehen')
         time.sleep(1)
     wait_node(hat(ziel), 5)
 

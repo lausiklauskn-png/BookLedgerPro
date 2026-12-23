@@ -188,6 +188,7 @@ let _onLock = () => {};
 let _mandant = { id: null, name: null, count: 0, sandbox: false };
 
 export function renderShell(container, { onLock } = {}) {
+  document.documentElement.removeAttribute('data-vor-anmeldung');   // ab hier darf die SBKIM-Leiste wieder schweben (assets/sbkim-blp.css)
   // 🎙 an jeder Texteingabe (Klaus 2026-10-26): einmal anmelden, folgt jedem Neuzeichnen.
   try { mikrofonBeobachten(container); } catch { /* ohne MutationObserver: Felder bleiben tippbar */ }
   // Strichgrafiken statt Emojis in ALLEN Ansichten, Dialogen und Hinweisen (Pro-Umbau 4, Leitfaden § 5): einmal am <body>.

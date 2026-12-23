@@ -80,6 +80,9 @@ try {
   await page.waitForTimeout(500);
   const lage = await page.evaluate(() => { const p = document.querySelector('[data-app-platz="calculate"]').getBoundingClientRect(), f = document.querySelector('iframe[data-app-frame="calculate"]').getBoundingClientRect(); return { p: [p.left, p.top, p.width, p.height].map(Math.round), f: [f.left, f.top, f.width, f.height].map(Math.round), d: getComputedStyle(document.querySelector('iframe[data-app-frame="calculate"]')).display }; });
   ok('das Fenster liegt genau über dem Platzhalter der Ansicht', lage.d === 'block' && lage.p.every((v, i) => Math.abs(v - lage.f[i]) <= 1) && lage.f[3] > 300, JSON.stringify(lage));
+  // 23.12.2026: kein Knopf ohne Text und Bild (der Hell/Dunkel-Knopf verlor sein Zeichen, ein versteckter Knopf wurde leer angezeigt)
+  const LEER = () => [...document.querySelectorAll('button, a.btn')].filter((b) => b.getBoundingClientRect().width && !b.textContent.trim() && ![...b.querySelectorAll('svg, img')].some((s) => s.getBoundingClientRect().width > 4)).map((b) => b.id || b.outerHTML.slice(0, 120));
+  const leer = [...await page.evaluate(LEER), ...await frame.evaluate(LEER)]; ok('Angebotsplaner: kein leerer Knopf, weder im Rahmen noch in der App', leer.length === 0, leer.join(' | '));
   const inst = await frame.evaluate(() => { const b = document.getElementById('installieren'); return b ? getComputedStyle(b).display : 'fehlt'; });
   ok('Installieren-Knopf der App im Rahmen ausgeblendet (oder nicht gebaut)', inst === 'none' || inst === 'fehlt', inst);
   // KI-Maske (22.12.2026): was Calculate an die KI schickt, geht vorher durch die Maske von BookLedgerPro. Alle Angaben erfunden.
@@ -132,6 +135,7 @@ try {
   const frameN = await fn();
   await frameN.waitForFunction(() => window.WN && window.WN.bedarf && document.documentElement.getAttribute('data-blp-farbe') === 'petrol', null, { timeout: 30000 }).catch(() => null);
   ok('Needs läuft im Rahmen (WN.bedarf), Brücke aktiv, Thema petrol/dunkel angekommen', await frameN.evaluate(() => !!(window.WN && window.WN.bedarf) && document.documentElement.getAttribute('data-blp-eingebettet') === '1' && document.documentElement.getAttribute('data-blp-farbe') === 'petrol'), JSON.stringify(await frameN.evaluate(() => ({ wn: !!window.WN, bedarf: !!(window.WN && window.WN.bedarf), ein: document.documentElement.getAttribute('data-blp-eingebettet'), farbe: document.documentElement.getAttribute('data-blp-farbe') }))));
+  { const l = [...await page.evaluate(LEER), ...await frameN.evaluate(LEER)]; ok('Bedarfsanalyse: kein leerer Knopf', l.length === 0, l.join(' | ')); }
   ok('Needs behält Bilder/Emojis und Namen (erkennbar)', await frameN.evaluate(() => document.body.textContent.includes('Workflow Bedarfsanalyse') && !!document.querySelector('img[src*="icon-192"]')));
   ok('Seitenwechsel: Calculate-Fenster bleibt geladen (nur verborgen), Needs-Fenster sichtbar', await page.evaluate(() => getComputedStyle(document.querySelector('iframe[data-app-frame="calculate"]')).display === 'none' && getComputedStyle(document.querySelector('iframe[data-app-frame="needs"]')).display === 'block') && await frame.evaluate(() => window.__marke === 'bleibt'));
   // D22: Übergabe aus Needs über denselben Haken; der Calculate-Entwurf („Banner 2 m") ist noch offen → Positionen werden ANGEHÄNGT
