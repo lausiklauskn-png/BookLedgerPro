@@ -3,7 +3,7 @@
 ## 2026-12-23 (Vormittag) — Vorarbeit 0.1.34: Funde der unabhängigen Maskenprüfung behoben (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Name vor einem Postenwort, gelernter Name als Beschriftung in der nächsten Nachricht, Hausnummer im Dorf ohne Straßenwort, Belegdatum aus dem nächsten Jahr; dazu ein eigener Fund: Geburtstag hinter straßenähnlichem Nachnamen. „Rechtliches“ zusammengeführt. Vergleichsstand 0.1.33 neu.
-**Stand:** `run.mjs` 3723/0, 8 neue Gegenproben, Rechenzeit rund ein Zehntel mehr. Ganzer Satz Gegenproben am Stand `febb85d`: 167 von 167 und 14 von 14. **Nächstes:** Nachprüfung der Änderungen; `pro-pdf-rein` Fassung 10 und `TastenStreifen`; Fassung 0.1.34. Für 0.1.35 vorgemerkt: der Netz-Code (Modul 23) gehört in den Tresor statt offen in den localStorage, Vorgabe kommt aus Sage. **Offene Grenzen:** nichts am Gerät geprüft.
+**Stand:** `run.mjs` 3723/0, 8 neue Gegenproben, Rechenzeit rund ein Zehntel mehr. Ganzer Satz Gegenproben am Stand `febb85d`: 167 von 167 und 14 von 14. **Nächstes:** Nachprüfung der Änderungen; Entwurf mit CI, dann Merge und Veröffentlichung durch HS-WPP. Maske `a3a49ab` von HS-WPP freigegeben; `pro-pdf-rein` Fassung 9 und `TastenStreifen` aus Workflow PDF Pro `561c8ff` übernommen. Für 0.1.35 vorgemerkt: der Netz-Code (Modul 23) gehört in den Tresor statt offen in den localStorage, Vorgabe kommt aus Sage. **Offene Grenzen:** nichts am Gerät geprüft.
 
 ## 2026-12-23 (Vormittag) — Rechtliches in den Einstellungen statt in der Fußzeile (Bausitzung BLP, geleitet von HS-WPP)
 

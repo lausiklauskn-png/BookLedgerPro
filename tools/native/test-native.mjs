@@ -33,9 +33,11 @@ ok('indexAnpassen wirft ohne Anker (nicht raten)', wirft);
 wirft = false; try { indexAnpassen(ANKER + ANKER, 'x'); } catch { wirft = true; }
 ok('indexAnpassen wirft bei doppeltem Anker', wirft);
 { const pin = JSON.parse(lies('native/fenster-herkunft.json')), pfade = Object.keys(pin.dateien);
-  ok('FensterRaender und TastaturHilfe: byte-gleich mit dem Pin (Workflow PDF Pro)', pfade.length === 4 && pfade.filter((p) => /TastaturHilfe(?:Test)?\.java$/.test(p)).length === 2 && /^[0-9a-f]{40}$/.test(pin.commit) && pfade.every((p) => sha(lies(p)) === pin.dateien[p]));
+  ok('FensterRaender, TastaturHilfe und TastenStreifen: byte-gleich mit dem Pin (Workflow PDF Pro)', pfade.length === 6 && pfade.filter((p) => /TastenStreifen(?:Test)?\.java$/.test(p)).length === 2 && pfade.filter((p) => /TastaturHilfe(?:Test)?\.java$/.test(p)).length === 2 && /^[0-9a-f]{40}$/.test(pin.commit) && pfade.every((p) => sha(lies(p)) === pin.dateien[p]));
   const main = lies('android/app/src/main/java/de/familyprojekt/bookledgerpro/MainActivity.java').toString('utf8'), sb = JSON.parse(lies('capacitor.config.json')).plugins.SystemBars;
   ok('nur EIN Weg setzt den Abstand: FensterRaender nach super.onCreate, Capacitors eigener aus', /super\.onCreate\(state\);\s*de\.familyprojekt\.fenster\.FensterRaender\.anInhalt\(this\);/.test(main) && sb && sb.insetsHandling === 'disable');
+  ok('Tasten-Streifen: beim Start nach dem Abstand und bei jedem Umschalten nach Capacitor',
+    /FensterRaender\.anInhalt\(this\);[^\n]*\n\s*de\.familyprojekt\.fenster\.TastenStreifen\.anwenden\(this\);/.test(main) && /super\.onConfigurationChanged\(neu\);[^\n]*\n\s*de\.familyprojekt\.fenster\.TastenStreifen\.anwenden\(this\);/.test(main));
   ok('Tastatur-Hilfe: sieht jeden Tipp, gibt ihn unverändert weiter und entsteht erst mit der fertigen WebView',
     /dispatchTouchEvent\(android\.view\.MotionEvent e\) \{\s*if \(tastaturHilfe != null\) tastaturHilfe\.beruehrt\(e\);[^\n]*\s*return super\.dispatchTouchEvent\(e\);/.test(main)
     && main.indexOf('new de.familyprojekt.fenster.TastaturHilfe(this, bridge.getWebView())') > main.indexOf('bridge.setWebViewClient(')); }

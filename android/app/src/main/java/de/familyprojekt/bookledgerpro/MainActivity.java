@@ -23,6 +23,11 @@ public class MainActivity extends BridgeActivity {
     private boolean weiterleiter;
     private de.familyprojekt.fenster.TastaturHilfe tastaturHilfe;
 
+    @Override public void onConfigurationChanged(android.content.res.Configuration neu) {
+        super.onConfigurationChanged(neu);   // Capacitor setzt hier den Stil der Leisten neu, darum danach
+        de.familyprojekt.fenster.TastenStreifen.anwenden(this);
+    }
+
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
         if (tastaturHilfe != null) tastaturHilfe.beruehrt(e);   // sieht nur zu, verändert den Tipp nicht
         return super.dispatchTouchEvent(e);
@@ -60,6 +65,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(de.familyprojekt.hintergrund.ProHintergrundPlugin.class);
         super.onCreate(state);
         de.familyprojekt.fenster.FensterRaender.anInhalt(this);   // Leisten, Android-Tasten, Fensterleiste, Tastatur; Capacitors eigener Abstand ist aus (capacitor.config.json)
+        de.familyprojekt.fenster.TastenStreifen.anwenden(this);   // Android 15 mit dunklem System: die drei Tasten sind auf hellem Grund sonst kaum zu sehen (Baustein aus Workflow PDF Pro)
         if (bridge == null) return;
         // Klaus 2026-10-29 spät: „warum die APK-Variante im Gegensatz zur PWA immer eine größere Schrift hat“. Die WebView übernimmt
         // die Schriftgröße aus Androids Einstellungen (textZoom = Systemschrift in Prozent), der Browser der PWA nicht. Die App startet

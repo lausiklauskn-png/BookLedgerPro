@@ -2,7 +2,7 @@
 
 ## In Vorbereitung: 0.1.34, 23. Dezember 2026 (nicht veröffentlicht; Zweig `claude/vorarbeit-0.1.34`, geleitet von der Hauptsitzung Workflow PDF Pro)
 
-Android Code 35, Windows gleich, `sw.js` v332. **Nächste Schritte:** Nachprüfung der Maskenänderungen, Entwurf mit grüner CI, dann Merge und Veröffentlichung durch HS-WPP. `pro-pdf-rein` Fassung 10 und `TastenStreifen` nur, wenn Workflow PDF Pro 1.0.34 rechtzeitig da ist, sonst 0.1.35.
+Android Code 35, Windows gleich, `sw.js` v332. **Nächste Schritte:** Nachprüfung der Maskenänderungen, Entwurf mit grüner CI, dann Merge und Veröffentlichung durch HS-WPP. Bausteine aus Workflow PDF Pro @ `561c8ff`: `pro-pdf-rein` Fassung 9, `TastenStreifen`.
 
 **Was ist neu in 0.1.34 (Text für Klaus, alles seit 0.1.33):**
 - Impressum, Datenschutz, Haftungsausschluss und Lizenz stehen jetzt in den Einstellungen. Die Fußzeile ist weg, am Handy ist mehr Platz. Vor der Anmeldung gibt es eine kleine Zeile „Impressum · Datenschutz“.
@@ -11,8 +11,11 @@ Android Code 35, Windows gleich, `sw.js` v332. **Nächste Schritte:** Nachprüfu
 - Vor einer KI-Anfrage werden mehr Angaben verdeckt: Geburtstage neben einem bekannten Namen und hinter „Datum:“, ein zweiter Name vor einem Zeitraum oder Posten, Nachnamen, die wie eine Ware heißen, und Anschriften ohne Straßenwort („Dorf 7“).
 - Angebotsplaner: Auch bei unklaren und verworfenen Zeilen steht wieder der echte Name statt eines Platzhalters.
 - Die Dateien der Texterkennung werden nach einem Update nicht noch einmal geladen, wenn sie gleich geblieben sind.
+- „Stapel prüfen“: Beim Schneiden bleiben noch weniger unsichtbare Reste anderer Seiten im Beleg.
+- Android 15 mit dunklem System: Die drei Tasten am unteren Rand sind auch bei heller App gut zu sehen.
+**Grenzen:** Ein geschnittener Beleg kann in seltenen Fällen noch einzelne Reste weggelassener Seiten tragen; schon abgelegte Belege bleiben, wie sie sind. Namen ohne Anrede und ohne Beschriftung bleiben oft lesbar. Nichts davon ist am Gerät geprüft.
 
-**Für 0.1.35 vorgemerkt:** der Netz-Code (Modul 23) gehört in den Tresor statt offen in den Speicher des Browsers, Vorgabe aus Sage · lange Belege (300 KB brauchen rund 12 s) · Vorlagennamen mit nicht gespeicherten Personen · Telefonnummer über zwei Zeilen.
+**Für 0.1.35 vorgemerkt:** `pro-pdf-rein` Fassung 10 · der Netz-Code (Modul 23) gehört in den Tresor statt offen in den Speicher des Browsers, Vorgabe aus Sage · lange Belege (300 KB brauchen rund 12 s) · Vorlagennamen mit nicht gespeicherten Personen · Telefonnummer über zwei Zeilen.
 
 ## Stand: 0.1.33 veröffentlicht, 23. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
