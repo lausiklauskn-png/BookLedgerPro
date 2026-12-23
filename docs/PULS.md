@@ -14,7 +14,7 @@
 - **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus den Sitzungen gesperrt, die Downloads dort wurden nur im Lauf nachgelesen.
 
 **Nicht erneut auslösen, nächste Fassung 0.1.33** – nur auf Klaus' neues Ja.
-**BookLedger Basic:** #65 dort steht auf `299ec57` (Entwurf, CI grün), gemergt wird durch die Leitung.
+**BookLedger Basic:** #65 dort nach 0.1.32 gemergt (HS-WPP), Pin `299ec57`.
 
 **Was ist neu in 0.1.32 (Text für Klaus, alles seit 0.1.31):**
 - Namen hinter „Name:“, „Kunde:“ oder „Herr/Frau“ werden vor der KI in viel mehr Schreibweisen verdeckt: klein, ganz groß, „Nachname, Vorname“, „Herr von …“ und hinter englischen Beschriftungen, bei „Name:“ auch über zwei Zeilen.
