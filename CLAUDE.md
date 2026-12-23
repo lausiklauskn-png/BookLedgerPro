@@ -21,7 +21,8 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
-**0.1.32 vorbereitet, nicht veröffentlicht (22.12.2026, geleitet von HS-WPP; Android Code 33, Windows gleich, `sw.js` v330; ausgelöst wird von der Hauptsitzung):** „Genau“ unter Windows: seit 0.1.29 läuft dort kein Service Worker mehr, und die Rechenfäden von onnxruntime bekommen in der WebView2 ihre
+**0.1.32 veröffentlicht 23.12.2026** (ausgelöst von HS-WPP; Android Code 33 `d16c0c4a…39bd`, Windows `1298258f…1ed1`, beide aus `299ec57`, eigener Server; `sw.js` v330; Inhalt #525); Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.33** nur auf Klaus' neues Ja. Nicht am Gerät.
+**Inhalt 0.1.32:** „Genau“ unter Windows: seit 0.1.29 läuft dort kein Service Worker mehr, und die Rechenfäden von onnxruntime bekommen in der WebView2 ihre
 Datei nicht; jede gescannte Seite wartete 120 s, dann las „Schnell“ (im Browser nachgestellt; mit der Behebung liest „Genau“ in der installierten App auf dem Windows-Rechner der CI eine Seite in 2,5 s mit 3 Fäden). **Behoben im gemeinsamen Lesekern** (Fassung 3, Pin auf den WPP-Zweigstand `7b3ac5b`,
 Vorrat `blpr-lesekern-7b3ac5b`; ⚠ **auf WPP-main nachziehen, sobald 1.0.33 dort liegt**): die Rechenfäden bekommen ihre Datei als Blob mit. Proben `smoke_lesekern` Teil C (WebView2-Lage nachgestellt) und „Genau“ in `windows/pruefung/installed.mjs`. BLP-eigen fertig: nach einem Fehlschlag liest „Schnell“ bis zum Neustart (`stand.ausgefallen` in
 `assets/lesekern-anschluss.js`, Hinweis in den Einstellungen) · `ohne-worker.js` räumt den alten Programm-Vorrat auch ohne angemeldeten Worker weg. Umweg für 0.1.29 bis 0.1.31: Einstellungen → Texterkennung → „Schnell“.
@@ -58,7 +59,7 @@ gespeicherter 123456 sperren weiter; „49 4321 …“ ohne „+“ bleibt lesba
 „45,00/01712345678“. Emulator-Proben lesen das Fenster gemeinsam über `tools/native/fenster.py`.
 
 **0.1.31 veröffentlicht 22.12.2026** (Klaus' Ja über HS-WPP; Android Code 32 `f407b281…3d2f`, Windows `37d4f3a4…a1d7`, beide aus `d4b9c59`, eigener Server; `sw.js` v329; Inhalt #521, #523);
-Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.32** nur auf Klaus' neues Ja. Nicht am Gerät. BookLedger Basic auf demselben Stand (#64 dort).
+Nachweis `docs/PULS.md`; nicht erneut auslösen. Nicht am Gerät. BookLedger Basic auf demselben Stand (#64 dort).
 
 **Rückfrage bei fremdsprachigem Text (22.12.2026, für 0.1.31, Zwischenlösung auf Bitte von HS-WPP; `sw.js` v329):** die Maske ist auf Deutsch ausgelegt; in anderen Sprachen bleiben Anschriften, Geburtsdaten,
 Ausweis- und Steuernummern oft lesbar (gemessen: 44 von 67 schweren Formen in acht Sprachen; auch in 0.1.29/0.1.30 und Basic). Bis der Baustein aus Workflow PDF Pro (`pro-copilot-fremd.mjs`, 1.0.33) da ist, fragt die eine
