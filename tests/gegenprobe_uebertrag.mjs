@@ -56,6 +56,8 @@ const ALLE = [
   [A, 'Angebotsplaner sendet ohne die Maske', 'apps/blp-bruecke.js', 'kiAnfrage = mitMaske(KI);', 'kiAnfrage = KI;'],
   [A, 'Angebotsplaner im eigenen Fenster sendet', 'apps/blp-bruecke.js', 'if (window.parent === window) return { fehler: EIGEN };', 'if (window.parent === window) return vorher(roh, an, kunden, opt);'],
   [A, 'Angebotsplaner: fehlende Maske wird übergangen', 'apps/blp-bruecke.js', 'if (typeof maske !== "function") return { fehler:', 'if (typeof maske !== "function") return vorher(roh, an, kunden, opt); if (false) return { fehler:'],
+  [A, 'Angebotsplaner: Zuordnung fehlt, Zitat zeigt den Platzhalter', 'apps/blp-bruecke.js', 'Object.keys(m.map).forEach(function (k) { v.map[k] = m.map[k]; });', ''],
+  [A, 'Angebotsplaner: Platzhalter im gespeicherten Angebot', 'apps/calculate/assets/kern/anfrage.js', 'a.notiz = "Aus Anfrage"', 'a.notiz = "⟦B_NAME-1⟧ Aus Anfrage"'],
   [A, 'Angebotsplaner: „unklar“ zeigt den Platzhalter', 'apps/blp-bruecke.js', 'unklar: (e.unklar || []).map(function (u) { return echt(u, map); })', 'unklar: e.unklar || []'],
   [A, 'Angebotsplaner: verworfene Zeile zeigt den Platzhalter', 'apps/blp-bruecke.js', '{ zeile: echt(x.zeile, map) }', '{}'],
   [A, 'Angebotsplaner: fremde Sprache hält nicht an', 'apps/blp-bruecke.js', 'if (m.fremd) {', 'if (false) {'],
