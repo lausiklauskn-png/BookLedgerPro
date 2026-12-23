@@ -10,6 +10,8 @@ import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 const WURZEL = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs/archiv']);
 const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt';
+// ZEIT: der Fehler macht das Verdecken endlos langsam. Gefangen ist er, wenn die Probe rot wird oder in der Zeit nicht fertig ist (ohne den Fehler braucht run.mjs hier unter einer Minute).
+const ZEIT = 'zeit';
 const ALLE = [
   [M, 'Sendestelle verdeckt nicht', 'src/ai/kiTor.js', "datenschutzModus === 'aus'", "datenschutzModus !== 'nie'"],
   [M, 'Sendestelle nimmt Unvorbereitetes an', 'src/ai/mistral.js', "if (!istVorbereitet(v)) throw new Error('Nicht vorbereitet: es wurde nichts gesendet.');", ''],
@@ -21,13 +23,13 @@ const ALLE = [
   [R, 'eigene Regeln weg (Schicht 2)', 'src/ai/maske.js', 'for (const [typ, re, pruef, kuerze] of alt ? REGELN_ALT : REGELN) {', 'for (const [typ, re, pruef, kuerze] of []) {'],
   [R, 'gemeinsamer Kern weg (Schicht 3)', 'src/ai/maske.js', 'let r = maskieren(P, t, { personen: personenIm(t), stellen: [], nieVerdecken: schutz }, kmap);\n      //', 'let r = { text: t, map: {} };\n      //'],
   [R, 'Zeichen nicht geebnet', 'src/ai/maske.js', 'export const glaetten = (t) => suchform(ebnen(t))', 'export const glaetten = (t) => String(t ?? \'\')'],
-  [R, 'nur ein Durchgang (späterer Name bleibt vorn lesbar)', 'src/ai/maske.js', 'i < 3 && m.stand() !== vor', 'i < 0 && m.stand() !== vor'],
+  [R, 'nur ein Durchgang (späterer Name bleibt vorn lesbar)', 'src/ai/maske.js', ['i < 3 && m.stand() !== vor', 'i < 3 && a.stand() !== vor'], ['i < 0 && m.stand() !== vor', 'i < 0 && a.stand() !== vor']],
   [R, 'Gegenkontrolle weg', 'src/ai/maske.js', "throw new KiSperre('Eine bekannte Angabe wäre lesbar geblieben.');\n    }", '{} }'],
   [R, 'beschriftete Namen: neue Regel fehlt', 'src/ai/maske.js', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') {', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') { return t;'],
   [R, 'beschriftete Namen: läuft nur nach den anderen Regeln', 'src/ai/maske.js', "if (!alt && art !== 'datei') t = beschriftungVerdecken(t, merke, istBekannterName, (w) => werte.find((x) => x.wert === w)?.art ?? 'NAME');", ';'],
   [R, 'beschriftete Namen: nimmt das nächste Feld mit', 'src/ai/maske.js', "const NAMENSWORT = `(?![\\\\p{L}'’.-]*[ ]?:)", 'const NAMENSWORT = `'],
   [R, 'beschriftete Namen: gespeicherter Kunde bekommt eine andere Art', 'src/ai/maske.js', 'if (!worte.length || bekannt?.(worte)) continue;', 'if (!worte.length) continue;'],
-  [R, 'viele Leerzeichen halten das Verdecken an', 'src/ai/maske.js', '.replace(/([ \\t])\\1{199,}/g, (m) => m.slice(0, 200))', ''],
+  [R, 'viele Leerzeichen halten das Verdecken an', 'src/ai/maske.js', '.replace(/([ \\t])\\1{199,}/g, (m) => m.slice(0, 200))', '', ZEIT],
   [R, 'gekürzte Leerzeichen nehmen den Tabulator mit', 'src/ai/maske.js', '/([ \\t])\\1{199,}/g', '/[ \\t]{200,}/g'],
   [R, 'Sicherheitsnetz fehlt', 'src/ai/maske.js', 'if (!dazu.length) return neu;', 'return neu;'],
   [R, 'Nachname, der auch ein Belegwort ist, lesbar', 'src/ai/namensmuster.js', 'const NIE_NAME = new Set(`', 'const NIE_NAME = new Set(`menge person herr ort stück gebühr '],
@@ -74,7 +76,7 @@ const ALLE = [
   [R, 'Tabellen mit Kopfzeile nicht gelesen', 'src/ai/maske.js', '    t = tabellenVerdecken(t, merke);\n', ''],
   [R, 'zweibuchstabige Namen vergessen', 'src/ai/maske.js', 'if (reKurz) t =', 'if (false) t ='],
   [R, 'Straße mit Straßenwort vorn lesbar', 'src/ai/maske.js', '((?:Straße|Strasse|STRASSE|Platz|Allee|Weg|Ufer|Ring)[ ](?:des|', '((?:Xstraße)[ ](?:des|'],
-  [R, 'lange Strich-Kette geht an den Kern', 'src/ai/maske.js', 't = kettenVerdecken(t, merke);', ''],
+  [R, 'lange Strich-Kette geht an den Kern', 'src/ai/maske.js', 't = kettenVerdecken(t, merke);', '', ZEIT],
   [R, 'Belegwörter gelten als Person', 'src/ai/namensmuster.js', '&& !w.every(istBelegwort);', '&& !w.every(istFachwort);'],
   [R, 'Wortfolgen nicht zusammengefasst', 'src/ai/namensmuster.js', 'if (l && z.start < l.end)', 'if (false)'],
   [R, 'Belegnummern verdeckt', 'src/ai/maske.js', 'belegZahlen(t.replace(BELEGNR, freigeben), freigeben)', 'belegZahlen(t, freigeben)'],
@@ -131,16 +133,18 @@ const ALLE = [
   [P, 'senkrechte Schrift wieder waagerecht gerechnet', 'assets/pruefer-anhang.js', 'var rx = breit ? t[0] / breit : 1, ry = breit ? t[1] / breit : 0, hx = hoch ? t[2] / hoch : 0, hy = hoch ? t[3] / hoch : 1;', 'var rx = 1, ry = 0, hx = 0, hy = 1;'],
 ];
 const DATEI = 2, FAELLE = ALLE.filter((f) => !nurInDerApp(WURZEL, f[DATEI]) || auslassen(f[1]));
-async function fall([probe, name, datei, alt, neu, anzahl = '6000']) {   // anzahl: Texte im Zufallsvergleich; der langsame Fall braucht nur die langen
+async function fall([probe, name, datei, alt, neu, mehr]) {
+  const anzahl = mehr > 0 ? mehr : '6000', stellen = [alt].flat(), dafuer = [neu].flat(); let zuLang = false;   // anzahl: Texte im Zufallsvergleich; der langsame Fall braucht nur die langen
   const ziel = mkdtempSync(join(tmpdir(), 'blp-gp-ue-'));
   try {
     cpSync(WURZEL, ziel, { recursive: true, filter: (q) => { const r = q.slice(WURZEL.length + 1); return !AUSLASSEN.has(r) && !AUSLASSEN.has(r.split('/')[0]) && !r.startsWith('assets/discovery/'); } });
     const pfad = join(ziel, datei), text = readFileSync(pfad, 'utf8');
-    if (text.split(alt).length !== 2) return [false, `  ? „${name}“: Stelle nicht genau einmal gefunden — Gegenprobe veraltet`];
-    writeFileSync(pfad, text.replace(alt, () => neu));
+    if (stellen.some((a) => text.split(a).length !== 2)) return [false, `  ? „${name}“: Stelle nicht genau einmal gefunden — Gegenprobe veraltet`];
+    writeFileSync(pfad, stellen.reduce((t, a, i) => t.replace(a, () => dafuer[i]), text));
     const skript = probe === V ? join(WURZEL, 'tests/vergleich_maske.mjs') : probe === R ? join(ziel, 'tests/run.mjs') : join(WURZEL, `tests/${probe}.mjs`);
-    const r = await new Promise((ok) => { let aus = ''; const k = spawn(process.execPath, probe === V ? [skript, anzahl, '2'] : [skript], { env: { ...process.env, BLP_WURZEL: ziel } }); const u = setTimeout(() => k.kill('SIGKILL'), probe === V ? 420000 : 180000);
+    const r = await new Promise((ok) => { let aus = ''; const k = spawn(process.execPath, probe === V ? [skript, anzahl, '2'] : [skript], { env: { ...process.env, BLP_WURZEL: ziel } }); const u = setTimeout(() => { zuLang = true; k.kill('SIGKILL'); }, probe === V ? 420000 : 180000);
       k.stdout.on('data', (d) => { aus += d; }); k.stderr.on('data', (d) => { aus += d; }); k.on('close', (status) => { clearTimeout(u); ok({ status, aus: aus.replaceAll(ziel, '') }); }); });
+    if (mehr === ZEIT && zuLang) return [true, `  ✓ gefangen (${probe}): ${name} (nicht fertig geworden)`];
     // run.mjs läuft hier ohne die ausgelassenen Ordner: gezählt werden nur rote Zeilen, die es ohne den Fehler nicht gibt
     const rote = r.aus.split('\n').filter((z) => /✗/.test(z) && !(probe === R && GRUND.has(z.trim())));
     return rote.length && r.status === 1 ? [true, `  ✓ gefangen (${probe}): ${name} (${rote.length} ROT)`] : [false, `  ✗ NICHT gefangen (${probe}): ${name} (Status ${r.status})\n${r.aus.slice(-600)}`];
