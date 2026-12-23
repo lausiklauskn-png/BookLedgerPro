@@ -98,6 +98,8 @@ const PERSONEN_NAH = /(?<!\p{L})(?:unterschrift(?:en)?|unterzeichne\p{L}*|gez\.|
 const NAME_NAH = /(?<!\p{L})namen?(?!\p{L})/iu, POSTEN_NAH = /(?<!\p{L})(?:artikel\p{L}*|menge|anzahl|(?:einzel|gesamt|stück)?preis|ware|bezeichnung|pos(?:ition)?|stück|stk)(?!\p{L})/iu;
 const personenNah = (x) => PERSONEN_NAH.test(x) || (NAME_NAH.test(x) && !POSTEN_NAH.test(x));
 const GROSSNAME = "\\p{Lu}[\\p{Lu}'’-]+(?:[ ]\\p{Lu}[\\p{Lu}'’-]+){1,2}", ZWEI_GROSSE = new RegExp(`^([ \\t]*)(${GROSSNAME})([ ]{3,}|[ ]*\\t[ \\t]*)(${GROSSNAME})(?=[ \\t]*$)`, 'gmu');
+const HAUS_UEBER_ORT = /(?<=^[ \t]*)(\p{Lu}[\p{L}-]{2,}(?:[ ]\p{L}[\p{L}-]*){0,2})[ ]\d{1,3}[ ]?[a-z]?(?=[ \t]*\n[ \t]*(?:D-)?\d{5}[ ](\p{Lu}[\p{L}-]+))/gmu;
+const KEIN_HAUS = /^(?:menge|anzahl|stück|filiale|tisch|halle|pumpe|säule|schalter|terminal|kundencenter|team|abteilung|artikel|pos(?:ition)?|\p{L}*zeitraum)$/iu;
 /** Dateiname mitten im Text („Anhang: Brief_Mara_Testfeld_2026.pdf“): lesbar bleiben nur Belegwörter und Daten, wie beim Dateinamen selbst */
 const DATEI_IM_TEXT = /(?<![\p{L}\p{N}_.@/\\⟧-])(?=[\p{L}\p{N}⟦])(?:⟦[mf]\d+⟧|[\p{L}\p{M}\p{N}_()+.-]){1,160}\.(?:pdf|jpe?g|png|webp|heic|tiff?|docx?|xlsx?|odt|csv|txt|eml|msg|zip)(?![\p{L}\p{N}_])/giu;
 /** Beträge („20,00“, „1.234,56 EUR“, „20 EUR“) und ein Datum gleich hinter einem Wort, das wie eine Straße endet („Stellplatz 20,00 EUR“,
@@ -208,7 +210,8 @@ const WEITERE = /[ ]{0,2}[\/&+;|][ ]{0,2}/y;
 const POSTEN_WORT = /^(?:bio|usb|usb-c|hdmi|led|wlan|tv|milch|vollmilch|joghurt|brötchen|haribo|nivea|lkw|pkw|(?:abrechnungs|leistungs|liefer|miet)?zeitraum)$/iu;   // keine Nachnamen eintragen
 // Zwei Lebensmittelwörter nebeneinander sind ein Posten („ROGGEN BROT“). Einzeln können sie Nachnamen sein, darum zählen sie nur, wenn ALLE Wörter hier stehen; keine Vornamen eintragen.
 const LEBENSMITTEL = /^(?:brot|roggen|weizen|dinkel|hafer|vollkorn|toast|käse|butter|sahne|quark|eier|mehl|zucker|salz|nudeln|reis|kaffee|tee|saft|wasser|wurst|schinken|fleisch|fisch|gemüse|obst|äpfel|birnen|bananen|kartoffeln|zwiebeln|tomaten|gurken|salat|wein|bier|schokolade|kekse|honig|marmelade)$/iu;
-const istPosten = (worte) => worte.some((w) => POSTEN_WORT.test(w)) || (worte.length > 1 && worte.every((w) => LEBENSMITTEL.test(w)));
+// Nur das erste Wort zählt: „OKE BIO“ kann jemand heißen (unabhängige Prüfung 23.12.2026)
+const istPosten = (worte) => POSTEN_WORT.test(worte[0] ?? '') || (worte.length > 1 && worte.every((w) => LEBENSMITTEL.test(w)));
 const ZWEITE_ZEILE = /[ \t]*\n[ \t]*((?![\p{L}'’.-]+[ ]?:)\p{L}[\p{L}'’-]+(?:[ ]{1,2}\p{L}[\p{L}'’-]+)?)(?=[ \t]*(?:\n|$))/uy, ERSTES_WORT = /[ \t]*\n[ \t]*((?![\p{L}'’.-]+[ ]?:)\p{L}[\p{L}'’-]+)(?![\p{L}\p{N}])/uy;
 const EIN_TEIL = /^(?:vor|nach|familien|geburts|mädchen|ruf|zu)name|^(?:first|last|given|family|middle|maiden|birth)[ -]?name|^surname/i;
 const KEIN_NAME = new Set('siehe see s wie oben unten above below unbekannt unknown keine keiner kein none nicht not noch offen entfällt anonym privat gleich same dito ditto idem folgt fehlt leer bitte please der die das the ist is war was wird wurde hat has per via divers diverse alle'.split(' '));
@@ -263,7 +266,10 @@ export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => '
     let bis = start + w.length, mehr = '';
     for (let k = 0; gross && k < 5; k++) {
       WEITERE.lastIndex = bis; const s = WEITERE.exec(t); if (!s) break;
-      const von = bis + s[0].length; WERT_GROSS.lastIndex = von; const x = vorDemFeld(t, von, WERT_GROSS.exec(t)?.[0] ?? ''); if (!x) break; const wo = worteVon(x);
+      const von = bis + s[0].length; WERT_GROSS.lastIndex = von; let x = vorDemFeld(t, von, WERT_GROSS.exec(t)?.[0] ?? '');
+      // „… / SILKE THOMSEN Zeitraum 01.10.2026“: vor dem Posten endet der Name; ihn ganz auszulassen ließe ihn lesbar
+      for (const y of x.matchAll(/[ ]+([\p{L}-]+)/gu)) if (POSTEN_WORT.test(y[1])) { x = x.slice(0, y.index); break; }
+      if (!x) break; const wo = worteVon(x);
       // hinter „;“ und „|“ nur, wenn danach nichts mehr kommt: „| BIO MILCH 1,19“ ist ein Posten
       if (/[;|]/.test(s[0]) && !/^[ \t]*(?:[;|\n]|$)/.test(t.slice(von + x.length, von + x.length + 40))) break;
       if (wo.length && (keinName(wo) || OHNE_ANGABE.test(wo.join(' ')) || wo.some((y) => bekanntesWort(y) || istSachwort(y) || istFachwort(y)) || beginntMitStelle(wo) || bekannt?.(wo) || (wo.length < 2 && (/[;|]/.test(s[0]) || worte.length > 1)))) break;
@@ -343,12 +349,12 @@ function zuordnen(t, aus, wertVon) {
   }
   return n || t === aus ? ende.slice(0, n) : null;
 }
-// Nicht hinter „Geburts Datum“, „Geb.-Datum“, „Geboren Datum“ (auch über den Zeilenwechsel), und nur aus diesem oder dem vorigen Jahr: ein älterer Tag kann ein Geburtstag sein,
+// Nicht hinter „Geburts Datum“, „Geb.-Datum“, „Geboren Datum“ (auch über den Zeilenwechsel), und nur aus diesem, dem vorigen oder dem nächsten Jahr (kein Geburtstag liegt in der Zukunft): ein älterer Tag kann ein Geburtstag sein,
 // der zufällig noch einmal hinter „Datum:“ steht (unabhängige Prüfung 23.12.2026).
 const BELEGTAG = /(?<=(?<!\p{L})(?<!(?<!\p{L})geb(?:urts?|oren)?(?:[ ]am)?[\s.:-]{0,4})Datum[ ]?:?[ ]{0,2})\d{1,2}\.\d{1,2}\.(20\d\d)(?!\d)/giu;
 // Belegjahr: das Jahr der Geräteuhr, nie früher als das dieser Fassung. Geht die Uhr nach (2016), gälte sonst ein Geburtsjahr als Belegjahr; geht sie vor, wird nur mehr verdeckt.
 const FASSUNG_JAHR = 2026, belegJahr = () => Math.max(FASSUNG_JAHR, new Date().getFullYear() || 0);
-const belegtageIn = (t) => { const j = belegJahr(); return [...t.matchAll(BELEGTAG)].filter((m) => Number(m[1]) === j || Number(m[1]) === j - 1).map((m) => m[0]); };
+const belegtageIn = (t) => { const j = belegJahr(); return [...t.matchAll(BELEGTAG)].filter((m) => Math.abs(Number(m[1]) - j) <= 1).map((m) => m[0]); };
 /** t = Ausgangstext, neu/alt = verdeckte Fassungen. Liefert neu, ergänzt um das, was nur alt verdeckt. */
 function mitNetz(t, neu, alt, m, wertAlt, tage) {
   const werteVon = (x) => { const k = new Map(x.map().map((e) => [e.token, e.wert])); return (tok) => k.get(tok); };
@@ -474,6 +480,8 @@ export function maskeBauen({ P, anker = [] }) {
     }
     // Schicht 2
     t = strassenVorab(t, merke);   // „Straße des 17. Juni 5“, „Karl-Marx-Straße Nr. 5“ – ohne PLZ
+    // „Dorf 7“ allein auf der Zeile über „25813 Husum“ ist eine Anschrift ohne Straßenwort
+    if (art !== 'datei') t = t.replace(HAUS_UEBER_ORT, (m, w, ort) => (istWarenwort(ort) || GEGENSTAND.test(ort) || w.split(/[ -]/).some((x) => istStopp(x) || istBelegwort(x) || istSachwort(x) || istFachwort(x) || istStelle(x) || istWarenwort(x) || istNieName(x) || KEIN_HAUS.test(x)) ? m : merke(m, 'ADRESSE')));
     for (const [typ, re, pruef, kuerze] of REGELN_NEU) {
       t = t.replace(re, (ganz, w, ab, alles) => {
         if (typ === 'NAME' && w) w = vorDemFeld(alles, ab + ganz.lastIndexOf(w), w);
@@ -506,6 +514,8 @@ export function maskeBauen({ P, anker = [] }) {
     if (reKurz) t = t.replace(reKurz, (m) => merke(m, 'NAME'));
     // Stammdaten, Hand-Listen und Muster wie bisher (pseudonym.js: längster Treffer zuerst, nur ganze Wörter)
     t = tokenize(t, namen, { registry: reg, wortgrenze: true }).text.replace(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g, (tok) => { marken.push(tok); return `⟦m${marken.length}⟧`; });
+    // „Jorin Mooskamp 11.07.1974“: der Nachname sah wie eine Straße aus, darum war das Datum schon freigegeben. Hinter einem Namen entscheiden die beiden Regeln darunter.
+    t = t.replace(/(⟦m\d+⟧[ \t,;|(*]{1,4})⟦f(\d+)⟧/g, (ganz, vor, n) => (/^\d{1,2}([./-])\d{1,2}\1\d{4}$/.test(frei[n - 1]) ? vor + frei[n - 1] : ganz));
     // Ein Tag aus dem vorigen Jahrhundert gleich hinter einem Namen ist ein Geburtsdatum, kein Belegdatum („Kunde: Mara Testfeld, 03.04.1980“)
     t = t.replace(/⟦m(\d+)⟧([ \t,;|(*]{1,4})(\d{1,2}([./-])\d{1,2}\4(?:19)\d{2})(?!\d)(?![ \t]*(?:Eintritt|Austritt|Beginn|Einzug|Auszug|Vertrag|Kauf|Baujahr|Gründung|Miete)(?:s|es)?(?!\p{L}))/gu, (ganz, n, zwischen, d) => (/^\[\[(?:\w+_)?(?:NAME|PERSON|KUNDE|MITARBEITER)_\d+\]\]$/.test(marken[n - 1]) ? `⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}` : ganz));
     // Beim Kind ist jeder Tag aus einem früheren Jahr gleich hinter dem Namen ein Geburtsdatum (steht noch Text dahinter, erst ab dem vorletzten: „…, 07.09.2025 Kita Beitrag“)
@@ -610,6 +620,15 @@ function fassung32(angaben, o) {
   } catch (e) { throw e?.name === 'KiSperre' ? new KiSperre(e.message) : e; }
 }
 
+/** Jeder Text für sich, ohne die einzelnen Namenswörter: „Schüler“ aus „Frau Schüler“ nähme sonst der Beschriftung „Schüler: …“ den Halt, und der Geburtstag daneben bliebe
+ *  lesbar (unabhängige Prüfung 23.12.2026). Was so zusätzlich verdeckt wird, kommt dazu; lesbar wird dadurch nichts.
+ *  ('zweiWoerter' mit einem Wort gibt es nur im Angebotsplaner: „Schild Mooskamp“ ohne die Ware.) */
+const EIN_WORT = /^[\p{L}\p{M}'’.-]+$/u;
+function einzeln(angaben, o) {
+  const anker = Array.isArray(o.anker) ? o.anker.filter((a) => a.schutz || a.grund === 'zweiWoerter' || !EIN_WORT.test(String(a.wert).trim())) : o.anker;
+  return angaben.map((x) => { const m = maskeBauen({ ...o, anker }), text = m.verdecke(x.text, x.art), k = new Map(m.map().map((e) => [e.token, e.wert])); return { text, wertVon: (tok) => k.get(tok) }; });
+}
+
 /**
  * Nachrichten verdecken. Zwei Durchgänge: im ersten lernt die Maske alle Namen, im zweiten wird mit diesem Wissen neu verdeckt – sonst stünde
  * ein Name lesbar im ersten Text, den erst der letzte als Namen verrät. Wirft KiSperre, wenn etwas unsicher ist.
@@ -619,9 +638,10 @@ export function nachrichtenVerdecken(roh, o) {
   const nachrichten = roh.map((n) => ({ role: n.role, teile: teileVon(n).map((x) => (istFest(x) ? x : { ...x, text: leerKuerzen(x.text) })) }));
   const anker = Array.isArray(o.anker) ? moeglicheAnker(o.anker, nachrichten.flatMap((n) => teileVon(n).filter((x) => !istFest(x)).map((x) => x.text)).join('\n')) : o.anker;
   const m = maskeBauen({ ...o, anker });
-  const angabenRoh = nachrichten.flatMap(teileVon).filter((x) => !istFest(x)), alt = fassung32(angabenRoh, o);
+  const angabenRoh = nachrichten.flatMap(teileVon).filter((x) => !istFest(x)), alt = fassung32(angabenRoh, o), allein = einzeln(angabenRoh, { ...o, anker });
   const tage = new Set(angabenRoh.flatMap((x) => belegtageIn(m.basis(x.text))));   // Belegdaten hinter „Datum:“, in allen Texten der Anfrage
-  const netz = (x, i) => { const neu = m.verdecke(x.text, x.art); return String(x.text ?? '').trim() ? mitNetz(m.basis(x.text), neu, alt.texte[i], m, alt.wertVon, tage) : neu; };
+  const netz = (x, i) => { const neu = m.verdecke(x.text, x.art); if (!String(x.text ?? '').trim()) return neu;
+    const t = m.basis(x.text); return mitNetz(t, mitNetz(t, neu, alt.texte[i], m, alt.wertVon, tage), allein[i].text, m, allein[i].wertVon, tage); };
   const lauf = () => { let nr = 0; return nachrichten.map((n) => ({ role: n.role, teile: teileVon(n).map((x) => (istFest(x) ? { fest: true, text: x.text } : { text: netz(x, nr++), max: x.max })) })); };
   let aus = lauf();
   for (let i = 0, vor = 0; i < 3 && m.stand() !== vor; i++) { vor = m.stand(); aus = lauf(); }

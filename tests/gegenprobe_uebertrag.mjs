@@ -12,8 +12,16 @@ const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs
 const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt', L = 'smoke_leiste', J = 'smoke_rechtliches', N = 'smoke_android_worker', T = 'smoke_lesekern_vorrat';
 // Seit 0.1.33 läuft die ganze Fassung 0.1.32 als Netz mit und fängt fast jeden Fehler in den eigenen Regeln auf. Damit die Regeln selbst geprüft bleiben, läuft
 // ein Fall, den das Netz auffängt, ein zweites Mal ohne Netz: dann muss die Probe ROT werden (gegen den Grundstand ohne Netz).
-const NETZ_AN = 'mitNetz(m.basis(x.text), neu, alt.texte[i], m, alt.wertVon, tage)', NETZ = 'src/ai/maske.js';
+const NETZ_AN = 'mitNetz(t, neu, alt.texte[i], m, alt.wertVon, tage)', NETZ = 'src/ai/maske.js';
 const ALLE = [
+  [R, 'Name vor einem Postenwort lesbar', 'src/ai/maske.js', 'if (POSTEN_WORT.test(y[1])) { x = x.slice(0, y.index); break; }', 'if (POSTEN_WORT.test(y[1])) { x = ""; break; }'],
+  [V, 'Zufallsvergleich gegen 0.1.33: Name vor einem Postenwort lesbar', 'src/ai/maske.js', 'if (POSTEN_WORT.test(y[1])) { x = x.slice(0, y.index); break; }', 'if (POSTEN_WORT.test(y[1])) { x = ""; break; }', '3000'],
+  [R, 'Postenwort als zweites Wort macht den Namen zur Ware', 'src/ai/maske.js', "POSTEN_WORT.test(worte[0] ?? '')", 'worte.some((w) => POSTEN_WORT.test(w))'],
+  [R, 'gelernter Name nimmt der Angabe daneben den Halt', 'src/ai/maske.js', 'allein[i].text, m, allein[i].wertVon, tage)', 'neu, m, ((k) => (tok) => k.get(tok))(new Map(m.map().map((e) => [e.token, e.wert]))), tage)'],
+  [R, 'Geburtstag hinter straßenähnlichem Nachnamen lesbar', 'src/ai/maske.js', 'vor + frei[n - 1] : ganz', 'ganz : ganz'],
+  [R, 'Hausnummer im Dorf über dem Ort lesbar', 'src/ai/maske.js', "m : merke(m, 'ADRESSE')));", 'm : m));'],
+  [R, 'Filiale über dem Ort gilt als Anschrift', 'src/ai/maske.js', ' || KEIN_HAUS.test(x))', ')'],
+  [R, 'Belegdatum aus dem nächsten Jahr verdeckt', 'src/ai/maske.js', 'Math.abs(Number(m[1]) - j) <= 1', 'Number(m[1]) <= j && Number(m[1]) >= j - 1'],
   [J, 'Fußzeile wieder da', 'index.html', '</body>', '<footer>Impressum</footer></body>'],
   [J, 'Einstellungen ohne Rechtliches', 'src/ui/shell.js', '    rechtlichesAbschnitt(),\n', ''],
   [J, 'Anmeldung ohne Impressum', 'src/ui/lock.js', '      rechtlicheZeile(),\n', ''],
@@ -169,7 +177,7 @@ const ALLE = [
   [R, 'Netz mit der Fassung 0.1.32 fehlt', 'src/ai/maske.js', NETZ_AN, 'neu'],
   [R, 'eingefrorene Fassung im Netz verändert', 'src/netz/maske.js', 'export const glaetten =', 'export  const glaetten ='],
   [V, 'Zufallsvergleich gegen 0.1.32: Nachnamen, die auch ein Feld sind (ohne Netz)', 'src/ai/maske.js', ["return /[ ]{2,}$|[\\t\\n]$/.test(vor) || /[ ]/.test(rest) ||", NETZ_AN], ['return true ||', 'neu']],
-  [R, 'Geburtstag gilt hinter „Datum:“ als Belegdatum', 'src/ai/maske.js', 'filter((m) => Number(m[1]) === j || Number(m[1]) === j - 1)', 'filter(() => true)'],
+  [R, 'Geburtstag gilt hinter „Datum:“ als Belegdatum', 'src/ai/maske.js', 'filter((m) => Math.abs(Number(m[1]) - j) <= 1)', 'filter(() => true)'],
   [R, '„Geburts Datum: …“ lesbar', 'src/ai/maske.js', "['GEBURTSDATUM', new RegExp(`${L}geb(?:urts?|oren)(?:[ ]am)?[", "['GEBURTSDATUM', new RegExp(`${L}gebx(?:urts?|oren)(?:[ ]am)?["],
   [R, 'Geburtstag hinter mehreren Kindern lesbar', 'src/ai/maske.js', '(?:[\\/&+,;]|und)[ ]{0,2}){0,5})⟦m', '(?:[\\/&+,;]|und)[ ]{0,2}){0,0})⟦m'],
   [R, 'Nachname wie eine Ware lesbar', 'src/ai/maske.js', 'if (GEGENSTAND.test(m[3]) && !istNachname(m[3]) &&', 'if (GEGENSTAND.test(m[3]) &&'],
@@ -179,7 +187,7 @@ const ALLE = [
   [R, 'Leerzeichen und Tabulator im Wechsel bremsen', 'src/ai/maske.js', 'return n <= 50 ? m :', 'return n <= 1e9 ? m :'],
   [R, 'Tabelle verrutscht hinter vielen leeren Spalten', 'src/ai/maske.js', "replace(/\\t{150}/g, '$& ')", "replace(/(?!)/g, '')"],
   [R, 'Uhr geht nach: Geburtsjahr gilt als Belegjahr', 'src/ai/maske.js', 'Math.max(FASSUNG_JAHR, new Date().getFullYear() || 0)', 'new Date().getFullYear()'],
-  [R, 'Jahreswechsel: Beleg aus dem Dezember verdeckt', 'src/ai/maske.js', 'Number(m[1]) === j || Number(m[1]) === j - 1', 'Number(m[1]) === j'],
+  [R, 'Jahreswechsel: Beleg aus dem Dezember verdeckt', 'src/ai/maske.js', 'Math.abs(Number(m[1]) - j) <= 1', 'Number(m[1]) >= j && Number(m[1]) <= j + 1'],
   [R, 'Artikelliste unter „Name“ verdeckt', 'src/ai/maske.js', '&& !POSTEN_NAH.test(x)', ''],
   [R, 'Posten hinter „/“ verdeckt', 'src/ai/maske.js', 'if (istPosten(wo)) break;', ''],
   [V, 'Zufallsvergleich gegen 0.1.32: Farbnamen (ohne Netz)', 'src/ai/maske.js', ['if (GEGENSTAND.test(m[3]) && !istNachname(m[3]) && !(m[4] && !istNieName(m[4].trim()) && !GEGENSTAND.test(m[4].trim())) &&', NETZ_AN], ['if (istWarenwort(m[3]) &&', 'neu']],
