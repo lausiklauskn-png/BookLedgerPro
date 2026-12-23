@@ -72,6 +72,24 @@ const REGELN = [
 ];
 // Sicherheitsnetz: dieselben Regeln, nur die für Namen wie in 0.1.31 (gleich gehalten von tests/vergleich_maske.mjs)
 const REGELN_ALT = REGELN.map((r) => (r[0] !== 'NAME' ? r : ['NAME', /(?<![\p{L}])(?:(?:Vor|Nach|Familien|Geburts)name|Name|NAME|Kontoinhaber(?:in)?|Inhaber(?:in)?|Antragsteller(?:in)?|Rechnungsempfänger(?:in)?|Zahlungspflichtige[r]?|Karteninhaber(?:in)?)[ \t]*(?::[ \t]*(?:\n[ \t]*)?|\n[ \t]*)(\p{Lu}[\p{L}'-]+(?:[ ,]{1,2}\p{Lu}[\p{L}'-]+){0,3}(?:\n[ \t]*\p{Lu}[\p{L}'-]+(?=[ \t]*(?:\n|$)))?)/gu, (v) => !v.split(/[\s,]+/).every(stoppAlt)]));
+// Nur in der neuen Fassung (0.1.33): Vorwahl in Zweiergruppen und Klammer, sieben bis elf Ziffern am Stück hinter „Rückruf“ oder „erreichbar unter“
+const REGELN_NEU = [
+  ['TELEFON', /(?<![\p{L}\p{N}])(\(0(?:[ ]\d{1,2}){1,3}\)[ ./-]{0,3}\d(?:[ ./-]{0,2}\d){3,9}(?:[ ]?-[ ]?\d{1,4})?)(?![\p{L}\p{N}]|[.,]\d)/gu],
+  ['TELEFON', new RegExp(`${L}(?:rückruf|rueckruf|anruf|(?:telefonisch|tel\\.?)?[ ]?erreichbar unter|durchwahl)${TRENN}(0[1-9]\\d{5,10})(?![\\p{L}\\p{N}]|[.,]\\d)`, 'giu')],
+  ...REGELN,
+];
+/** Bestellmengen sind keine Postleitzahl und keine Hausnummer: „10000 Aufkleber“, „Schild Mooskamp 2 Stück“ → [[ab, bis]] von Menge und Ware (der Name dazwischen nicht) */
+const MENGE_WARE = /(?<![\p{L}\p{N}.,/-])(\d{1,6})([ ])(\p{Lu}\p{L}+)(?![\p{L}\p{N}-])/gu, WARE_NAME_MENGE = /(?<![\p{L}\p{N}-])(\p{Lu}\p{L}+)([ ]\p{Lu}[\p{L}'’-]+[ ])(\d{1,6})(?=[ ]?(?:Stück|Stk|St\.))/gu;
+function mengenStellen(t) {
+  const aus = [];
+  for (const m of t.matchAll(MENGE_WARE)) if (istWarenwort(m[3]) && !NUMMER_DAVOR.test(t.slice(Math.max(0, m.index - 60), m.index))) aus.push([m.index, m.index + m[1].length], [m.index + m[1].length + 1, m.index + m[0].length]);
+  for (const m of t.matchAll(WARE_NAME_MENGE)) if (istWarenwort(m[1])) aus.push([m.index, m.index + m[1].length], [m.index + m[0].length - m[3].length, m.index + m[0].length]);
+  return aus.sort((a, b) => a[0] - b[0]);
+}
+/** Zwei Namen nebeneinander, beide ganz groß, allein auf der Zeile (Unterschriften): „JORIN MOOSKAMP        SWANTJE QUITTJER“ */
+const GROSSNAME = "\\p{Lu}[\\p{Lu}'’-]+(?:[ ]\\p{Lu}[\\p{Lu}'’-]+){1,2}", ZWEI_GROSSE = new RegExp(`^([ \\t]*)(${GROSSNAME})([ ]{3,}|[ ]*\\t[ \\t]*)(${GROSSNAME})(?=[ \\t]*$)`, 'gmu');
+/** Dateiname mitten im Text („Anhang: Brief_Mara_Testfeld_2026.pdf“): lesbar bleiben nur Belegwörter und Daten, wie beim Dateinamen selbst */
+const DATEI_IM_TEXT = /(?<![\p{L}\p{N}_.@/\\⟧-])(?=[\p{L}\p{N}⟦])(?:⟦[mf]\d+⟧|[\p{L}\p{M}\p{N}_()+.-]){1,160}\.(?:pdf|jpe?g|png|webp|heic|tiff?|docx?|xlsx?|odt|csv|txt|eml|msg|zip)(?![\p{L}\p{N}_])/giu;
 /** Beträge („20,00“, „1.234,56 EUR“, „20 EUR“) und ein Datum gleich hinter einem Wort, das wie eine Straße endet („Stellplatz 20,00 EUR“,
  *  „Catering 12.10.2026“): keine Hausnummer, keine Telefonnummer. */
 const BETRAG = /(?<![\p{L}\p{N}.,/-])(?:(?:\d{1,3}(?:\.\d{3})+|\d{1,9}),\d{2}(?!\d)|(?:\d{1,3}(?:\.\d{3})+|\d{1,6})(?=[ ]?(?:EUR|Euro|€|CHF|USD)(?!\p{L})))/gu;
@@ -176,6 +194,7 @@ const wertRegel = (lu) => { const w = NAMENSWORT.replace('LU', lu), f = `(?:[ ]{
   return new RegExp(`(?:${ADEL}[ ]){0,2}${w}(?:[ ]{0,2},[ ]{0,2}${w}(?:${f}){0,2}|(?:${f}){1,5}|)`, 'uy'); };
 const WERT_GROSS = wertRegel('\\p{Lu}'), WERT_KLEIN = wertRegel('\\p{L}');
 // Der Name geht auf der nächsten Zeile weiter: allein auf der Zeile (ein bis zwei Wörter) oder als erstes Wort vor etwas anderem
+const WEITERE = /[ ]{0,2}[\/&+;|][ ]{0,2}/y;
 const ZWEITE_ZEILE = /[ \t]*\n[ \t]*((?![\p{L}'’.-]+[ ]?:)\p{L}[\p{L}'’-]+(?:[ ]{1,2}\p{L}[\p{L}'’-]+)?)(?=[ \t]*(?:\n|$))/uy, ERSTES_WORT = /[ \t]*\n[ \t]*((?![\p{L}'’.-]+[ ]?:)\p{L}[\p{L}'’-]+)(?![\p{L}\p{N}])/uy;
 const EIN_TEIL = /^(?:vor|nach|familien|geburts|mädchen|ruf|zu)name|^(?:first|last|given|family|middle|maiden|birth)[ -]?name|^surname/i;
 const KEIN_NAME = new Set('siehe see s wie oben unten above below unbekannt unknown keine keiner kein none nicht not noch offen entfällt anonym privat gleich same dito ditto idem folgt fehlt leer bitte please der die das the ist is war was wird wurde hat has per via divers diverse alle'.split(' '));
@@ -183,6 +202,8 @@ const keinName = (w) => { const [a, b] = w.map((x) => x.toLowerCase().replace(/\
 const OHNE_ANGABE = /^(?:k\.?[ ]?A\.?|n\.?[ ]?[NVA]\.?|N\.[ ]?N\.)$/u;
 /** Behörden, Kassen, Marken: hinter „Empfänger:“ stehen sie öfter als Personen, und die Kontierung lebt von ihnen. */
 const beginntMitStelle = (worte) => istStelle(worte[0]) || worte.some((w) => /^(?:eG|eV|e\.V\.|AG|KG|SE|GmbH|UG|OHG|GbR|mbH|Ltd\.?|Inc\.?)$/.test(w));
+/** „Penny“ ist Markt und Vorname. Hinter einer Rolle, die eine Person meint, zählt „PENNY QUARNBEK“ als Name; hinter „Empfänger:“ und „Absender:“ bleibt es der Markt. */
+const vornameWieMarke = (rolle, worte, bekanntesWort) => /^(?:kund|patient|mieter|untermieter|kind|vater|mutter|sohn|tochter|schüler|mitarbeiter|arbeitnehmer|versicherte|customer|tenant|child)/i.test(rolle) && worte.length === 2 && /^penny$/i.test(worte[0]) && !bekanntesWort(worte[1]) && !istStelle(worte[1]);
 /** Läuft zweimal: vor allen anderen Namensregeln (sonst nähme „Nachname: Mooskamp Vorname: Jorin“ das nächste Feld mit; dann nur, wenn kein gespeicherter
  *  Name darin steht: `bekannt`, der behält seinen Platzhalter) – und nach den Stammdaten für den Rest daneben. */
 export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => 'NAME') {
@@ -201,7 +222,7 @@ export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => '
     // Schon Verdecktes, Komma, gewöhnliches Wort („⟦Name⟧, Berliner Sparkasse“): der Name ist vollständig
     if (/^⟦m\d+⟧[ ]{0,2},/.test(w) && worte.some(bekanntesWort)) continue;
     // Hinter einer Rolle bleibt eine Bezeichnung mit Sachwort oder eine Stelle den übrigen Regeln überlassen („Empfänger: Stadtwerke Kiel“, „Absender: GEMA“)
-    if (m[2] && worte.length && (worte.some((x) => istSachwort(x) || istFachwort(x)) || beginntMitStelle(worte))) continue;
+    if (m[2] && worte.length && (worte.some((x) => istSachwort(x) || istFachwort(x)) || (beginntMitStelle(worte) && !vornameWieMarke(m[2], worte, bekanntesWort)))) continue;
     if (m[2] && m[3] && (worte.length + marken < 2 || worte.some(bekanntesWort))) continue;   // ohne Doppelpunkt kann es ein Tabellenkopf sein
     // Der Rest des Namens auf der nächsten Zeile. Nach zwei Wörtern oder einer Rolle nur, wenn dort kein gewöhnliches Belegwort steht.
     if (!m[3]) {
@@ -211,9 +232,18 @@ export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => '
       else if (m[1] && !EIN_TEIL.test(m[1])) { z = ERSTES_WORT.exec(t); if (!passt(z) || bekanntesWort(z[1]) || !(allein || /^[ ]*(?:[\t;,|]|$)/.test(t.slice(ende + z[0].length, ende + z[0].length + 9)))) z = null; } else z = null;
       if (z) { w += z[0]; worte = worteVon(w); }
     }
-    if (!worte.length || bekannt?.(worte)) continue;
-    rolle = Boolean(m[2]); aus += t.slice(ab, start) + verdeckt(w);
-    ab = start + w.length; BESCHRIFTUNG.lastIndex = ab;
+    if (worte.length && bekannt?.(worte)) continue;
+    // Die nächste Person dahinter: „Kontoinhaber: LEVKE QUARNBEK / YORICK STRULIK“ (hinter „;“ und „|“ beginnt oft ein neues Feld: nur mit Vor- und Nachnamen)
+    let bis = start + w.length, mehr = '';
+    for (let k = 0; gross && k < 5; k++) {
+      WEITERE.lastIndex = bis; const s = WEITERE.exec(t); if (!s) break;
+      WERT_GROSS.lastIndex = bis + s[0].length; const x = WERT_GROSS.exec(t)?.[0]; if (!x) break; const wo = worteVon(x);
+      if (wo.length && (keinName(wo) || OHNE_ANGABE.test(wo.join(' ')) || wo.some((y) => bekanntesWort(y) || istSachwort(y) || istFachwort(y)) || beginntMitStelle(wo) || bekannt?.(wo) || (wo.length < 2 && (/[;|]/.test(s[0]) || worte.length > 1)))) break;
+      mehr += s[0] + (wo.length ? verdeckt(x) : x); bis += s[0].length + x.length;
+    }
+    if (!worte.length && !mehr) continue;
+    rolle = Boolean(m[2]); aus += t.slice(ab, start) + (worte.length ? verdeckt(w) : w) + mehr;
+    ab = bis; BESCHRIFTUNG.lastIndex = ab;
   }
   return aus + t.slice(ab);
 }
@@ -228,6 +258,10 @@ export function dateinameVerdecken(name, merke) {
     return merke(w, 'NAME');
   });
 }
+
+/** Straße mit Hausnummer in einem Dateinamen („Lindenweg_5_Rechnung.pdf“); „Parkplatz_2026“ ist keine. */
+const DATEI_STRASSE = new RegExp(`(?<!\\p{L})(\\p{Lu}[\\p{L}-]*(?:${STRASSENENDE}))[_ .-]{1,2}(?!(?:19|20)\\d\\d(?!\\d))\\d{1,4}[a-z]?(?![\\p{L}\\p{N}])`, 'gu');
+const dateiMitStrasse = (name, merke) => name.replace(DATEI_STRASSE, (m, w) => (istBelegwort(w) || istSachwort(w) || istWarenwort(w) ? m : merke(m, 'ADRESSE'))).split(/(⟦m\d+⟧)/).map((x, i) => (i % 2 ? x : dateinameVerdecken(x, merke))).join('');
 
 /** Nachnamen, die klein geschrieben gewöhnliche Wörter sind. */
 const ALLTAG = new Set('sommer winter frühling herbst lang lange kurz klein kleine groß grosse große alt alte neu neue neumann jung junge stark schön sauer fröhlich still richter koch bauer schäfer fischer weber wagner schneider müller schmied becker maurer zimmermann fuchs wolf hahn vogel fink engel kaiser könig herzog graf ritter berg stein wald busch feld bach brunnen kraft sonne stern freund freude rose blume linde birke eiche kohl kraus roth braun schwarz weiß grün gelb ernst frank heiß kalt sack beutel nagel hammer pfeffer salz zucker böhm bär rabe krebs haupt kopf fuß hand haus hof markt post reich arm frei fest lohn preis geld voll leer eis brot sand land garten burg krug kessel'.split(' '));
@@ -284,6 +318,7 @@ function mitNetz(t, neu, alt, m, a) {
   const werteVon = (x) => { const k = new Map(x.map().map((e) => [e.token, e.wert])); return (tok) => k.get(tok); };
   const typVon = (tok) => /^\[\[(.*)_\d+\]\]$/.exec(tok)[1], A = verdeckteStellen(t, alt, werteVon(a)), N = A && verdeckteStellen(t, neu, werteVon(m));
   if (!A || !N) throw new KiSperre('Der verdeckte Text ließ sich nicht nachprüfen.');
+  const mengen = mengenStellen(t);
   const lesbar = [];   // Stücke, die alt verdeckt und neu nicht
   let k = 0;
   for (const [von, bis, tok] of A) {
@@ -297,6 +332,8 @@ function mitNetz(t, neu, alt, m, a) {
     for (const w of t.slice(von, bis).matchAll(/[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}'’.@/+-]*/gu)) {
       const wort = w[0].replace(/[.'’/+-]+$/, ''), ab = von + w.index;
       if (istNieName(wort) || (istStopp(wort) && /^[ \t]*:/.test(t.slice(ab + w[0].length, ab + w[0].length + 4)))) { fertig(); continue; }
+      // „… Berater Datum: 03.12.2026“: das Belegdatum gehört nicht zum Namen; „10000 Aufkleber“ ist eine Menge
+      if ((/^\d{1,2}\.\d{1,2}\.20\d\d$/.test(wort) && /Datum[ ]?:?[ ]{0,2}$/.test(t.slice(Math.max(0, ab - 12), ab))) || mengen.some(([x, y]) => ab >= x && ab + wort.length <= y)) { fertig(); continue; }
       if (BINDEWORT.test(wort)) continue;   // allein kein Name; zwischen zwei Namensteilen geht es mit
       if (lauf && /[\n\t]/.test(t.slice(lauf.bis, ab))) fertig();
       if (lauf) lauf.bis = ab + wort.length; else lauf = { ab, bis: ab + wort.length }; lauf.name = true;
@@ -393,9 +430,16 @@ export function maskeBauen({ P, anker = [], alt = false }) {
     t = belegZahlen(t.replace(BELEGNR, freigeben), freigeben);
     // „Name: Schrauben M8“ ist Ware mit Größe, keine Person
     if (!alt) t = t.replace(/(?<=(?<!\p{L})Name:[ \t]*)(\p{Lu}\p{L}+)[ ]\p{Lu}\d{1,3}(?![\p{L}\p{N}])/gu, (m, w) => { if (!istSachwort(w)) return m; frei.push(m); return `⟦f${frei.length}⟧`; });
+    if (!alt && art !== 'datei') {
+      const st = mengenStellen(t); let s = '', p = 0;
+      for (const [ab, bis] of st) { if (ab < p) continue; const w = t.slice(ab, bis); s += t.slice(p, ab) + (werte.some((x) => klein(x.wert) === klein(w)) ? w : freigeben(w)); p = bis; }
+      t = s + t.slice(p);
+      const fremd = (n) => n.split(/[ -]/).every((w) => w.length > 1 && !istStopp(w) && !istBelegwort(w) && !istSachwort(w) && !istFachwort(w) && !istStelle(w) && !istWarenwort(w) && !istNieName(w));
+      t = t.replace(ZWEI_GROSSE, (m, a, x, l, y) => (fremd(x) && fremd(y) && !istBekannterName(x.split(' ')) && !istBekannterName(y.split(' ')) ? a + merke(x, 'NAME') + l + merke(y, 'NAME') : m));
+    }
     // Schicht 2
     t = strassenVorab(t, merke);   // „Straße des 17. Juni 5“, „Karl-Marx-Straße Nr. 5“ – ohne PLZ
-    for (const [typ, re, pruef, kuerze] of alt ? REGELN_ALT : REGELN) {
+    for (const [typ, re, pruef, kuerze] of alt ? REGELN_ALT : REGELN_NEU) {
       t = t.replace(re, (ganz, w) => {
         if (w === undefined || /⟦/.test(w) || (pruef && !pruef(w)) || (!alt && typ === 'NAME' && istBekannterName(w.split(/[\s,]+/)))) return ganz;
         if (kuerze) w = kuerze(w);
@@ -428,8 +472,11 @@ export function maskeBauen({ P, anker = [], alt = false }) {
     t = tokenize(t, namen, { registry: reg, wortgrenze: true }).text.replace(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g, (tok) => { marken.push(tok); return `⟦m${marken.length}⟧`; });
     // Ein Tag aus dem vorigen Jahrhundert gleich hinter einem Namen ist ein Geburtsdatum, kein Belegdatum („Kunde: Mara Testfeld, 03.04.1980“)
     if (!alt) t = t.replace(/⟦m(\d+)⟧([ \t,;|(*]{1,4})(\d{1,2}([./-])\d{1,2}\4(?:19)\d{2})(?!\d)(?![ \t]*(?:Eintritt|Austritt|Beginn|Einzug|Auszug|Vertrag|Kauf|Baujahr|Gründung|Miete)(?:s|es)?(?!\p{L}))/gu, (ganz, n, zwischen, d) => (/^\[\[(?:\w+_)?(?:NAME|PERSON|KUNDE|MITARBEITER)_\d+\]\]$/.test(marken[n - 1]) ? `⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}` : ganz));
+    // Beim Kind ist jeder Tag aus einem früheren Jahr gleich hinter dem Namen ein Geburtsdatum
+    if (!alt) t = t.replace(/(?<!\p{L})((?:Kind(?:es)?|Sohn(?:es)?|Tochter|Schüler(?:in)?|Child)[ \t]*:?[ \t]*)⟦m(\d+)⟧([ \t,;|(*]{1,4})(\d{1,2}([./-])\d{1,2}\5(20\d{2}))(?!\d)/gu, (ganz, vor, n, zwischen, d, _t, jahr) => (Number(jahr) < new Date().getFullYear() && /^\[\[(?:\w+_)?(?:NAME|PERSON|KUNDE|MITARBEITER)_\d+\]\]$/.test(marken[n - 1]) ? `${vor}⟦m${n}⟧${zwischen}${merke(d, 'GEBURTSDATUM')}` : ganz));
+    if (!alt && art !== 'datei') t = t.replace(DATEI_IM_TEXT, (m) => { const e = m.lastIndexOf('.'); return m.slice(0, e).split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : dateiMitStrasse(x, merke))).join('') + m.slice(e); });
     t = geklebteNamen(dateiNamen(nummernFinden(t, merke), merke), personenIm(t), (m) => merke(m, 'NAME'));
-    if (art === 'datei') t = t.split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : dateinameVerdecken(x, merke))).join('');
+    if (art === 'datei') t = t.split(/(⟦[mf]\d+⟧)/).map((x, i) => (i % 2 ? x : (alt ? dateinameVerdecken : dateiMitStrasse)(x, merke))).join('');
     else {
       // Schicht 3: der gemeinsame Kern
       let r = maskieren(P, t, { personen: personenIm(t), stellen: [], nieVerdecken: schutz }, kmap);
