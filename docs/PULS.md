@@ -7,7 +7,7 @@
   `d16c0c4a42bf625733b15a8cc583ddf1b9dc7d88310a9ba0db5c19a4341239bd` (bei GitHub gegengelesen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.32.apk`.
   Im Emulator (API 35) installiert, Tresor angelegt, dieselbe APK darüber installiert, Tresor noch da.
 - **Windows:** Lauf 51229792907, `BookLedgerPro-Windows-0.1.32-x64-setup.exe`, 118 247 345 B, SHA-256
-  `1298258f1ba406c370967f9567cb1de9eb9bd411a46e699cf1b8723a8ebd1ed1` (Wert von HS-WPP; Größe im Laufprotokoll gegengelesen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.32-x64-setup.exe`.
+  `1298258f1ba406c370967f9567cb1de9eb9bd411a46e699cf1b8723a8ebd1ed1` (Größe und Prüfsumme im Laufprotokoll gegengelesen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.32-x64-setup.exe`.
 - **Versuch 1 bei Android war rot, Ursache nicht belegt:** nach dem Überinstallieren blieb das Deckblatt 120 s stehen, veröffentlicht wurde dabei nichts. Das Prüfskript schreibt nicht mit, wohin es tippt; Bild und Konsole
   waren aus der Sitzung nicht abrufbar. Startweg und `src/core` sind seit 0.1.31 unverändert. Im Browser nachgestellt (Web-Dateien der App-Pakete, ohne Hülle, Tresor vorhanden, Tipp gleich nach dem Start): von 0.1.31 auf 0.1.32
   4 von 42, von 0.1.32 auf 0.1.32 2 von 24, von 0.1.31 auf 0.1.31 0 von 38 Tipps landeten in der schwebenden SBKIM-Leiste, die kurz nach dem Start über „Zur Anmeldung“ erscheint. Kam der Tipp am Knopf an, erschien immer „Entsperren“, der Tresor blieb.
