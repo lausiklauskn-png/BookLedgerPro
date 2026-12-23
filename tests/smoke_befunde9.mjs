@@ -16,6 +16,7 @@ let pw;
 try { pw = require('playwright-core'); } catch { try { pw = require('playwright'); } catch { console.log('nicht lauffähig: playwright(-core) fehlt'); process.exit(2); } }
 const CHROMIUM = ['/opt/pw-browsers/chromium/chrome', '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', process.env.CHROMIUM].find((p) => p && existsSync(p));
 
+const FASSUNG = JSON.parse(await readFile(join(WURZEL, 'version.json'), 'utf8')).version;   // die Kopfzeile liest seit 0.1.28 version.json, nicht die Hülle
 let gruen = 0, rot = 0;
 const ok = (name, cond, info) => { if (cond) { gruen++; console.log('  ✓ ' + name); } else { rot++; console.log('  ✗ ROT: ' + name + (info ? '  — ' + info : '')); } };
 
@@ -257,7 +258,7 @@ for (const art of arten) for (const b of [1000, 640, 400]) {
     return { da: true, text: v.textContent, unter: rv.top >= rn.bottom - 2, rechts: Math.abs(rv.right - rn.right) <= 2, sichtbar: rv.width > 0 && rv.right <= innerWidth };
   });
   if (art === 'pwa') { ok(`pwa ${b} px: keine Versionsnummer im Kopf (Updates kommen über Pages)`, !kopf.da); await ctx.close(); continue; }
-  ok(`${art} ${b} px: „v0.1.1“ steht unter „BookLedgerPro“, rechtsbündig, im Bild`, kopf.da && kopf.text === 'v0.1.1' && kopf.unter && kopf.rechts && kopf.sichtbar, JSON.stringify(kopf));
+  ok(`${art} ${b} px: Fassung aus version.json steht unter „BookLedgerPro“, rechtsbündig, im Bild`, kopf.da && kopf.text === 'v' + FASSUNG && kopf.unter && kopf.rechts && kopf.sichtbar, JSON.stringify(kopf));
   await page.click('[data-kopf-version]');
   await page.waitForFunction(() => /aktuelle Version 0\.1\.3/.test((document.querySelector('[data-update-popover] [data-update-status]') || {}).textContent || ''), null, { timeout: 4000 }).catch(() => {});
   const pop = await page.evaluate(() => { const p = document.querySelector('[data-update-popover]'); if (!p) return null; const r = p.getBoundingClientRect();

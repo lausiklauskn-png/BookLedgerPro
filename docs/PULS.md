@@ -1,8 +1,34 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## 0.1.33 in Vorbereitung (23. Dezember 2026; nicht veröffentlicht, Entwurf #527)
+## In Vorbereitung: 0.1.34, 23. Dezember 2026 (nicht veröffentlicht; Zweig `claude/vorarbeit-0.1.34`, geleitet von der Hauptsitzung Workflow PDF Pro)
 
-Android Code 34, Windows gleich, `sw.js` v331. Lesekern-Pin auf Workflow PDF Pro 1.0.33 (main `66e0cf5`), Dateien unverändert.
+Android Code 35, Windows gleich, `sw.js` v332. **Nächste Schritte:** Nachprüfung der Maskenänderungen, Entwurf mit grüner CI, dann Merge und Veröffentlichung durch HS-WPP. `pro-pdf-rein` Fassung 10 und `TastenStreifen` nur, wenn Workflow PDF Pro 1.0.34 rechtzeitig da ist, sonst 0.1.35.
+
+**Was ist neu in 0.1.34 (Text für Klaus, alles seit 0.1.33):**
+- Impressum, Datenschutz, Haftungsausschluss und Lizenz stehen jetzt in den Einstellungen. Die Fußzeile ist weg, am Handy ist mehr Platz. Vor der Anmeldung gibt es eine kleine Zeile „Impressum · Datenschutz“.
+- Impressum und Datenschutz öffnen sich über der App. Der Tresor bleibt dabei offen, und es geht auch ohne Netz.
+- Der letzte Knopf einer Seite steht frei über der schwebenden Leiste und dem Mycel-Knopf.
+- Vor einer KI-Anfrage werden mehr Angaben verdeckt: Geburtstage neben einem bekannten Namen und hinter „Datum:“, ein zweiter Name vor einem Zeitraum oder Posten, Nachnamen, die wie eine Ware heißen, und Anschriften ohne Straßenwort („Dorf 7“).
+- Angebotsplaner: Auch bei unklaren und verworfenen Zeilen steht wieder der echte Name statt eines Platzhalters.
+- Die Dateien der Texterkennung werden nach einem Update nicht noch einmal geladen, wenn sie gleich geblieben sind.
+
+**Für 0.1.35 vorgemerkt:** der Netz-Code (Modul 23) gehört in den Tresor statt offen in den Speicher des Browsers, Vorgabe aus Sage · lange Belege (300 KB brauchen rund 12 s) · Vorlagennamen mit nicht gespeicherten Personen · Telefonnummer über zwei Zeilen.
+
+## Stand: 0.1.33 veröffentlicht, 23. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
+
+**BookLedgerPro 0.1.33** (Android Code 34, Windows gleich, `sw.js` v331), Inhalt #527, beide aus main `6bf1c9a`. Lesekern-Pin auf Workflow PDF Pro 1.0.33 (main `66e0cf5`), Dateien unverändert.
+- **Android:** Lauf 51271663001, Release `v0.1.33`, `BookLedgerPro-0.1.33.apk`, 106 094 893 B, SHA-256
+  `a7afda57a21436129f322374b7c89fba33e925cded32eac382bde86614e41a09` (bei GitHub gegengelesen, von HS-WPP ohne Anmeldung geladen und verglichen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.33.apk`.
+  Im Emulator (API 35) installiert, Tresor angelegt, dieselbe APK darüber installiert, Tresor noch da.
+- **Windows:** Lauf 51271666464, `BookLedgerPro-Windows-0.1.33-x64-setup.exe`, 118 320 182 B, SHA-256
+  `f74947875357d5d0a0c46b25a1b7a321bacdd59165c485d1d567d921bf7f999e` (Größe und Prüfsumme im Laufprotokoll gegengelesen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.33-x64-setup.exe`.
+- **Maske:** unabhängig geprüft und freigegeben (HS-WPP, 45 913 Texte gegen 0.1.32): kein üblicher Name neu lesbar, nichts neu gesperrt.
+- **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus den Sitzungen gesperrt, die Downloads dort wurden nur im Lauf nachgelesen.
+
+**Nicht erneut auslösen, nächste Fassung 0.1.34** – nur auf Klaus' neues Ja. Vorarbeit auf `claude/vorarbeit-0.1.34` (vier Maskenpunkte aus der Freigabe, Vorrat des Lesekerns nach Inhalt).
+**BookLedger Basic:** Entwurf #66 dort, Pin `6bf1c9a`, Merge durch HS-WPP bei grüner CI.
+**Kartendaten für die Marktplätze:** `docs/markt/0.1.33/`.
+
 **Was ist neu in 0.1.33 (Text für Klaus, alles seit 0.1.32):**
 - Die schwebende Leiste legt sich beim Start nicht mehr über „Zur Anmeldung“. Bis zum Entsperren steht sie unter dem Inhalt.
 - Nach dem Deckblatt und nach dem Entsperren beginnt die Seite wieder oben.
@@ -12,7 +38,7 @@ Android Code 34, Windows gleich, `sw.js` v331. Lesekern-Pin auf Workflow PDF Pro
 - Android: Geht die Bildschirmtastatur nach dem Antippen eines Feldes nicht auf, holt die App sie nach.
 - Android: Der Transparenzbericht unter „Recht & Doku“ lässt sich öffnen.
 - Was die Fassung 0.1.32 vor der KI verdeckt hat, bleibt verdeckt: Ihre Regeln laufen als Sicherheitsnetz mit.
-**Grenzen:** Namen ohne Anrede und ohne Beschriftung bleiben oft lesbar. „PENNY“ hinter „Empfänger:“ gilt als Markt, auch wenn eine Person so heißt. Beim Kind bleibt ein Geburtsdatum aus dem laufenden Jahr lesbar, mit Text dahinter auch eines aus dem Vorjahr. Zwei Namen nebeneinander in Großbuchstaben werden nur verdeckt, wenn in der Nähe etwas wie „Unterschrift“ oder „Mieter“ steht. Nicht am Gerät geprüft.
+**Grenzen:** Namen ohne Anrede und ohne Beschriftung bleiben oft lesbar. „PENNY“ hinter „Empfänger:“ gilt als Markt, auch wenn eine Person so heißt. Beim Kind bleibt ein Geburtsdatum aus dem laufenden Jahr lesbar, mit Text dahinter auch eines aus dem Vorjahr. Zwei Namen nebeneinander in Großbuchstaben werden nur verdeckt, wenn in der Nähe etwas wie „Unterschrift“ oder „Mieter“ steht. **Bekannte Grenze wie bisher:** Teilen sich Seiten eines PDFs ein gemeinsames Formular, können nach „Stapel prüfen“ im abgetrennten Beleg Reste weggelassener Seiten bleiben (Behebung in 0.1.34, `pro-pdf-rein` Fassung 10). Der Satz steht nicht im Release-Text bei GitHub. Nicht am Gerät geprüft.
 **Offen, nicht in 0.1.33 gebaut:** Vorlagennamen mit nicht gespeicherten Personen („Mooskamp-Schild“) · für 0.1.34: Belege mit 300 KB Text brauchen 12 s (Vorschlag: Namen im ganzen Text suchen, verdecken nur die ersten rund 30 000 Zeichen, gesendet werden höchstens 3000) · gemeinsame Erkennung fremder Sprachen (Familienakte) und Baustein für andere Sprachen (Workflow PDF Pro) · Telefonnummer über zwei Zeilen · „Kinder: Levke 07.09.2015, Yorick 03.02.2018“ und Geburtsdatum in der Zeile unter dem Kind · „DIPL.-ING. OKE KOCH“ ohne Anrede · „Text ändern“ am Ort. **Aus Workflow PDF Pro `76e711c` bis `98f4eb9` (Titel) nichts übernehmen**, dort fand HS-WPP zwei Fehler.
 
 ## Stand: 0.1.32 veröffentlicht, 23. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
