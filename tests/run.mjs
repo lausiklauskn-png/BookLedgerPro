@@ -7286,7 +7286,7 @@ await section('Eingebettete Apps (Klaus 2026-10-26): Patch, Pins, Helfer, Verdra
   ok('Brücke: nur eingebettet aktiv, Thema per message, Calculates Sprung-Haken → postMessage statt Navigation, Bereit-Meldung', /if \(window\.parent === window\) return;/.test(br) && /haken\("__wcSprungAbfangen", "__wcSprung"\)/.test(br) && /defineProperty\(window, name/.test(br) && /blp-uebernahme/.test(br) && /blp-bereit/.test(br) && /e\.origin !== ORIGIN\) return/.test(br));
   ok('Brücke: auch Needs\' Sprung-Haken (__wnSprungAbfangen/__wnSprung, D22) über dieselbe Funktion', /haken\("__wcSprungAbfangen", "__wcSprung"\)/.test(br) && /haken\("__wnSprungAbfangen", "__wnSprung"\)/.test(br) && /window\[flagge\] = true/.test(br));
   const th = _readSpore(new URL('../apps/blp-thema.css', import.meta.url), 'utf8');
-  ok('Thema-CSS: graphit/petrol je hell/dunkel, Installieren-Knopf der App im Rahmen weg', /data-blp-farbe="graphit"\]\[data-theme="light"\]/.test(th) && /data-blp-farbe="petrol"\]/.test(th) && /#installieren \{ display: none/.test(th));
+  ok('Thema-CSS: graphit/petrol je hell/dunkel, Installieren-Knopf der App im Rahmen weg', /data-blp-farbe="graphit"\]\[data-theme="light"\]/.test(th) && /data-blp-farbe="petrol"\]/.test(th) && /:is\(#installieren, #installieren-einstellungen\) \{ display: none/.test(th));
   const sw = _readSpore(new URL('../sw.js', import.meta.url), 'utf8');
   ok('sw.js: eigener App-Vorrat (bleibt), apps/ aus dem Vorrat, apps.js/eingebettet.js/HERKUNFT in der Schale', new RegExp("APPS_VORRAT = '" + APPS_VORRAT + "'").test(sw) && /BLEIBT = \[GETEILT_VORRAT, APPS_VORRAT[,\]]/.test(sw) && /url\.pathname\.includes\('\/apps\/'\)/.test(sw) && /\.\/src\/ui\/views\/apps\.js/.test(sw) && /\.\/src\/domain\/eingebettet\.js/.test(sw) && /\.\/apps\/HERKUNFT\.json/.test(sw));
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
@@ -8872,6 +8872,16 @@ await section('Stapel prüfen: nichts von weggelassenen Seiten im abgelegten Bel
   ok('bleibt doch etwas zurück, steht der Grund am Teil', (await stapelZerlegen(quelle, [[0]], L, {}, { grundVon: () => 'gemeinsam' }))[0].grund === 'gemeinsam');
   const ui = _readSpore(new URL('../src/ui/stapelPruefen.js', import.meta.url), 'utf8'), lesen = _readSpore(new URL('../src/ui/stapelLesen.js', import.meta.url), 'utf8');
   ok('der Baustein wird vor dem Zerlegen geladen, ein Rest wird gezeigt und am Beleg vermerkt', /const rein = await pdfReinLaden\(\);\s*return stapelZerlegen\([^;]*, rein\);/.test(lesen) && ui.includes('rest: pdfs[j].grund') && ui.includes('data-stapel-rest'));
+});
+
+await section('Rechtliches in den Einstellungen, keine Fußzeile (Klaus 23.12.2026)', async () => {
+  const lies = (p) => _readSpore(new URL('../' + p, import.meta.url), 'utf8');
+  const { RECHTSSEITEN } = await import('../src/ui/rechtliches.js');
+  const { LAUFZEIT_DATEIEN } = await import('../tools/native/prepare-web.mjs').catch(() => ({ LAUFZEIT_DATEIEN: null }));   // BookLedger Basic hat kein App-Paket
+  const dateien = [...new Set(Object.values(RECHTSSEITEN).map((x) => (x.seite || x.text).split('#')[0].slice(2)))], sw = lies('sw.js');
+  ok('index.html ohne Fußzeile, Sprungmarke für den Haftungsausschluss da', !/<footer|fp-badge|fp-copy/.test(lies('index.html')) && /id="haftungsausschluss"/.test(lies('impressum.html')));
+  ok('Impressum, Datenschutz, Lizenz und Sicherheit liegen im Vorrat und im App-Paket', dateien.length === 4 && dateien.every((d) => sw.includes(`'./${d}'`) && (!LAUFZEIT_DATEIEN || LAUFZEIT_DATEIEN.includes(d))), dateien.join());
+  ok('Einstellungen enden mit „Rechtliches“; Anmeldung und Deckblatt tragen die kleine Zeile', /backupEinstellungen\(\),\s*(?:\/\/[^\n]*\s*)?rechtlichesAbschnitt\(\),\s*\]\);/.test(lies('src/ui/shell.js')) && /rechtlicheZeile\(\)/.test(lies('src/ui/lock.js')) && /rechtlicheZeile\(\)/.test(lies('src/ui/intro.js')));
 });
 
 console.log(`\n— ${passed} bestanden, ${failed} fehlgeschlagen —`);

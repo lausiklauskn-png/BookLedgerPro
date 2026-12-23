@@ -1,5 +1,10 @@
 # Sitzungs-Log
 
+## 2026-12-23 (Vormittag) — Rechtliches in den Einstellungen statt in der Fußzeile (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Klaus' Entscheidung für alle Apps umgesetzt: Fußzeile weg, Abschnitt „Rechtliches“ unten in den Einstellungen, kleine Zeile vor der Anmeldung, Rahmen über der App statt Seitenwechsel; Angebotsplaner und Bedarfsanalyse über die Brücke. Platz am Seitenende nachgezogen, sonst lag der letzte Knopf unter dem Mycel-Knopf.
+**Stand:** `run.mjs` 3700/0 · `smoke_rechtliches` 28 · 13 neue Gegenproben · Fotos `docs/design/rechtliches-2026-12-23/`. **Nächstes:** nach dem Maskenergebnis in `claude/vorarbeit-0.1.34` zusammenführen; Basic mit dem normalen Nachzug. **Offene Grenzen:** nichts am Gerät geprüft; E-Mail-Verweis im Rahmen in den nativen Hüllen nicht geprüft.
+
 ## 2026-12-23 (Morgen) — Vorarbeit 0.1.34: Maskenpunkte aus der Freigabe von 0.1.33, Vorrat des Lesekerns (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Geburtstage hinter „Datum:“, Nachnamen wie Waren, Posten neben Namen, Leerzeichen und Tabulatoren im Wechsel; Vorrat des Lesekerns nach Inhalt benannt, vorhandener Vorrat zieht um. Jahreswechsel, falsch gestellte Uhr, Spalten und Rückweg geprüft. Angebotsplaner: „unklar“ und verworfene Zeilen zeigen die echten Angaben statt Platzhalter.

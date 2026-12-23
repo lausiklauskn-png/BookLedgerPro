@@ -61,7 +61,7 @@ try {
   for (const x of await p.$$('form.lock-form input[type=password]:visible')) await x.fill(PW);
   l = await lesen('[data-recht=datenschutz]'); ok('Ersteinrichtung: Datenschutz öffnet sich, die Eingabe bleibt stehen', /Was diese App nicht tut/.test(l.text) && await zu() && await p.locator('form.lock-form input[type=password]').first().inputValue() === PW);
   await p.click('form.lock-form button[type=submit]'); await p.waitForFunction(() => /Shamir/.test(document.body.innerText), null, { timeout: 60000 });
-  await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(async () => !!(await caches.match('./src/ui/shell.js')), null, { timeout: 60000 });
+  await p.evaluate(() => navigator.serviceWorker.ready); for (let i = 0; i < 120 && !(await p.evaluate(async () => !!(await caches.match('./src/ui/shell.js')))); i++) await p.waitForTimeout(500);
   await p.goto(url); await p.getByRole('button', { name: 'Zur Anmeldung' }).tap(); await p.waitForSelector('form.lock-form'); await zeile('Anmeldung'); await foto('3-anmeldung');
   await p.fill('form.lock-form input[type=password]', PW); await p.click('form.lock-form button[type=submit]'); await p.waitForSelector('.app-header', { timeout: 60000 }); await p.waitForTimeout(800);
 

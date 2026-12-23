@@ -67,6 +67,10 @@ eigenen Fenstern, gleicher Ursprung), Offline-Vorrat aus HERKUNFT.json. Reine He
 - Needs → Calculate (Bedarfsanalyse als Angebot) ist nicht gebaut (braucht ein Lesen in Calculate — dort pflegen).
 - Die native BLP-App (später) bekommt die Kopien im Paket und einen eigenen Datenbestand; Austausch dann per Sicherung.
 
+## Impressum und Datenschutz (23.12.2026)
+
+Die Fußzeile der Apps ist in BookLedgerPro ausgeblendet (`apps/blp-thema.css`), die Brücke hängt „Rechtliches“ unten an deren Einstellungen, auch im eigenen Fenster. Bekommen die Apps selbst diesen Abschnitt, entfällt Punkt 6 der Brücke beim nächsten Nachzug.
+
 ## KI im Angebotsplaner (22.12.2026)
 
 „Mit KI lesen“ und „Zuordnung mit KI“ gehen vorher durch die Maske von BookLedgerPro mit allen Kunden, Mitarbeitern und Hand-Listen
