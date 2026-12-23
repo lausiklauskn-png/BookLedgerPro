@@ -21,6 +21,12 @@ public class MainActivity extends BridgeActivity {
     // eine zweite Kopie reicht die Anfrage an die laufende weiter und schließt sich, bevor ihre Seite etwas tut.
     private static java.lang.ref.WeakReference<MainActivity> laufend = new java.lang.ref.WeakReference<>(null);
     private boolean weiterleiter;
+    private de.familyprojekt.fenster.TastaturHilfe tastaturHilfe;
+
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (tastaturHilfe != null) tastaturHilfe.beruehrt(e);   // sieht nur zu, verändert den Tipp nicht
+        return super.dispatchTouchEvent(e);
+    }
 
     @Override public void onCreate(Bundle state) {
         MainActivity andere = laufend.get();
@@ -95,6 +101,7 @@ public class MainActivity extends BridgeActivity {
                 return true;
             }
         });
+        tastaturHilfe = new de.familyprojekt.fenster.TastaturHilfe(this, bridge.getWebView());   // Tastatur geht nach dem Antippen selten nicht auf (Baustein aus Workflow PDF Pro)
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
                 if (bridge == null) { moveTaskToBack(true); return; }

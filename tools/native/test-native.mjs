@@ -33,9 +33,12 @@ ok('indexAnpassen wirft ohne Anker (nicht raten)', wirft);
 wirft = false; try { indexAnpassen(ANKER + ANKER, 'x'); } catch { wirft = true; }
 ok('indexAnpassen wirft bei doppeltem Anker', wirft);
 { const pin = JSON.parse(lies('native/fenster-herkunft.json')), pfade = Object.keys(pin.dateien);
-  ok('FensterRaender: byte-gleich mit dem Pin (Workflow PDF Pro)', pfade.length === 2 && /^[0-9a-f]{40}$/.test(pin.commit) && pfade.every((p) => sha(lies(p)) === pin.dateien[p]));
+  ok('FensterRaender und TastaturHilfe: byte-gleich mit dem Pin (Workflow PDF Pro)', pfade.length === 4 && pfade.filter((p) => /TastaturHilfe(?:Test)?\.java$/.test(p)).length === 2 && /^[0-9a-f]{40}$/.test(pin.commit) && pfade.every((p) => sha(lies(p)) === pin.dateien[p]));
   const main = lies('android/app/src/main/java/de/familyprojekt/bookledgerpro/MainActivity.java').toString('utf8'), sb = JSON.parse(lies('capacitor.config.json')).plugins.SystemBars;
-  ok('nur EIN Weg setzt den Abstand: FensterRaender nach super.onCreate, Capacitors eigener aus', /super\.onCreate\(state\);\s*de\.familyprojekt\.fenster\.FensterRaender\.anInhalt\(this\);/.test(main) && sb && sb.insetsHandling === 'disable'); }
+  ok('nur EIN Weg setzt den Abstand: FensterRaender nach super.onCreate, Capacitors eigener aus', /super\.onCreate\(state\);\s*de\.familyprojekt\.fenster\.FensterRaender\.anInhalt\(this\);/.test(main) && sb && sb.insetsHandling === 'disable');
+  ok('Tastatur-Hilfe: sieht jeden Tipp, gibt ihn unverändert weiter und entsteht erst mit der fertigen WebView',
+    /dispatchTouchEvent\(android\.view\.MotionEvent e\) \{\s*if \(tastaturHilfe != null\) tastaturHilfe\.beruehrt\(e\);[^\n]*\s*return super\.dispatchTouchEvent\(e\);/.test(main)
+    && main.indexOf('new de.familyprojekt.fenster.TastaturHilfe(this, bridge.getWebView())') > main.indexOf('bridge.setWebViewClient(')); }
 { const quelle = readFileSync(join(root, 'index.html'), 'utf8'), aus = indexAnpassen(quelle, 'x'); const vp = (h) => (h.match(/<meta name="viewport" content="([^"]*)"/) || [])[1];
   ok('App: ohne viewport-fit=cover (die Hülle hält die Seite aus den Systemleisten); die Web-App behält es', vp(aus) === 'width=device-width, initial-scale=1' && /viewport-fit=cover/.test(vp(quelle)), vp(aus)); }
 const beleg = await prepareWeb();

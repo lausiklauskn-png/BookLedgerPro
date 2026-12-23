@@ -2,17 +2,18 @@
 
 ## 0.1.33 in Vorbereitung (23. Dezember 2026; nicht veröffentlicht, Entwurf #527)
 
-Android Code 34, Windows gleich, `sw.js` v331. **Wartet auf** Workflow PDF Pro 1.0.33 auf main (Lesekern-Pin).
+Android Code 34, Windows gleich, `sw.js` v331. Lesekern-Pin auf Workflow PDF Pro 1.0.33 (main `66e0cf5`), Dateien unverändert.
 **Was ist neu in 0.1.33 (Text für Klaus, alles seit 0.1.32):**
 - Die schwebende Leiste legt sich beim Start nicht mehr über „Zur Anmeldung“. Bis zum Entsperren steht sie unter dem Inhalt.
 - Nach dem Deckblatt und nach dem Entsperren beginnt die Seite wieder oben.
 - Vor einer KI-Anfrage werden mehr Angaben verdeckt: die zweite Person hinter einem Schrägstrich, zwei Unterschriften nebeneinander in Großbuchstaben, Namen und Straßen in Dateinamen, Geburtsdaten von Kindern und weitere Schreibweisen von Telefonnummern.
 - Angebotsplaner: Mengen wie „10000 Aufkleber“ oder „2 Stück“ bleiben für die KI lesbar.
 - Angebotsplaner und Bedarfsanalyse: Der Knopf für Hell und Dunkel hat wieder ein Zeichen, der leere Knopf darüber ist weg.
+- Android: Geht die Bildschirmtastatur nach dem Antippen eines Feldes nicht auf, holt die App sie nach.
 - Android: Der Transparenzbericht unter „Recht & Doku“ lässt sich öffnen.
 - Was die Fassung 0.1.32 vor der KI verdeckt hat, bleibt verdeckt: Ihre Regeln laufen als Sicherheitsnetz mit.
 **Grenzen:** Namen ohne Anrede und ohne Beschriftung bleiben oft lesbar. „PENNY“ hinter „Empfänger:“ gilt als Markt, auch wenn eine Person so heißt. Beim Kind bleibt ein Geburtsdatum aus dem laufenden Jahr lesbar, mit Text dahinter auch eines aus dem Vorjahr. Zwei Namen nebeneinander in Großbuchstaben werden nur verdeckt, wenn in der Nähe etwas wie „Unterschrift“ oder „Mieter“ steht. Nicht am Gerät geprüft.
-**Offen, nicht in 0.1.33 gebaut:** Lesekern-Pin auf Workflow-PDF-Pro-main · Vorlagennamen mit nicht gespeicherten Personen („Mooskamp-Schild“) · für 0.1.34: Belege mit 300 KB Text brauchen 12 s (Vorschlag: Namen im ganzen Text suchen, verdecken nur die ersten rund 30 000 Zeichen, gesendet werden höchstens 3000) · gemeinsame Erkennung fremder Sprachen (Familienakte) und Baustein für andere Sprachen (Workflow PDF Pro) · Telefonnummer über zwei Zeilen · „Kinder: Levke 07.09.2015, Yorick 03.02.2018“ und Geburtsdatum in der Zeile unter dem Kind · „DIPL.-ING. OKE KOCH“ ohne Anrede · „Text ändern“ am Ort. **Aus Workflow PDF Pro `76e711c` bis `98f4eb9` (Titel) nichts übernehmen**, dort fand HS-WPP zwei Fehler.
+**Offen, nicht in 0.1.33 gebaut:** Vorlagennamen mit nicht gespeicherten Personen („Mooskamp-Schild“) · für 0.1.34: Belege mit 300 KB Text brauchen 12 s (Vorschlag: Namen im ganzen Text suchen, verdecken nur die ersten rund 30 000 Zeichen, gesendet werden höchstens 3000) · gemeinsame Erkennung fremder Sprachen (Familienakte) und Baustein für andere Sprachen (Workflow PDF Pro) · Telefonnummer über zwei Zeilen · „Kinder: Levke 07.09.2015, Yorick 03.02.2018“ und Geburtsdatum in der Zeile unter dem Kind · „DIPL.-ING. OKE KOCH“ ohne Anrede · „Text ändern“ am Ort. **Aus Workflow PDF Pro `76e711c` bis `98f4eb9` (Titel) nichts übernehmen**, dort fand HS-WPP zwei Fehler.
 
 ## Stand: 0.1.32 veröffentlicht, 23. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
