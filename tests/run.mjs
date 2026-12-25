@@ -2750,6 +2750,8 @@ await section('Belegsuche: Alltagswörter, klare und beiläufige Treffer (Klaus 
     ok(`„${q}“: Bescheinigung klar, Gehaltsabrechnung nur beiläufig, Autorechnung nie`, st(au, q) === 2 && st(gehalt, q) === 0 && st(gehaltScan, q) === 0 && st(auto, q) === null, JSON.stringify([st(au, q), st(gehalt, q), st(gehaltScan, q), st(auto, q)]));
   }
   ok('Alltagswort genügt; fehlt ein anderes Wort, eine halbe Stufe weiter hinten', st(au, 'Krankschreibung vom Hausarzt') === 1.5 && st(au, 'Krankschreibung 2.3.2026') === 2);
+  const tuev = vorbereitet('Scan_0044.pdf', 'Prüfbericht HU / AU, Fahrzeug bestanden, Plakette zugeteilt');
+  ok('„HU / AU“ im Prüfbericht ist keine Krankschreibung, aber der TÜV-Bericht', st(tuev, 'Krankschreibung') === null && st(tuev, 'AU') === null && st(tuev, 'HU AU') === 2 && st(tuev, 'TÜV') === 2 && st(vorbereitet('Scan_0045.pdf', 'AU bis 06.03.2026, Gemeinschaftspraxis'), 'Krankschreibung') === 0);
   ok('Beiwerk der Frage ist nie Pflicht: „ich suche die Rechnung vom Autohaus“', st(auto, 'ich suche die Rechnung vom Autohaus') === 2 && st(auto, 'Autohaus') === 3);
   ok('nur Beiwerk: dann zählt es doch', JSON.stringify(suchwoerter('was ist das')) === JSON.stringify(['was', 'ist', 'das']));
   const tief = vorbereitet('Rechnung 7.pdf', 'Sammelrechnung Haushalt. ' + 'Posten ohne Belang. '.repeat(30) + 'Zahnbürste 2,99');
