@@ -1736,7 +1736,7 @@ let _vektoren = new Map();   // id → { zerlegung, anzahl, stuecke }
 let _embedder = null;
 let _bedeutungZustand = { stand: 'aus', text: '' };   // aus | laedt | ordnet | bereit | fehler
 let _ordnetLauf = 0;
-let _letzteTreffer = [];
+let _letzteTreffer = [], _letzteFrage = '';   // fertig gesuchte Treffer und die Frage dazu
 let _ordnet = false;         // ein Einordnen läuft (auf Tipp oder still)
 let _vorbereitet = new Map();   // id → { name, text, v } (Vergleichsform für die Wortsuche, einmal gerechnet)
 const _ohneErfolg = new Set();   // Belege, die sich nicht einordnen ließen: in dieser Sitzung nicht noch einmal versuchen
@@ -1901,7 +1901,7 @@ async function bedeutungStarten(belege) {
 /** Erst stehen die Wort-Treffer da, dann kommt immer auch die Bedeutung dazu – egal, was die Wörter fanden (Klaus 2026-12-25). */
 async function sucheAusfuehren(frage, ziel) {
   const nr = ++_suchNr, gilt = () => nr === _suchNr, f = suchFrage(frage), atmen = takt();
-  if (!frage.trim()) { _letzteTreffer = []; ziel._stand = ''; ziel.replaceChildren(); return; }
+  if (!frage.trim()) { _letzteTreffer = []; _letzteFrage = ''; ziel._stand = ''; ziel.replaceChildren(); return; }
   const s = getSettings();
   // Frisch lesen: nach dem Einordnen im Hintergrund tragen die Belege neue Zählwerte (vektorAnzahl), ohne Neuzeichnen.
   const belege = await listBelege();
@@ -1952,7 +1952,7 @@ async function sucheAusfuehren(frage, ziel) {
   }
   if (!gilt()) return;
   const alle = kombiniere(treffer, bedeutung, { schwach });
-  _letzteTreffer = alle;
+  _letzteTreffer = alle; _letzteFrage = frage.trim();
   await trefferZeigen(ziel, alle, { gilt, schwach, anbieten: s.bedeutungssuche !== 'an' && brauchtBedeutung(f) });
   if (gilt() && typeof window !== 'undefined') window.__blpSuche = { frage, woerter: f.woerter, wort: treffer.length, bedeutung: bedeutung.length, schwach, treffer: alle.map((x) => ({ id: x.id, typ: x.typ, art: x.art, naehe: x.naehe })) };
 }
@@ -2056,6 +2056,10 @@ function belegSuche(_belege) {
 async function frageAnBelege(frage, ziel) {
   const f = String(frage || '').trim();
   if (!f) { alert(t('docs.frage.leer')); return; }
+  ziel.replaceChildren();   // die Vorschau der vorigen Frage weg, bevor gerechnet wird – sonst ließe sie sich noch senden
+  // Nur Belege zu DIESER Frage: rechnet die Suche noch (oder wurde eben weitergetippt), erst zu Ende suchen – nie die Treffer der vorigen nehmen
+  for (let i = 0; i < 4 && _letzteFrage !== f && _neuSuchen; i++) { _frage = frage; await _neuSuchen(); }
+  if (_letzteFrage !== f) return;
   const kand = belegeFuerFrage(_letzteTreffer);
   if (!kand.length) { alert(t('docs.frage.keineBelege')); return; }
   const alle = await listBelege();

@@ -572,7 +572,7 @@ Schwellen sind gewählt, nicht an echten Belegen gemessen.
 - **Nie ungefragt laden:** fehlt das Modell (`modellVorhanden` in `embed.js`), sagt es die Zeile und bietet „Modell laden (118 MB)“ an. Solange die Bedeutung aus ist, steht unter jeder Suche „Auch nach Bedeutung suchen?“.
 - **Bedienbar bleiben:** Wort-Treffer zuerst, dann die Bedeutung; nichts wird umgeordnet, solange ein Finger auf der Liste liegt; 40 Zeilen auf einmal; `takt()` gibt nach 24 ms ab. `fileAllMeta` liest in Stücken zu 16 (vorher alle Bytes aller Belege auf einmal).
   `setBelegVektoren` schreibt über `fileAendern` in einem Zug: **wer still neben der Person schreibt, nimmt diesen Weg**, sonst geht eine gleichzeitige Änderung am Beleg verloren.
-- Proben `tests/smoke_suche_wahl.mjs` (A–D, F; mit `MODELL=<Ordner>` Teil E am echten Modell), Gegenprobe `tests/gegenprobe_suche_wahl.mjs` 19, CI-Job `belegsuche`. Grenzen: ohne Wortliste liegt ein einzelnes Alltagswort nicht sicher vorn (das Modell trennt da schlecht);
+- Proben `tests/smoke_suche_wahl.mjs` (A–D, F; mit `MODELL=<Ordner>` Teil E am echten Modell), `tests/smoke_frage_auswahl.mjs` (Frage an die Belege: Höchstzahl 5, Verdecktes je Beleg wie 0.1.34, Vorschau zuerst), Gegenprobe `tests/gegenprobe_suche_wahl.mjs` 23, CI-Job `belegsuche`. Grenzen: ohne Wortliste liegt ein einzelnes Alltagswort nicht sicher vorn (das Modell trennt da schlecht);
   Angebotsplaner merkt sich „Bedeutung an“ weiter nicht (Änderung gehört ins Repo Workflow-Calculate). Nicht am Gerät.
 
 ## 🤖 Frage an die Belege (Klaus 2026-10-26, A3: „Punkt 3 auch genehmigt“)

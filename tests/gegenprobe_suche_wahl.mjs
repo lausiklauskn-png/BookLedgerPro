@@ -26,6 +26,10 @@ const FAELLE = [
   ['springt unter dem Finger', D, "while (ziel._unten) {", 'while (false) {', 'D', 'mit dem Finger auf der Liste'],
   ['stilles Einordnen nimmt eine Änderung zurück', 'src/domain/documents.js', 'const vektorDaten = await encryptBytesWithKey(key(), enc.encode(JSON.stringify(liste)));', "const alt = await fileGet(id); alt.vektorDaten = await encryptBytesWithKey(key(), enc.encode(JSON.stringify(liste))); alt.vektorAnzahl = liste.length; alt.vektorZerlegung = zerlegung; await filePut(alt); return { id, vektorAnzahl: liste.length, vektorZerlegung: zerlegung }; const vektorDaten = 0;", 'C', 'eine Änderung am Beleg'],
   ['Belegliste ohne eigene Ebene: 500 Zeilen werden neu gemalt', 'assets/app.css', '.beleg-liste-karte:not([data-menue-offen]) { will-change: transform; }', '', 'D', '506 Belege'],
+  ['Frage: mehr als fünf Belege gehen hinaus', B, 'export const FRAGE_BELEGE_MAX = 5;', 'export const FRAGE_BELEGE_MAX = 9;', 'frage', 'höchstens 5 Belege'],
+  ['Frage: Belege der vorigen Suche', D, "for (let i = 0; i < 4 && _letzteFrage !== f && _neuSuchen; i++) { _frage = frage; await _neuSuchen(); }\n  if (_letzteFrage !== f) return;", '', 'frage', 'gehören zur neuen Frage'],
+  ['Frage: alte Vorschau bleibt sendbar', D, 'ziel.replaceChildren();   // die Vorschau der vorigen Frage weg', '// die Vorschau der vorigen Frage weg', 'frage', 'Vorschau zeigt genau sie'],
+  ['Frage: alter Stand, Bedeutung vor klaren Treffern', B, '...wort.filter((y) => y.stufe >= KLAR), ...bed', '...bed', 'run', 'ein klarer Worttreffer ist dabei'],
   ['rechnet am Stück', D, 'if (performance.now() - seit > 24)', 'if (false)', 'D', '506 Belege'],
 ];
 async function kopie(f) {
@@ -41,7 +45,7 @@ async function reihe() {
   for (let f; (f = liste.shift());) {
     let ziel; try { ziel = await kopie(f); } catch (e) { schlecht++; console.log('TOTER ANKER     ' + f[0] + ' — ' + e.message); continue; }
     if (process.env.NUR_ANKER) { gut++; await rm(ziel, { recursive: true, force: true }); continue; }
-    const aus = await laufen(f[4] === 'run' ? [join(ziel, 'tests/run.mjs')] : [join(ziel, 'tests/smoke_suche_wahl.mjs')], { BLP_WURZEL: ziel, TEIL: f[4] });
+    const aus = await laufen(f[4] === 'run' ? [join(ziel, 'tests/run.mjs')] : f[4] === 'frage' ? [join(ziel, 'tests/smoke_frage_auswahl.mjs')] : [join(ziel, 'tests/smoke_suche_wahl.mjs')], { BLP_WURZEL: ziel, TEIL: f[4] });
     await rm(ziel, { recursive: true, force: true });
     const rote = aus.split('\n').filter((z) => /✗/.test(z)), da = rote.some((z) => z.includes(f[5]));
     if (da) gut++; else schlecht++;
