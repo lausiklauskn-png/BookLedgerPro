@@ -138,7 +138,10 @@ export async function bedeutungBereit({ onProgress } = {}) {
 /** Beim Start der App: Ablage anbinden (nur APK), Hintergrund-Freigabe, Bedeutungsmodell aus der Ablage, „Weiter“ nach Neustart. */
 export function spracherkennungStart(g = globalThis) {
   nativ = nativAndroid(g);
-  if (nativ) BEDEUTUNG_ABLAGE.bereit = bedeutungBereit;
+  if (nativ) {
+    BEDEUTUNG_ABLAGE.bereit = bedeutungBereit;
+    BEDEUTUNG_ABLAGE.vorhanden = async () => { await stand(); return !!ab.gewaehlt && (await vorhanden(nativ, paket('bedeutung'))) === 'ja'; };
+  }
   try { freigebenImHintergrund(g.document); } catch { /* ohne DOM */ }
   try { const w = weiterNachStart({ schluessel: WEITER_SCHLUESSEL }); if (w && w.wo === 'testfeld') T.offen = true; } catch { /* privat */ }
   standEinmal();

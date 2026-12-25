@@ -182,6 +182,7 @@ const CORE_ASSETS = [
   './src/ai/extract.js',
   './src/vendor/sortierkern/erkennen.js',
   './src/vendor/sortierkern/kategorien.js',
+  './src/vendor/alltagswoerter/alltagswoerter.js',
   './src/ai/categorize.js',
   './src/ai/kontoModell.js',
   './src/ai/kontoModellDaten.js',

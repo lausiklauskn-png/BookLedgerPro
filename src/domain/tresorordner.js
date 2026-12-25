@@ -4,7 +4,7 @@
 // Web-App darüber wissen muss: Fächer, Format der automatischen Sicherung, wann sie fällig ist, Suche über die
 // Inhaltsverzeichnisse (Wortsuche wie bei den Belegen).
 
-import { normalisieren, suchwoerter, wortTreffer, ausschnitt } from './belegsuche.js';
+import { normalisieren, suchFrage, frageTreffer, vorbereitet, ausschnitt } from './belegsuche.js';
 import { htmlZuText } from './mailEml.js';
 
 /** Fächer in der Reihenfolge der Anzeige; `eigen` = BookLedgerPro schreibt, `eingang` = Übergabefach an BookLedgerPro. */
@@ -89,19 +89,20 @@ export function eintragSuchtext(e) {
 }
 
 /**
- * Wortsuche über die Einträge aller Fächer (UND über alle Wörter, Umlaute/Daten normalisiert wie bei den Belegen).
+ * Wortsuche über die Einträge aller Fächer (UND über alle Wörter, Beiwerk und Alltagswörter wie bei den Belegen).
  * @param {{fach:string, eintraege:object[]}[]} faecher
  * @returns {{fach:string, eintrag:object, ausschnitt:string}[]} neueste zuerst
  */
 export function eintraegeSuchen(faecher, frage) {
-  const woerter = suchwoerter(frage);
+  const f0 = suchFrage(frage), leer = !f0.woerter.length && !f0.gruppen.length;
   const aus = [];
   for (const f of faecher || []) for (const e of f.eintraege || []) {
     if (imPapierkorb(e)) continue;
-    const text = eintragSuchtext(e);
-    if (!woerter.length || wortTreffer(text, woerter)) aus.push({ fach: f.fach, eintrag: e, ausschnitt: woerter.length ? ausschnitt(text, woerter) : (e.auszug || '') });
+    const text = eintragSuchtext(e), treffer = leer ? null : frageTreffer(vorbereitet(e.name, text), f0);
+    if (leer || treffer) aus.push({ fach: f.fach, eintrag: e, ausschnitt: leer ? (e.auszug || '') : ausschnitt(text, f0.fund), stufe: treffer ? treffer.stufe : 0 });
   }
-  return aus.sort((a, b) => (b.eintrag.datum || 0) - (a.eintrag.datum || 0));
+  // nach Alltagswörtern: das Papier selbst vor einem, das es nur erwähnt; sonst neueste zuerst
+  return aus.sort((a, b) => (f0.gruppen.length ? b.stufe - a.stufe : 0) || (b.eintrag.datum || 0) - (a.eintrag.datum || 0));
 }
 
 /** Für die Bedeutungssuche: ein Text je Eintrag (Name + Auszug), normalisiert gekürzt. */

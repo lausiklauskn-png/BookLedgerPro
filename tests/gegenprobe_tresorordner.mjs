@@ -14,7 +14,7 @@ const FAELLE = [
   ['Übernehmen setzt keine Marke', 'src/ui/views/tresorordner.js', '  await b.markieren(fach, e.id);\n', '', 'Übernehmen: Datei gelesen'],
   ['Fremde App-Dateien bekommen „Übernehmen“', 'src/domain/tresorordner.js', "return !!(e && e.verschluesselung === 'fpt1');", 'return !!e;', 'fremdes Fach'],
   ['Ansicht auch ohne Brücke', 'src/ui/views/tresorordner.js', 'export function tresorordnerVerfuegbar() { return !!brueckeVon(); }', 'export function tresorordnerVerfuegbar() { return true; }', 'ohne Android-Brücke'],
-  ['Wortsuche ohne Umlaut-Faltung', 'src/domain/tresorordner.js', 'if (!woerter.length || wortTreffer(text, woerter))', 'if (!woerter.length || text.toLowerCase().includes(woerter[0]))', 'Wortsuche über alle Fächer'],
+  ['Wortsuche ohne Umlaut-Faltung', 'src/domain/tresorordner.js', 'if (leer || treffer)', 'if (leer || text.toLowerCase().includes(f0.woerter[0]))', 'Wortsuche über alle Fächer'],
   ['Einspielen tut nichts', 'src/ui/views/tresorordner.js', "const r = await importSnapshot(s, mitEinstellungen ? 'replace' : 'merge');", 'const r = { records: 0, files: 0 };', 'Einspielen (ergänzen)'],
   ['Bedeutungssuche nimmt jeden Eintrag', 'src/ui/views/tresorordner.js', 'return aus.filter((x) => x.naehe >= 0.8).slice(0, 12);', 'return aus.slice(0, 12);', 'Bedeutungssuche'],
   ['Belege ohne Doppel-Schutz', 'src/core/tresorBelege.js', "if (da.has(sha)) { schon++; continue; }", '', 'nur einmal'],

@@ -171,12 +171,38 @@ export async function fileDel(id) {
   return wrap((await tx(STORES.FILES, 'readwrite')).delete(id));
 }
 export async function fileAllMeta() {
-  // Belege können groß sein; für Listen nur Metadaten zurückgeben.
-  const all = await wrap((await tx(STORES.FILES, 'readonly')).getAll());
+  // Belege können groß sein; für Listen nur Metadaten zurückgeben. Gelesen wird in kleinen Stücken: alle Bytes auf einmal
+  // hielten bei hunderten Belegen die Oberfläche an und lagen zusammen im Speicher.
   // pruefDaten/kiDaten (verschlüsselter Prüfbericht und Vermerk) und originalDaten (das
   // verschlüsselte Originalfoto eines Scans) gehören wie data nicht in die Liste.
   // textDaten/vektorDaten (verschlüsselter Belegtext und seine Bedeutungs-Vektoren, Klaus 2026-10-26) ebenso.
-  return all.map(({ data, pruefDaten, kiDaten, originalDaten, textDaten, vektorDaten, positionenDaten, ...meta }) => meta);
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const store = db.transaction(STORES.FILES, 'readonly').objectStore(STORES.FILES), out = [];
+    const naechste = (ab) => {
+      const r = store.getAll(ab === null ? null : IDBKeyRange.lowerBound(ab, true), 16);
+      r.onerror = () => reject(r.error);
+      r.onsuccess = () => {
+        const teil = r.result; for (const satz of teil) out.push(ohneInhalt(satz));
+        if (teil.length < 16) resolve(out); else naechste(teil[teil.length - 1].id);
+      };
+    };
+    naechste(null);
+  });
+}
+// data, Prüfbericht, KI-Vermerk, Originalfoto, Belegtext, Vektoren und Positionen bleiben aus der Liste
+const ohneInhalt = ({ data, pruefDaten, kiDaten, originalDaten, textDaten, vektorDaten, positionenDaten, ...meta }) => meta;
+/** Einen Beleg in EINEM Zug lesen, ändern und schreiben: was andere gerade daran ändern, geht nicht verloren. fn setzt nur Eigenes; false = nicht schreiben. */
+export async function fileAendern(id, fn, expectedDb = getActiveDbName()) {
+  const db = await openDb();
+  if (db.name !== expectedDb || getActiveDbName() !== expectedDb) throw new Error('Der aktive Mandant hat gewechselt.');
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORES.FILES, 'readwrite'), store = transaction.objectStore(STORES.FILES);
+    let aus = null; const r = store.get(id);
+    transaction.oncomplete = () => { if (aus) geaendert(); resolve(aus); };
+    transaction.onabort = () => reject(transaction.error || new Error('Beleg konnte nicht gespeichert werden'));
+    r.onsuccess = () => { if (r.result && fn(r.result) !== false) { aus = r.result; store.put(aus); } };
+  });
 }
 
 /** Exportiert den kompletten Datenbestand (für Backup). */
