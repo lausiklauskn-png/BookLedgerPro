@@ -9,7 +9,6 @@ import { createHash } from 'node:crypto';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { stripTypeScriptTypes } from 'node:module';
 
 const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ZIEL = join(WURZEL, 'src/vendor/alltagswoerter');
@@ -23,6 +22,7 @@ if (process.argv.includes('--pruefen')) {
   console.log(falsch.length ? 'Alltagswörter weichen vom Pin ab: ' + falsch.join(', ') : `Alltagswörter passen zum Pin (${pin.commit.slice(0, 7)})`);
   process.exit(falsch.length ? 1 : 0);
 }
+const { stripTypeScriptTypes } = await import('node:module');   // erst hier: das Prüfen läuft auch mit Node 20, das Nachziehen braucht Node 22
 const quelle = resolve(arg('--quelle') || '../Meine-Familienakte');
 const git = (...a) => execFileSync('git', ['-C', quelle, ...a]);
 const commit = git('rev-parse', (arg('--commit') || 'HEAD') + '^{commit}').toString().trim();
