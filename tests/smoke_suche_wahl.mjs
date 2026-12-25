@@ -95,9 +95,10 @@ await probe('Belegsuche mit Wahl', KOPF, SEITE, async ({ page, ok, start }) => {
     let weg = false; for (let i = 0; i < 80 && !weg; i++) { weg = !(await offen()); await page.waitForTimeout(100); }
     ok('ein neuer Beleg kommt von selbst dazu', weg, await zustand());
     // Beim Tippen ruht es
-    await page.evaluate(async () => { for (let i = 0; i < 6; i++) await window.__p.neu('Post ' + i + '.pdf', 'Brief ' + i + ' über Wartung am Aufzug.'); });
-    await oeffnen(); const vor = await page.evaluate(() => __emb.abschnitte); for (let i = 0; i < 12; i++) { await page.press('body', 'Shift'); await page.waitForTimeout(100); }
-    const beim = await page.evaluate(() => __emb.abschnitte); ok('solange jemand tippt, ruht es', beim - vor <= 1, `${vor} → ${beim}`);
+    await page.evaluate(async () => { for (let i = 0; i < 40; i++) await window.__p.neu('Post ' + i + '.pdf', 'Brief ' + i + ' über Wartung am Aufzug.'); });
+    await oeffnen(); await page.press('body', 'Shift'); await page.waitForTimeout(150);   // erst ab der ersten Taste zählen
+    const vor = await page.evaluate(() => __emb.abschnitte), rest = await offen(); for (let i = 0; i < 12; i++) { await page.press('body', 'Shift'); await page.waitForTimeout(100); }
+    const beim = await page.evaluate(() => __emb.abschnitte); ok('solange jemand tippt, ruht es', beim === vor && rest > 0, `${vor} → ${beim}, offen ${rest}`);
     weg = false; for (let i = 0; i < 80 && !weg; i++) { weg = !(await offen()); await page.waitForTimeout(100); } ok('danach geht es weiter', weg);
     // Ändert jemand den Beleg, während er still eingeordnet wird, geht nichts verloren
     const verl = await page.evaluate(async () => { const { fileAendern, fileGet } = await import('./src/core/db.js'), { setBelegVektoren } = await import('./src/domain/documents.js'); const id = (await window.__p.listBelege())[0].id;
