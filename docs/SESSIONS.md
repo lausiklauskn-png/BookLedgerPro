@@ -1,5 +1,10 @@
 # Sitzungs-Log
 
+## 2026-12-26 — 0.1.35 veröffentlicht: Nachweis, Kartendaten, Basic (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Größe und Prüfsummen gegengelesen, Nachweis in `docs/PULS.md`, Kartendaten `docs/markt/0.1.35/`, BookLedger Basic nachgezogen (#68 dort). Ausgelöst hat HS-WPP.
+**Nächstes:** Pause; Vorgemerktes steht in `docs/PULS.md`. **Offene Grenzen:** nichts am Gerät geprüft.
+
 ## 2026-12-26 — Fassung 0.1.35 vorbereitet (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** #531 (Belegsuche) durchgesehen und auf main zusammengeführt, Fassung und Vorrat erhöht, „Was ist neu“ geschrieben. Sonst nichts dazugenommen.
