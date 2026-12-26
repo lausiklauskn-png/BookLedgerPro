@@ -21,9 +21,10 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
-**0.1.35 in Vorbereitung, nicht veröffentlicht (26.12.2026, Freigabe von Klaus über HS-WPP; Zweig `claude/fassung-0.1.35`; Android Code 36, Windows gleich, `sw.js` v333):** nur die Belegsuche (#531), Regeln im Abschnitt „Suche über Belege“; Text „Was ist neu“ in `docs/PULS.md`. `src/ai` und `src/netz` unverändert.
+**0.1.35 veröffentlicht 26.12.2026** (ausgelöst von HS-WPP; Android Code 36 `8d18d65e…73ac`, Windows `1e815505…a9e3`, beide aus `8c88667`, eigener Server; `sw.js` v333; Inhalt #532, nur die Belegsuche #531, Regeln im Abschnitt „Suche über Belege“; `src/ai` und `src/netz` unverändert);
+Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.36** nur auf Klaus' neues Ja. Nicht am Gerät.
 
-**0.1.34 veröffentlicht 23.12.2026** (ausgelöst von HS-WPP; Android Code 35 `eb1824d5…9dab`, Windows `97fb6775…cbf7`, beide aus `8354a44`, eigener Server; `sw.js` v332; Inhalt #529); Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.35** nur auf Klaus' neues Ja. Nicht am Gerät. `pro-pdf-rein` Fassung 10 steht noch aus. **Inhalt 0.1.34:**
+**0.1.34 veröffentlicht 23.12.2026** (ausgelöst von HS-WPP; Android Code 35 `eb1824d5…9dab`, Windows `97fb6775…cbf7`, beide aus `8354a44`, eigener Server; `sw.js` v332; Inhalt #529); Nachweis `docs/PULS.md`; nicht erneut auslösen. Nicht am Gerät. `pro-pdf-rein` Fassung 10 steht noch aus. **Inhalt 0.1.34:**
 **Bausteine aus Workflow PDF Pro @ `561c8ff` (byte-gleich, Pins nachgezogen):** `pro-pdf-rein` Fassung 9 (räumt gründlicher, Originale bleiben öfter Byte für Byte; ⚠ einzelne Reste weggelassener Seiten kann ein geschnittener Beleg weiter tragen) · `TastenStreifen` (Android 15 mit dunklem System: dunkler Streifen hinter den drei Tasten, beim Start und in `onConfigurationChanged`).
 **Maske:** das Netz gibt einen Tag hinter „Datum:“ nur noch frei, wenn er aus dem Belegjahr, dem Jahr davor oder danach ist und kein „Geb/Geburts/Geboren“ davor steht (`BELEGTAG`, `belegtageIn`); „Geburts Datum: …“ und der Tag hinter mehreren Kindern werden selbst verdeckt. `belegJahr()` ist die Geräteuhr, nie früher als `FASSUNG_JAHR` (**bei der ersten Fassung eines neuen Jahres erhöhen**).
 Bestellmenge gilt nicht, wenn im Text jemand so heißt (`istNachname`: „Frau Levke Schilder … Wohnung 4 Schilder“). Posten neben einem Namen bleiben lesbar (`istPosten`; `LEBENSMITTEL` zählt nur, wenn alle Wörter dort stehen, **keine Vornamen eintragen**), ebenso „Zeitraum“. Leerzeichen und Tabulatoren in langem Wechsel (über 50 Tabulatoren am Stück) werden zu Tabulatoren (`leerKuerzen`), bis
@@ -562,14 +563,16 @@ verlassen): dasselbe e5-Modell wie die SBKIM-Suche (`loadEmbedder`), Vektoren je
 (`setBelegVektoren`, offen nur Anzahl/Zerlegung), Einordnen im Hintergrund mit Zustandszeile, danach beim Öffnen von selbst.
 **Ablage „KI-Modelle“ nicht erreichbar ist nicht „Modell fehlt“ (26.12.2026):** `modellStand()` in `embed.js` antwortet `da · zu · fehlt`. Bei `zu` (Karte abgezogen,
 Freigabe weg) lädt `loadEmbedder` nichts (`code: 'ABLAGE_ZU'`, nur `{ neu: true }` lädt), die Zeile bietet „Nachsehen“ und „Neu laden“ an, die Wahl „Auf dem Gerät“ bleibt
-gespeichert, und beim Zurückkommen geht es weiter. Nie zwischenspeichern, dass das Modell da ist. Probe `tests/smoke_modell_ablage.mjs` 13, Gegenprobe in
+gespeichert, und beim Zurückkommen geht es weiter. Nie zwischenspeichern, dass das Modell da ist.
+**„Auf dem Gerät“ nie von selbst zu Google:** `hoert()` in `src/ui/spracherkennung.js` entscheidet (nicht `wegFuer()` des Sprachkerns); ohne Modell wirft `geraetErkenner` `KeinModell`,
+`mikro.js` nimmt nichts auf und bietet „Nachsehen“ und „Diesmal Google“ (eine Aufnahme, die Wahl bleibt). Die gespeicherte Wahl stellt die App nie auf Google um. Probe `tests/smoke_modell_ablage.mjs` 24, Gegenprobe in
 `gegenprobe_suche_wahl.mjs`. ⚠ Nicht am Gerät.
 Probe-Haken `window.__blpEmbedderStub`. Proben: `tests/run.mjs` zwei Abschnitte „Belegsuche" (+24) · `tests/smoke_belegsuche.mjs`
 **18 grün** (echter Tresor, Embedder gestellt: verschlüsselter Text, Wort/Datum/A2, Opt-in, Einordnen, 🧠-Treffer ohne das Wort,
 Aus-Schalter) · `smoke_design` 90 grün. `sw.js` v262. ⚠ Das echte Modell lief hier nicht (Netz gesperrt), kein Tablet; die
 Schwellen sind gewählt, nicht an echten Belegen gemessen.
 
-**Seit 25.12.2026 (Klaus: „Krankschreibung“ zeigte die Gehaltsabrechnung statt der Arbeitsunfähigkeitsbescheinigung; Zweig `claude/blp-belegsuche`, für 0.1.35, nicht veröffentlicht):**
+**Seit 25.12.2026 (Klaus: „Krankschreibung“ zeigte die Gehaltsabrechnung statt der Arbeitsunfähigkeitsbescheinigung; seit 0.1.35):**
 - **Alltagswörter** `src/vendor/alltagswoerter/` byte-gleich mit Pin aus der Familienakte (`lib/alltagswoerter.ts`, nur `tools/alltagswoerter-nachziehen.mjs`, **keine eigene Liste**). „ich suche meine …“ ist Beiwerk (`BEIWERK`), nie Pflicht.
 - **Rangfolge** (`suchFrage`, `vorbereitet`, `frageTreffer`, `kombiniere` in `belegsuche.js`): Stufe 3 im Namen · 2 im Kopf des Papiers · 1 weiter hinten · 0 beiläufig (das Papier selbst ist etwas anderes). Klare Treffer (ab 2) vorn; gibt es keinen, stehen die drei
   Nächsten nach Bedeutung davor. Gilt auch für „Überall suchen“ und die Fächer im Tresorordner. Reine Nummern suchen nie nach Bedeutung.
@@ -876,7 +879,7 @@ das bisherige Mikrofon, in der App Androids Sprachfenster) oder **„Auf dem Ger
 Knöpfe Google und Whisper nacheinander bis „Fertig“, Karten mit Dauer, Trefferquote, Kerne, Platz, „Diese Stufe nehmen“). Wahl in `settings.spracherkennung`.
 - **Sprach-Kern byte-gleich** aus Mein Rezeptbuch @ `43f935b` unter `src/vendor/sprachkern/` (`sprache.mjs`, `spracherkennung.mjs`, `modellablage.mjs`, Pin
   `HERKUNFT.json`); **nie von Hand ändern**, nur `node tools/sprachkern-nachziehen.mjs --quelle ../Mein-Rezeptbuch [--stand <commit>]`; `--pruefen` in CI und `run.mjs`.
-- Oberfläche `src/ui/spracherkennung.js` (zeichnet sich selbst neu, kein `paint()`); `mikro.js` fragt `geraetErkenner()` zuerst, null → wie bisher (fail-soft);
+- Oberfläche `src/ui/spracherkennung.js` (zeichnet sich selbst neu, kein `paint()`); `mikro.js` fragt `geraetErkenner()` zuerst, null = Google gewählt;
   „Modell lädt / erkennt … N s“ mit drei Punkten im Status des Mikrofons. Whisper rechnet lokal und ist darum auch bei EU-Politik „bindend“ erlaubt.
 - **Entscheidung transformers.js:** wie beim Bedeutungsmodell (`src/sbkim/embed.js`, 2.17.2) kommt die Bibliothek (hier 4.3.2, `TRANSFORMERS_URL` des Kerns)
   erst auf ausdrücklichen Wunsch von jsDelivr, die Modelle von Hugging Face mit festem Stand und SHA-256; nichts davon im Repo.

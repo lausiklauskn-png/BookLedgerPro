@@ -33,7 +33,12 @@ const FAELLE = [
   // „nicht erreichbar“ ist nicht „fehlt“ (smoke_modell_ablage.mjs)
   ['Karte abgezogen gilt als „Modell fehlt“', S, "if (!await ablageErreichbar()) return 'zu';", '', 'ablage', 'B Karte abgezogen'],
   ['Karte abgezogen: Laden aus dem Netz ohne Frage', E, "throw Object.assign(new Error('Die Ablage", "if (false) throw Object.assign(new Error('Die Ablage", 'ablage', 'B … „Nachsehen“ lädt nichts'],
-  ['Karte abgezogen stellt „Auf dem Gerät“ auf Google um', S, ' && !(ab.gewaehlt && !await ablageErreichbar())', '', 'ablage', 'G „Auf dem Gerät“ bleibt'],
+  ['Karte abgezogen stellt „Auf dem Gerät“ auf Google um', S, 'if (ers) { e.stufe = ers; await wahlSichern(e); } }', "if (ers) e.stufe = ers; else e.weg = 'google'; await wahlSichern(e); }", 'ablage', 'M Modell gelöscht'],
+  ['ohne Modell hört still Google', S, "throw Object.assign(new Error('Keine Stufe da')", "return null; throw Object.assign(new Error('Keine Stufe da')", 'ablage', 'nichts an Google'],
+  ['„Diesmal Google“ gilt für immer', 'src/ui/mikro.js', 'const mitGoogle = diesmal; diesmal = false;', 'const mitGoogle = diesmal;', 'ablage', 'danach wieder nichts von selbst'],
+  ['„Diesmal Google“ stellt die Wahl um', 'src/ui/mikro.js', "() => { diesmal = true; knopf.click(); }", "async () => { diesmal = true; await updateSettings({ spracherkennung: { weg: 'google' } }, { still: true }); knopf.click(); }", 'ablage', 'die Wahl bleibt'],
+  ['abgezogene Karte heißt „kein Modell“', S, "grund: ab.zu ? 'zu' : 'fehlt'", "grund: 'fehlt'", 'ablage', 'M Karte abgezogen'],
+  ['Satz läuft aus dem Bild', 'assets/app.css', "white-space: normal; width: min(20rem, calc(100vw - 3rem)); }", 'white-space: nowrap; }', 'ablage', 'ganz im Bild'],
   ['Karte wieder da, nichts geht weiter', D, "document.visibilityState !== 'visible' || !_ablageZu", "true || !_ablageZu", 'ablage', 'C Karte wieder drin'],
   ['„Neu laden“ sieht nur nach', D, 'onClick: () => los(true)', 'onClick: () => los(false)', 'ablage', '„Neu laden“ ist'],
   ['Freigabe weg gilt als „fehlt“', S, "return da_ ? 'zu' : '';", "return '';", 'ablage', 'D Ordner nicht mehr freigegeben'],

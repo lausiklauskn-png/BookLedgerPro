@@ -9,12 +9,14 @@ const WURZEL = resolve(process.env.BLP_WURZEL || join(dirname(fileURLToPath(impo
 let pw; try { pw = require('playwright-core'); } catch { try { pw = require('playwright'); } catch { console.log('nicht lauffähig: playwright(-core) fehlt'); process.exit(2); } }
 const CHROMIUM = ['/opt/pw-browsers/chromium', process.env.CHROMIUM].find((p) => p && existsSync(p));
 let gruen = 0, rot = 0; const ok = (n, w, i) => { if (w) { gruen++; console.log('  ✓ ' + n); } else { rot++; console.log('  ✗ ROT: ' + n + '  — ' + String(i ?? '').slice(0, 400)); } };
-const { BEDEUTUNG } = await import('../src/vendor/sprachkern/modellablage.mjs');
-const GROSS = Object.fromEntries(Object.entries(BEDEUTUNG.dateien).map(([d, x]) => ['Bedeutungsmodelle/' + BEDEUTUNG.modell + '/' + d, x]));
+const { BEDEUTUNG, STUFEN_ORDNER } = await import('../src/vendor/sprachkern/modellablage.mjs'), { STUFEN } = await import('../src/vendor/sprachkern/spracherkennung.mjs');
+const GROSS = Object.fromEntries([...Object.entries(BEDEUTUNG.dateien).map(([d, x]) => ['Bedeutungsmodelle/' + BEDEUTUNG.modell + '/' + d, x]), ...Object.entries(STUFEN.mittel.dateien).map(([d, x]) => ['Whisper-Sprachmodelle/' + STUFEN_ORDNER.mittel + '/' + d, x])]);
 const PROBE = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="./assets/tokens.css"><link rel="stylesheet" href="./assets/app.css"></head><body><div id="app"></div><script>
-const GROSS = ${JSON.stringify(GROSS)}, K = window.__karte = { da: true, modell: true, frei: true, wackelt: false }; window.__geloescht = [];
-const hat = (p) => K.da && K.frei && (/^(Bedeutungsmodelle|Whisper-Sprachmodelle)$/.test(p) || (K.modell && p.startsWith('Bedeutungsmodelle/')));
+const W_ORDNER = ${JSON.stringify(STUFEN_ORDNER.mittel)}, GROSS = ${JSON.stringify(GROSS)}, K = window.__karte = { da: true, modell: true, frei: true, wackelt: false }; window.__geloescht = [];
+const hat = (p) => K.da && K.frei && (/^(Bedeutungsmodelle|Whisper-Sprachmodelle)$/.test(p) || (K.modell && p.startsWith('Bedeutungsmodelle/')) || (K.whisper && p.startsWith('Whisper-Sprachmodelle/' + W_ORDNER)));
+window.__google = 0; window.SpeechRecognition = window.webkitSpeechRecognition = function () { const r = this; r.start = () => { window.__google++; setTimeout(() => { r.onresult && r.onresult({ results: [[{ transcript: 'gesprochen' }]] }); r.onend && r.onend(); }, 30); }; r.stop = () => {}; };
+window.__mik = 0; { const m = navigator.mediaDevices, o = m.getUserMedia.bind(m); m.getUserMedia = async (c) => { window.__mik++; return o(c); }; }
 window.Capacitor = { Plugins: { ModellAblage: {
   stand: async () => ({ gewaehlt: K.frei, ort: 'SD-Karte', binaer: true }), wahl: async () => ({ ort: 'SD-Karte' }),
   info: async ({ pfad }) => ({ da: hat(pfad), groesse: hat(pfad) ? (GROSS[pfad] || [0, 10])[1] : 0 }),
@@ -77,6 +79,25 @@ try {
   a = await app({ wackelt: true }, { merk: true }); const w = await a.lage(); ok('E Karte wackelt beim Prüfen: nicht erreichbar, und das gute Modell wird nicht gelöscht', w === 'zu' && !(await a.p.evaluate(() => window.__geloescht)).length, w + ' ' + JSON.stringify(await a.p.evaluate(() => window.__geloescht))); await a.zu();
   a = await app({ modell: false }, { merk: true }); await a.suchen('Mietkosten'); await a.warte(() => document.querySelector('[data-einordnen]'));
   ok('F Ordner da, Modell wirklich gelöscht: „Modell laden“, nichts von selbst', /nicht mehr auf dem Gerät/.test(await a.zeile()) && !(await a.tf()).length && await a.p.evaluate(() => localStorage.getItem('blpr_bedeutung_ablage')) === null, await a.zeile()); await a.zu();
+
+  // M · Mikrofon: „Auf dem Gerät“ gewählt, aber kein Modell da. Nie von selbst über Google.
+  const K = '#content .mikro[data-mikro] [data-mikro-knopf]', S = '#content .mikro[data-mikro] .mikro-status';
+  const zumFeld = async (a) => { await a.p.evaluate(() => window.__p.navigate('journal')); await a.p.waitForSelector(K); }, lage = (a) => a.p.evaluate(([s]) => ({ google: window.__google, mik: window.__mik, status: document.querySelector(s).textContent, knoepfe: [...document.querySelectorAll(s + ' button')].map((b) => b.textContent), weg: window.__p.getSettings().spracherkennung.weg, wert: document.querySelector(s).closest('.mikro').previousElementSibling.value }), [S]);
+  for (const [art, karte, satz] of [['Karte abgezogen', { da: false }, /gerade nicht erreichbar/], ['Modell gelöscht', { modell: false }, /kein Modell da/]]) {
+    a = await app(karte); await zumFeld(a); await a.p.click(K); await a.warte((s) => document.querySelector(s + ' [data-mikro-nachsehen]'), S); await a.p.waitForTimeout(300); let m = await lage(a);
+    ok('M ' + art + ': nichts aufgenommen, nichts an Google, ein klarer Satz mit zwei Knöpfen', m.google === 0 && m.mik === 0 && satz.test(m.status) && m.knoepfe.join() === 'Nachsehen,Diesmal Google', JSON.stringify(m));
+    const bild = await a.p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, r: r.right, quer: document.documentElement.scrollWidth - innerWidth, k: [...document.querySelectorAll(s + ' button')].every((b) => { const q = b.getBoundingClientRect(); return q.height >= 24 && q.left >= 0 && q.right <= innerWidth; }) }; }, S);
+    ok('M … Satz und Knöpfe ganz im Bild bei 360 px', bild.l >= 0 && bild.r <= 360 && bild.quer <= 0 && bild.k, JSON.stringify(bild)); if (process.env.FOTOS) await a.p.screenshot({ path: join(process.env.FOTOS, 'blp-mikro-' + (karte.da === false ? 'karte' : 'modell') + '-360.png') });
+    await a.p.click(S + ' [data-mikro-diesmal]'); await a.warte((s) => /gesprochen/.test(document.querySelector(s).closest('.mikro').previousElementSibling.value), S); m = await lage(a);
+    ok('M … „Diesmal Google“: genau eine Aufnahme, die Wahl bleibt', m.google === 1 && /gesprochen/.test(m.wert) && m.weg === 'geraet', JSON.stringify(m));
+    await a.p.click(K); await a.warte((s) => document.querySelector(s + ' [data-mikro-nachsehen]'), S); m = await lage(a); ok('M … danach wieder nichts von selbst', m.google === 1 && m.knoepfe.length === 2, JSON.stringify(m));
+    await a.p.click(S + ' [data-mikro-nachsehen]'); await a.p.waitForTimeout(400); const n = await lage(a); await a.p.evaluate(() => Object.assign(window.__karte, { da: true, modell: true, whisper: true })); await a.p.click(S + ' [data-mikro-nachsehen]'); await a.warte((s) => /Modell ist da/.test(document.querySelector(s).textContent), S); m = await lage(a);
+    ok('M … „Nachsehen“ nimmt nichts auf und findet das Modell, sobald es da ist', n.knoepfe.length === 2 && /Modell ist da/.test(m.status) && m.google === 1 && m.mik === 0, JSON.stringify([n, m]));
+    await a.p.evaluate(() => window.__p.navigate('settings')); await a.zu();
+  }
+  a = await app({ modell: false }); await a.p.evaluate(() => window.__p.navigate('settings')); await a.warte(() => document.querySelector('[data-sr-kein-modell]'));
+  const es = await a.p.evaluate(() => ({ an: document.querySelector('[data-sr-weg="geraet"]').getAttribute('aria-checked'), satz: document.querySelector('[data-sr-kein-modell]')?.textContent, hilfe: document.querySelector('[data-sr-hilfe]').textContent }));
+  ok('M Einstellungen: „Auf dem Gerät“ bleibt gewählt und sagt, dass nichts aufgenommen wird', es.an === 'true' && /nimmt das Mikrofon nichts auf/.test(es.satz || '') && !/nimmt das Mikrofon wieder Google/.test(es.hilfe), JSON.stringify(es)); await a.zu();
 
   // H · Echter Worker, zwei Fassungen: das Modell im Speicher der App überlebt
   const ctx = await browser.newContext(), p = await ctx.newPage(); await p.goto(U + 'leer.html'); const MODELL = 'https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/onnx/model_quantized.onnx';

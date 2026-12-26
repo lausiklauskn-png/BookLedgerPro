@@ -5,7 +5,9 @@
 // Die Rechnungen, das Laden, die Prüfsummen und die Ablage stehen im Sprach-Kern (src/vendor/sprachkern/, byte-gleich aus
 // Mein Rezeptbuch, nur über tools/sprachkern-nachziehen.mjs); hier stehen nur Gruppe, Testfeld und die Wahl fürs Mikrofon.
 // Entscheidungen:
-//  · Ab Werk Google; „Auf dem Gerät“ erst wählbar, wenn eine Stufe da ist. Paschtu von Haus aus Google (Kern GOOGLE_VORZUG).
+//  · Ab Werk Google; „Auf dem Gerät“ erst wählbar, wenn eine Stufe da ist. ⚠ Wer sie gewählt hat, wird nie von selbst über Google gehört (HS-WPP
+//    26.12.2026, wie Workflow PDF Pro 1.0.34): fehlt die Stufe, geht kein Mikrofon auf. Google nur mit einem Tipp: „Umschalten“ je Sprache oder „Diesmal
+//    Google“ für eine Aufnahme. Darum entscheidet hoert() und nicht wegFuer() des Sprachkerns.
 //  · transformers.js (4.3.2) kommt wie beim Bedeutungsmodell (src/sbkim/embed.js, 2.17.2) erst auf ausdrücklichen Wunsch
 //    (Herunterladen) von jsDelivr; die Modelle von Hugging Face, mit festem Stand und SHA-256 (Kern). Nichts davon im Repo.
 //  · Die Gruppe zeichnet sich selbst neu (kein paint() der ganzen Seite), damit ein laufender Test oder Download nicht verloren geht.
@@ -19,7 +21,7 @@ import { getSettings, updateSettings } from '../state.js';
 import { makeBrowserRecognizer, browserSpeechSupported } from '../ai/speech.js';
 import { BEDEUTUNG_ABLAGE } from '../sbkim/embed.js';
 import {
-  STUFEN, STUFEN_FOLGE, stufenName, ladeGroesse, mb, speicherUrteil, urteilText, wegFuer, GOOGLE_VORZUG, probesatz, trefferquote,
+  STUFEN, STUFEN_FOLGE, stufenName, ladeGroesse, mb, speicherUrteil, urteilText, probesatz, trefferquote,
   stufeDa, belegt, stufeLaden, stufeLoeschen, erkenne, rechenStand, aufnehmen, geraetErkennung, freigebenImHintergrund, geladeneStufe,
   freigeben, ABLAGE,
 } from '../vendor/sprachkern/spracherkennung.mjs';
@@ -37,7 +39,7 @@ const TEST_SPRACHEN = [['de-DE', 'Deutsch'], ['en-US', 'English'], ['ru-RU', 'Р
 
 const L = (de, en) => text(getLang(), de, en);
 let nativ = null;
-const ab = { gewaehlt: false, ort: '', von: {} };
+const ab = { gewaehlt: false, zu: false, ort: '', von: {} };
 const da = { klein: false, mittel: false, gross: false }, platz = {};
 let laedt = null;                 // { stufe, anteil }
 let _stand = null;                // Zusage auf den ersten Stand
@@ -70,9 +72,18 @@ export async function stand() {
   }
   for (const x of STUFEN_FOLGE) { da[x] = await stufeDa(x); platz[x] = da[x] ? await belegt(x) : 0; }
   const e = wahlVon();
-  // Ablage gerade nicht erreichbar (Karte abgezogen): die Wahl bleibt gespeichert, wie sie ist
-  if (e.weg === 'geraet' && !da[e.stufe] && !(ab.gewaehlt && !await ablageErreichbar())) { const ers = STUFEN_FOLGE.find((x) => da[x]); if (ers) e.stufe = ers; else e.weg = 'google'; await wahlSichern(e); }
+  ab.zu = ab.gewaehlt && !await ablageErreichbar();
+  // Die gewählte Stufe gibt es nicht mehr, eine andere schon: die nehmen. Nie auf Google umstellen, auch nicht, wenn gar keine da ist. Ablage gerade nicht
+  // erreichbar (Karte abgezogen): die Wahl bleibt gespeichert, wie sie ist.
+  if (e.weg === 'geraet' && !da[e.stufe] && !ab.zu) { const ers = STUFEN_FOLGE.find((x) => da[x]); if (ers) { e.stufe = ers; await wahlSichern(e); } }
 }
+/** Wer hört zu? 'google' | 'geraet' | 'fehlt' (Auf dem Gerät gewählt, aber keine Stufe da: es wird nichts aufgenommen) */
+function hoert(code, e = wahlVon()) {
+  if (e.weg !== 'geraet' || e.jeSprache[String(code || '').split('-')[0].toLowerCase()] === 'google') return 'google';
+  return da[e.stufe] ? 'geraet' : 'fehlt';
+}
+/** Noch einmal nachsehen (Karte wieder drin?): 'da' | 'zu' | 'fehlt' */
+export async function geraetNachsehen() { await stand(); zeichne(); return da[wahlVon().stufe] ? 'da' : ab.zu ? 'zu' : 'fehlt'; }
 const standEinmal = () => (_stand || (_stand = stand().catch(() => {})));
 
 /* ---------- Anzeige „Modell lädt / erkennt … N s“ mit drei drehenden Punkten (ohne Neuzeichnen) ---------- */
@@ -111,12 +122,15 @@ export function aufnehmenSicher(o = {}, anzeige = null) {
 }
 
 /* ---------- Für das Mikrofon der App (src/ui/mikro.js) ---------- */
-/** Erkenner für „Auf dem Gerät“ mit der Form der Web Speech API, oder null (dann gilt Google wie bisher).
- *  anzeige = Element für „Modell lädt / erkennt … N s“. Wirft 'not-allowed', wenn die Mikrofon-Erlaubnis fehlt. */
+/** Erkenner für „Auf dem Gerät“ mit der Form der Web Speech API, oder null (Google ist gewählt, dann gilt das bisherige Mikrofon).
+ *  anzeige = Element für „Modell lädt / erkennt … N s“. Wirft 'not-allowed', wenn die Mikrofon-Erlaubnis fehlt, und KeinModell (grund 'zu' | 'fehlt'),
+ *  wenn die gewählte Stufe nicht da ist: dann darf niemand anders zuhören, bis die Person es antippt. */
 export async function geraetErkenner(code, anzeige) {
   await standEinmal();
-  const e = wahlVon();
-  if (wegFuer(code, e, !!da[e.stufe]) !== 'geraet') return null;
+  if (hoert(code) === 'fehlt') await stand();   // inzwischen geladen oder Karte wieder drin?
+  const e = wahlVon(), weg = hoert(code, e);
+  if (weg === 'google') return null;
+  if (weg === 'fehlt') throw Object.assign(new Error('Keine Stufe da'), { name: 'KeinModell', grund: ab.zu ? 'zu' : 'fehlt' });
   if (!(await mikroErlaubnis({ wo: 'mikro', schluessel: WEITER_SCHLUESSEL, vorher: freigeben }))) throw Object.assign(new Error('not-allowed'), { name: 'NotAllowedError' });
   const phase = { laedt: L('Modell lädt …', 'Model is loading …'), erkennt: L('Modell erkennt …', 'Model is recognising …') };
   const K = geraetErkennung({ stufe: e.stufe, aufnahme: (o) => aufnehmenSicher(o, anzeige), beiPhase: (p) => denkt(anzeige, phase[p] || '') });
@@ -193,14 +207,16 @@ function inhalt() {
   const e = wahlVon(), code = (TEST_SPRACHEN.find(([c]) => c.startsWith(getLang())) || TEST_SPRACHEN[0])[0], k = code.split('-')[0];
   const wahl = el('div', { class: 'sr-wahl', role: 'radiogroup', 'aria-label': L('Spracherkennung', 'Speech recognition') }, [
     knopf('Google', { role: 'radio', 'aria-checked': String(e.weg !== 'geraet'), 'data-sr-weg': 'google' }, () => wegSetzen('google')),
-    knopf(L('Auf dem Gerät', 'On the device'), { role: 'radio', 'aria-checked': String(e.weg === 'geraet'), 'data-sr-weg': 'geraet', disabled: !irgendeine() }, () => wegSetzen('geraet')),
+    knopf(L('Auf dem Gerät', 'On the device'), { role: 'radio', 'aria-checked': String(e.weg === 'geraet'), 'data-sr-weg': 'geraet', disabled: !irgendeine() && e.weg !== 'geraet' }, () => wegSetzen('geraet')),
   ]);
   const teile = [
     el('div', { class: 'setting-label', text: L('Spracherkennung', 'Speech recognition') }),
-    el('p', { class: 'muted small', 'data-sr-hilfe': '' }, L('Welche Erkennung schreibt, was du ins Mikrofon sprichst. Google: Der Ton geht zur Erkennung an Google (in der App über Androids Sprachfenster), das braucht Netz. Auf dem Gerät: Ein Whisper-Modell rechnet in diesem Gerät, ohne Netz; es wird einmal geladen. In den Arbeitsspeicher kommt es nur, wenn du sprichst. Ruhe geht nie an das Modell, weil Whisper sonst Sätze erfindet. Fehlt etwas, nimmt das Mikrofon wieder Google.',
-      'Which recognition writes what you say into the microphone. Google: the audio goes to Google (in the app via Android’s speech window) and needs a network. On the device: a Whisper model computes on this device, offline; it is loaded once. It only goes into memory while you speak. Silence never goes to the model, because Whisper would invent sentences. If something is missing, the microphone uses Google again.')),
+    el('p', { class: 'muted small', 'data-sr-hilfe': '' }, L('Welche Erkennung schreibt, was du ins Mikrofon sprichst. Google: Der Ton geht zur Erkennung an Google (in der App über Androids Sprachfenster), das braucht Netz. Auf dem Gerät: Ein Whisper-Modell rechnet in diesem Gerät, ohne Netz; es wird einmal geladen. In den Arbeitsspeicher kommt es nur, wenn du sprichst. Ruhe geht nie an das Modell, weil Whisper sonst Sätze erfindet. Fehlt das Modell, nimmt das Mikrofon nichts auf und sagt es; an Google geht nur etwas, wenn du es antippst.',
+      'Which recognition writes what you say into the microphone. Google: the audio goes to Google (in the app via Android’s speech window) and needs a network. On the device: a Whisper model computes on this device, offline; it is loaded once. It only goes into memory while you speak. Silence never goes to the model, because Whisper would invent sentences. If the model is missing, the microphone records nothing and says so; nothing goes to Google unless you tap it.')),
     wahl,
-    irgendeine() ? null : el('small', { class: 'muted' }, L('„Auf dem Gerät“ wird wählbar, sobald eine Stufe da ist.', '“On the device” becomes available once a level is there.')),
+    irgendeine() ? null : e.weg === 'geraet' ? el('small', { class: 'sr-warn', 'data-sr-kein-modell': '' }, ab.zu
+      ? L('Die Ablage ist gerade nicht erreichbar. Bis sie wieder da ist, nimmt das Mikrofon nichts auf.', 'The storage place cannot be reached right now. Until it is back, the microphone records nothing.')
+      : L('Kein Modell da. Bis du eines lädst, nimmt das Mikrofon nichts auf.', 'No model here. Until you load one, the microphone records nothing.')) : el('small', { class: 'muted' }, L('„Auf dem Gerät“ wird wählbar, sobald eine Stufe da ist.', '“On the device” becomes available once a level is there.')),
     ...STUFEN_FOLGE.map(stufeZeile),
   ];
   if (nativ) {
@@ -214,11 +230,11 @@ function inhalt() {
       : L('Lege einen Ordner „KI-Modelle“ an und wähle ihn. Alle Apps wählen denselben.', 'Create a folder “KI-Modelle” and choose it. All apps choose the same one.')));
   }
   if (e.weg === 'geraet') {
-    const weg = wegFuer(code, e, !!da[e.stufe]);
+    const weg = hoert(code, e);
     teile.push(el('div', { class: 'sr-stufe' }, [
       el('div', { class: 'sr-stufe-text' }, [el('strong', {}, fuelle(L('Für {0}', 'For {0}'), (TEST_SPRACHEN.find(([c]) => c === code) || [code, code])[1])),
-        el('small', { class: 'muted' }, weg === 'geraet' ? L('auf dem Gerät', 'on the device') : 'Google' + (GOOGLE_VORZUG.has(k) && !e.jeSprache[k] ? ' · ' + L('Whisper erkennt diese Sprache schwach', 'Whisper recognises this language poorly') : ''))]),
-      el('span', { class: 'sr-knoepfe' }, [knopf(L('Umschalten', 'Switch'), { 'data-sr-je-sprache': k }, async () => { const w = wahlVon(); w.jeSprache[k] = weg === 'geraet' ? 'google' : 'geraet'; await wahlSichern(w); zeichne(); })]),
+        el('small', { class: 'muted' }, weg === 'google' ? 'Google' : L('auf dem Gerät', 'on the device') + (weg === 'fehlt' ? ' · ' + L('kein Modell da', 'no model here') : ''))]),
+      el('span', { class: 'sr-knoepfe' }, [knopf(L('Umschalten', 'Switch'), { 'data-sr-je-sprache': k }, async () => { const w = wahlVon(); w.jeSprache[k] = weg === 'google' ? 'geraet' : 'google'; await wahlSichern(w); zeichne(); })]),
     ]));
   }
   teile.push(el('div', { class: 'sr-stufe', 'data-sr-geraet': '' }, [el('div', { class: 'sr-stufe-text' }, [el('strong', {}, L('Dieses Gerät', 'This device')),
@@ -261,7 +277,7 @@ async function laden(x) {
   const frage = fuelle(ab.gewaehlt
     ? L('{0} laden? Lädt {1} MB von Hugging Face in den gewählten Ordner, falls die Stufe dort noch fehlt. Das geschieht einmal; danach geht es ohne Netz.', 'Load {0}? Downloads {1} MB from Hugging Face into the chosen folder if the level is not there yet. This happens once; afterwards it works offline.')
     : L('{0} laden? Lädt {1} MB von Hugging Face in den Speicher dieser App. Das geschieht einmal; danach geht es ohne Netz.', 'Load {0}? Downloads {1} MB from Hugging Face into this app’s storage. This happens once; afterwards it works offline.'),
-  stufenName(x, getLang()), mb(ladeGroesse(x))) + '\n\n' + urteil(x) + (u === 'zu-wenig' ? ' · ' + L('Die Erkennung kann scheitern; dann bleibt Google.', 'Recognition may fail; Google remains.') : '');
+  stufenName(x, getLang()), mb(ladeGroesse(x))) + '\n\n' + urteil(x) + (u === 'zu-wenig' ? ' · ' + L('Die Erkennung kann scheitern.', 'Recognition may fail.') : '');
   if (!globalThis.confirm(frage)) return;
   laedt = { stufe: x, anteil: 0 }; zeichne();
   try {
@@ -274,7 +290,7 @@ async function laden(x) {
   } catch (f) {
     laedt = null; await stand(); zeichne();
     melde(f && f.name === 'PinFehler' ? L('Die geladene Datei stimmt nicht mit der Prüfsumme überein und wurde gelöscht.', 'The downloaded file does not match the checksum and was deleted.')
-      : L('Laden hat nicht geklappt. Google bleibt.', 'Loading failed. Google remains.') + ' (' + String((f && f.message) || f).slice(0, 80) + ')');
+      : (wahlVon().weg === 'geraet' ? L('Laden hat nicht geklappt.', 'Loading failed.') : L('Laden hat nicht geklappt. Google bleibt.', 'Loading failed. Google remains.')) + ' (' + String((f && f.message) || f).slice(0, 80) + ')');
   }
 }
 async function loeschen(x) {
