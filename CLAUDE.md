@@ -566,6 +566,12 @@ dem besten, nie unter 0,80, höchstens 12; sonst 3 „schwach"). Die Karte „Be
 `belegsucheWeit`). **Bedeutung** ist opt-in (`bedeutungssuche: 'an'`, Dialog nennt 118 MB und dass Belege das Gerät nicht
 verlassen): dasselbe e5-Modell wie die SBKIM-Suche (`loadEmbedder`), Vektoren je Abschnitt **verschlüsselt** am Beleg
 (`setBelegVektoren`, offen nur Anzahl/Zerlegung), Einordnen im Hintergrund mit Zustandszeile, danach beim Öffnen von selbst.
+**Ablage „KI-Modelle“ nicht erreichbar ist nicht „Modell fehlt“ (26.12.2026):** `modellStand()` in `embed.js` antwortet `da · zu · fehlt`. Bei `zu` (Karte abgezogen,
+Freigabe weg) lädt `loadEmbedder` nichts (`code: 'ABLAGE_ZU'`, nur `{ neu: true }` lädt), die Zeile bietet „Nachsehen“ und „Neu laden“ an, die Wahl „Auf dem Gerät“ bleibt
+gespeichert, und beim Zurückkommen geht es weiter. Nie zwischenspeichern, dass das Modell da ist.
+**„Auf dem Gerät“ nie von selbst zu Google:** `hoert()` in `src/ui/spracherkennung.js` entscheidet (nicht `wegFuer()` des Sprachkerns); ohne Modell wirft `geraetErkenner` `KeinModell`,
+`mikro.js` nimmt nichts auf und bietet „Nachsehen“ und „Diesmal Google“ (eine Aufnahme, die Wahl bleibt). Die gespeicherte Wahl stellt die App nie auf Google um. Probe `tests/smoke_modell_ablage.mjs` 24, Gegenprobe in
+`gegenprobe_suche_wahl.mjs`. ⚠ Nicht am Gerät.
 Probe-Haken `window.__blpEmbedderStub`. Proben: `tests/run.mjs` zwei Abschnitte „Belegsuche" (+24) · `tests/smoke_belegsuche.mjs`
 **18 grün** (echter Tresor, Embedder gestellt: verschlüsselter Text, Wort/Datum/A2, Opt-in, Einordnen, 🧠-Treffer ohne das Wort,
 Aus-Schalter) · `smoke_design` 90 grün. `sw.js` v262. ⚠ Das echte Modell lief hier nicht (Netz gesperrt), kein Tablet; die
@@ -878,7 +884,7 @@ das bisherige Mikrofon, in der App Androids Sprachfenster) oder **„Auf dem Ger
 Knöpfe Google und Whisper nacheinander bis „Fertig“, Karten mit Dauer, Trefferquote, Kerne, Platz, „Diese Stufe nehmen“). Wahl in `settings.spracherkennung`.
 - **Sprach-Kern byte-gleich** aus Mein Rezeptbuch @ `43f935b` unter `src/vendor/sprachkern/` (`sprache.mjs`, `spracherkennung.mjs`, `modellablage.mjs`, Pin
   `HERKUNFT.json`); **nie von Hand ändern**, nur `node tools/sprachkern-nachziehen.mjs --quelle ../Mein-Rezeptbuch [--stand <commit>]`; `--pruefen` in CI und `run.mjs`.
-- Oberfläche `src/ui/spracherkennung.js` (zeichnet sich selbst neu, kein `paint()`); `mikro.js` fragt `geraetErkenner()` zuerst, null → wie bisher (fail-soft);
+- Oberfläche `src/ui/spracherkennung.js` (zeichnet sich selbst neu, kein `paint()`); `mikro.js` fragt `geraetErkenner()` zuerst, null = Google gewählt;
   „Modell lädt / erkennt … N s“ mit drei Punkten im Status des Mikrofons. Whisper rechnet lokal und ist darum auch bei EU-Politik „bindend“ erlaubt.
 - **Entscheidung transformers.js:** wie beim Bedeutungsmodell (`src/sbkim/embed.js`, 2.17.2) kommt die Bibliothek (hier 4.3.2, `TRANSFORMERS_URL` des Kerns)
   erst auf ausdrücklichen Wunsch von jsDelivr, die Modelle von Hugging Face mit festem Stand und SHA-256; nichts davon im Repo.

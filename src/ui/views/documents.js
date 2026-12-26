@@ -40,7 +40,7 @@ import { angebotMarkeLesen } from '../../domain/workflowPdfRundlauf.js';
 import { listAngebote, setzeAngebotVerweise } from '../../domain/angebote-store.js';
 import { suchFrage, frageTreffer, vorbereitet, brauchtBedeutung, ausschnitt, zerlegen, besteNaehe, bedeutungsRang, kombiniere, brauchtVektoren, eintragText, ZERLEGUNG, belegeFuerFrage, frageNachrichten, antwortTeile, FRAGE_TEXT_MAX } from '../../domain/belegsuche.js';
 import { listBuchungen } from '../../domain/store.js';
-import { loadEmbedder, modellVorhanden } from '../../sbkim/embed.js';
+import { loadEmbedder, modellStand } from '../../sbkim/embed.js';
 import { getSettings, navigate, updateSettings } from '../../state.js';
 import { zeigeFeature, FEATURE } from '../../domain/nutzungsmodus.js';
 import { emptyState } from '../empty.js';
@@ -1769,13 +1769,13 @@ async function vektorenVon(b) {
   return stuecke;
 }
 
-async function embedderHolen(setStatus, onProgress) {
+async function embedderHolen(setStatus, onProgress, neu = false) {
   if (_embedder) return _embedder;
   // Probe-Haken (nur Tests): ein gestellter Embedder statt des 118-MB-Modells aus dem Netz. Ein gestellter Lader
   // (window.__blpLadeStub) spielt den Fortschritt vor, wie transformers.js ihn meldet.
   if (typeof window !== 'undefined' && window.__blpLadeStub) { _embedder = await window.__blpLadeStub({ onStatus: setStatus, onProgress }); return _embedder; }
   if (typeof window !== 'undefined' && window.__blpEmbedderStub) { _embedder = window.__blpEmbedderStub; return _embedder; }
-  _embedder = await loadEmbedder({ onStatus: setStatus, onProgress });
+  _embedder = await loadEmbedder({ onStatus: setStatus, onProgress, neu });
   return _embedder;
 }
 
@@ -1807,8 +1807,25 @@ async function ruhigWarten() {
   do await new Promise((r) => setTimeout(r, performance.now() - _bedient < 1200 ? 300 : 0));
   while (performance.now() - _bedient < 1200 || (window.ProHintergrund?.aktiv?.() || 0) > 0);
 }
-let _modellDa = false;
-const modellDa = async () => { if (_embedder || (typeof window !== 'undefined' && (window.__blpEmbedderStub || window.__blpLadeStub))) return true; return (_modellDa = _modellDa || await modellVorhanden()); };
+// Jedes Mal nachsehen, nie merken: die Karte mit dem Modell kann inzwischen abgezogen sein, dann holte das Laden 118 MB ungefragt aus dem Netz.
+const modellWo = async () => (_embedder || (typeof window !== 'undefined' && (window.__blpEmbedderStub || window.__blpLadeStub)) ? 'da' : modellStand());
+let _ablageZu = false;
+/** Kein Modell greifbar: fehlt es, „Modell laden“; liegt es in der gerade nicht erreichbaren Ablage, „Nachsehen“ (lädt nichts) und daneben „Modell neu laden“. */
+function modellAnbieten(wo, noch = false) {
+  _ablageZu = wo === 'zu';
+  if (wo !== 'zu') { zustandSetzen('wartet', t('docs.suche.modellFehlt')); einordnenKnopf(t('docs.suche.modellLaden')); return; }
+  zustandSetzen('wartet', t(noch ? 'docs.suche.ablageZuNoch' : 'docs.suche.ablageZu'));
+  const ziel = document.querySelector('[data-einordnen-platz]'); if (!ziel) return;
+  const los = (neu) => { ziel.replaceChildren(); bedeutungStarten(undefined, { neu, noch: true }).then(() => { if (_embedder) neuSuchen(); }).catch(() => {}); };
+  ziel.replaceChildren(el('button', { class: 'btn btn-sm btn-primary', type: 'button', 'data-ablage-nachsehen': '', text: t('docs.suche.nachsehen'), onClick: () => los(false) }), ' ',
+    el('button', { class: 'btn btn-sm', type: 'button', 'data-modell-neu': '', text: t('docs.suche.modellNeu'), onClick: () => los(true) }));
+}
+// Karte wieder drin: beim Zurückkommen in die App nachsehen, aber nur, wenn die Ablage zuletzt nicht erreichbar war
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !_ablageZu || !getSessionKey() || await modellWo() !== 'da') return;
+  _ablageZu = false; if (vonSelbst()) stillEinordnen().catch(() => {}); else einordnenAnbieten(await listBelege());
+  neuSuchen();
+});
 
 /** „Automatisch einordnen“: neue Belege still nachholen. Kein Balken, keine Mitteilung; fehlt das Modell, wird nichts ungefragt geladen. */
 async function stillEinordnen() {
@@ -1820,7 +1837,7 @@ async function stillEinordnen() {
   try {
     lauschen();
     if (!(await offen()).length) { await bereitMelden(); return; }
-    if (!await modellDa()) { zustandSetzen('wartet', t('docs.suche.modellFehlt')); einordnenKnopf(t('docs.suche.modellLaden')); return; }
+    const wo = await modellWo(); if (wo !== 'da') { modellAnbieten(wo); return; }
     if (!_embedder) await embedderHolen(() => {}, undefined);
     while (gilt()) {   // was währenddessen dazukommt, nimmt der nächste Durchgang mit
       const liste = await offen(); if (!liste.length) break;
@@ -1866,11 +1883,12 @@ const laedtMit = () => { let text = t('docs.suche.bedeutungLaedt'), p = null;
     fortschritt: (f) => { p = f; zustandSetzen('laedt', text, p); } }; };
 
 /** Modell laden (einmalig, opt-in) und alle Belege mit Text im Hintergrund einordnen. */
-async function bedeutungStarten(belege) {
+async function bedeutungStarten(belege, { neu = false, noch = false } = {}) {
   const lauf = ++_ordnetLauf;
   _ordnet = true;
   try {
-    if (!_embedder) { zustandSetzen('laedt', t('docs.suche.bedeutungLaedt')); const l = laedtMit(); await embedderHolen(l.status, l.fortschritt); }
+    if (!_embedder) { zustandSetzen('laedt', t('docs.suche.bedeutungLaedt')); const l = laedtMit(); await embedderHolen(l.status, l.fortschritt, neu); }
+    _ablageZu = false;
     const offen = (belege || await listBelege()).filter(brauchtVektoren);
     // Pro-Umbau 4 (Leitfaden § 3): in der Android-App als Hintergrundaufgabe — läuft weiter, wenn die App nicht zu sehen
     // ist; „Abbrechen“ in der Mitteilung hält nach dem laufenden Beleg an. PWA/Basic: kein ProHintergrund, Lauf wie bisher.
@@ -1894,7 +1912,8 @@ async function bedeutungStarten(belege) {
     await bereitMelden();
     _ordnet = false; if (!vonSelbst()) einordnenAnbieten(await listBelege());   // was währenddessen dazukam
   } catch (e) {
-    zustandSetzen('fehler', t('docs.suche.bedeutungFehler').replace('{e}', String((e && e.message) || e)));
+    if (e && e.code === 'ABLAGE_ZU') modellAnbieten('zu', noch);
+    else zustandSetzen('fehler', t('docs.suche.bedeutungFehler').replace('{e}', String((e && e.message) || e)));
   } finally { if (lauf === _ordnetLauf) _ordnet = false; }
 }
 
@@ -1933,8 +1952,8 @@ async function sucheAusfuehren(frage, ziel) {
   if (mit && gilt()) {
     try {
       if (!_embedder) {
-        if (await modellDa()) { const vorher = _bedeutungZustand; const l = laedtMit(); await embedderHolen(l.status, l.fortschritt); if (_bedeutungZustand.stand === 'laedt') zustandSetzen(vorher.stand, vorher.text); }
-        else { zustandSetzen('wartet', t('docs.suche.modellFehlt')); einordnenKnopf(t('docs.suche.modellLaden')); }
+        const wo = await modellWo(); if (wo === 'da') { const vorher = _bedeutungZustand; const l = laedtMit(); await embedderHolen(l.status, l.fortschritt); if (_bedeutungZustand.stand === 'laedt') zustandSetzen(vorher.stand, vorher.text); }
+        else modellAnbieten(wo);
       }
       if (_embedder && gilt()) {
         const q = await _embedder.embedQuery(frage.trim());

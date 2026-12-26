@@ -1,11 +1,11 @@
-// tests/gegenprobe_suche_wahl.mjs — jeder eingebaute Fehler der Belegsuche muss seine EIGENE rote Zeile werfen (smoke_suche_wahl.mjs, run.mjs).
+// tests/gegenprobe_suche_wahl.mjs — jeder eingebaute Fehler der Belegsuche muss seine EIGENE rote Zeile werfen (smoke_suche_wahl.mjs, smoke_modell_ablage.mjs, run.mjs).
 //   node tests/gegenprobe_suche_wahl.mjs        alle Fälle, drei nebeneinander, Zeitmessungen einzeln (Wegwerf-Kopien) · NUR_FALL="Finger" · NUR_ANKER=1
 import { cp, readFile, writeFile, rm, mkdtemp, symlink, readdir } from 'node:fs/promises';
 import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..'), D = 'src/ui/views/documents.js', B = 'src/domain/belegsuche.js', E = 'src/sbkim/embed.js';
+const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..'), D = 'src/ui/views/documents.js', B = 'src/domain/belegsuche.js', E = 'src/sbkim/embed.js', S = 'src/ui/spracherkennung.js';
 // [Name, Datei, Anker, Ersatz, Teil der Browser-Probe oder 'run', Stück der erwarteten roten Zeile]
 const FAELLE = [
   ['alter Stand: Alltagswörter unbekannt', B, 'const n = normalisieren(frage), { gruppen, rest } = alltagsFrage(n);', 'const n = normalisieren(frage), gruppen = [], rest = n;', 'A', 'Arbeitsunfähigkeitsbescheinigung steht oben'],
@@ -21,8 +21,8 @@ const FAELLE = [
   ['„Selbst“: ein Tipp gilt für immer', D, 'ziel.replaceChildren(); bedeutungStarten()', "ziel.replaceChildren(); updateSettings({ bedeutungEinordnen: 'auto' }, { still: true }); bedeutungStarten()", 'B', 'ein neuer Beleg wartet wieder'],
   ['„Automatisch“ tut nichts', D, 'if (vonSelbst()) setTimeout(() => stillEinordnen().catch(() => {}), 0); else', 'if (vonSelbst()) {} else', 'C', 'kommen still dazu'],
   ['ruht nicht beim Tippen', D, 'if (warten) await warten(); else', 'if (false) {} else', 'C', 'solange jemand tippt'],
-  ['Suchen lädt das Modell ungefragt', D, 'if (await modellDa()) { const vorher', 'if (true) { const vorher', 'F', 'weder Öffnen noch Suchen'],
-  ['Öffnen lädt das Modell ungefragt', D, 'if (!await modellDa()) { zustandSetzen(', 'if (false) { zustandSetzen(', 'F', 'weder Öffnen noch Suchen'],
+  ['Suchen lädt das Modell ungefragt', D, "if (wo === 'da') { const vorher", 'if (true) { const vorher', 'F', 'weder Öffnen noch Suchen'],
+  ['Öffnen lädt das Modell ungefragt', D, "if (wo !== 'da') { modellAnbieten(wo); return; }", '', 'F', 'weder Öffnen noch Suchen'],
   ['springt unter dem Finger', D, "while (ziel._unten) {", 'while (false) {', 'D', 'mit dem Finger auf der Liste'],
   ['stilles Einordnen nimmt eine Änderung zurück', 'src/domain/documents.js', 'const vektorDaten = await encryptBytesWithKey(key(), enc.encode(JSON.stringify(liste)));', "const alt = await fileGet(id); alt.vektorDaten = await encryptBytesWithKey(key(), enc.encode(JSON.stringify(liste))); alt.vektorAnzahl = liste.length; alt.vektorZerlegung = zerlegung; await filePut(alt); return { id, vektorAnzahl: liste.length, vektorZerlegung: zerlegung }; const vektorDaten = 0;", 'C', 'eine Änderung am Beleg'],
   ['Belegliste ohne eigene Ebene: 500 Zeilen werden neu gemalt', 'assets/app.css', '.beleg-liste-karte:not([data-menue-offen]) { will-change: transform; }', '', 'D', '506 Belege'],
@@ -30,12 +30,28 @@ const FAELLE = [
   ['Frage: Belege der vorigen Suche', D, "for (let i = 0; i < 4 && _letzteFrage !== f && _neuSuchen; i++) { _frage = frage; await _neuSuchen(); }\n  if (_letzteFrage !== f) return;", '', 'frage', 'gehören zur neuen Frage'],
   ['Frage: alte Vorschau bleibt sendbar', D, 'ziel.replaceChildren();   // die Vorschau der vorigen Frage weg', '// die Vorschau der vorigen Frage weg', 'frage', 'Vorschau zeigt genau sie'],
   ['Frage: alter Stand, Bedeutung vor klaren Treffern', B, '...wort.filter((y) => y.stufe >= KLAR), ...bed', '...bed', 'run', 'ein klarer Worttreffer ist dabei'],
+  // „nicht erreichbar“ ist nicht „fehlt“ (smoke_modell_ablage.mjs)
+  ['Karte abgezogen gilt als „Modell fehlt“', S, "if (!await ablageErreichbar()) return 'zu';", '', 'ablage', 'B Karte abgezogen'],
+  ['Karte abgezogen: Laden aus dem Netz ohne Frage', E, "throw Object.assign(new Error('Die Ablage", "if (false) throw Object.assign(new Error('Die Ablage", 'ablage', 'B … „Nachsehen“ lädt nichts'],
+  ['Karte abgezogen stellt „Auf dem Gerät“ auf Google um', S, 'if (ers) { e.stufe = ers; await wahlSichern(e); } }', "if (ers) e.stufe = ers; else e.weg = 'google'; await wahlSichern(e); }", 'ablage', 'M Modell gelöscht'],
+  ['ohne Modell hört still Google', S, "throw Object.assign(new Error('Keine Stufe da')", "return null; throw Object.assign(new Error('Keine Stufe da')", 'ablage', 'nichts an Google'],
+  ['„Diesmal Google“ gilt für immer', 'src/ui/mikro.js', 'const mitGoogle = diesmal; diesmal = false;', 'const mitGoogle = diesmal;', 'ablage', 'danach wieder nichts von selbst'],
+  ['„Diesmal Google“ stellt die Wahl um', 'src/ui/mikro.js', "() => { diesmal = true; knopf.click(); }", "async () => { diesmal = true; await updateSettings({ spracherkennung: { weg: 'google' } }, { still: true }); knopf.click(); }", 'ablage', 'die Wahl bleibt'],
+  ['abgezogene Karte heißt „kein Modell“', S, "grund: ab.zu ? 'zu' : 'fehlt'", "grund: 'fehlt'", 'ablage', 'M Karte abgezogen'],
+  ['Satz läuft aus dem Bild', 'assets/app.css', "white-space: normal; width: min(20rem, calc(100vw - 3rem)); }", 'white-space: nowrap; }', 'ablage', 'ganz im Bild'],
+  ['Karte wieder da, nichts geht weiter', D, "document.visibilityState !== 'visible' || !_ablageZu", "true || !_ablageZu", 'ablage', 'C Karte wieder drin'],
+  ['„Neu laden“ sieht nur nach', D, 'onClick: () => los(true)', 'onClick: () => los(false)', 'ablage', '„Neu laden“ ist'],
+  ['Freigabe weg gilt als „fehlt“', S, "return da_ ? 'zu' : '';", "return '';", 'ablage', 'D Ordner nicht mehr freigegeben'],
+  ['leere Prüfsumme löscht das gute Modell', S, "if (!h) throw new Error('Ablage nicht erreichbar');", '', 'ablage', 'E Karte wackelt'],
+  ['gelöschtes Modell bleibt „nicht erreichbar“', S, "if (!await ablageErreichbar()) return 'zu';", "return 'zu';", 'ablage', 'F Ordner da'],
+  ['neue Fassung räumt das Modell weg', 'sw.js', 'k.startsWith(VORRAT_PRAEFIX) && k !== CACHE_NAME', 'k !== CACHE_NAME', 'ablage', 'H Neue Fassung'],
   ['rechnet am Stück', D, 'if (performance.now() - seit > 24)', 'if (false)', 'D', '506 Belege'],
 ];
 async function kopie(f) {
   const ziel = await mkdtemp(join(tmpdir(), 'blp-such-'));
-  for (const e of await readdir(WURZEL)) if (!['src', 'tests', 'assets', '.git'].includes(e)) await symlink(join(WURZEL, e), join(ziel, e));
+  for (const e of await readdir(WURZEL)) if (!['src', 'tests', 'assets', '.git', f[1]].includes(e)) await symlink(join(WURZEL, e), join(ziel, e));
   for (const o of ['src', 'tests', 'assets']) await cp(join(WURZEL, o), join(ziel, o), { recursive: true });
+  if (!f[1].includes('/')) await cp(join(WURZEL, f[1]), join(ziel, f[1]));
   const s = await readFile(join(ziel, f[1]), 'utf8'), n = s.split(f[2]).length - 1; if (n !== 1) throw new Error('Anker ' + n + '-mal');
   await writeFile(join(ziel, f[1]), s.replace(f[2], () => f[3])); return ziel;
 }
@@ -45,7 +61,7 @@ async function reihe() {
   for (let f; (f = liste.shift());) {
     let ziel; try { ziel = await kopie(f); } catch (e) { schlecht++; console.log('TOTER ANKER     ' + f[0] + ' — ' + e.message); continue; }
     if (process.env.NUR_ANKER) { gut++; await rm(ziel, { recursive: true, force: true }); continue; }
-    const aus = await laufen(f[4] === 'run' ? [join(ziel, 'tests/run.mjs')] : f[4] === 'frage' ? [join(ziel, 'tests/smoke_frage_auswahl.mjs')] : [join(ziel, 'tests/smoke_suche_wahl.mjs')], { BLP_WURZEL: ziel, TEIL: f[4] });
+    const aus = await laufen(f[4] === 'run' ? [join(ziel, 'tests/run.mjs')] : f[4] === 'ablage' ? [join(ziel, 'tests/smoke_modell_ablage.mjs')] : f[4] === 'frage' ? [join(ziel, 'tests/smoke_frage_auswahl.mjs')] : [join(ziel, 'tests/smoke_suche_wahl.mjs')], { BLP_WURZEL: ziel, TEIL: f[4] });
     await rm(ziel, { recursive: true, force: true });
     const rote = aus.split('\n').filter((z) => /✗/.test(z)), da = rote.some((z) => z.includes(f[5]));
     if (da) gut++; else schlecht++;

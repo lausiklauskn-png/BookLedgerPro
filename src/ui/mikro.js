@@ -28,7 +28,7 @@ import { el } from './dom.js';
 import { t, getLang } from './i18n.js';
 import { getSettings, updateSettings, getRoute } from '../state.js';
 import { getAiConfig } from '../ai/aiConfig.js';
-import { geraetErkenner } from './spracherkennung.js';
+import { geraetErkenner, geraetNachsehen } from './spracherkennung.js';
 import { makeBrowserRecognizer, startRecording, recognizeEU, policyEngines, pickEngine, browserSpeechSupported, speechFehlerHinweis } from '../ai/speech.js';
 
 /** Angebotene Sprachen: Code, Name, Marke. (Web Speech und Google Speech kennen alle.) */
@@ -246,15 +246,23 @@ function anbringen(feld) {
     const start = !aktiv && !aufnahme ? oeffnen() : null;
     try { await tippen(start); } finally { if (start && !start.aus) { offenIst(start); if (!aktiv && !aufnahme) ruhe(); } }
   });
+  let diesmal = false;
+  const keinModell = (grund, browser) => {
+    const k = (txt, attrs, tun) => el('button', { class: 'btn btn-sm mikro-ausweg', type: 'button', ...attrs, onClick: tun }, txt);
+    status.replaceChildren(el('span', {}, t(grund === 'zu' ? 'mikro.ablageZu' : 'mikro.keinModell')),
+      k(t('mikro.nachsehen'), { 'data-mikro-nachsehen': '' }, async (e) => { e.currentTarget.disabled = true; const g = await geraetNachsehen().catch(() => grund); if (g === 'da') status.textContent = t('mikro.wiederDa'); else keinModell(g, browser); }),
+      k(t(browser ? 'mikro.diesmalGoogle' : 'mikro.diesmalEU'), { 'data-mikro-diesmal': '' }, () => { diesmal = true; knopf.click(); }));
+  };
   const tippen = async (start) => {
     const code = await sprachePro(key);
     let cfg = {};
     try { cfg = await getAiConfig(); } catch { /* Tresor zu */ }
     const engine = pickEngine(cfg.speechPolicy === 'bindend' ? 'bindend' : 'frei', 'browser', browserSpeechSupported());
     // „Auf dem Gerät“ (Whisper, Nachtsitzung 01.12.2026): rechnet im Gerät, nichts geht hinaus — erlaubt auch bei EU-Politik „bindend“.
-    // Fehlt die Stufe oder ist Google gewählt, gibt geraetErkenner null zurück und es geht wie bisher weiter (fail-soft).
-    let geraet = null;
-    if (start) { try { geraet = await geraetErkenner(code, status); } catch { if (!start.aus) status.textContent = t('speech.micDenied'); return; } }
+    // Ist Google gewählt, gibt geraetErkenner null zurück und es geht wie bisher weiter. Fehlt die Stufe, hört niemand zu (KeinModell): nur ein Satz
+    // mit „Nachsehen“ und „Diesmal Google“ (gilt für genau diese eine Aufnahme, die Wahl bleibt).
+    let geraet = null; const mitGoogle = diesmal; diesmal = false;
+    if (start && !mitGoogle) { try { geraet = await geraetErkenner(code, status); } catch (f) { if (!start.aus) { if (f && f.name === 'KeinModell') keinModell(f.grund, engine === 'browser'); else status.textContent = t('speech.micDenied'); } return; } }
     if (start && start.aus) return;   // inzwischen abgebrochen: das Mikrofon geht nicht mehr auf
     if (geraet || engine === 'browser') {
       if (aktiv) { aktiv.stop(); return; }

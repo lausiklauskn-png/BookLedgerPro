@@ -1005,6 +1005,10 @@ input[type="password"], input[type="text"], input[type="number"], input[type="da
   position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; display: flex; gap: .25rem; white-space: nowrap;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px 6px; box-shadow: var(--shadow); }
 .mikro-im-feld .mikro-liste { left: auto; right: 0; }
+/* Kein Modell für „Auf dem Gerät“: ein Satz mit zwei Knöpfen, darum mehrzeilig */
+.mikro .mikro-status:has(.mikro-ausweg) { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .375rem; white-space: normal; width: min(20rem, calc(100vw - 3rem)); }
+.mikro .mikro-status:has(.mikro-ausweg) > span { flex: 1 1 100%; }
+.mikro .mikro-ausweg { min-height: 28px; white-space: nowrap; }
 /* Kästchen in Formularen links, Beschriftung und ⓘ direkt dahinter (Klaus 2026-10-29 spät: „Verbraucher/Privatperson … linksbündig,
    nicht mitten ins Feld“) — vorher zog .form-grid input das Kästchen auf volle Breite. */
 .inline-field > input[type="checkbox"], .field > input[type="checkbox"], .form-grid input[type="checkbox"] { width: auto; flex: none; margin: 0; }
