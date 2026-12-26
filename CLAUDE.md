@@ -563,6 +563,18 @@ Probe-Haken `window.__blpEmbedderStub`. Proben: `tests/run.mjs` zwei Abschnitte 
 Aus-Schalter) · `smoke_design` 90 grün. `sw.js` v262. ⚠ Das echte Modell lief hier nicht (Netz gesperrt), kein Tablet; die
 Schwellen sind gewählt, nicht an echten Belegen gemessen.
 
+**Seit 25.12.2026 (Klaus: „Krankschreibung“ zeigte die Gehaltsabrechnung statt der Arbeitsunfähigkeitsbescheinigung; Zweig `claude/blp-belegsuche`, für 0.1.35, nicht veröffentlicht):**
+- **Alltagswörter** `src/vendor/alltagswoerter/` byte-gleich mit Pin aus der Familienakte (`lib/alltagswoerter.ts`, nur `tools/alltagswoerter-nachziehen.mjs`, **keine eigene Liste**). „ich suche meine …“ ist Beiwerk (`BEIWERK`), nie Pflicht.
+- **Rangfolge** (`suchFrage`, `vorbereitet`, `frageTreffer`, `kombiniere` in `belegsuche.js`): Stufe 3 im Namen · 2 im Kopf des Papiers · 1 weiter hinten · 0 beiläufig (das Papier selbst ist etwas anderes). Klare Treffer (ab 2) vorn; gibt es keinen, stehen die drei
+  Nächsten nach Bedeutung davor. Gilt auch für „Überall suchen“ und die Fächer im Tresorordner. Reine Nummern suchen nie nach Bedeutung.
+- **Wahl (Klaus wörtlich: „Dass man wählen kann zwischen selbst einordnen und zwischen automatisch einordnen“):** `bedeutungEinordnen` `'selbst'` (ab Werk; jeder neue Beleg wartet auf den Tipp) | `'auto'` (`stillEinordnen`: still, ruht beim Bedienen und bei anderen
+  Hintergrundaufgaben, keine Mitteilung). Einordnen bucht und verschiebt nichts.
+- **Nie ungefragt laden:** fehlt das Modell (`modellVorhanden` in `embed.js`), sagt es die Zeile und bietet „Modell laden (118 MB)“ an. Solange die Bedeutung aus ist, steht unter jeder Suche „Auch nach Bedeutung suchen?“.
+- **Bedienbar bleiben:** Wort-Treffer zuerst, dann die Bedeutung; nichts wird umgeordnet, solange ein Finger auf der Liste liegt; 40 Zeilen auf einmal; `takt()` gibt nach 24 ms ab. `fileAllMeta` liest in Stücken zu 16 (vorher alle Bytes aller Belege auf einmal).
+  `setBelegVektoren` schreibt über `fileAendern` in einem Zug: **wer still neben der Person schreibt, nimmt diesen Weg**, sonst geht eine gleichzeitige Änderung am Beleg verloren.
+- Proben `tests/smoke_suche_wahl.mjs` (A–D, F; mit `MODELL=<Ordner>` Teil E am echten Modell), `tests/smoke_frage_auswahl.mjs` (Frage an die Belege: Höchstzahl 5, Verdecktes je Beleg wie 0.1.34, Vorschau zuerst), Gegenprobe `tests/gegenprobe_suche_wahl.mjs` 23, CI-Job `belegsuche`. Grenzen: ohne Wortliste liegt ein einzelnes Alltagswort nicht sicher vorn (das Modell trennt da schlecht);
+  Angebotsplaner merkt sich „Bedeutung an“ weiter nicht (Änderung gehört ins Repo Workflow-Calculate). Nicht am Gerät.
+
 ## 🤖 Frage an die Belege (Klaus 2026-10-26, A3: „Punkt 3 auch genehmigt“)
 
 Nur mit Mistral-Schlüssel steht in der Suchkarte **🤖 Frage an die Belege** (`[data-frage-belege]`). Weg: erst suchen (die Frage
@@ -725,8 +737,7 @@ Leitfaden § 1, § 3, § 5 — gilt für App **und** PWA (Basic nachziehen).
   **Gruppe**, ihre Anhänge darunter aufklappbar (`[data-gruppe-klapp]`, `[data-anhang-von]`), „Alle zu/auf“ (`[data-gruppen-alle]`), gemerkt in
   `localStorage` `blpr_belege_gruppen`. Proben, die Zeilenknöpfe tippen, öffnen erst das ⋯ (`smoke_belege`).
 - **Bedeutungs-Schalter am Suchfeld** (`.suche-kopf` = `.suche-feld` + `role=switch` `[data-bedeutung-schalter]`); das Suchfeld ist jetzt flach
-  (vorher 90 px über `.beleg-text`). **Einordnen startet nie von selbst** beim Öffnen: erst „Einordnen“ (`[data-einordnen]`) oder das Einschalten
-  gibt es für die Sitzung frei (`_einordnenFrei`); das Modell lädt sonst erst bei der ersten Frage.
+  (vorher 90 px über `.beleg-text`). Einordnen: seit 25.12.2026 wählbar („Selbst“ ab Werk · „Automatisch“), siehe „Suche über Belege“.
 - **Strichgrafiken statt Emojis** (`src/ui/strich.js`, `STRICH`-Tafel → Sprites): ersetzt auf der Belegseite jedes bekannte Emoji im DOM,
   auch in später gezeichneten Teilen; die i18n-Sätze bleiben (DE/EN unverändert). Neue Symbole in `assets/blp-icons.svg`
   (`blp-mehr`, `-anhang`, `-bedeutung`, `-ki`, `-offen`, `-eigen`, `-pfeil`). Andere Ansichten noch mit Emojis (benannt).

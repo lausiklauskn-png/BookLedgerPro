@@ -1,0 +1,9 @@
+{
+ "quelle": "Meine-Familienakte lib/alltagswoerter.ts",
+ "werkzeug": "tools/alltagswoerter-nachziehen.mjs",
+ "commit": "f899907ed24240d061079b63a5bb9531fde6bfd9",
+ "dateien": {
+  "alltagswoerter.ts": "9bdbdd0835ba10499d1360c6ef0438506016c35739c577f6aab45dbfc4fbf477",
+  "alltagswoerter.js": "2d452322ae6968a0ef574c1014be31c9895083a0461161b86f25e98ef39e3ae1"
+ }
+}

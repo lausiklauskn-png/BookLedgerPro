@@ -7,13 +7,15 @@
 // Reine Rechnung ohne DOM, Netz und Datenbank — node-getestet (tests/run.mjs). Vorbild: Workflow-PDF assets/suche.js
 // und bedeutung.js (dort gemessen: satzweise Abschnitte, relatives Fenster statt fester Schwelle).
 //   · normalisieren: Umlaute gefaltet (ä→a, ß→ss), Satzzeichen/Leerzeichen weg, Daten als JJJJMMTT („3.9.2026" = „2026-09-03").
-//   · Wortsuche: JEDES Suchwort muss im Text stehen (UND); Fundstelle als Ausschnitt um das erste Wort.
+//   · Wortsuche: JEDES Suchwort muss im Text stehen (UND), Beiwerk („ich suche meine“) zählt nicht; Alltagswörter gelten als eine Sache
+//     („Krankschreibung“ findet die Arbeitsunfähigkeitsbescheinigung); Fundstelle als Ausschnitt um das erste Wort.
 //   · Bedeutung: Abschnitte ~120–260 Zeichen an Satzenden; je Abschnitt ein 384er-Vektor (e5-small, L2-normiert);
 //     Nähe = Skalarprodukt. Gezeigt wird, was ≤ ABSTAND hinter dem besten Treffer liegt, nie unter NAEHE_MIN,
 //     höchstens MAX; liegt nichts darüber, die 3 nächsten als „schwach".
 //   ⚠ Die Zahlen 120 · 260 · 0,04 · 0,80 · 12 · 3 sind gewählt (aus Workflow-PDF übernommen), nicht an echten Belegen gemessen.
 
 import { ki, fest, daten } from '../ai/maske.js';
+import { alltagsFrage, alltagsImText, papierArten } from '../vendor/alltagswoerter/alltagswoerter.js';
 
 export const ZERLEGUNG = 'z1';          // steigt, wenn zerlegen() sich ändert → alte Vektoren werden neu gerechnet
 export const STUECK_ZIEL = 120;
@@ -37,11 +39,68 @@ export function normalisieren(text) {
   return s.replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
-/** Suchwörter einer Frage (normalisiert, ≥ WORT_MIN Zeichen, entdoppelt). */
-export function suchwoerter(frage) {
-  const out = [];
-  for (const w of normalisieren(frage).split(' ')) if (w.length >= WORT_MIN && !out.includes(w)) out.push(w);
-  return out;
+/** Beiwerk einer gesprochenen Frage („ich suche meine …“): nie Pflicht, solange ein anderes Wort übrig bleibt (Vorbild Familienakte lib/family-search.ts). */
+const BEIWERK = new Set(('zeige zeigen zeig such suche suchen finde finden offne gib hol hole mir bitte alle allen alles die der das den dem des ein eine einer einen einem '
+  + 'eines und oder von vom zum zur im in aus mit mein meine meiner meinen meinem unser unsere unserer unseren welche welcher welches wann was wo wie ist sind gibt es ich '
+  + 'mochte brauche benotige kann fur zu am an um auf bei bis ab nach seit uber hat habe haben hatte war wir uns mal noch schon denn '
+  + 'beleg belege unterlage unterlagen dokument dokumente').split(' '));
+/** Neben einem Alltagswort sagen sie nichts Eigenes („TÜV-Bericht“ = Hauptuntersuchung). */
+const PAPIER = new Set(['bericht', 'bescheinigung', 'nachweis', 'kopie', 'papier', 'zettel']);
+const woerterAus = (n) => {
+  const alle = [];
+  for (const w of n.split(' ')) if (w.length >= WORT_MIN && !alle.includes(w)) alle.push(w);
+  const kern = alle.filter((w) => !BEIWERK.has(w));
+  return kern.length ? kern : alle;
+};
+
+/** Suchwörter einer Frage (normalisiert, ≥ WORT_MIN Zeichen, entdoppelt, ohne Beiwerk). */
+export function suchwoerter(frage) { return woerterAus(normalisieren(frage)); }
+
+/**
+ * Die ganze Frage: erst die Alltagswörter als EINE Sache erkannt („gelber Schein“, „Krankschreibungen“ = Arbeitsunfähigkeitsbescheinigung,
+ * Liste src/vendor/alltagswoerter/, Quelle Familienakte), dann der Rest Wort für Wort.
+ */
+export function suchFrage(frage) {
+  const n = normalisieren(frage), { gruppen, rest } = alltagsFrage(n);
+  if (!gruppen.length) return { woerter: woerterAus(n), gruppen: [], fund: woerterAus(n) };
+  const woerter = rest.split(' ').filter((w) => w.length >= WORT_MIN && !BEIWERK.has(w) && !PAPIER.has(w));
+  return { woerter: [...new Set(woerter)], gruppen: gruppen.map((g) => g.id),
+    // zum Zeigen der Fundstelle: so kann die Sache im Text heißen
+    fund: [...new Set([...suchwoerter(frage), ...gruppen.flatMap((g) => [...g.art, ...g.sonst]).filter((w) => w.length >= 4)])] };
+}
+/** Nummern und Daten allein sucht nur die Wortsuche – die Bedeutung einer Zahl ist Zufall. */
+export const brauchtBedeutung = (f) => f.gruppen.length > 0 || f.woerter.some((w) => /\p{L}{3}/u.test(w));
+
+export const KOPF_LAENGE = 400;   // Zeichen am Anfang, in denen ein Papier sagt, was es ist
+/** Name und Text eines Belegs, einmal für viele Suchen vorbereitet. */
+export function vorbereitet(name, text) {
+  const n = normalisieren(String(name == null ? '' : name).replace(/_/g, ' ')), t = normalisieren(text);
+  let arten = papierArten(n);   // was es selbst ist: sagt der Name, sonst das Erste, was im Kopf steht
+  for (const bis of [60, 120, 200, 300, KOPF_LAENGE]) { if (arten.length) break; arten = papierArten(t.slice(0, bis)); }
+  return { name: n, kopf: t.slice(0, KOPF_LAENGE), text: t, arten };
+}
+
+/**
+ * Passt der Beleg zur Frage, und wie klar? null oder { stufe }:
+ *   3 steht im Namen · 2 steht im Kopf des Papiers · 1 steht weiter hinten · 0 nur beiläufig (das Papier selbst ist etwas anderes).
+ * Ein Alltagswort genügt; fehlt daneben ein anderes Wort der Frage, steht der Beleg eine halbe Stufe weiter hinten.
+ */
+export function frageTreffer(v, f) {
+  const imName = f.woerter.every((w) => v.name.includes(w)), da = f.woerter.every((w) => v.name.includes(w) || v.text.includes(w));
+  if (!f.gruppen.length) {
+    if (!f.woerter.length || !da) return null;
+    if (imName) return { stufe: 3 };
+    // Nummern, Beträge, Daten sind eindeutig, egal wo sie stehen
+    return { stufe: f.woerter.some((w) => /\d/.test(w)) || f.woerter.every((w) => v.name.includes(w) || v.kopf.includes(w)) ? 2 : 1 };
+  }
+  let stufe = 3;
+  for (const id of f.gruppen) {
+    const n = alltagsImText(v.name, id), k = alltagsImText(v.kopf, id), t = alltagsImText(v.text, id);
+    if (!n && !t) return null;
+    const anderes = v.arten.length > 0 && !v.arten.includes(id);
+    stufe = Math.min(stufe, n === 'art' ? 3 : anderes ? 0 : k === 'art' ? 2 : t === 'art' || n ? 1 : 0);
+  }
+  return { stufe: Math.max(0, stufe - (da ? 0 : 0.5)) };
 }
 
 /**
@@ -64,9 +123,10 @@ export function wortTreffer(text, woerter) {
 export function ausschnitt(text, woerter, n = 120) {
   const roh = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
   if (!roh) return '';
-  const unten = roh.toLowerCase();
+  const falten = (x) => String(x).toLowerCase().replace(/[äöü]/g, (c) => UMLAUT[c]);   // Zeichen für Zeichen, damit die Stelle stimmt
+  const unten = falten(roh);
   let pos = -1;
-  for (const w of woerter || []) { const i = unten.indexOf(w); if (i >= 0 && (pos < 0 || i < pos)) pos = i; }
+  for (const w of woerter || []) { const i = unten.indexOf(falten(w)); if (i >= 0 && (pos < 0 || i < pos)) pos = i; }
   if (pos < 0) return roh.slice(0, n) + (roh.length > n ? '…' : '');
   const start = Math.max(0, pos - Math.floor(n / 3));
   const ende = Math.min(roh.length, start + n);
@@ -118,12 +178,20 @@ export function besteNaehe(anfrageVec, stuecke) {
 }
 
 /**
- * Wort- und Bedeutungstreffer zusammenführen: Wort-Treffer zuerst (sie SIND belegt), dann Bedeutungstreffer,
- * die noch nicht dabei sind. Reine Funktion.
+ * Wort- und Bedeutungstreffer zusammenführen (Klaus 25.12.2026: „Krankschreibungen“ zeigte die Gehaltsabrechnung statt der Bescheinigung).
+ * Klare Wort-Treffer bei Belegen (Stufe ab KLAR, ohne Angabe gilt klar) stehen vorn. Gibt es keinen, stehen die OBEN nächsten nach Bedeutung vorn –
+ * ein beiläufig erwähntes Wort hält das richtige Papier nicht mehr auf. Kein Treffer steht doppelt da. Reine Funktion.
  */
-export function kombiniere(wort, bedeutung) {
-  const da = new Set((wort || []).map((w) => w.id));
-  return [...(wort || []).map((w) => ({ ...w, art: 'wort' })), ...(bedeutung || []).filter((b) => !da.has(b.id)).map((b) => ({ ...b, art: 'bedeutung' }))];
+export const KLAR = 2;
+export const OBEN = 3;
+export function kombiniere(wort, bedeutung, { schwach = false } = {}) {
+  const w = (wort || []).map((x) => ({ ...x, art: 'wort' })), beleg = (x) => !x.typ || x.typ === 'beleg', stufe = (x) => (x.stufe == null ? 3 : x.stufe);
+  const belege = w.filter(beleg).sort((a, b) => stufe(b) - stufe(a)), andere = w.filter((x) => !beleg(x));
+  const klar = belege.filter((x) => stufe(x) >= KLAR), rest = belege.filter((x) => stufe(x) < KLAR);
+  const nah = (bedeutung || []).map((b) => { const da = belege.find((x) => x.id === b.id); return da ? { ...da, naehe: b.naehe } : { ...b, art: 'bedeutung' }; });
+  const reihe = klar.length || schwach ? [...klar, ...andere, ...rest, ...nah] : [...nah.slice(0, OBEN), ...andere, ...rest, ...nah.slice(OBEN)];
+  const da = new Set();
+  return reihe.filter((x) => { const k = (x.typ || 'beleg') + ':' + x.id; if (da.has(k)) return false; da.add(k); return true; });
 }
 
 /** Welche Belege brauchen (neue) Vektoren? Text da, Vektoren fehlen oder stammen aus einer anderen Zerlegung. */
@@ -144,12 +212,12 @@ export function eintragText(art, e) {
 export const FRAGE_BELEGE_MAX = 5;
 export const FRAGE_TEXT_MAX = 3000;   // Zeichen je Beleg, die an die KI gehen
 
-/** Die bis zu k besten Treffer mit Text für eine Frage: Bedeutungstreffer zuerst, dann Worttreffer, nur Belege. */
+/** Die bis zu k besten Treffer mit Text für eine Frage: klare Worttreffer, dann Bedeutung, dann die übrigen Worttreffer, nur Belege. */
 export function belegeFuerFrage(treffer, k = FRAGE_BELEGE_MAX) {
   const nurBelege = (treffer || []).filter((x) => x.typ === 'beleg');
   const bed = nurBelege.filter((x) => x.art === 'bedeutung'), wort = nurBelege.filter((x) => x.art !== 'bedeutung');
   const out = [];
-  for (const x of [...bed, ...wort]) if (!out.some((y) => y.id === x.id)) out.push(x);
+  for (const x of [...wort.filter((y) => y.stufe >= KLAR), ...bed, ...wort]) if (!out.some((y) => y.id === x.id)) out.push(x);
   return out.slice(0, k);
 }
 

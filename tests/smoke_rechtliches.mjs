@@ -24,6 +24,8 @@ let browser; try { browser = await pw.chromium.launch({ ...(chrom ? { executable
 const ANSICHTEN = ['dashboard', 'journal', 'documents', 'accounts', 'reports', 'berichte', 'steuer', 'kassenbuch', 'payables', 'orders', 'angebote', 'customers', 'employees', 'lohn', 'anlagen', 'nachkalkulation', 'sbkimsuche', 'network', 'safebox', 'selbsttest', 'anleitung', 'legal', 'about', 'settings'];
 const PW = 'probe-passwort-123';
 const k = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }); const p = await k.newPage(); p.on('dialog', (d) => d.accept());
+// Lädt die Seite von selbst neu, soll die rote Zeile sagen, wann und wohin (CI 25.12.2026: einmal „Execution context was destroyed“, hier nicht nachzustellen)
+const wechsel = []; let ansicht = 'Start'; p.on('framenavigated', (f) => { if (f === p.mainFrame()) wechsel.push(`${new Date().toISOString().slice(14, 23)} ${ansicht} → ${f.url()}`); }); p.on('crash', () => wechsel.push('Seite abgestürzt in ' + ansicht)); p.on('pageerror', (e) => wechsel.push('Fehler in ' + ansicht + ': ' + e.message));
 const foto = async (n) => { if (process.env.FOTOS) await p.screenshot({ path: join(process.env.FOTOS, n + '.png') }); };
 const ende = () => p.evaluate(async () => { for (let i = 0; i < 4; i++) { scrollTo(0, document.scrollingElement.scrollHeight); await new Promise((r) => setTimeout(r, 60)); } });
 // Fußzeile = <footer> oder die alte Marke, ganz gleich wo
@@ -71,7 +73,7 @@ try {
   // B · jede Ansicht: keine Fußzeile, letzter Knopf frei
   const mitFuss = {}, unten = {}, zeilen = {};
   for (const a of ANSICHTEN) {
-    await p.evaluate(async (x) => { (await import('./src/state.js')).navigate(x); }, a); await p.waitForTimeout(350); await ende();
+    ansicht = a; await p.evaluate(async (x) => { (await import('./src/state.js')).navigate(x); }, a); await p.waitForTimeout(350); await ende();
     const f = await fuss(), v = await verdeckt(); if (f.length) mitFuss[a] = f; if (v.length) unten[a] = v; if (await p.locator('[data-recht-zeile]').count()) zeilen[a] = 1;
     if (a === 'dashboard') await foto('4-uebersicht');
   }
@@ -119,6 +121,6 @@ try {
     await q.locator('[data-blp-recht] a').first().click().catch(() => {}); await q.waitForLoadState();
     ok(`${a} im eigenen Fenster: ebenso, das Impressum öffnet sich`, !eigen[0].length && eigen[1] === 2 && /Haftungsausschluss/.test(await q.evaluate(() => document.body.innerText)), JSON.stringify(eigen)); await q.close();
   }
-} catch (e) { ok('Ablauf ohne Abbruch', false, e.stack); await foto('abbruch'); }
+} catch (e) { ok('Ablauf ohne Abbruch', false, e.stack + '\n    Seitenwechsel: ' + wechsel.join(' · ')); await foto('abbruch'); }
 await browser.close(); server.close(); server.closeAllConnections?.();
 console.log(`\n${rot ? 'ROT' : 'GRÜN'} — ${gruen} grün, ${rot} rot`); process.exit(rot ? 1 : 0);

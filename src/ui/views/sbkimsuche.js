@@ -19,7 +19,7 @@ import { getSettings, navigate } from '../../state.js';
 import { listBelege, getBelegText } from '../../domain/documents.js';
 import { listBuchungen } from '../../domain/store.js';
 import { listAuftraege, listKunden } from '../../domain/crm-store.js';
-import { suchwoerter, wortTreffer, ausschnitt, eintragText } from '../../domain/belegsuche.js';
+import { suchFrage, frageTreffer, vorbereitet, ausschnitt, eintragText } from '../../domain/belegsuche.js';
 import { appsSuchen, gruppieren, netzZeilen, kiKandidaten } from '../../domain/ueberall.js';
 import { FAECHER, eintraegeSuchen } from '../../domain/tresorordner.js';
 import { netzFragen, mycelFensterOeffnen } from '../../sbkim/netz.js';
@@ -120,18 +120,20 @@ function dbLesen(name, faecher) {
 }
 
 async function suchenApp(frage) {
-  const woerter = suchwoerter(frage);
-  if (!woerter.length) return [];
+  const f = suchFrage(frage);
+  if (!f.woerter.length && !f.gruppen.length) return [];
   const aus = [];
   for (const b of await listBelege().catch(() => [])) {
     const text = (b.textZeichen || 0) > 0 ? await getBelegText(b.id).catch(() => '') : '';
-    if (wortTreffer(b.name + ' ' + text, woerter)) aus.push({ herkunft: 'app', typ: 'beleg', id: b.id, name: b.name, stelle: ausschnitt(text || b.name, woerter), meta: b });
+    const w = frageTreffer(vorbereitet(b.name, text), f);
+    if (w) aus.push({ herkunft: 'app', typ: 'beleg', id: b.id, name: b.name, stelle: ausschnitt(text || b.name, f.fund), stufe: w.stufe, meta: b });
   }
+  aus.sort((a, b) => b.stufe - a.stufe);   // das Papier selbst vor beiläufigen Nennungen
   const [buchungen, kunden, auftraege] = await Promise.all([listBuchungen().catch(() => []), listKunden().catch(() => []), listAuftraege().catch(() => [])]);
   for (const [typ, liste] of [['buchung', buchungen], ['kunde', kunden], ['auftrag', auftraege]]) {
     for (const e of liste) {
       const text = eintragText(typ, e);
-      if (wortTreffer(text, woerter)) aus.push({ herkunft: 'app', typ, id: e.id, name: (typ === 'buchung' ? (e.beschreibung || e.datum) : typ === 'kunde' ? e.name : (e.titel || e.nr)) || '', stelle: ausschnitt(text, woerter) });
+      if (frageTreffer(vorbereitet(text, ''), f)) aus.push({ herkunft: 'app', typ, id: e.id, name: (typ === 'buchung' ? (e.beschreibung || e.datum) : typ === 'kunde' ? e.name : (e.titel || e.nr)) || '', stelle: ausschnitt(text, f.fund) });
     }
   }
   return aus;

@@ -38,9 +38,9 @@ import { parseEml, mailAlsText, mailBelegName, absenderName, istMailDatei, MAIL_
 import { belegPositionen } from '../../domain/belegPositionen.js';
 import { angebotMarkeLesen } from '../../domain/workflowPdfRundlauf.js';
 import { listAngebote, setzeAngebotVerweise } from '../../domain/angebote-store.js';
-import { suchwoerter, wortTreffer, ausschnitt, zerlegen, besteNaehe, bedeutungsRang, kombiniere, brauchtVektoren, eintragText, ZERLEGUNG, belegeFuerFrage, frageNachrichten, antwortTeile, FRAGE_TEXT_MAX } from '../../domain/belegsuche.js';
+import { suchFrage, frageTreffer, vorbereitet, brauchtBedeutung, ausschnitt, zerlegen, besteNaehe, bedeutungsRang, kombiniere, brauchtVektoren, eintragText, ZERLEGUNG, belegeFuerFrage, frageNachrichten, antwortTeile, FRAGE_TEXT_MAX } from '../../domain/belegsuche.js';
 import { listBuchungen } from '../../domain/store.js';
-import { loadEmbedder } from '../../sbkim/embed.js';
+import { loadEmbedder, modellVorhanden } from '../../sbkim/embed.js';
 import { getSettings, navigate, updateSettings } from '../../state.js';
 import { zeigeFeature, FEATURE } from '../../domain/nutzungsmodus.js';
 import { emptyState } from '../empty.js';
@@ -148,23 +148,27 @@ async function repaint(extra) {
     if (z && z.scrollIntoView) z.scrollIntoView({ block: 'nearest' });
   }
   // Strichgrafiken statt Emojis (Leitfaden § 5) — auch in später gezeichneten Teilen (Suchtreffer, Meldungen).
-  // Einordnen startet nie von selbst beim Öffnen (Leitfaden § 3): erst nach „Einordnen“ (oder dem Einschalten) in dieser
-  // Sitzung. Danach kommen neue Belege wie bisher von selbst dazu.
-  if (getSettings().bedeutungssuche === 'an' && _einordnenFrei) setTimeout(() => bedeutungStarten(belege).catch(() => {}), 0);
-  else if (getSettings().bedeutungssuche === 'an') einordnenAnbieten(belege);
+  // Neue Belege in die Bedeutungssuche aufnehmen (Klaus 2026-12-25, wählbar): „Selbst“ (ab Werk) wartet immer auf „Einordnen“,
+  // „Automatisch“ holt sie still im Hintergrund nach.
+  if (getSettings().bedeutungssuche === 'an') { if (vonSelbst()) setTimeout(() => stillEinordnen().catch(() => {}), 0); else einordnenAnbieten(belege); }
 }
-let _einordnenFrei = false;
+const vonSelbst = () => getSettings().bedeutungssuche === 'an' && getSettings().bedeutungEinordnen === 'auto';
 let _neu = new Set(), _neuRollen = false;   // eben eingelesene Belege: markiert, der erste ins Bild gerollt
 
-// Bedeutung an, aber in dieser Sitzung noch nicht freigegeben: die Zeile nennt, was fehlt, und bietet „Einordnen“ an.
+// „Selbst einordnen“: die Zeile nennt, was noch fehlt, und bietet „Einordnen“ an.
 function einordnenAnbieten(belege) {
   const offen = belege.filter(brauchtVektoren).length;
   const ziel = document.querySelector('[data-einordnen-platz]');
-  if (!ziel) return;
-  if (!offen) { zustandSetzen('wartet', t('docs.suche.bedeutungBereitKurz')); return; }
+  if (!ziel || _ordnet) return;
+  ziel.replaceChildren();
+  if (!offen) { if (_bedeutungZustand.stand !== 'bereit') zustandSetzen('wartet', t('docs.suche.bedeutungBereitKurz')); return; }
   zustandSetzen('wartet', t('docs.suche.nochNicht').replace('{n}', String(offen)));
-  ziel.replaceChildren(el('button', { class: 'btn btn-sm btn-primary', type: 'button', 'data-einordnen': '', text: t('docs.suche.einordnen'), onClick: () => {
-    _einordnenFrei = true; ziel.replaceChildren(); bedeutungStarten().catch(() => {});
+  einordnenKnopf(t('docs.suche.einordnen'));
+}
+function einordnenKnopf(text) {
+  const ziel = document.querySelector('[data-einordnen-platz]'); if (!ziel) return;
+  ziel.replaceChildren(el('button', { class: 'btn btn-sm btn-primary', type: 'button', 'data-einordnen': '', text, onClick: () => {
+    ziel.replaceChildren(); bedeutungStarten().then(() => neuSuchen()).catch(() => {});
   } }));
 }
 
@@ -1441,6 +1445,8 @@ function zeilenMenue(b, visionBereit) {
     liste,
   ]);
   d.addEventListener('toggle', () => {
+    // Die Liste liegt auf eigener Ebene (app.css); solange ein Menü fest am Fenster hängt, nicht – sonst hinge es an der Liste
+    d.closest('.beleg-liste-karte')?.toggleAttribute('data-menue-offen', !!document.querySelector('details.zeilen-menue[open]'));
     if (!d.open) { liste.removeAttribute('style'); return; }
     for (const x of document.querySelectorAll('details.zeilen-menue[open]')) if (x !== d) x.open = false;
     menueLegen(d.querySelector('summary'), liste);
@@ -1730,13 +1736,21 @@ let _vektoren = new Map();   // id → { zerlegung, anzahl, stuecke }
 let _embedder = null;
 let _bedeutungZustand = { stand: 'aus', text: '' };   // aus | laedt | ordnet | bereit | fehler
 let _ordnetLauf = 0;
-let _letzteTreffer = [];
+let _letzteTreffer = [], _letzteFrage = '';   // fertig gesuchte Treffer und die Frage dazu
+let _ordnet = false;         // ein Einordnen läuft (auf Tipp oder still)
+let _vorbereitet = new Map();   // id → { name, text, v } (Vergleichsform für die Wortsuche, einmal gerechnet)
+const _ohneErfolg = new Set();   // Belege, die sich nicht einordnen ließen: in dieser Sitzung nicht noch einmal versuchen
+let _suchNr = 0;             // nur die letzte Frage zählt
+let _neuSuchen = null;
+const neuSuchen = () => { if (_neuSuchen && _frage.trim()) _neuSuchen(); };
+// Der Oberfläche den Vortritt lassen: nach 24 ms Rechnen am Stück einmal zurückgeben
+const takt = () => { let seit = performance.now(); return async () => { if (performance.now() - seit > 24) { await new Promise((r) => setTimeout(r, 0)); seit = performance.now(); } }; };
 
 async function textMerken(id, text, proKontext) {
   try { const m = await setBelegText(id, text, proKontext); _texte.set(id, { stand: m.textStand, text: String(text || '') }); _vektoren.delete(id); }
   catch { /* Tresor zu oder Beleg weg: Suche bleibt ohne diesen Text */ }
   if (proKontext && (proKontext.db !== getActiveDbName() || proKontext.key !== getSessionKey())) return;
-  if (_embedder) belegEinordnen(id).catch(() => {});
+  if (vonSelbst()) stillEinordnen().catch(() => {});
 }
 
 async function textVon(b) {
@@ -1765,14 +1779,66 @@ async function embedderHolen(setStatus, onProgress) {
   return _embedder;
 }
 
-async function belegEinordnen(id) {
-  const b = (await listBelege()).find((x) => x.id === id);
-  if (!b || !_embedder || !brauchtVektoren(b)) return;
+/** Ordnet einen Beleg ein. true = fertig. Zwischen den Abschnitten kommt die Oberfläche dran; `warten` hält das stille Einordnen beim Bedienen an. */
+async function belegEinordnen(b, { warten = null, gilt = () => true } = {}) {
+  const id = b.id;
+  if (!b || !_embedder || !brauchtVektoren(b)) return false;
   const text = await textVon(b);
-  const stuecke = [];
-  for (const s of zerlegen(text)) stuecke.push({ text: s, vec: await _embedder.embedPassage(s) });
-  const m = await setBelegVektoren(id, stuecke, ZERLEGUNG);
+  const stuecke = [], atmen = takt();
+  for (const s of zerlegen(text)) {
+    if (warten) await warten(); else await atmen();
+    if (!gilt()) return false;
+    stuecke.push({ text: s, vec: await _embedder.embedPassage(s) });
+  }
+  if (!stuecke.length) { _ohneErfolg.add(id); return false; }   // Text nicht lesbar (z. B. Tresor gesperrt): nichts Leeres speichern
+  if (!gilt()) return false;
+  const m = await setBelegVektoren(id, stuecke, ZERLEGUNG, b.textStand);
   _vektoren.set(id, { zerlegung: m.vektorZerlegung, anzahl: m.vektorAnzahl, stuecke });
+  return true;
+}
+
+// Bedient die Person gerade? Dann ruht das stille Einordnen (ebenso bei anderen Hintergrundaufgaben, z. B. Sichern, Stapel lesen).
+let _bedient = -1e9, _lauscht = false;
+function lauschen() {
+  if (_lauscht || typeof window === 'undefined') return; _lauscht = true;
+  for (const a of ['pointerdown', 'keydown', 'input', 'wheel', 'touchmove']) window.addEventListener(a, () => { _bedient = performance.now(); }, { capture: true, passive: true });
+}
+async function ruhigWarten() {
+  do await new Promise((r) => setTimeout(r, performance.now() - _bedient < 1200 ? 300 : 0));
+  while (performance.now() - _bedient < 1200 || (window.ProHintergrund?.aktiv?.() || 0) > 0);
+}
+let _modellDa = false;
+const modellDa = async () => { if (_embedder || (typeof window !== 'undefined' && (window.__blpEmbedderStub || window.__blpLadeStub))) return true; return (_modellDa = _modellDa || await modellVorhanden()); };
+
+/** „Automatisch einordnen“: neue Belege still nachholen. Kein Balken, keine Mitteilung; fehlt das Modell, wird nichts ungefragt geladen. */
+async function stillEinordnen() {
+  if (_ordnet || !vonSelbst()) return;
+  const offen = async () => (await listBelege()).filter((b) => brauchtVektoren(b) && !_ohneErfolg.has(b.id));
+  _ordnet = true; const lauf = ++_ordnetLauf, schluessel = getSessionKey(), db = getActiveDbName();
+  const gilt = () => lauf === _ordnetLauf && vonSelbst() && getSessionKey() === schluessel && getActiveDbName() === db;
+  let fertig = 0;
+  try {
+    lauschen();
+    if (!(await offen()).length) { await bereitMelden(); return; }
+    if (!await modellDa()) { zustandSetzen('wartet', t('docs.suche.modellFehlt')); einordnenKnopf(t('docs.suche.modellLaden')); return; }
+    if (!_embedder) await embedderHolen(() => {}, undefined);
+    while (gilt()) {   // was währenddessen dazukommt, nimmt der nächste Durchgang mit
+      const liste = await offen(); if (!liste.length) break;
+      for (let i = 0; i < liste.length && gilt(); i++) {
+        zustandSetzen('still', t('docs.suche.nochStill').replace('{n}', String(liste.length - i)));
+        try { if (await belegEinordnen(liste[i], { warten: ruhigWarten, gilt })) fertig++; else if (gilt()) _ohneErfolg.add(liste[i].id); }
+        catch (e) { if (!/inzwischen geändert/.test(String(e && e.message))) _ohneErfolg.add(liste[i].id); }
+      }
+    }
+    if (gilt()) await bereitMelden();
+  } catch (e) { zustandSetzen('fehler', t('docs.suche.bedeutungFehler').replace('{e}', String((e && e.message) || e))); }
+  finally { _ordnet = false; }
+  if (fertig && gilt()) neuSuchen();
+}
+async function bereitMelden() {
+  const alle = await listBelege(), ohneText = alle.filter((b) => !(b.textZeichen > 0)).length, offen = alle.filter(brauchtVektoren).length;
+  if (offen) { zustandSetzen('wartet', t('docs.suche.nochNicht').replace('{n}', String(offen))); return; }
+  zustandSetzen('bereit', t('docs.suche.bedeutungBereit').replace('{n}', String(alle.length - ohneText)) + (ohneText ? ' · ' + t('docs.suche.ohneText').replace('{n}', String(ohneText)) : ''));
 }
 
 // Ladefortschritt des Modells (Befund Tablet 2026-10-28): Balken + Prozent + MB, solange die Größe bekannt ist, sonst Drehkreis.
@@ -1802,6 +1868,7 @@ const laedtMit = () => { let text = t('docs.suche.bedeutungLaedt'), p = null;
 /** Modell laden (einmalig, opt-in) und alle Belege mit Text im Hintergrund einordnen. */
 async function bedeutungStarten(belege) {
   const lauf = ++_ordnetLauf;
+  _ordnet = true;
   try {
     if (!_embedder) { zustandSetzen('laedt', t('docs.suche.bedeutungLaedt')); const l = laedtMit(); await embedderHolen(l.status, l.fortschritt); }
     const offen = (belege || await listBelege()).filter(brauchtVektoren);
@@ -1813,29 +1880,28 @@ async function bedeutungStarten(belege) {
       for (let i = 0; i < offen.length; i++) {
         if (lauf !== _ordnetLauf) return;
         if (aufgabe?.signal?.aborted) {
-          _einordnenFrei = false;
-          einordnenAnbieten(await listBelege());   // „Einordnen“ wieder anbieten
+          _ordnet = false; einordnenAnbieten(await listBelege());   // „Einordnen“ wieder anbieten
           zustandSetzen('wartet', t('docs.suche.bedeutungAbgebrochen').replace('{i}', String(i)).replace('{n}', String(offen.length)));
           return;
         }
         const satz = t('docs.suche.bedeutungOrdnet').replace('{i}', String(i + 1)).replace('{n}', String(offen.length));
         zustandSetzen('ordnet', satz);
         aufgabe?.stand(satz, i, offen.length);
-        await belegEinordnen(offen[i].id);
+        await belegEinordnen(offen[i]);
       }
     } finally { aufgabe?.ende(); }
-    const alle = await listBelege();
-    const ohneText = alle.filter((b) => !(b.textZeichen > 0)).length;
-    zustandSetzen('bereit', t('docs.suche.bedeutungBereit').replace('{n}', String(alle.length - ohneText)) + (ohneText ? ' · ' + t('docs.suche.ohneText').replace('{n}', String(ohneText)) : ''));
+    if (lauf !== _ordnetLauf) return;
+    await bereitMelden();
+    _ordnet = false; if (!vonSelbst()) einordnenAnbieten(await listBelege());   // was währenddessen dazukam
   } catch (e) {
     zustandSetzen('fehler', t('docs.suche.bedeutungFehler').replace('{e}', String((e && e.message) || e)));
-  }
+  } finally { if (lauf === _ordnetLauf) _ordnet = false; }
 }
 
-async function sucheAusfuehren(frage, _belegeAlt, ziel) {
-  const woerter = suchwoerter(frage);
-  ziel.replaceChildren();
-  if (!woerter.length && !frage.trim()) return;
+/** Erst stehen die Wort-Treffer da, dann kommt immer auch die Bedeutung dazu – egal, was die Wörter fanden (Klaus 2026-12-25). */
+async function sucheAusfuehren(frage, ziel) {
+  const nr = ++_suchNr, gilt = () => nr === _suchNr, f = suchFrage(frage), atmen = takt();
+  if (!frage.trim()) { _letzteTreffer = []; _letzteFrage = ''; ziel._stand = ''; ziel.replaceChildren(); return; }
   const s = getSettings();
   // Frisch lesen: nach dem Einordnen im Hintergrund tragen die Belege neue Zählwerte (vektorAnzahl), ohne Neuzeichnen.
   const belege = await listBelege();
@@ -1843,8 +1909,11 @@ async function sucheAusfuehren(frage, _belegeAlt, ziel) {
   // 1) Wörter in Belegtexten (und im Namen)
   for (const b of belege) {
     const text = await textVon(b);
-    const w = wortTreffer(b.name + ' ' + text, woerter);
-    if (w) treffer.push({ id: b.id, art: 'wort', typ: 'beleg', name: b.name, stelle: ausschnitt(text || b.name, woerter) });
+    let v = _vorbereitet.get(b.id);
+    if (!v || v.name !== b.name || v.text !== text) _vorbereitet.set(b.id, v = { name: b.name, text, v: vorbereitet(b.name, text) });
+    const w = frageTreffer(v.v, f);
+    if (w) treffer.push({ id: b.id, art: 'wort', typ: 'beleg', name: b.name, stufe: w.stufe, stelle: ausschnitt(text || b.name, f.fund) });
+    await atmen(); if (!gilt()) return;
   }
   // 2) A2: Buchungen, Kunden, Aufträge (Wortsuche)
   if (s.belegsucheWeit !== false) {
@@ -1852,34 +1921,69 @@ async function sucheAusfuehren(frage, _belegeAlt, ziel) {
     for (const [art, liste] of [['buchung', buchungen], ['kunde', kunden], ['auftrag', auftraege]]) {
       for (const e of liste) {
         const text = eintragText(art, e);
-        if (wortTreffer(text, woerter)) treffer.push({ id: e.id, art: 'wort', typ: art, name: (art === 'buchung' ? (e.beschreibung || e.datum) : art === 'kunde' ? e.name : (e.titel || e.nr)) || '', stelle: ausschnitt(text, woerter) });
+        if (frageTreffer(vorbereitet(text, ''), f)) treffer.push({ id: e.id, art: 'wort', typ: art, name: (art === 'buchung' ? (e.beschreibung || e.datum) : art === 'kunde' ? e.name : (e.titel || e.nr)) || '', stelle: ausschnitt(text, f.fund) });
+        await atmen(); if (!gilt()) return;
       }
     }
   }
-  // 3) Bedeutung (nur mit geladenem Modell)
+  // 3) Bedeutung – nur eingeschaltet, nie für reine Nummern; das Modell wird hier nie ungefragt aus dem Netz geholt
+  const mit = s.bedeutungssuche === 'an' && brauchtBedeutung(f);
+  await trefferZeigen(ziel, kombiniere(treffer, []), { gilt, sucht: mit });
   let bedeutung = [], schwach = false;
-  if (!_embedder && s.bedeutungssuche === 'an' && frage.trim()) {
-    try { zustandSetzen('laedt', t('docs.suche.bedeutungLaedt')); const l = laedtMit(); await embedderHolen(l.status, l.fortschritt); einordnenAnbieten(belege); } catch (e) { zustandSetzen('fehler', t('docs.suche.bedeutungFehler').replace('{e}', String((e && e.message) || e))); }
-  }
-  if (_embedder && frage.trim()) {
+  if (mit && gilt()) {
     try {
-      const q = await _embedder.embedQuery(frage.trim());
-      const kand = [];
-      for (const b of belege) {
-        if (!(b.vektorAnzahl > 0)) continue;
-        const best = besteNaehe(q, await vektorenVon(b));
-        if (best) kand.push({ id: b.id, typ: 'beleg', name: b.name, naehe: best.naehe, stelle: best.stueck.slice(0, 160) });
+      if (!_embedder) {
+        if (await modellDa()) { const vorher = _bedeutungZustand; const l = laedtMit(); await embedderHolen(l.status, l.fortschritt); if (_bedeutungZustand.stand === 'laedt') zustandSetzen(vorher.stand, vorher.text); }
+        else { zustandSetzen('wartet', t('docs.suche.modellFehlt')); einordnenKnopf(t('docs.suche.modellLaden')); }
       }
-      const r = bedeutungsRang(kand);
-      bedeutung = r.treffer; schwach = r.schwach;
-    } catch { bedeutung = []; }
+      if (_embedder && gilt()) {
+        const q = await _embedder.embedQuery(frage.trim());
+        const kand = [];
+        for (const b of belege) {
+          if (!(b.vektorAnzahl > 0)) continue;
+          const best = besteNaehe(q, await vektorenVon(b));
+          if (best) kand.push({ id: b.id, typ: 'beleg', name: b.name, naehe: best.naehe, stelle: best.stueck.slice(0, 160) });
+          await atmen(); if (!gilt()) return;
+        }
+        const r = bedeutungsRang(kand);
+        bedeutung = r.treffer; schwach = r.schwach;
+      }
+    } catch (e) { bedeutung = []; zustandSetzen('fehler', t('docs.suche.bedeutungFehler').replace('{e}', String((e && e.message) || e))); }
   }
-  const alle = kombiniere(treffer, bedeutung);
-  _letzteTreffer = alle;
-  if (typeof window !== 'undefined') window.__blpSuche = { frage, woerter, wort: treffer.length, bedeutung: bedeutung.length, schwach, treffer: alle.map((x) => ({ id: x.id, typ: x.typ, art: x.art, naehe: x.naehe })) };
-  if (!alle.length) { ziel.appendChild(el('p', { class: 'muted small', 'data-suche-leer': '', text: t('docs.suche.keineTreffer') })); return; }
-  ziel.appendChild(el('p', { class: 'muted small', text: t('docs.suche.treffer').replace('{n}', String(alle.length)) + (schwach ? ' · ' + t('docs.suche.bedeutungSchwach') : '') }));
-  ziel.appendChild(el('ul', { class: 'suche-liste' }, alle.map((x) => el('li', { 'data-treffer': x.id, 'data-art': x.art, 'data-typ': x.typ }, [
+  if (!gilt()) return;
+  const alle = kombiniere(treffer, bedeutung, { schwach });
+  _letzteTreffer = alle; _letzteFrage = frage.trim();
+  await trefferZeigen(ziel, alle, { gilt, schwach, anbieten: s.bedeutungssuche !== 'an' && brauchtBedeutung(f) });
+  if (gilt() && typeof window !== 'undefined') window.__blpSuche = { frage, woerter: f.woerter, wort: treffer.length, bedeutung: bedeutung.length, schwach, treffer: alle.map((x) => ({ id: x.id, typ: x.typ, art: x.art, naehe: x.naehe })) };
+}
+
+const ZEILEN = 40;   // so viele Treffer auf einmal; hunderte Zeilen am Stück hielten ein Tablet spürbar an
+function weitereZeigen(ziel, alle, ab) {
+  const knopf = el('button', { class: 'text-link suche-angebot', type: 'button', 'data-suche-weitere': '', text: t('docs.suche.weitere').replace('{n}', String(alle.length - ab)), onClick: () => {
+    knopf.remove(); ziel.querySelector('.suche-liste')?.append(...alle.slice(ab, ab + ZEILEN).map(trefferZeile));
+    if (alle.length > ab + ZEILEN) weitereZeigen(ziel, alle, ab + ZEILEN);
+  } });
+  ziel.querySelector('.suche-liste')?.after(knopf);
+}
+/** Zeichnet die Treffer. Bleibt die Reihe gleich, bleiben auch die Zeilen stehen; nie umgeordnet, solange ein Finger oder die Maustaste darauf liegt. */
+async function trefferZeigen(ziel, alle, { gilt, schwach = false, sucht = false, anbieten = false }) {
+  const reihe = alle.map((x) => [x.typ, x.id, x.art, x.stelle].join('|')).join('\n');
+  while (ziel._unten) { await new Promise((r) => setTimeout(r, 60)); if (!gilt()) return; }
+  const kopfText = alle.length ? t('docs.suche.treffer').replace('{n}', String(alle.length)) + (schwach ? ' · ' + t('docs.suche.bedeutungSchwach') : '') : sucht ? '' : t('docs.suche.keineTreffer');
+  let kopf = ziel.querySelector('[data-suche-kopf]');
+  if (!kopf || ziel._stand !== reihe) {
+    kopf = el('p', { class: 'muted small', 'data-suche-kopf': '' });
+    ziel.replaceChildren(kopf, ...(alle.length ? [el('ul', { class: 'suche-liste' }, alle.slice(0, ZEILEN).map(trefferZeile))] : []));
+    if (alle.length > ZEILEN) weitereZeigen(ziel, alle, ZEILEN);
+    ziel._stand = reihe;
+  }
+  kopf.replaceChildren(el('span', { text: kopfText }), ...(sucht ? [el('span', { 'data-suche-sucht': '', text: (kopfText ? ' · ' : '') + t('docs.suche.suchtBedeutung') })] : []));
+  kopf.toggleAttribute('data-suche-leer', !alle.length && !sucht);
+  ziel.querySelector('[data-bedeutung-angebot]')?.remove();
+  if (anbieten) ziel.appendChild(el('button', { class: 'text-link suche-angebot', type: 'button', 'data-bedeutung-angebot': '', text: t('docs.suche.angebot'), onClick: () => document.querySelector('[data-bedeutung-schalter="aus"]')?.click() }));
+}
+function trefferZeile(x) {
+  return el('li', { 'data-treffer': x.id, 'data-art': x.art, 'data-typ': x.typ }, [
     el('span', { class: 'suche-typ', text: t('docs.suche.art.' + x.typ) + (x.art === 'bedeutung' ? ' · 🧠 ' + Math.round(x.naehe * 100) + ' %' : '') }),
     el('button', { class: 'btn btn-sm', type: 'button', text: x.name || '—', onClick: () => {
       const zeile = document.querySelector(`[data-beleg-id="${x.id}"]`);
@@ -1887,15 +1991,22 @@ async function sucheAusfuehren(frage, _belegeAlt, ziel) {
       else if (x.typ === 'buchung') navigate('journal'); else if (x.typ === 'kunde') navigate('customers'); else if (x.typ === 'auftrag') navigate('orders');
     } }),
     el('span', { class: 'muted small suche-stelle', text: x.stelle || '' }),
-  ]))));
+  ]);
 }
 
-function belegSuche(belege) {
+let _sucheAb = null;
+const _sucheEnde = () => { _sucheAb?.abort(); _sucheAb = new AbortController(); return _sucheAb.signal; };   // nur eine Suchkarte lauscht
+function belegSuche(_belege) {
   const s = getSettings();
   const input = el('input', { type: 'search', class: 'beleg-text', placeholder: t('docs.suche.platzhalter'), value: _frage, 'data-mikro-key': 'belegsuche', 'data-belegsuche': '', 'aria-label': t('docs.suche.titel') });
   const ziel = el('div', { class: 'suche-treffer', 'data-suche-treffer': '' });
   let warte = null;
-  const los = () => { _frage = input.value; clearTimeout(warte); warte = setTimeout(() => sucheAusfuehren(_frage, belege, ziel).catch(() => {}), 250); };
+  const los = () => { _frage = input.value; clearTimeout(warte); warte = setTimeout(() => sucheAusfuehren(_frage, ziel).catch(() => {}), 250); };
+  _neuSuchen = () => sucheAusfuehren(_frage, ziel).catch(() => {});
+  ziel.addEventListener('pointerdown', () => { ziel._unten = true; });
+  const losgelassen = () => { if (ziel._unten) setTimeout(() => { ziel._unten = false; }, 150); };   // erst nach dem Tipp selbst
+  const signal = _sucheEnde();
+  for (const a of ['pointerup', 'pointercancel']) document.addEventListener(a, losgelassen, { capture: true, signal });
   input.addEventListener('input', los);
   input.addEventListener('change', los);
   const an = s.bedeutungssuche === 'an';
@@ -1905,11 +2016,20 @@ function belegSuche(belege) {
     title: (an ? t('docs.suche.bedeutungAus') : t('docs.suche.bedeutungAn')).replace(/^\S+\s/u, ''), 'data-kein-strich': '', onClick: async () => {
     if (!an) {
       if (!confirm(t('docs.suche.bedeutungFrage'))) return;
-      _einordnenFrei = true;   // Einschalten ist der Tipp: einordnen darf gleich beginnen
       await updateSettings({ bedeutungssuche: 'an' }, { still: true });
+      const lauf = bedeutungStarten();   // Einschalten ist der Tipp: die vorhandenen Belege kommen gleich dran
       await repaint();
-    } else { _ordnetLauf++; await updateSettings({ bedeutungssuche: 'aus' }, { still: true }); zustandSetzen('aus', ''); await repaint(); }
+      lauf.then(() => neuSuchen()).catch(() => {});
+    } else { _ordnetLauf++; await updateSettings({ bedeutungssuche: 'aus' }, { still: true }); _ordnet = false; zustandSetzen('aus', ''); await repaint(); }
   } }, [icon('blp-bedeutung'), el('span', { class: 'schalter-name', text: t('docs.suche.bedeutung') }), el('span', { class: 'schalter-bahn', 'aria-hidden': 'true' }, [el('span', { class: 'schalter-punkt' })])]);
+  // Klaus 2026-12-25: „dass man wählen kann zwischen selbst einordnen und zwischen automatisch einordnen“
+  const wahl = an ? el('div', { class: 'segmented suche-einordnen', role: 'radiogroup', 'aria-label': t('docs.suche.neueBelege'), 'data-einordnen-wahl': s.bedeutungEinordnen === 'auto' ? 'auto' : 'selbst' },
+    ['selbst', 'auto'].map((w) => el('button', { class: 'seg' + ((s.bedeutungEinordnen === 'auto') === (w === 'auto') ? ' active' : ''), type: 'button', role: 'radio', 'aria-checked': String((s.bedeutungEinordnen === 'auto') === (w === 'auto')),
+      'data-einordnen-art': w, title: t('docs.suche.' + w + 'Hilfe'), text: t('docs.suche.' + w), onClick: async () => {
+        if (getSettings().bedeutungEinordnen === w) return;
+        if (w === 'selbst' && _ordnet && _bedeutungZustand.stand === 'still') { _ordnetLauf++; _ordnet = false; }
+        await updateSettings({ bedeutungEinordnen: w }, { still: true }); await repaint();
+      } }))) : null;
   const weit = el('label', { class: 'small' }, [el('input', { type: 'checkbox', 'data-suche-weit': '' }), ' ' + t('docs.suche.weit')]);
   // A3 (Klaus: „wenn mit KI, dann mit Anonymisierung"): Frage an die gefundenen Belege, nur mit Mistral-Schlüssel.
   const frageZiel = el('div', { class: 'frage-ziel', 'data-frage-ziel': '' });   // bleibt stehen, wenn die Treffer neu gezeichnet werden
@@ -1921,7 +2041,7 @@ function belegSuche(belege) {
   return el('div', { class: 'card suche-karte', 'data-belegsuche-karte': '' }, [
     el('h2', { class: 'small', text: t('docs.suche.titel') }),
     el('div', { class: 'suche-kopf' }, [el('div', { class: 'suche-feld' }, [input]), schalter]),   // Mikrofon-Leiste hängt in .suche-feld
-    el('div', { class: 'suche-zeile' }, [zustand, el('span', { 'data-einordnen-platz': '' }), weit, frageKnopf]),
+    el('div', { class: 'suche-zeile' }, [wahl, zustand, el('span', { 'data-einordnen-platz': '' }), weit, frageKnopf]),
     frageZiel,
     el('p', { class: 'muted small', text: t('docs.suche.hinweis') }),
     ziel,
@@ -1936,6 +2056,10 @@ function belegSuche(belege) {
 async function frageAnBelege(frage, ziel) {
   const f = String(frage || '').trim();
   if (!f) { alert(t('docs.frage.leer')); return; }
+  ziel.replaceChildren();   // die Vorschau der vorigen Frage weg, bevor gerechnet wird – sonst ließe sie sich noch senden
+  // Nur Belege zu DIESER Frage: rechnet die Suche noch (oder wurde eben weitergetippt), erst zu Ende suchen – nie die Treffer der vorigen nehmen
+  for (let i = 0; i < 4 && _letzteFrage !== f && _neuSuchen; i++) { _frage = frage; await _neuSuchen(); }
+  if (_letzteFrage !== f) return;
   const kand = belegeFuerFrage(_letzteTreffer);
   if (!kand.length) { alert(t('docs.frage.keineBelege')); return; }
   const alle = await listBelege();
