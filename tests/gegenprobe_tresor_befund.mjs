@@ -20,6 +20,7 @@ const FAELLE = [
   ['fremde Datei lässt sich senden', F, 'if (auftrag && !unlesbar)', 'if (!unlesbar)', 'web', 'nur die eigene hat'],
   ['noch einmal senden unter neuer Kennung', 'src/core/proVerbund.js', 'tresor.uebergabeSenden(a.vaultId, v,', "tresor.uebergabeSenden(a.vaultId, { ...v, id: v.id + '-2' },", 'web', 'dieselbe Kennung'],
   ['Fenster lädt nicht und niemand sagt es', N, 'if (hat) hinweis(', 'if (false) hinweis(', 'web', 'ein Satz am Rand'],
+  ['Satz am Rand fängt den Tipp ab', N, ';pointer-events:none', '', 'web', 'fängt keinen Tipp ab'],
   ['Windows: Antworten ohne alleHinweise', W, 'offen.alleHinweise()', 'new ArrayList<Map<String,Object>>()', 'motor', 'die Antwort trägt den Hinweis'],
   ['Windows: Heilen nicht erlaubt (Passwort)', W, 'offen=t;\n        offen.heilenErlauben();', 'offen=t;', 'motor', 'TRESOR_BESCHAEDIGT'],
   ['Windows: Heilen nicht erlaubt (gemerkt)', W, 'haupt);\n            offen.heilenErlauben();', 'haupt);', 'motor', 'TRESOR_BESCHAEDIGT'],

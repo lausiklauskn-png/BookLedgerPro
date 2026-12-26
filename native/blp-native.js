@@ -51,7 +51,7 @@
       d.setAttribute('role', 'status'); d.setAttribute('data-nativ-hinweis', '');
       d.textContent = text;
       d.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + var(--sicher-unten, 0px));transform:translateX(-50%);z-index:2147483000;max-width:90vw;' +
-        'padding:10px 14px;border-radius:10px;background:#1f2933;color:#fff;font:15px/1.35 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3)';
+        'padding:10px 14px;border-radius:10px;background:#1f2933;color:#fff;font:15px/1.35 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3);pointer-events:none';   // nur Anzeige: er lag bis zu 8 s auf Knöpfen darunter und fing den Tipp ab
       (document.body || document.documentElement).appendChild(d);
       setTimeout(function () { d.remove(); }, ms || 4000);
     } catch (e) { /* nur Anzeige */ }

@@ -118,6 +118,11 @@ await page.evaluate(() => { __b.fachProblem = 'TRESOR_FACH_SCHLUESSEL_FEHLT'; re
 ok('der Tresorordner bleibt offen und nennt den Grund mit Handgriff', await da(page, '[data-tresor-problem="fach-schluessel"]') && /fach-….json.*Kopie des Tresors zurückholen/.test(await page.locator('[data-tresor-problem="fach-schluessel"]').textContent()) && await page.locator('[data-tresor-offen]').count() === 1);
 await page.evaluate(() => { __b.wirf = 'ablegenBeginnen'; __b.grund = 'TRESOR_FACH_SCHLUESSEL_ANDERS'; return BLPNative.tresor.sichern(); });
 ok('scheitert die Sicherung daran, steht der Grund als Satz da, kein Code', await page.waitForFunction(() => [...document.querySelectorAll('[data-nativ-hinweis]')].some((x) => /ausgetauscht.*sperren und neu öffnen/.test(x.textContent) && !/TRESOR_/.test(x.textContent)), null, { timeout: 4000 }).then(() => true, () => false));
+ok('der Satz am Rand fängt keinen Tipp ab, was darunter liegt, bleibt bedienbar', await page.evaluate(() => {
+  const h = [...document.querySelectorAll('[data-nativ-hinweis]')].pop(); if (!h) return false;
+  const r = h.getBoundingClientRect(), ziel = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return r.width > 0 && !!ziel && !h.contains(ziel);
+}));
 await page.evaluate(() => { __b.fachProblem = ''; __b.wirf = null; __b.grund = null; });
 
 console.log('— D. Dateien ohne Eintrag: nur nennen, eigene noch einmal senden —');
