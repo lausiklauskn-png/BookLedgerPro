@@ -68,7 +68,7 @@ Proben: `tests/smoke_arbeitsplatz.mjs`, Gegenprobe `tests/gegenprobe_arbeitsplat
 ## Halbes Inhaltsverzeichnis (26.12.2026, ab 0.1.36)
 
 **Fehler (bis 0.1.35, alle Pro-Apps):** Endete eine App hart, während sie das Inhaltsverzeichnis eines Fachs schrieb, blieb eine halbe Datei als neuester Stand liegen;
-das Fach galt danach für alle dauerhaft als beschädigt. Dateien und ältere Stände waren noch da. **Behoben im gemeinsamen Paket** (Workflow PDF Pro @ `962bac7`,
+das Fach galt danach für alle dauerhaft als beschädigt. Dateien und ältere Stände waren noch da. **Behoben im gemeinsamen Paket** (Workflow PDF Pro @ `1b9049d`,
 Erklärung dort in `docs/TRESORORDNER.md`): neue Stände erscheinen erst fertig unter ihrem Namen; ist trotzdem der neueste unlesbar, gilt der davor.
 
 **In BookLedgerPro:**
@@ -79,7 +79,7 @@ Erklärung dort in `docs/TRESORORDNER.md`): neue Stände erscheinen erst fertig 
 - „Dateien ohne Eintrag suchen“ (im Fenster und bei „Pro-Übergaben“) nennt nur; „Noch einmal senden“ gibt es für den eigenen Ausgang, unter derselben Kennung
   (`proNochmalSenden`). Gelöscht wird nichts.
 - Falsches Passwort ist ein neuer Versuch, mit Zusatz, wenn ein Passwort-Platz unlesbar ist (Android im selben Fenster; Windows schließt das Fenster und öffnet es mit dem Grund neu).
-- Fehlt die Schlüsseldatei `fach-bookledgerpro.json`, obwohl im Fach schon etwas liegt, legt das Paket nie still eine neue an. Der Tresor geht trotzdem auf
+- Fehlt die Schlüsseldatei `fach-bookledgerpro.json`, obwohl im Fach schon eine Datei des Tresors liegt (Fremdes wie `desktop.ini` zählt nicht), legt das Paket nie still eine neue an. Der Tresor geht trotzdem auf
   (`eigenesFach`, Android und Windows), `zustand()` nennt `fachProblem`, die Ansicht sagt den Handgriff; Schreiben ins eigene Fach wird abgelehnt
   (`TRESOR_FACH_SCHLUESSEL_FEHLT`, ausgetauscht `…_ANDERS`). `fachEinziehen` braucht BookLedgerPro nicht: Es bringt keinen eigenen Tresorschlüssel mit.
 - Ein Arbeits-Thread: Android `PluginWorker("tresor")`, Windows `blp-tresor` in `DesktopService`.

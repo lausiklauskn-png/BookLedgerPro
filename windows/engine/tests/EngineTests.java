@@ -328,7 +328,7 @@ public final class EngineTests {
         Fake h2=new Fake();Path ohne=tmp.resolve("alt-ohne-schluessel");kopieren(quelle,ohne);Path datei=ohne.resolve("Tresorordner/fach-bookledgerpro.json"),weg=tmp.resolve("weg.json");Files.move(datei,weg);Map<String,String> stand=summen(ohne);
         DesktopService o=oeffnen(h2,tmp.resolve("app-ohne"),ohne);JSONObject y=call(o,"BlpTresor","zustand");
         check("Schlüsseldatei fehlt: der Tresor geht auf, nennt den Grund, die anderen Fächer sind lesbar",y.getBoolean("offen")&&y.getString("fachProblem").equals("TRESOR_FACH_SCHLUESSEL_FEHLT")&&lesen(o,"eingang-bookledgerpro","Brief 2.pdf").endsWith("Brief 2"));
-        check("Schlüsseldatei fehlt: Ablegen wird abgelehnt, kein zweiter Schlüssel, nichts verändert",List.of("TRESOR_FACH_SCHLUESSEL_FEHLT","TRESOR_FACH_FEHLT").contains(fehler(()->ablegen(o,"Neu.pdf")))&&summen(ohne).equals(stand));
+        check("Schlüsseldatei fehlt: Ablegen wird abgelehnt, kein zweiter Schlüssel, nichts verändert","TRESOR_FACH_SCHLUESSEL_FEHLT".equals(fehler(()->ablegen(o,"Neu.pdf")))&&summen(ohne).equals(stand));
         Files.move(weg,datei);DesktopService wieder=new DesktopService(tmp.resolve("app-ohne"),h2);
         check("Schlüsseldatei zurückgelegt: alles wieder da",call(wieder,"BlpTresor","zustand").getString("fachProblem").isEmpty()&&lesen(wieder,"bookledgerpro","Rechnung-Muster.pdf").endsWith("erfundener Beleg"));
         // Mitten in der Sitzung gegen den Schlüssel eines anderen Fachs getauscht oder neu erzeugt: nichts wird geschrieben.
@@ -336,12 +336,14 @@ public final class EngineTests {
         Files.delete(datei);Files.copy(tmp.resolve("anderer/Tresorordner/fach-bookledgerpro.json"),datei);
         String anders=fehler(()->ablegen(wieder,"Neu.pdf"));
         check("Schlüsseldatei ausgetauscht: Ablegen wird abgelehnt ("+anders+")",anders.equals("TRESOR_FACH_SCHLUESSEL_ANDERS")||anders.equals("TRESOR_BESCHAEDIGT"));
-        // Tresor einer anderen App ohne BookLedgerPro-Fach: leer → wird angelegt; mit einer fremden Datei im Ordner → offen mit Grund.
-        for(boolean fremdeDatei:new boolean[]{false,true}){
-            Path v=Files.createDirectories(tmp.resolve("nur-akte-"+fremdeDatei));TresorOrdner.anlegen(new DateiAblage(v.toFile()),"familienakte",ALT_PASSWORT).close();
-            if(fremdeDatei){Files.createDirectories(v.resolve("BookLedgerPro"));Files.writeString(v.resolve("BookLedgerPro/desktop.ini"),"x");}
-            JSONObject n=call(oeffnen(new Fake(),tmp.resolve("app-akte-"+fremdeDatei),v),"BlpTresor","zustand");
-            check(fremdeDatei?"Fremde Datei im eigenen Ordner ohne Schlüssel: offen, mit Grund":"Tresor einer anderen App: das eigene Fach entsteht",n.getBoolean("offen")&&n.getString("fachProblem").isEmpty()!=fremdeDatei&&Files.exists(v.resolve("Tresorordner/fach-bookledgerpro.json"))!=fremdeDatei);
+        // Tresor einer anderen App ohne BookLedgerPro-Fach: leer oder nur Fremdes darin → das Fach entsteht, Fremdes bleibt; eine Datei des Tresors ohne Schlüssel → offen mit Grund.
+        for(String da:new String[]{"","desktop.ini","0b0f6d3e-1111-4222-8333-444455556666.fpt"}){
+            boolean eigene=da.endsWith(".fpt");Path v=Files.createDirectories(tmp.resolve("nur-akte-"+da));TresorOrdner.anlegen(new DateiAblage(v.toFile()),"familienakte",ALT_PASSWORT).close();
+            if(!da.isEmpty()){Files.createDirectories(v.resolve("BookLedgerPro"));Files.writeString(v.resolve("BookLedgerPro/"+da),"x");}
+            JSONObject n=call(oeffnen(new Fake(),tmp.resolve("app-akte-"+da),v),"BlpTresor","zustand");
+            check(eigene?"Datei des Tresors im eigenen Ordner ohne Schlüssel: offen, mit Grund":da.isEmpty()?"Tresor einer anderen App: das eigene Fach entsteht":"Fremde Datei im eigenen Ordner: das Fach entsteht, die Datei bleibt unberührt",
+                n.getBoolean("offen")&&n.getString("fachProblem").equals(eigene?"TRESOR_FACH_SCHLUESSEL_FEHLT":"")&&Files.exists(v.resolve("Tresorordner/fach-bookledgerpro.json"))!=eigene
+                &&(da.isEmpty()||Files.readString(v.resolve("BookLedgerPro/"+da)).equals("x")));
         }
     }
     static boolean fehlerKonstruktor(Path data,Fake host){try{new DesktopService(data,host);return false;}catch(Exception e){return true;}}
