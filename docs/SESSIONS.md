@@ -1,5 +1,10 @@
 # Sitzungs-Log
 
+## 2026-12-26 — Sprachmodell in der Ablage: abgezogene Karte ist nicht „fehlt“ (Bausitzung „Suche“, Auftrag HS-WPP)
+
+**Was getan:** Ist die Ablage „KI-Modelle“ nicht erreichbar, lädt die App nichts mehr neu, sagt es und macht weiter, sobald der Ordner wieder da ist. „Auf dem Gerät“ wird dabei nicht mehr auf Google umgestellt gespeichert. Ein Wechsel der Fassung lässt das Modell liegen (mit echtem Worker belegt).
+**Stand:** Regeln in `CLAUDE.md` „Suche über Belege“. Fassung und `sw.js` nicht erhöht (setzt der nächste Fassungs-PR). **Nächstes:** Prüfung und Merge durch HS-WPP. **Offene Grenzen:** nichts am Gerät geprüft; ist die Karte weg, hört das Mikrofon trotz „Auf dem Gerät“ weiter über Google (alter Stand, gemeldet).
+
 ## 2026-12-26 — Fassung 0.1.35 vorbereitet (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** #531 (Belegsuche) durchgesehen und auf main zusammengeführt, Fassung und Vorrat erhöht, „Was ist neu“ geschrieben. Sonst nichts dazugenommen.

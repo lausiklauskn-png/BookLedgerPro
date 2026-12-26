@@ -57,6 +57,9 @@ const irgendeine = () => STUFEN_FOLGE.some((x) => da[x]);
 const urteil = (stufe) => { const t = urteilText(speicherUrteil(stufe, gb()), gb(), getLang());
   return globalThis.window && window.BLPNative ? t.replace(' laut Browser', '').replace(' according to the browser', '').replace(/: der Browser nennt keinen Wert|: the browser does not tell/, ': ' + L('unbekannt', 'unknown')) : t; };
 
+/** Beim Wählen der Ablage schreibt jede App in beide Ordner eine LIESMICH. Ist keiner der beiden zu sehen, ist die Ablage nicht erreichbar: das Plugin meldet
+ *  bei abgezogener Karte nur „Datei nicht da“. */
+async function ablageErreichbar() { try { for (const o of [BEDEUTUNG_ORDNER, WHISPER_ORDNER]) if ((await nativ.info(o))?.da) return true; } catch { /* nicht lesbar */ } return false; }
 /** Stand aus Ablage und App-Speicher lesen (beim Start, nach Laden/Löschen/Umzug). */
 export async function stand() {
   if (nativ) { try { const s = await nativ.stand(); ab.gewaehlt = !!s.gewaehlt; ab.ort = s.ort || ''; } catch { ab.gewaehlt = false; } }
@@ -67,7 +70,8 @@ export async function stand() {
   }
   for (const x of STUFEN_FOLGE) { da[x] = await stufeDa(x); platz[x] = da[x] ? await belegt(x) : 0; }
   const e = wahlVon();
-  if (e.weg === 'geraet' && !da[e.stufe]) { const ers = STUFEN_FOLGE.find((x) => da[x]); if (ers) e.stufe = ers; else e.weg = 'google'; await wahlSichern(e); }
+  // Ablage gerade nicht erreichbar (Karte abgezogen): die Wahl bleibt gespeichert, wie sie ist
+  if (e.weg === 'geraet' && !da[e.stufe] && !(ab.gewaehlt && !await ablageErreichbar())) { const ers = STUFEN_FOLGE.find((x) => da[x]); if (ers) e.stufe = ers; else e.weg = 'google'; await wahlSichern(e); }
 }
 const standEinmal = () => (_stand || (_stand = stand().catch(() => {})));
 
@@ -123,12 +127,26 @@ export async function geraetErkenner(code, anzeige) {
 const cache = async () => { try { return await globalThis.caches.open('transformers-cache'); } catch { return null; } };
 const bedeutungUrls = (p) => (d) => [hfUrl(p, d), `https://huggingface.co/${p.modell}/resolve/main/${d}`];   // embed.js lädt ohne Ablage von „main“
 async function bedeutungUmziehen(c) { const p = paket('bedeutung'); return umziehen(nativ, p, { app: APP_NAME, cache: c || (await cache()), urls: bedeutungUrls(p) }); }
+const MERK_ABLAGE = 'blpr_bedeutung_ablage';   // localStorage, nur ja/nein: das Modell lag zuletzt in der Ablage
+/** 'ja' | 'nein' | 'zu' (gerade nicht erreichbar oder nicht mehr freigegeben) | '' (keine Ablage). „zu“ ändert nichts am Gemerkten. */
+export async function bedeutungStand() {
+  if (!nativ) return '';
+  const merken = (an) => { try { if (an) localStorage.setItem(MERK_ABLAGE, '1'); else localStorage.removeItem(MERK_ABLAGE); } catch { /* privat */ } };
+  try {
+    if (!(await nativ.stand()).gewaehlt) { let da_ = false; try { da_ = localStorage.getItem(MERK_ABLAGE) === '1'; } catch { /* privat */ } return da_ ? 'zu' : ''; }
+    const wo = await vorhanden(nativ, paket('bedeutung'));
+    if (wo === 'ja') { merken(true); return 'ja'; }
+    if (!await ablageErreichbar()) return 'zu';
+    merken(false); return 'nein';
+  } catch { return 'zu'; }
+}
 /** Liegt e5-small in der Ablage (übernommen, umgezogen oder dorthin geladen), kommt die Adresse zurück; sonst '' (embed.js wie bisher). */
 export async function bedeutungBereit({ onProgress } = {}) {
   if (!nativ) return '';
   await stand(); if (!ab.gewaehlt) return '';
-  const p = paket('bedeutung');
-  if ((await vorhanden(nativ, p)) !== 'ja' && (await bedeutungUmziehen()) === 'nichts') {
+  const p = paket('bedeutung'), wo = await bedeutungStand();
+  if (wo === 'zu') return '';
+  if (wo !== 'ja' && (await bedeutungUmziehen()) === 'nichts') {
     await holen(nativ, p, { app: APP_NAME, quelle: (d) => fetch(hfUrl(p, d)),
       fortschritt: (a, g, t) => { if (typeof onProgress === 'function') try { onProgress({ geladen: g, gesamt: t }); } catch { /* Anzeige */ } } });
   }
@@ -140,7 +158,10 @@ export function spracherkennungStart(g = globalThis) {
   nativ = nativAndroid(g);
   if (nativ) {
     BEDEUTUNG_ABLAGE.bereit = bedeutungBereit;
-    BEDEUTUNG_ABLAGE.vorhanden = async () => { await stand(); return !!ab.gewaehlt && (await vorhanden(nativ, paket('bedeutung'))) === 'ja'; };
+    BEDEUTUNG_ABLAGE.stand = bedeutungStand;
+    // Karte zwischen „Datei da“ und Prüfsumme abgezogen: das Plugin meldet eine leere Prüfsumme, der gepinnte Sprachkern hielte die Datei für falsch und
+    // löschte sie, sobald die Karte wieder da ist. Leer heißt darum: nicht erreichbar.
+    const roh = nativ.pruefsumme; nativ.pruefsumme = async (p) => { const h = await roh(p); if (!h) throw new Error('Ablage nicht erreichbar'); return h; };
   }
   try { freigebenImHintergrund(g.document); } catch { /* ohne DOM */ }
   try { const w = weiterNachStart({ schluessel: WEITER_SCHLUESSEL }); if (w && w.wo === 'testfeld') T.offen = true; } catch { /* privat */ }

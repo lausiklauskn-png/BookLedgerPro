@@ -560,6 +560,10 @@ dem besten, nie unter 0,80, höchstens 12; sonst 3 „schwach"). Die Karte „Be
 `belegsucheWeit`). **Bedeutung** ist opt-in (`bedeutungssuche: 'an'`, Dialog nennt 118 MB und dass Belege das Gerät nicht
 verlassen): dasselbe e5-Modell wie die SBKIM-Suche (`loadEmbedder`), Vektoren je Abschnitt **verschlüsselt** am Beleg
 (`setBelegVektoren`, offen nur Anzahl/Zerlegung), Einordnen im Hintergrund mit Zustandszeile, danach beim Öffnen von selbst.
+**Ablage „KI-Modelle“ nicht erreichbar ist nicht „Modell fehlt“ (26.12.2026):** `modellStand()` in `embed.js` antwortet `da · zu · fehlt`. Bei `zu` (Karte abgezogen,
+Freigabe weg) lädt `loadEmbedder` nichts (`code: 'ABLAGE_ZU'`, nur `{ neu: true }` lädt), die Zeile bietet „Nachsehen“ und „Neu laden“ an, die Wahl „Auf dem Gerät“ bleibt
+gespeichert, und beim Zurückkommen geht es weiter. Nie zwischenspeichern, dass das Modell da ist. Probe `tests/smoke_modell_ablage.mjs` 13, Gegenprobe in
+`gegenprobe_suche_wahl.mjs`. ⚠ Nicht am Gerät.
 Probe-Haken `window.__blpEmbedderStub`. Proben: `tests/run.mjs` zwei Abschnitte „Belegsuche" (+24) · `tests/smoke_belegsuche.mjs`
 **18 grün** (echter Tresor, Embedder gestellt: verschlüsselter Text, Wort/Datum/A2, Opt-in, Einordnen, 🧠-Treffer ohne das Wort,
 Aus-Schalter) · `smoke_design` 90 grün. `sw.js` v262. ⚠ Das echte Modell lief hier nicht (Netz gesperrt), kein Tablet; die
