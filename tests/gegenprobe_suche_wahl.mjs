@@ -1,0 +1,58 @@
+// tests/gegenprobe_suche_wahl.mjs — jeder eingebaute Fehler der Belegsuche muss seine EIGENE rote Zeile werfen (smoke_suche_wahl.mjs, run.mjs).
+//   node tests/gegenprobe_suche_wahl.mjs        alle Fälle, drei nebeneinander, Zeitmessungen einzeln (Wegwerf-Kopien) · NUR_FALL="Finger" · NUR_ANKER=1
+import { cp, readFile, writeFile, rm, mkdtemp, symlink, readdir } from 'node:fs/promises';
+import { join, dirname, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..'), D = 'src/ui/views/documents.js', B = 'src/domain/belegsuche.js', E = 'src/sbkim/embed.js';
+// [Name, Datei, Anker, Ersatz, Teil der Browser-Probe oder 'run', Stück der erwarteten roten Zeile]
+const FAELLE = [
+  ['alter Stand: Alltagswörter unbekannt', B, 'const n = normalisieren(frage), { gruppen, rest } = alltagsFrage(n);', 'const n = normalisieren(frage), gruppen = [], rest = n;', 'A', 'Arbeitsunfähigkeitsbescheinigung steht oben'],
+  ['beiläufige Nennung gilt als klar', B, 'n === \'art\' ? 3 : anderes ? 0 :', 'n === \'art\' ? 3 : anderes ? 2 :', 'run', 'Gehaltsabrechnung nur beiläufig'],
+  ['„ich suche meine“ ist Pflicht', B, 'alle.filter((w) => !BEIWERK.has(w))', 'alle.slice()', 'run', 'Beiwerk der Frage'],
+  ['alter Stand: Wörter immer vor Bedeutung', B, 'klar.length || schwach ?', 'true ?', 'run', 'die drei Nächsten nach Bedeutung stehen davor'],
+  ['klarer Worttreffer verliert gegen die Nähe', B, 'klar.length || schwach ?', 'schwach ?', 'run', 'klarer Worttreffer'],
+  ['Treffer doppelt', B, 'if (da.has(k)) return false;', '', 'run', 'steht einmal da'],
+  ['reine Nummer sucht nach Bedeutung', B, 'f.gruppen.length > 0 || f.woerter.some((w) => /\\p{L}{3}/u.test(w))', 'true', 'A', 'bei einer reinen Nummer kein Angebot'],
+  ['kein Angebot, solange aus', D, "anbieten: s.bedeutungssuche !== 'an' && brauchtBedeutung(f)", 'anbieten: false', 'A', 'solange aus'],
+  ['ab Werk automatisch', 'src/state.js', "bedeutungEinordnen: 'selbst'", "bedeutungEinordnen: 'auto'", 'B', 'ab Werk'],
+  ['„Selbst“ ordnet trotzdem von selbst ein', D, "&& getSettings().bedeutungEinordnen === 'auto';", ';', 'B', 'beim Öffnen startet nichts'],
+  ['„Selbst“: ein Tipp gilt für immer', D, 'ziel.replaceChildren(); bedeutungStarten()', "ziel.replaceChildren(); updateSettings({ bedeutungEinordnen: 'auto' }, { still: true }); bedeutungStarten()", 'B', 'ein neuer Beleg wartet wieder'],
+  ['„Automatisch“ tut nichts', D, 'if (vonSelbst()) setTimeout(() => stillEinordnen().catch(() => {}), 0); else', 'if (vonSelbst()) {} else', 'C', 'kommen still dazu'],
+  ['ruht nicht beim Tippen', D, 'if (warten) await warten(); else', 'if (false) {} else', 'C', 'solange jemand tippt'],
+  ['Suchen lädt das Modell ungefragt', D, 'if (await modellDa()) { const vorher', 'if (true) { const vorher', 'F', 'weder Öffnen noch Suchen'],
+  ['Öffnen lädt das Modell ungefragt', D, 'if (!await modellDa()) { zustandSetzen(', 'if (false) { zustandSetzen(', 'F', 'weder Öffnen noch Suchen'],
+  ['springt unter dem Finger', D, "while (ziel._unten) {", 'while (false) {', 'D', 'mit dem Finger auf der Liste'],
+  ['stilles Einordnen nimmt eine Änderung zurück', 'src/domain/documents.js', 'const vektorDaten = await encryptBytesWithKey(key(), enc.encode(JSON.stringify(liste)));', "const alt = await fileGet(id); alt.vektorDaten = await encryptBytesWithKey(key(), enc.encode(JSON.stringify(liste))); alt.vektorAnzahl = liste.length; alt.vektorZerlegung = zerlegung; await filePut(alt); return { id, vektorAnzahl: liste.length, vektorZerlegung: zerlegung }; const vektorDaten = 0;", 'C', 'eine Änderung am Beleg'],
+  ['Belegliste ohne eigene Ebene: 500 Zeilen werden neu gemalt', 'assets/app.css', '.beleg-liste-karte:not([data-menue-offen]) { will-change: transform; }', '', 'D', '506 Belege'],
+  ['Frage: mehr als fünf Belege gehen hinaus', B, 'export const FRAGE_BELEGE_MAX = 5;', 'export const FRAGE_BELEGE_MAX = 9;', 'frage', 'höchstens 5 Belege'],
+  ['Frage: Belege der vorigen Suche', D, "for (let i = 0; i < 4 && _letzteFrage !== f && _neuSuchen; i++) { _frage = frage; await _neuSuchen(); }\n  if (_letzteFrage !== f) return;", '', 'frage', 'gehören zur neuen Frage'],
+  ['Frage: alte Vorschau bleibt sendbar', D, 'ziel.replaceChildren();   // die Vorschau der vorigen Frage weg', '// die Vorschau der vorigen Frage weg', 'frage', 'Vorschau zeigt genau sie'],
+  ['Frage: alter Stand, Bedeutung vor klaren Treffern', B, '...wort.filter((y) => y.stufe >= KLAR), ...bed', '...bed', 'run', 'ein klarer Worttreffer ist dabei'],
+  ['rechnet am Stück', D, 'if (performance.now() - seit > 24)', 'if (false)', 'D', '506 Belege'],
+];
+async function kopie(f) {
+  const ziel = await mkdtemp(join(tmpdir(), 'blp-such-'));
+  for (const e of await readdir(WURZEL)) if (!['src', 'tests', 'assets', '.git'].includes(e)) await symlink(join(WURZEL, e), join(ziel, e));
+  for (const o of ['src', 'tests', 'assets']) await cp(join(WURZEL, o), join(ziel, o), { recursive: true });
+  const s = await readFile(join(ziel, f[1]), 'utf8'), n = s.split(f[2]).length - 1; if (n !== 1) throw new Error('Anker ' + n + '-mal');
+  await writeFile(join(ziel, f[1]), s.replace(f[2], () => f[3])); return ziel;
+}
+const laufen = (args, env) => new Promise((r) => { let aus = ''; const p = spawn(process.execPath, args, { env: { ...process.env, FOTOS: '', ...env }, timeout: 240000 }); p.stdout.on('data', (d) => aus += d); p.stderr.on('data', (d) => aus += d); p.on('close', () => r(aus)); });
+const nur = process.env.NUR_FALL || '', liste = FAELLE.filter((f) => !nur || f[0].includes(nur)); let gut = 0, schlecht = 0;
+async function reihe() {
+  for (let f; (f = liste.shift());) {
+    let ziel; try { ziel = await kopie(f); } catch (e) { schlecht++; console.log('TOTER ANKER     ' + f[0] + ' — ' + e.message); continue; }
+    if (process.env.NUR_ANKER) { gut++; await rm(ziel, { recursive: true, force: true }); continue; }
+    const aus = await laufen(f[4] === 'run' ? [join(ziel, 'tests/run.mjs')] : f[4] === 'frage' ? [join(ziel, 'tests/smoke_frage_auswahl.mjs')] : [join(ziel, 'tests/smoke_suche_wahl.mjs')], { BLP_WURZEL: ziel, TEIL: f[4] });
+    await rm(ziel, { recursive: true, force: true });
+    const rote = aus.split('\n').filter((z) => /✗/.test(z)), da = rote.some((z) => z.includes(f[5]));
+    if (da) gut++; else schlecht++;
+    console.log((da ? 'gefangen        ' : rote.length ? 'STOLPERT        ' : 'DURCHGERUTSCHT  ') + f[0] + (da ? '' : ' — ' + (rote[0] || aus.slice(-200)).replace(/\s+/g, ' ').trim().slice(0, 300)));
+  }
+}
+// Teil D misst Zeiten: diese Fälle laufen danach allein, sonst wäre auch ein gesunder Stand rot
+const messen = liste.filter((f) => f[4] === 'D'); for (const f of messen) liste.splice(liste.indexOf(f), 1);
+await Promise.all([reihe(), reihe(), reihe()]); liste.push(...messen); await reihe();
+console.log(`\n${gut} gefangen · ${schlecht} nicht`); process.exit(schlecht ? 1 : 0);

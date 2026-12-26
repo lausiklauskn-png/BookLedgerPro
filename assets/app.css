@@ -724,6 +724,8 @@ html.app-installiert #install-kopf, html.app-installiert [data-install-knopf] { 
 
 /* 🔎 Suche über Belege (Klaus 2026-10-26, A1/A2) */
 .suche-karte .suche-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin-top: .4rem; }
+.suche-einordnen .seg { font-size: .82rem; }
+.suche-angebot { background: none; border: 0; color: var(--accent); cursor: pointer; padding: .3rem 0; font: inherit; font-size: .9rem; text-decoration: underline; min-height: 28px; }
 .suche-liste { list-style: none; margin: .4rem 0 0; padding: 0; }
 .suche-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; padding: .3rem 0; border-top: 1px solid var(--border-control); }
 .suche-liste .suche-typ { font-size: .8rem; color: var(--text-muted); min-width: 5rem; }
@@ -763,6 +765,8 @@ tr.suche-markiert td { background: var(--accent-soft); }
 
 /* ---- Pro-Umbau 3 (2026-10-28): Belegliste für Hunderte, Schalter an der Suche, Griff mittig (Leitfaden § 1, § 5) ---- */
 .ic-strich { width: 1.05em; height: 1.05em; vertical-align: -.15em; margin-inline-end: .2em; }
+/* Eigene Ebene: rücken die Suchtreffer darüber die Liste nach unten, wird sie verschoben statt neu gemalt (500 Zeilen hielten ein Tablet spürbar an). */
+.beleg-liste-karte:not([data-menue-offen]) { will-change: transform; }
 .beleg-liste { table-layout: fixed; width: 100%; }
 .beleg-liste th, .beleg-liste td { padding: .22rem .45rem; vertical-align: middle; }
 .beleg-liste .pruef-zelle { width: 3.4rem; }

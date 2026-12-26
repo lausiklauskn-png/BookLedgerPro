@@ -4,7 +4,7 @@ import { proMerkmale, proBelegKennung, proHash } from "./proUebergabe.js";
 // IndexedDB-files-Store; Metadaten unverschlüsselt für Listenanzeige. Verknüpfung
 // zu Buchungen über buchungId.
 
-import { filePut, filePutWennNeu, fileGet, fileDel, fileAllMeta, getActiveDbName } from '../core/db.js';
+import { filePut, filePutWennNeu, fileAendern, fileGet, fileDel, fileAllMeta, getActiveDbName } from '../core/db.js';
 import { encryptBytesWithKey, decryptBytesWithKey } from '../core/crypto.js';
 import { getSessionKey } from '../core/vault.js';
 import { readFileBytes } from '../core/files.js';
@@ -160,14 +160,17 @@ export async function getBelegText(id) {
 }
 
 /** Speichert die Abschnitts-Vektoren verschlüsselt. stuecke = [{text, vec:number[]}], zerlegung = Kennung der Zerlegung. */
-export async function setBelegVektoren(id, stuecke, zerlegung) {
-  const rec = await fileGet(id);
-  if (!rec) throw new Error('Beleg nicht gefunden');
+export async function setBelegVektoren(id, stuecke, zerlegung, textStand) {
+  const db = getActiveDbName();
   const liste = (stuecke || []).map((s) => ({ text: String(s.text || ''), vec: Array.from(s.vec || []).map((x) => Math.round(x * 1e5) / 1e5) }));
-  rec.vektorDaten = await encryptBytesWithKey(key(), enc.encode(JSON.stringify(liste)));
-  rec.vektorAnzahl = liste.length;
-  rec.vektorZerlegung = String(zerlegung || '');
-  await filePut(rec);
+  const vektorDaten = await encryptBytesWithKey(key(), enc.encode(JSON.stringify(liste)));
+  // In einem Zug: läuft das Einordnen still nebenher, darf es nichts zurücknehmen, was am Beleg gerade geändert wurde. Hat sich der Text geändert, gelten diese Vektoren nicht mehr.
+  let veraltet = false;
+  const rec = await fileAendern(id, (r) => {
+    if (textStand !== undefined && r.textStand !== textStand) { veraltet = true; return false; }
+    r.vektorDaten = vektorDaten; r.vektorAnzahl = liste.length; r.vektorZerlegung = String(zerlegung || '');
+  }, db);
+  if (!rec) throw new Error(veraltet ? 'Der Belegtext hat sich inzwischen geändert' : 'Beleg nicht gefunden');
   return { id, vektorAnzahl: liste.length, vektorZerlegung: rec.vektorZerlegung };
 }
 

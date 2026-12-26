@@ -2737,6 +2737,36 @@ await section('Belegsuche: Zerlegen, Nähe, Rangfolge, Kombination', () => {
   ok('sw.js kennt belegsuche.js', /\.\/src\/domain\/belegsuche\.js/.test(_readSpore(new URL('../sw.js', import.meta.url), 'utf8')));
 });
 
+await section('Belegsuche: Alltagswörter, klare und beiläufige Treffer (Klaus 2026-12-25)', async () => {
+  const { suchFrage, frageTreffer, vorbereitet, brauchtBedeutung } = await import('../src/domain/belegsuche.js');
+  const { readFileSync, existsSync } = await import('node:fs'); const { createHash } = await import('node:crypto');
+  const u = (f) => new URL('../' + f, import.meta.url), pin = JSON.parse(readFileSync(u('src/vendor/alltagswoerter/HERKUNFT.json'), 'utf8'));
+  ok('Alltagswörter gleich dem Pin (Quelle Familienakte), im Vorrat', /^[0-9a-f]{40}$/.test(pin.commit) && Object.entries(pin.dateien).length === 2 && Object.entries(pin.dateien).every(([f, h]) => existsSync(u('src/vendor/alltagswoerter/' + f)) && createHash('sha256').update(readFileSync(u('src/vendor/alltagswoerter/' + f))).digest('hex') === h)
+    && readFileSync(u('sw.js'), 'utf8').includes("'./src/vendor/alltagswoerter/alltagswoerter.js'"));
+  const au = vorbereitet('Scan_0042.pdf', 'Arbeitsunfähigkeitsbescheinigung Erstbescheinigung, arbeitsunfähig seit 02.03.2026'), gehalt = vorbereitet('Gehaltsabrechnung März 2026.pdf', 'Abrechnung der Bruttobezüge. Fehlzeit laut Krankschreibung: 5 Tage'),
+    gehaltScan = vorbereitet('Scan_0043.pdf', 'Gehaltsabrechnung für März 2026, Muster GmbH, Musterweg 5, 12345 Musterstadt. Grundgehalt 3.100,00. Steuerklasse 1. Fehlzeit laut Krankschreibung: 5 Tage'), auto = vorbereitet('Autohaus.pdf', 'Rechnung Auto, Inspektion');
+  const st = (v, q) => { const x = frageTreffer(v, suchFrage(q)); return x ? x.stufe : null; };
+  for (const q of ['ich suche meine Krankschreibungen', 'Krankschreibung', 'krankgeschrieben', 'gelber Schein', 'AU', 'Krankenschein']) {
+    ok(`„${q}“: Bescheinigung klar, Gehaltsabrechnung nur beiläufig, Autorechnung nie`, st(au, q) === 2 && st(gehalt, q) === 0 && st(gehaltScan, q) === 0 && st(auto, q) === null, JSON.stringify([st(au, q), st(gehalt, q), st(gehaltScan, q), st(auto, q)]));
+  }
+  ok('Alltagswort genügt; fehlt ein anderes Wort, eine halbe Stufe weiter hinten', st(au, 'Krankschreibung vom Hausarzt') === 1.5 && st(au, 'Krankschreibung 2.3.2026') === 2);
+  const tuev = vorbereitet('Scan_0044.pdf', 'Prüfbericht HU / AU, Fahrzeug bestanden, Plakette zugeteilt');
+  ok('„HU / AU“ im Prüfbericht ist keine Krankschreibung, aber der TÜV-Bericht', st(tuev, 'Krankschreibung') === null && st(tuev, 'AU') === null && st(tuev, 'HU AU') === 2 && st(tuev, 'TÜV') === 2 && st(vorbereitet('Scan_0045.pdf', 'AU bis 06.03.2026, Gemeinschaftspraxis'), 'Krankschreibung') === 0);
+  ok('Beiwerk der Frage ist nie Pflicht: „ich suche die Rechnung vom Autohaus“', st(auto, 'ich suche die Rechnung vom Autohaus') === 2 && st(auto, 'Autohaus') === 3);
+  ok('nur Beiwerk: dann zählt es doch', JSON.stringify(suchwoerter('was ist das')) === JSON.stringify(['was', 'ist', 'das']));
+  const tief = vorbereitet('Rechnung 7.pdf', 'Sammelrechnung Haushalt. ' + 'Posten ohne Belang. '.repeat(30) + 'Zahnbürste 2,99');
+  ok('gewöhnliches Wort: im Kopf klar, weit hinten beiläufig; eine Nummer ist überall klar', st(tief, 'Haushalt') === 2 && st(tief, 'Zahnbürste') === 1 && st(tief, '2,99') === 2);
+  ok('reine Nummern und Daten: keine Bedeutungssuche', !brauchtBedeutung(suchFrage('4711')) && !brauchtBedeutung(suchFrage('3.9.2026')) && brauchtBedeutung(suchFrage('Miete')) && brauchtBedeutung(suchFrage('AU')));
+  const w = (id, stufe) => ({ id, typ: 'beleg', stufe }), b = (id, naehe) => ({ id, typ: 'beleg', naehe }), ids = (x) => x.map((y) => y.id).join('');
+  ok('nur beiläufige Worttreffer → die drei Nächsten nach Bedeutung stehen davor', ids(kombiniere([w('g', 1)], [b('a', 0.9), b('b', 0.89), b('c', 0.88), b('d', 0.87)])) === 'abcgd');
+  ok('klarer Worttreffer → er bleibt vorn, Beiläufiges vor bloßer Nähe', ids(kombiniere([w('g', 0), w('k', 3)], [b('a', 0.9)])) === 'kga');
+  ok('wer beides trifft, steht einmal da und bleibt Worttreffer', (() => { const k = kombiniere([w('g', 1)], [b('a', 0.9), b('g', 0.89)]); return ids(k) === 'ag' && k[1].art === 'wort' && k[1].naehe === 0.89; })());
+  ok('nur schwache Nähe → Worttreffer zuerst', ids(kombiniere([w('g', 1)], [b('a', 0.5)], { schwach: true })) === 'ga');
+  ok('Kennung gilt je Art: Kunde und Beleg mit gleicher Kennung bleiben beide', kombiniere([{ id: '1', typ: 'kunde' }], [b('1', 0.9)]).length === 2);
+  ok('Fundstelle findet Umlaute („büro“ in „Büromiete“)', ausschnitt('Irgendein langer Anfang ohne Belang, dann Büromiete Oktober', suchFrage('Büro').fund, 24).includes('Büromiete'));
+  ok('Frage an die Belege: ein klarer Worttreffer ist dabei, auch wenn die Bedeutung fünf andere nennt', belegeFuerFrage([{ ...w('k', 3), art: 'wort' }, ...['a', 'b', 'c', 'd', 'e'].map((x) => ({ id: x, typ: 'beleg', art: 'bedeutung' }))]).map((x) => x.id).join('') === 'kabcd');
+});
+
 await section('Frage an die Belege (A3): Auswahl, Nachrichten, Verweise', () => {
   const tr = [{ id: 'k', typ: 'kunde' }, { id: 'w1', typ: 'beleg', art: 'wort' }, { id: 'b1', typ: 'beleg', art: 'bedeutung' }, { id: 'w1', typ: 'beleg', art: 'wort' }, { id: 'b2', typ: 'beleg', art: 'bedeutung' }, { id: 'w2', typ: 'beleg', art: 'wort' }, { id: 'w3', typ: 'beleg', art: 'wort' }, { id: 'w4', typ: 'beleg', art: 'wort' }];
   const k = belegeFuerFrage(tr);
@@ -7582,7 +7612,9 @@ await section('Pro-Umbau 3 (Klaus 2026-10-28): Belegliste für Hunderte, Strichg
   const fehlt = [...new Set([...Object.values(STRICH).map((v) => v.split(' ')[0]), ...Object.values(L.PRUEF_SYMBOL).filter(Boolean), 'blp-mehr', 'blp-pfeil', 'blp-anhang'])].filter((id) => !svg.includes(`id="${id}"`) && !pb.includes(`id="${id}"`));
   ok('jedes Strichsymbol der Tabelle steht in einem Sprite', fehlt.length === 0, fehlt.join(','));
   const doc = _readSpore(new URL('../src/ui/views/documents.js', import.meta.url), 'utf8');
-  ok('Einordnen startet beim Öffnen nur nach Freigabe in dieser Sitzung (_einordnenFrei), sonst Angebot „Einordnen“', /bedeutungssuche === 'an' && _einordnenFrei\) setTimeout\(\(\) => bedeutungStarten/.test(doc) && /else if \(getSettings\(\)\.bedeutungssuche === 'an'\) einordnenAnbieten\(belege\)/.test(doc));
+  // Klaus 2026-12-25: wählbar. Ab Werk „Selbst einordnen“ (Angebot „Einordnen“), nur mit „Automatisch einordnen“ von selbst; Verhalten: smoke_suche_wahl.mjs
+  ok('Einordnen startet beim Öffnen nur mit der Wahl „Automatisch“, sonst Angebot „Einordnen“; ab Werk „selbst“', /if \(vonSelbst\(\)\) setTimeout\(\(\) => stillEinordnen\(\)[^;]*, 0\); else einordnenAnbieten\(belege\)/.test(doc)
+    && /const vonSelbst = \(\) => getSettings\(\)\.bedeutungssuche === 'an' && getSettings\(\)\.bedeutungEinordnen === 'auto'/.test(doc) && /^  bedeutungEinordnen: 'selbst',/m.test(_readSpore(new URL('../src/state.js', import.meta.url), 'utf8')));
   ok('Schalter ist role=switch neben dem Suchfeld', /role: 'switch'/.test(doc) && /class: 'suche-kopf' \}, \[el\('div', \{ class: 'suche-feld' \}, \[input\]\), schalter\]/.test(doc));
   const sw = _readSpore(new URL('../sw.js', import.meta.url), 'utf8');
   ok('Vorrat: strich.js und belegListe.js, Cache ≥ v274', ["'./src/ui/strich.js'", "'./src/domain/belegListe.js'"].every((f) => sw.includes(f)) && Number(sw.match(/CACHE_VERSION = 'v(\d+)'/)[1]) >= 274);
@@ -7702,7 +7734,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.34 · Code 35 (Android), Windows gleich', /versionCode 35\b/.test(gr) && /versionName "0\.1\.34"/.test(gr) && tc.version === '0.1.34');
+    ok('Version 0.1.35 · Code 36 (Android), Windows gleich', /versionCode 36\b/.test(gr) && /versionName "0\.1\.35"/.test(gr) && tc.version === '0.1.35');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];

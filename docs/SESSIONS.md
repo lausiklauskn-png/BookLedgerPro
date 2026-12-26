@@ -1,5 +1,15 @@
 # Sitzungs-Log
 
+## 2026-12-26 — Fassung 0.1.35 vorbereitet (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** #531 (Belegsuche) durchgesehen und auf main zusammengeführt, Fassung und Vorrat erhöht, „Was ist neu“ geschrieben. Sonst nichts dazugenommen.
+**Nächstes:** grüne CI, Merge und Ausgabe durch HS-WPP; danach Nachweis, Kartendaten, Basic. **Offene Grenzen:** nichts am Gerät geprüft.
+
+## 2026-12-25 — Belegsuche: Alltagswörter, Bedeutung nach jeder Suche, „Selbst“ oder „Automatisch einordnen“ (Bausitzung „Suche“, Auftrag Klaus)
+
+**Was getan:** Suche nach „Krankschreibung“ findet die Arbeitsunfähigkeitsbescheinigung vor der Gehaltsabrechnung, die das Wort nur erwähnt; Wahl, ob neue Belege auf den Tipp warten oder still dazukommen; kein Download ohne Tipp; Liste der Belege wird in kleinen Stücken gelesen.
+**Stand:** Einzelheiten und Regeln in `CLAUDE.md` „Suche über Belege“, Fotos `docs/design/suche-2026-12-25/`. Fassung und `sw.js` nicht erhöht (setzt der Fassungs-PR 0.1.35). **Nächstes:** Prüfung und Merge durch HS-WPP, danach Basic nachziehen. **Offene Grenzen:** nichts am Gerät geprüft.
+
 ## 2026-12-23 (Mittag) — 0.1.34 veröffentlicht (Nachweis; Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** #529 von HS-WPP gemergt und für Android und Windows ausgelöst, beide Läufe im ersten Versuch grün; Nachweis in `docs/PULS.md`, Kartendaten mit neuen Bildern `docs/markt/0.1.34/`; Basic #67 auf `8354a44` nachgezogen. Vor dem Merge waren drei Gegenproben blind (Fußzeile weg, zweiter Maskenlauf), Proben geschärft.

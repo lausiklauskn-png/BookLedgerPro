@@ -112,7 +112,18 @@ let _embedderPromise = null;
  *  src/ui/spracherkennung.js hier `bereit` ein. Ist ein Ordner „KI-Modelle“ gewählt, liegt e5-small (fester Stand, SHA-256 im Sprach-Kern)
  *  in KI-Modelle/Bedeutungsmodelle/ — übernommen, aus dem App-Speicher umgezogen oder dorthin geladen —, und transformers.js liest es von
  *  dort ohne Zwischenspeicher des Browsers. Ohne Ablage oder bei einem Fehler: wie bisher (Hugging Face, Speicher der App). */
-export const BEDEUTUNG_ABLAGE = { bereit: null };
+export const BEDEUTUNG_ABLAGE = { bereit: null, vorhanden: null };
+
+/** Liegt das Modell schon auf dem Gerät? Ohne es zu laden: ist der Speicher des Browsers geräumt, soll nichts ungefragt 118 MB holen. */
+export async function modellVorhanden() {
+  if (_embedderPromise) return true;
+  try { if (typeof BEDEUTUNG_ABLAGE.vorhanden === 'function' && await BEDEUTUNG_ABLAGE.vorhanden()) return true; } catch { /* dann der Speicher der App */ }
+  try {
+    if (typeof caches === 'undefined' || !await caches.has('transformers-cache')) return false;
+    const c = await caches.open('transformers-cache');
+    return (await c.keys()).some((k) => { const u = decodeURIComponent(k.url || ''); return u.includes('multilingual-e5-small') && u.endsWith('/onnx/model_quantized.onnx'); });
+  } catch { return false; }
+}
 
 /**
  * Lädt EINMALIG (opt-in) transformers.js + e5-small und liefert wiederverwendbare

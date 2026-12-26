@@ -35,6 +35,7 @@ const DEFAULTS = Object.freeze({
   wortSpeicherAn: true, // Wort-Speicher (Vervollständigung aus früheren Eingaben), löschbar in den Einstellungen
   wortSpeicher: {}, // feldSchluessel → [Einträge] (verschlüsselt im Tresor, nie an eine KI)
   bedeutungssuche: 'aus', // Suche nach Bedeutung über Belege: 'an' lädt das e5-Modell (einmalig, 118 MB) und ordnet Belege mit Text ein (Klaus 2026-10-26, A1)
+  bedeutungEinordnen: 'selbst', // Neue Belege in die Suche nach Bedeutung aufnehmen: 'selbst' (erst auf „Einordnen“) | 'auto' (still im Hintergrund), wählbar (Klaus 2026-12-25)
   belegsucheWeit: true, // Wortsuche auch in Buchungen, Kunden, Aufträgen (A2)
   angeboteAlt: false, // alte BLP-Angebote im Menü zeigen (Workflow Calculate ersetzt sie, Klaus 2026-10-26)
   backupStrategie: 'download', // download | ordner — Ziel der Datensicherung (Ordner braucht File System Access; sonst Download-Fallback)
