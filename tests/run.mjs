@@ -8921,6 +8921,9 @@ await section('Rechtliches in den Einstellungen, keine Fußzeile (Klaus 23.12.20
   const { LAUFZEIT_DATEIEN } = await import('../tools/native/prepare-web.mjs').catch(() => ({ LAUFZEIT_DATEIEN: null }));   // BookLedger Basic hat kein App-Paket
   const dateien = [...new Set(Object.values(RECHTSSEITEN).map((x) => (x.seite || x.text).split('#')[0].slice(2)))], sw = lies('sw.js');
   ok('index.html ohne Fußzeile, Sprungmarke für den Haftungsausschluss da', !/<footer|fp-badge|fp-copy/.test(lies('index.html')) && /id="haftungsausschluss"/.test(lies('impressum.html')));
+  const NUTZUNG = 'Für private Nutzung und kleine Firmen. Nutzt du die App geschäftlich, bist du selbst verantwortlich für Datenschutz, Aufbewahrungsfristen und Sicherungen. Die App ersetzt keine Steuer- oder Rechtsberatung. Prüfe wichtige Ergebnisse, bevor du dich darauf verlässt.';
+  const i18nText = lies('src/ui/i18n.js'), imp = lies('impressum.html'), englisch = (/'recht\.nutzung': '(For private use[^']+)'/.exec(i18nText) || [])[1];
+  ok('Nutzungshinweis: Wortlaut unverändert im Impressum und unter „Recht & Doku“, englisch an beiden Stellen gleich', imp.includes('</strong> ' + NUTZUNG + '</p>') && i18nText.includes("'recht.nutzung': '" + NUTZUNG + "'") && !!englisch && imp.includes('</strong> ' + englisch + '</p>') && lies('src/ui/views/legal.js').includes("[t('recht.nutzung')]"));
   ok('Impressum, Datenschutz, Lizenz und Sicherheit liegen im Vorrat und im App-Paket', dateien.length === 4 && dateien.every((d) => sw.includes(`'./${d}'`) && (!LAUFZEIT_DATEIEN || LAUFZEIT_DATEIEN.includes(d))), dateien.join());
   ok('Einstellungen enden mit „Rechtliches“; Anmeldung und Deckblatt tragen die kleine Zeile', /backupEinstellungen\(\),\s*(?:\/\/[^\n]*\s*)?rechtlichesAbschnitt\(\),\s*\]\);/.test(lies('src/ui/shell.js')) && /rechtlicheZeile\(\)/.test(lies('src/ui/lock.js')) && /rechtlicheZeile\(\)/.test(lies('src/ui/intro.js')));
 });
