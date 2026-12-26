@@ -1,5 +1,9 @@
 # Sitzungs-Log
 
+## 2026-12-26 — Sprachmodell in der Ablage: abgezogene Karte ist nicht „fehlt“ (Bausitzung „Suche“, Auftrag HS-WPP)
+
+**Was getan:** Ist die Ablage „KI-Modelle“ nicht erreichbar, lädt die App nichts mehr neu, sagt es und macht weiter, sobald der Ordner wieder da ist. „Auf dem Gerät“ wird dabei nicht mehr auf Google umgestellt gespeichert. Ein Wechsel der Fassung lässt das Modell liegen (mit echtem Worker belegt).
+**Stand:** Regeln in `CLAUDE.md` „Suche über Belege“. Fassung und `sw.js` nicht erhöht (setzt der nächste Fassungs-PR). **Nächstes:** Prüfung und Merge durch HS-WPP. **Dazu (HS-WPP, Datenschutz):** Wer „Auf dem Gerät“ gewählt hat, wird nie von selbst über Google gehört. Fehlt das Modell, nimmt das Mikrofon nichts auf, sagt es und bietet „Nachsehen“ und „Diesmal Google“ an. **Offene Grenzen:** nichts am Gerät geprüft.
 ## 2026-12-26 — 0.1.35 veröffentlicht: Nachweis, Kartendaten, Basic (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Größe und Prüfsummen gegengelesen, Nachweis in `docs/PULS.md`, Kartendaten `docs/markt/0.1.35/`, BookLedger Basic nachgezogen (#68 dort). Ausgelöst hat HS-WPP.
