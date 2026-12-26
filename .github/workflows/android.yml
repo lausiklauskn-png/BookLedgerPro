@@ -68,6 +68,9 @@ jobs:
       - name: Bauen, Lint und JVM-Proben
         working-directory: android
         run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleDebug :app:assembleDebugAndroidTest lintDebug testDebugUnitTest
+      - name: Alle Lint-Fehler ins Protokoll (Gradle nennt nur den ersten)
+        if: failure()
+        run: for f in $(find android -path '*lint*' -name 'lint-results-*.txt' 2>/dev/null); do grep -A2 'Error:' "$f" | head -80; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

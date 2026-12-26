@@ -8,6 +8,7 @@ import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 import android.provider.DocumentsProvider;
+import androidx.annotation.RequiresApi;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -64,6 +65,7 @@ public class ProbeSpeicher extends DocumentsProvider {
     }
     @Override public void deleteDocument(String id) throws FileNotFoundException { if (!datei(id).delete()) throw new FileNotFoundException(); }
     @Override public boolean isChildDocument(String eltern, String kind) { return kind.startsWith(eltern + "/"); }
+    @RequiresApi(26) // darunter fragt Android nie danach
     @Override public DocumentsContract.Path findDocumentPath(String eltern, String kind) throws FileNotFoundException {
         if (!datei(kind).exists() || (eltern != null && !kind.equals(eltern) && !kind.startsWith(eltern + "/"))) throw new FileNotFoundException();
         LinkedList<String> weg = new LinkedList<>();
