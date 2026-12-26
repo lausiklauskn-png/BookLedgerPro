@@ -22,9 +22,9 @@ Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „E
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
 **0.1.36 in Vorbereitung, nicht veröffentlicht (Zweig `claude/fassung-0.1.36`; Android Code 37, Windows gleich, `sw.js` v334):**
-**Halbes Inhaltsverzeichnis im Tresorordner:** Tresor-Paket aus Workflow PDF Pro @ `bcecc17` (byte-gleich, neu `DokumentAblage`, `StandBefund`, `AppAufruf`; BLPs eigene `AppAufruf` ist weg). Endete eine App beim Schreiben des Verzeichnisses hart, blieb das Fach
+**Halbes Inhaltsverzeichnis im Tresorordner:** Tresor-Paket aus Workflow PDF Pro @ `962bac7` (byte-gleich, neu `DokumentAblage`, `StandBefund`, `AppAufruf`; BLPs eigene `AppAufruf` ist weg). Endete eine App beim Schreiben des Verzeichnisses hart, blieb das Fach
 für alle beschädigt; jetzt gilt der Stand davor, **nie still**: `heilenErlauben()` nur zusammen mit `tresorHinweise` in jeder Antwort (Android `antworten(call, …)` statt `call.resolve`, Windows zentral in `DesktopTresor.call`). `native/blp-native.js` umhüllt die ganze Brücke, `src/ui/tresorBefund.js` zeigt Fenster und ruhige Zeile.
-Falsches Passwort = neuer Versuch. Regeln, Grenzen, Proben: `docs/TRESORORDNER.md` „Halbes Inhaltsverzeichnis“. ⚠ Nicht am Gerät.
+Falsches Passwort = neuer Versuch. Fehlt der Schlüssel des eigenen Fachs, geht der Tresor trotzdem auf und nennt den Grund (`eigenesFach`, `fachProblem`); belegt an `tests/bestand-0.1.35/` (nie ändern). Regeln, Grenzen, Proben: `docs/TRESORORDNER.md` „Halbes Inhaltsverzeichnis“. ⚠ Nicht am Gerät.
 
 **0.1.35 veröffentlicht 26.12.2026** (ausgelöst von HS-WPP; Android Code 36 `8d18d65e…73ac`, Windows `1e815505…a9e3`, beide aus `8c88667`, eigener Server; `sw.js` v333; Inhalt #532, nur die Belegsuche #531, Regeln im Abschnitt „Suche über Belege“; `src/ai` und `src/netz` unverändert);
 Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.36** nur auf Klaus' neues Ja. Nicht am Gerät.

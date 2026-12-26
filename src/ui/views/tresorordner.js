@@ -156,6 +156,7 @@ function statusKarte() {
     const ersatz = z.ersatz || {};
     kinder.push(el('p', { 'data-tresor-offen': '', text: t('tresor.offen').replace('{ordner}', z.ordner || '') }),
       entsperrtLassenFeld(b, z),
+      z.fachProblem ? el('p', { 'data-tresor-problem': 'fach-schluessel', text: fehlerText(z.fachProblem) }) : null,
       befundZeile(),   // unlesbares Verzeichnis einer anderen App: ruhige Zeile, sonst leer
       el('p', { class: 'muted small', 'data-tresor-letzte': '', text: letzte.zeit ? t('tresor.letzteSicherung').replace('{zeit}', datum(letzte.zeit)) : t('tresor.nochKeineSicherung') }),
       ersatz.vorhanden ? el('p', { class: 'muted small', text: t('tresor.ersatzDa').replace('{zeit}', datum(ersatz.angelegt)) })

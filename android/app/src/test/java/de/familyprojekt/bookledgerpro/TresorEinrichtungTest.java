@@ -81,6 +81,27 @@ public final class TresorEinrichtungTest {
         assertEquals(0, anzahl(fach)); assertEquals(0, anzahl(eingang));
     }
 
+    private static File bestand() { File ci = new File("../../tests/bestand-0.1.35"); return ci.isDirectory() ? ci : new File(System.getProperty("bestand", "tests/bestand-0.1.35")); }
+    private static void kopieren(File von, File nach) throws IOException {
+        if (von.isFile()) { Files.copy(von.toPath(), nach.toPath()); return; }
+        assertTrue(nach.isDirectory() || nach.mkdirs()); for (String n : von.list()) kopieren(new File(von, n), new File(nach, n));
+    }
+    /** Neues Gerät, vorhandener Tresor aus 0.1.35 (mit jener Fassung angelegt): verbindet sich, auch wenn die Schlüsseldatei des eigenen Fachs fehlt. */
+    @Test public void bestandAus0135WirdNieAusgesperrt() throws Exception {
+        for (boolean ohneSchluessel : new boolean[] {false, true}) {
+            File d = leer(), haupt = new File(d, TresorEinrichtung.HAUPTORDNER); kopieren(bestand(), haupt);
+            File schluessel = new File(haupt, "Tresorordner/fach-bookledgerpro.json"); if (ohneSchluessel) assertTrue(schluessel.delete());
+            DateiAblage a = new DateiAblage(d); Hauptordner.Ergebnis e = TresorEinrichtung.pruefen(a, "SD-Karte"); assertTrue(e.gefunden());
+            TresorEinrichtung.Ergebnis r = TresorEinrichtung.einrichten(a, e, null, "Erfundenes-Passwort-0135");
+            try {
+                assertEquals(2, r.tresor.verzeichnis(Fach.EINGANG_BOOKLEDGER.slug).size());
+                assertEquals(ohneSchluessel ? 0 : 2, r.tresor.verzeichnis(Fach.BOOKLEDGER.slug).size());
+                assertEquals(ohneSchluessel ? TresorEinrichtung.SCHLUESSEL_FEHLT : "", TresorEinrichtung.eigenesFach(r.tresor));
+                assertEquals("nie still ein zweiter Schlüssel", !ohneSchluessel, schluessel.exists());
+            } finally { r.tresor.close(); }
+        }
+    }
+
     /** Ein Arbeitsplatz (Klaus 2026-12-03): fester Name „Family_Projekt_de“; nur wenn er mit Inhalt belegt ist, fragt die App. */
     @Test public void festerNameFamilyProjektDe() throws Exception {
         File d = leer(); DateiAblage a = new DateiAblage(d);

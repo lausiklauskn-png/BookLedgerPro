@@ -2,10 +2,10 @@
 
 ## In Vorbereitung: 0.1.36 (nicht veröffentlicht; Auftrag der Hauptsitzung Workflow PDF Pro, 26. Dezember 2026)
 
-Android Code 37, Windows gleich, `sw.js` v334. Inhalt: Tresor-Paket @ `bcecc17` mit Anschluss; dazu kommt #533 (Sprachmodell in der Ablage), sobald die Bausitzung „Suche“ es fertig meldet. **Nächste Schritte:** grüne CI, unabhängige Prüfung durch HS-WPP, danach dort Merge und Ausgabe.
+Android Code 37, Windows gleich, `sw.js` v334. Inhalt: Tresor-Paket @ `962bac7` mit Anschluss; dazu kommt #533 (Sprachmodell in der Ablage), sobald die Bausitzung „Suche“ es fertig meldet. **Nächste Schritte:** grüne CI, unabhängige Prüfung durch HS-WPP, danach dort Merge und Ausgabe.
 
 **Was ist neu in 0.1.36 (Text für Klaus, alles seit 0.1.35):**
-- Pro-Tresor: Wird eine App mitten im Speichern beendet, bleibt der Ordner benutzbar. Vorher galt das Fach danach für alle Pro-Apps als beschädigt.
+- Pro-Tresor: Wird eine App mitten im Speichern beendet, bleibt der Ordner benutzbar. Vorher galt das Fach danach für alle Pro-Apps als beschädigt. Das gilt auch, wenn ein Ordner gerade zum ersten Mal angelegt wird.
 - Passiert es doch, sagt BookLedgerPro genau, welcher Ordner und welche App betroffen sind. Gelöscht wird nichts.
 - Dateien, die dadurch aus der Liste gefallen sind, findet „Dateien ohne Eintrag suchen“. Eigene kannst du mit einem Tipp noch einmal senden, ohne dass etwas doppelt ankommt.
 - Falsches Tresor-Passwort: Du kannst es gleich noch einmal versuchen.

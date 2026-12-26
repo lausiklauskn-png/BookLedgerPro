@@ -65,6 +65,7 @@ public final class BlpTresorPlugin extends Plugin {
     private final PluginWorker worker = new PluginWorker("tresor");
     private Ablage ablage;
     private TresorOrdner offen;
+    private String fachProblem = ""; // eigenes Fach ohne Schlüssel (TresorEinrichtung.eigenesFach): steht in zustand()
     // Von Hand gesperrt (Tablet-Probe 2026-10-28: „Sperren“ tat nichts, weil zustand() mit dem gemerkten Schlüssel
     // sofort wieder öffnete). Bis zum nächsten Entsperren oder App-Neustart öffnet der gemerkte Schlüssel nicht von selbst.
     private boolean vonHandGesperrt;
@@ -114,7 +115,7 @@ public final class BlpTresorPlugin extends Plugin {
             if (offen != null) {
                 JSArray faecher = new JSArray();
                 for (Map<String, Object> f : offen.faecher()) faecher.put(new JSONObject(f));
-                z.put("faecher", faecher).put("ersatz", new JSONObject(offen.ersatzInfo()));
+                z.put("faecher", faecher).put("ersatz", new JSONObject(offen.ersatzInfo())).put("fachProblem", fachProblem);
             }
         } catch (IOException e) { z.put("erreichbar", false).put("problem", code(e)); }
         return mitHinweisen(z);
@@ -409,7 +410,6 @@ public final class BlpTresorPlugin extends Plugin {
                 gleich(p1, p2);
                 TresorOrdner t = TresorOrdner.anlegen(ablage(), APP, p1);
                 uebernehmen(t, merken);
-                t.fachAnlegen(Fach.BOOKLEDGER.slug);
                 t.fachAnlegen(Fach.EINGANG_BOOKLEDGER.slug);
                 call.resolve(zustandJetzt());
             });
@@ -421,7 +421,6 @@ public final class BlpTresorPlugin extends Plugin {
         dialog(call, "Tresorordner entsperren", null, false, (p1, p2) -> {
             TresorOrdner t = TresorOrdner.oeffnen(ablage(), APP, p1);
             uebernehmen(t, merken);
-            t.fachAnlegen(Fach.BOOKLEDGER.slug);
             call.resolve(zustandJetzt());
         });
     }
@@ -488,6 +487,7 @@ public final class BlpTresorPlugin extends Plugin {
         offen = t;
         offen.heilenErlauben(); // jede Antwort trägt die Hinweise (mitHinweisen), die Oberfläche zeigt sie
         if (merken) merken(t);
+        fachProblem = TresorEinrichtung.eigenesFach(t);
     }
     private void schliessen() {
         for (InputStream in : lesen.values()) try { in.close(); } catch (IOException ignoriert) { }
@@ -495,7 +495,7 @@ public final class BlpTresorPlugin extends Plugin {
         for (Ablegen a : ablegen.values()) a.datei.delete();
         ablegen.clear();
         if (offen != null) offen.close();
-        offen = null;
+        offen = null; fachProblem = "";
     }
 
     // ---------- Gerät merkt sich den Hauptschlüssel (Android-Schlüsselspeicher) ----------
@@ -535,6 +535,7 @@ public final class BlpTresorPlugin extends Plugin {
             haupt = c.doFinal(wert, 12, wert.length - 12);
             offen = TresorOrdner.mitHauptschluessel(a, APP, haupt);
             offen.heilenErlauben(); // jede Antwort trägt die Hinweise (mitHinweisen), die Oberfläche zeigt sie
+            try { fachProblem = TresorEinrichtung.eigenesFach(offen); } catch (IOException spaeter) { fachProblem = ""; /* Speicher gerade weg: offen bleibt offen */ }
         } catch (Exception e) {
             // Gemerkter Schlüssel passt nicht mehr (anderer Ordner, Passwort/Ersatz neu): dann von Hand entsperren.
             offen = null;

@@ -21,7 +21,7 @@ const BRUECKE = `(function () {
   const h = (schreiber, art, stand, mehr) => ({ schluessel: 'eingang-bookledgerpro|' + schreiber + '|' + stand, fach: 'eingang-bookledgerpro', ordner: 'Eingang-BookLedgerPro', schreiber, art, revision: 2, ...mehr });
   const B = window.__b = { log: [], hinweise: [], h, offen: true, ohne: [], gesendet: [], wirf: null };
   const mit = (r) => (B.offen && B.hinweise.length ? { ...r, tresorHinweise: B.hinweise } : r);
-  const zustand = () => mit({ uebergaben: true, gewaehlt: true, vorhanden: true, erreichbar: true, offen: B.offen, kennung: 'erfundener-tresor', ordner: 'Family_Projekt_de', pfad: 'Family_Projekt_de', speicher: 'karte', faecher: [], ersatz: { vorhanden: true, angelegt: 1 } });
+  const zustand = () => mit({ uebergaben: true, gewaehlt: true, vorhanden: true, erreichbar: true, offen: B.offen, kennung: 'erfundener-tresor', ordner: 'Family_Projekt_de', pfad: 'Family_Projekt_de', speicher: 'karte', faecher: [], fachProblem: B.fachProblem || '', ersatz: { vorhanden: true, angelegt: 1 } });
   const a = {
     zustand, entsperren: () => { B.offen = true; return zustand(); }, sperren: () => { B.offen = false; return zustand(); },
     verzeichnis: () => mit({ eintraege: [], marken: [] }), markieren: () => mit({}), lesenOeffnen: () => mit({ ticket: 'l', groesse: 1, name: 'a.txt', art: 'text/plain' }), lesenTeil: () => mit({ data: 'eA==', fertig: true }),
@@ -30,7 +30,7 @@ const BRUECKE = `(function () {
     ablegenBeginnen: (o) => { B.auftrag = o; return mit({ ticket: 't' }); }, ablegenTeil: () => mit({ groesse: 1 }), ablegenAbbrechen: () => mit({}),
     ablegenFertig: () => { const u = B.auftrag.uebergabe; B.gesendet.push(u ? u.id : ''); if (u) B.ohne = B.ohne.filter((x) => !x.verweis.includes(u.id)); return mit({ id: 'e-alt', schreiber: 'bookledgerpro', name: B.auftrag.name, art: B.auftrag.art, groesse: u ? u.groesse : 1, sha256: u ? u.sha256 : '' }); },
   };
-  const T = {}; for (const [n, f] of Object.entries(a)) T[n] = async (o) => { B.log.push(n); if (B.wirf === n) throw new Error('TRESOR_UEBERGABE_KONFLIKT'); return f(o || {}); };
+  const T = {}; for (const [n, f] of Object.entries(a)) T[n] = async (o) => { B.log.push(n); if (B.wirf === n) throw new Error(B.grund || 'TRESOR_UEBERGABE_KONFLIKT'); return f(o || {}); };
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { BlpTresor: T } };
 })();`;
 const SEITE = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="./assets/tokens.css"><link rel="stylesheet" href="./assets/app.css"></head>
@@ -112,6 +112,13 @@ await page.waitForSelector('[data-ta-tresor] [data-tresor-zeile] p', { timeout: 
 ok('Einstellungen → Tresor & Ablage zeigt sie auch', await page.locator('[data-ta-tresor] [data-tresor-zeile] p').count() === 1);
 await page.evaluate(() => { __b.hinweise = []; return BLPNative.tresor.zustand(); }); await page.waitForTimeout(250);
 ok('hat die andere App neu geschrieben, ist sie weg', await zeile.count() === 0);
+
+console.log('— C2. Schlüsseldatei des eigenen Fachs fehlt —');
+await page.evaluate(() => { __b.fachProblem = 'TRESOR_FACH_SCHLUESSEL_FEHLT'; return window.__p.ansicht(); });
+ok('der Tresorordner bleibt offen und nennt den Grund mit Handgriff', await da(page, '[data-tresor-problem="fach-schluessel"]') && /fach-….json.*Kopie des Tresors zurückholen/.test(await page.locator('[data-tresor-problem="fach-schluessel"]').textContent()) && await page.locator('[data-tresor-offen]').count() === 1);
+await page.evaluate(() => { __b.wirf = 'ablegenBeginnen'; __b.grund = 'TRESOR_FACH_SCHLUESSEL_ANDERS'; return BLPNative.tresor.sichern(); });
+ok('scheitert die Sicherung daran, steht der Grund als Satz da, kein Code', await page.waitForFunction(() => [...document.querySelectorAll('[data-nativ-hinweis]')].some((x) => /ausgetauscht.*sperren und neu öffnen/.test(x.textContent) && !/TRESOR_/.test(x.textContent)), null, { timeout: 4000 }).then(() => true, () => false));
+await page.evaluate(() => { __b.fachProblem = ''; __b.wirf = null; __b.grund = null; });
 
 console.log('— D. Dateien ohne Eintrag: nur nennen, eigene noch einmal senden —');
 const eigene = await page.evaluate(async () => {

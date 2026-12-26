@@ -51,7 +51,7 @@ public final class TresorEinrichtung {
             Ablage haupt = Hauptordner.ablage(gewaehlt, e, null);
             TresorOrdner t = TresorOrdner.oeffnen(haupt, Fach.BOOKLEDGER_APP, passwort);
             boolean gut = false;
-            try { t.fachAnlegen(Fach.BOOKLEDGER.slug); liesMich(haupt); gut = true; return new Ergebnis(t, e.pfad, false); }
+            try { eigenesFach(t); liesMich(haupt); gut = true; return new Ergebnis(t, e.pfad, false); }
             finally { if (!gut) t.close(); }
         }
         if (!e.anlegen()) throw new IOException("TRESOR_ORDNER_" + e.art);
@@ -68,6 +68,14 @@ public final class TresorEinrichtung {
             gut = true;
             return new Ergebnis(t, name, true);
         } finally { if (!gut) t.close(); }
+    }
+
+    static final String SCHLUESSEL_FEHLT = "TRESOR_FACH_SCHLUESSEL_FEHLT";
+    /** Eigenes Fach anlegen, falls es fehlt. Liegt darin schon etwas, aber sein Schlüssel ist weg, entsteht nie still ein zweiter: Der Tresor geht
+     *  trotzdem auf (die anderen Fächer sind in Ordnung), und der Grund kommt zurück. Schreiben ins eigene Fach lehnt das Paket dann ab. */
+    static String eigenesFach(TresorOrdner t) throws IOException {
+        try { t.fachAnlegen(Fach.BOOKLEDGER.slug); return ""; }
+        catch (IOException e) { if (!SCHLUESSEL_FEHLT.equals(e.getMessage())) throw e; return SCHLUESSEL_FEHLT; }
     }
 
     private static void liesMich(Ablage haupt) {

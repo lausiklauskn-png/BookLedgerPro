@@ -149,6 +149,7 @@ public final class EngineTests {
         check("verworfen → Kopie gelöscht",call(s3,"BlpIncoming","pending").optBoolean("empty")&&!Files.exists(data.resolve("eingang-v1").resolve(p.getString("id"))));
         check("unbekannte Methode verweigert",fehler(()->call(s,"BlpTresor","loeschen")).equals("INVALID_INPUT"));
         halberStand(tmp);
+        bestand0135(tmp);
         updates(tmp);
     }
 
@@ -291,6 +292,57 @@ public final class EngineTests {
         host.naechste.addAll(List.of("falsches-Passwort-123","Probe-Passwort-2026"));
         check("Halber Passwort-Platz: falsches Passwort → neuer Versuch mit Zusatz, das richtige öffnet",call(neu,"BlpTresor","entsperren").getBoolean("offen")&&host.shown.get(host.shown.size()-1).getString("text").equals(DesktopTresor.PASST_NICHT+DesktopTresor.HALBER_PLATZ));
         check("Tresor-Arbeit läuft immer in demselben Thread",host.faeden.equals(Set.of("blp-tresor")));
+    }
+    // ---------- Tresor aus 0.1.35 (tests/bestand-0.1.35, mit dem Motor jener Fassung angelegt): niemand wird ausgesperrt ----------
+    static final String ALT_PASSWORT="Erfundenes-Passwort-0135";
+    static void kopieren(Path von,Path nach)throws Exception{try(var w=Files.walk(von)){for(Path p:(Iterable<Path>)w::iterator){Path z=nach.resolve(von.relativize(p).toString());if(Files.isDirectory(p))Files.createDirectories(z);else Files.copy(p,z);}}}
+    static Map<String,String> summen(Path dir)throws Exception{Map<String,String> m=new TreeMap<>();try(var w=Files.walk(dir)){for(Path p:(Iterable<Path>)w::iterator)if(Files.isRegularFile(p))m.put(dir.relativize(p).toString(),DesktopFiles.hex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(p))));}return m;}
+    static String lesen(DesktopService s,String fach,String name)throws Exception {
+        for(Object o:call(s,"BlpTresor","verzeichnis",new JSONObject().put("fach",fach)).getJSONArray("eintraege")){
+            JSONObject e=(JSONObject)o;if(!e.getString("name").equals(name))continue;
+            return new String(Base64.getDecoder().decode(call(s,"BlpTresor","lesenTeil",new JSONObject().put("ticket",call(s,"BlpTresor","lesenOeffnen",new JSONObject().put("fach",fach).put("id",e.getString("id"))).getString("ticket"))).getString("data")),StandardCharsets.UTF_8);
+        }
+        return "fehlt";
+    }
+    static JSONObject ablegen(DesktopService s,String name){
+        String t=call(s,"BlpTresor","ablegenBeginnen",new JSONObject().put("fach","bookledgerpro").put("unterordner","Belege").put("name",name).put("art","application/pdf").put("datum",1)).getString("ticket");
+        call(s,"BlpTresor","ablegenTeil",new JSONObject().put("ticket",t).put("data","eA=="));return call(s,"BlpTresor","ablegenFertig",new JSONObject().put("ticket",t));
+    }
+    static DesktopService oeffnen(Fake host,Path data,Path vault)throws Exception{host.folder=vault;host.password=ALT_PASSWORT;DesktopService s=new DesktopService(data,host);call(s,"BlpTresor","ordnerWaehlen");call(s,"BlpTresor","entsperren",new JSONObject().put("merken",true));return s;}
+    static void bestand0135(Path tmp)throws Exception {
+        Path quelle=Path.of(System.getProperty("bestand"));Fake host=new Fake();Path vault=tmp.resolve("alt-voll");kopieren(quelle,vault);
+        Map<String,String> vorher=summen(vault);
+        DesktopService s=oeffnen(host,tmp.resolve("app-alt"),vault);JSONObject z=call(s,"BlpTresor","zustand");
+        check("Bestand 0.1.35: öffnet mit demselben Passwort, kein Problem, kein Hinweis",z.getBoolean("offen")&&z.getString("fachProblem").isEmpty()&&hinweise(z).isEmpty());
+        check("Bestand 0.1.35: Sicherung, Beleg und beide Briefe sind lesbar",lesen(s,"bookledgerpro","Sicherung-2026-12-26.json").equals("{\"erfunden\":true}")&&lesen(s,"bookledgerpro","Rechnung-Muster.pdf").endsWith("erfundener Beleg")&&lesen(s,"eingang-bookledgerpro","Brief 1.pdf").endsWith("Brief 1")&&lesen(s,"eingang-bookledgerpro","Brief 2.pdf").endsWith("Brief 2"));
+        check("Bestand 0.1.35: Öffnen und Lesen ändern keine einzige Datei",summen(vault).equals(vorher));
+        check("Bestand 0.1.35: die alte Quittung gilt weiter",call(s,"BlpTresor","verzeichnis",new JSONObject().put("fach","eingang-bookledgerpro")).getJSONArray("marken").length()==1);
+        ablegen(s,"Neu.pdf");proSenden(s,z.getString("kennung"),"blp-neu-1","erfunden".getBytes(StandardCharsets.UTF_8));
+        Map<String,String> nachher=summen(vault);
+        check("Bestand 0.1.35: Ablegen und Senden gehen, alle Schlüssel und alten Dateien bleiben Byte für Byte",lesen(s,"bookledgerpro","Neu.pdf").equals("x")&&lesen(s,"bookledgerpro","Rechnung-Muster.pdf").endsWith("erfundener Beleg")&&nachher.entrySet().containsAll(vorher.entrySet()));
+        check("Bestand 0.1.35: Neustart mit gemerktem Schlüssel öffnet",call(new DesktopService(tmp.resolve("app-alt"),host),"BlpTresor","zustand").getBoolean("offen"));
+        host.password="Neues-Passwort-0136";call(s,"BlpTresor","passwortAendern");call(s,"BlpTresor","sperren",new JSONObject().put("vergessen",true));
+        check("Bestand 0.1.35: nach neuem Passwort weiter alles lesbar",call(s,"BlpTresor","entsperren").getBoolean("offen")&&lesen(s,"bookledgerpro","Rechnung-Muster.pdf").endsWith("erfundener Beleg"));
+
+        // Schlüsseldatei des eigenen Fachs weg, Inhalt da: der Tresor geht trotzdem auf, nichts wird still neu angelegt.
+        Fake h2=new Fake();Path ohne=tmp.resolve("alt-ohne-schluessel");kopieren(quelle,ohne);Path datei=ohne.resolve("Tresorordner/fach-bookledgerpro.json"),weg=tmp.resolve("weg.json");Files.move(datei,weg);Map<String,String> stand=summen(ohne);
+        DesktopService o=oeffnen(h2,tmp.resolve("app-ohne"),ohne);JSONObject y=call(o,"BlpTresor","zustand");
+        check("Schlüsseldatei fehlt: der Tresor geht auf, nennt den Grund, die anderen Fächer sind lesbar",y.getBoolean("offen")&&y.getString("fachProblem").equals("TRESOR_FACH_SCHLUESSEL_FEHLT")&&lesen(o,"eingang-bookledgerpro","Brief 2.pdf").endsWith("Brief 2"));
+        check("Schlüsseldatei fehlt: Ablegen wird abgelehnt, kein zweiter Schlüssel, nichts verändert",List.of("TRESOR_FACH_SCHLUESSEL_FEHLT","TRESOR_FACH_FEHLT").contains(fehler(()->ablegen(o,"Neu.pdf")))&&summen(ohne).equals(stand));
+        Files.move(weg,datei);DesktopService wieder=new DesktopService(tmp.resolve("app-ohne"),h2);
+        check("Schlüsseldatei zurückgelegt: alles wieder da",call(wieder,"BlpTresor","zustand").getString("fachProblem").isEmpty()&&lesen(wieder,"bookledgerpro","Rechnung-Muster.pdf").endsWith("erfundener Beleg"));
+        // Mitten in der Sitzung gegen den Schlüssel eines anderen Fachs getauscht oder neu erzeugt: nichts wird geschrieben.
+        try(TresorOrdner fremd=TresorOrdner.anlegen(new DateiAblage(Files.createDirectories(tmp.resolve("anderer")).toFile()),"bookledgerpro",ALT_PASSWORT)){fremd.fachAnlegen("bookledgerpro");}
+        Files.delete(datei);Files.copy(tmp.resolve("anderer/Tresorordner/fach-bookledgerpro.json"),datei);
+        String anders=fehler(()->ablegen(wieder,"Neu.pdf"));
+        check("Schlüsseldatei ausgetauscht: Ablegen wird abgelehnt ("+anders+")",anders.equals("TRESOR_FACH_SCHLUESSEL_ANDERS")||anders.equals("TRESOR_BESCHAEDIGT"));
+        // Tresor einer anderen App ohne BookLedgerPro-Fach: leer → wird angelegt; mit einer fremden Datei im Ordner → offen mit Grund.
+        for(boolean fremdeDatei:new boolean[]{false,true}){
+            Path v=Files.createDirectories(tmp.resolve("nur-akte-"+fremdeDatei));TresorOrdner.anlegen(new DateiAblage(v.toFile()),"familienakte",ALT_PASSWORT).close();
+            if(fremdeDatei){Files.createDirectories(v.resolve("BookLedgerPro"));Files.writeString(v.resolve("BookLedgerPro/desktop.ini"),"x");}
+            JSONObject n=call(oeffnen(new Fake(),tmp.resolve("app-akte-"+fremdeDatei),v),"BlpTresor","zustand");
+            check(fremdeDatei?"Fremde Datei im eigenen Ordner ohne Schlüssel: offen, mit Grund":"Tresor einer anderen App: das eigene Fach entsteht",n.getBoolean("offen")&&n.getString("fachProblem").isEmpty()!=fremdeDatei&&Files.exists(v.resolve("Tresorordner/fach-bookledgerpro.json"))!=fremdeDatei);
+        }
     }
     static boolean fehlerKonstruktor(Path data,Fake host){try{new DesktopService(data,host);return false;}catch(Exception e){return true;}}
     static boolean enthaelt(Path dir,byte[] stueck)throws Exception {

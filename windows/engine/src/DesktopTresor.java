@@ -24,6 +24,7 @@ final class DesktopTresor {
     private final DesktopService service;
     private final DesktopService.Host host;
     private TresorOrdner offen;
+    private String fachProblem=""; // eigenes Fach ohne Schlüssel: steht in zustand()
     private boolean vonHandGesperrt;
     private final Map<String,Ablegen> ablegen=new HashMap<>();
     private final Map<String,InputStream> lesen=new HashMap<>();
@@ -98,7 +99,7 @@ final class DesktopTresor {
             if(offen!=null){
                 JSONArray faecher=new JSONArray();
                 for(Map<String,Object> f:offen.faecher())faecher.put(new JSONObject(f));
-                z.put("faecher",faecher).put("ersatz",new JSONObject(offen.ersatzInfo()));
+                z.put("faecher",faecher).put("ersatz",new JSONObject(offen.ersatzInfo())).put("fachProblem",fachProblem);
             }
         }catch(IOException e){z.put("erreichbar",false).put("problem",DesktopService.code(e));}
         return z;
@@ -152,7 +153,6 @@ final class DesktopTresor {
             if(p==null)return abgebrochen();
             TresorOrdner t=TresorOrdner.anlegen(a,APP,java.nio.CharBuffer.wrap(p.eins));
             uebernehmen(t,merken);
-            t.fachAnlegen(Fach.BOOKLEDGER.slug);
             t.fachAnlegen(Fach.EINGANG_BOOKLEDGER.slug);
             return zustand();
         }
@@ -167,7 +167,6 @@ final class DesktopTresor {
                 try{t=TresorOrdner.oeffnen(a,APP,java.nio.CharBuffer.wrap(p.eins));}
                 catch(TresorOrdner.PasswortFalsch falsch){grund=PASST_NICHT+(falsch.halberPlatz?HALBER_PLATZ:"");continue;}
                 uebernehmen(t,merken);
-                t.fachAnlegen(Fach.BOOKLEDGER.slug);
                 return zustand();
             }
         }
@@ -210,6 +209,14 @@ final class DesktopTresor {
         schliessen();vonHandGesperrt=false;offen=t;
         offen.heilenErlauben(); // die Hinweise hängt call() an jede Antwort
         if(merken)merken(t);
+        fachProblem=eigenesFach(t);
+    }
+    static final String SCHLUESSEL_FEHLT="TRESOR_FACH_SCHLUESSEL_FEHLT";
+    /** Eigenes Fach anlegen, falls es fehlt. Liegt darin schon etwas, aber sein Schlüssel ist weg, entsteht nie still ein zweiter: Der Tresor
+     *  geht trotzdem auf, und der Grund steht in zustand(). Schreiben ins eigene Fach lehnt das Paket dann ab (wie TresorEinrichtung). */
+    private static String eigenesFach(TresorOrdner t)throws IOException {
+        try{t.fachAnlegen(Fach.BOOKLEDGER.slug);return "";}
+        catch(IOException e){if(!SCHLUESSEL_FEHLT.equals(e.getMessage()))throw e;return SCHLUESSEL_FEHLT;}
     }
     void schliessen(){
         for(InputStream in:lesen.values())try{in.close();}catch(IOException ignoriert){}
@@ -217,7 +224,7 @@ final class DesktopTresor {
         for(Ablegen a:ablegen.values())a.datei.delete();
         ablegen.clear();
         if(offen!=null)offen.close();
-        offen=null;
+        offen=null;fachProblem="";
     }
 
     // ---------- Merken über DPAPI ----------
@@ -238,6 +245,7 @@ final class DesktopTresor {
             if(haupt.length!=32)return;
             offen=TresorOrdner.mitHauptschluessel(a,APP,haupt);
             offen.heilenErlauben(); // die Hinweise hängt call() an jede Antwort
+            try{fachProblem=eigenesFach(offen);}catch(IOException spaeter){fachProblem="";/* Speicher gerade weg: offen bleibt offen */}
         }catch(Exception e){offen=null;}
         finally{if(haupt!=null)Arrays.fill(haupt,(byte)0);}
     }

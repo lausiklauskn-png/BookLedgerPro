@@ -309,7 +309,8 @@
           });
         });
       }).catch(function (e) {
-        hinweis('Sicherung in den Tresorordner ging nicht: ' + ((e && e.message) || e));
+        modul('./src/domain/tresorordner.js').then(function (to) { return to.fehlerText(e); }, function () { return String((e && e.message) || e); })
+          .then(function (grund) { hinweis('Sicherung in den Tresorordner ging nicht: ' + grund, 8000); });
         return { gesichert: false, grund: 'fehler', fehler: String((e && e.message) || e) };
       }).then(function (r) { sicherungLaeuft = null; return r; });
       return sicherungLaeuft;

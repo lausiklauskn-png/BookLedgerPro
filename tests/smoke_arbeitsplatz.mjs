@@ -92,10 +92,10 @@ console.log('— C. JVM: SicherungsOrtTest, TresorEinrichtungTest —');
     let ausgabe = '', gut = true;
     try {
       execFileSync('javac', ['-nowarn', '-d', aus, '-cp', cp, ...quellen], { stdio: 'pipe' });
-      ausgabe = execFileSync('java', ['-cp', aus + ':' + cp, 'org.junit.runner.JUnitCore', 'de.familyprojekt.bookledgerpro.SicherungsOrtTest', 'de.familyprojekt.bookledgerpro.TresorEinrichtungTest'], { stdio: 'pipe' }).toString();
+      ausgabe = execFileSync('java', ['-Dbestand=' + join(WURZEL, 'tests/bestand-0.1.35'), '-cp', aus + ':' + cp, 'org.junit.runner.JUnitCore', 'de.familyprojekt.bookledgerpro.SicherungsOrtTest', 'de.familyprojekt.bookledgerpro.TresorEinrichtungTest'], { stdio: 'pipe' }).toString();
     } catch (e) { gut = false; ausgabe = String((e.stdout || '') + (e.stderr || '') || e.message); }
     const m = ausgabe.match(/OK \((\d+) tests?\)/);
-    ok('JUnit grün (fester Ordner, nie überschrieben, Tresor abgewiesen, fester Tresor-Name)', gut && m && Number(m[1]) >= 9, gut ? (m ? m[1] + ' Tests' : ausgabe.slice(-300)) : ausgabe.slice(-400));
+    ok('JUnit grün (fester Ordner, nie überschrieben, Tresor abgewiesen, fester Tresor-Name)', gut && m && Number(m[1]) >= 10, gut ? (m ? m[1] + ' Tests' : ausgabe.slice(-300)) : ausgabe.slice(-400));
   }
 }
 

@@ -18,6 +18,7 @@ export function tresorAnschluss(root) {
   ok('Tresor: falsches Passwort ist ein neuer Versuch mit Zusatz zum halben Platz, gleicher Wortlaut in beiden Hüllen', !!text(P, 'HALBER_PLATZ') && text(P, 'HALBER_PLATZ') === text(W, 'HALBER_PLATZ') && text(P, 'PASST_NICHT') === text(W, 'PASST_NICHT')
     && (P.match(/setText\(passtNicht\(/g) || []).length === 2 && /mitHalbemPlatz\(e\)/.test(P) && /falsch\.halberPlatz/.test(W));
   ok('Tresor: Arbeit nur in einem Thread (Android PluginWorker „tresor“, Windows „blp-tresor“)', /new PluginWorker\("tresor"\)/.test(P) && /Executors\.newSingleThreadExecutor\(r->\{Thread t=new Thread\(r,"blp-tresor"\)/.test(D) && /case "BlpTresor" -> imTresor\(/.test(D));
+  ok('Tresor: fehlt der Schlüssel des eigenen Fachs, geht der Tresor trotzdem auf (Android über TresorEinrichtung.eigenesFach, bei jedem Öffnen)', (P.match(/fachProblem = TresorEinrichtung\.eigenesFach\(/g) || []).length === 2 && /put\("fachProblem", fachProblem\)/.test(P) && !/fachAnlegen\(Fach\.BOOKLEDGER\.slug\)/.test(P));
   ok('Der gestellte Probe-Speicher steht nur im Prüf-Bau', existsSync(join(root, 'android/app/src/debug/AndroidManifest.xml')) && !/ProbeSpeicher/.test(lies('android/app/src/main/AndroidManifest.xml').toString('utf8')));
   return aus;
 }

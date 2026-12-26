@@ -26,6 +26,9 @@ const FAELLE = [
   ['Windows: falsches Passwort beendet', W, 'grund=PASST_NICHT+(falsch.halberPlatz?HALBER_PLATZ:"");continue;', 'throw falsch;', 'motor', 'TRESOR_PASSWORT_FALSCH'],
   ['Windows: halber Platz wird verschwiegen', W, 'falsch.halberPlatz?HALBER_PLATZ:""', '""', 'motor', 'Halber Passwort-Platz'],
   ['Windows: mehrere Threads am Tresor', 'windows/engine/src/DesktopService.java', 'imTresor(()->tresor.call(method,o))', 'tresor.call(method,o)', 'motor', 'in demselben Thread'],
+  ['Windows: fehlende Schlüsseldatei sperrt aus', W, 'if(!SCHLUESSEL_FEHLT.equals(e.getMessage()))throw e;', 'if(true)throw e;', 'motor', 'TRESOR_FACH_SCHLUESSEL_FEHLT'],
+  ['Windows: fehlende Schlüsseldatei wird verschwiegen', W, 'throw e;return SCHLUESSEL_FEHLT;', 'throw e;return "";', 'motor', 'Schlüsseldatei fehlt'],
+  ['Ansicht verschweigt die fehlende Schlüsseldatei', 'src/ui/views/tresorordner.js', 'z.fachProblem ?', 'false ?', 'web', 'nennt den Grund mit Handgriff'],
   ['Android: eine Antwort ohne Hinweise', P, 'antworten(call, new JSObject().put("eintraege", liste)', 'call.resolve(new JSObject().put("eintraege", liste)', 'hülle', 'jede Antwort trägt die Hinweise'],
   ['Android: gemerkt geöffnet ohne heilenErlauben', P, 'haupt);\n            offen.heilenErlauben();', 'haupt);', 'hülle', 'nach jedem Öffnen heilenErlauben'],
 ];
