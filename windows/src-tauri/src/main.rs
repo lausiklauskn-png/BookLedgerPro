@@ -72,7 +72,7 @@ fn main(){
                     if let Some(main)=window.app_handle().get_webview_window("main"){let _=main.eval("window.__blpSchliessen?window.__blpSchliessen():window.dispatchEvent(new CustomEvent('blp-schliessen'))");}
                 }
                 tauri::WindowEvent::Destroyed=>{
-                    if window.label()=="native-dialog"{if let Some(sender)=host.dialog.lock().unwrap().as_ref(){let _=sender.send(json!({"cancelled":true}));}}
+                    if window.label()=="native-dialog"{if let Some(sender)=host.dialog.lock().unwrap().as_ref(){let _=sender.send(json!({"cancelled":true}));}host.dialog_gone.fetch_add(1,Ordering::SeqCst);}
                     if window.label()=="main"{host.shutdown();window.app_handle().exit(0);}
                 }
                 _=>{}

@@ -69,6 +69,7 @@ jobs:
           node tests/smoke_rechtliches.mjs
           node tests/smoke_android_worker.mjs
           node tests/smoke_lesekern_vorrat.mjs
+          node tests/smoke_tresor_befund.mjs
           for i in 1 2 3 4; do TEIL=$i/4 node tests/smoke_handyraender.mjs; done
   # Belegsuche nach Wörtern und Bedeutung, „Selbst“ oder „Automatisch einordnen“ (25.12.2026), eigener Job: ein Teil misst Zeiten
   belegsuche:
@@ -88,6 +89,7 @@ jobs:
           export NODE_PATH=windows/node_modules
           node tests/smoke_suche_wahl.mjs
           TEIL=F node tests/smoke_suche_wahl.mjs
+          node tests/smoke_modell_ablage.mjs
           node tests/smoke_frage_auswahl.mjs
       - name: Gegenprobe (jeder eingebaute Fehler muss rot werden)
         run: NODE_PATH=windows/node_modules node tests/gegenprobe_suche_wahl.mjs

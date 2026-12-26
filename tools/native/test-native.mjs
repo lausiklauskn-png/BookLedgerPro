@@ -3,6 +3,7 @@
 // die Namen der Brücke und den Klebstoff native/blp-native.js in einer gestellten WebView (vm, Plugins gestellt).
 // Rückgabe 0 = alles grün, 1 = mindestens eine rote Zeile.
 
+import { tresorAnschluss } from './tresor-anschluss-pruefen.mjs';
 import { readFileSync, existsSync, readdirSync, statSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -336,5 +337,7 @@ esac
 // Windows-Engine: Maven Central drosselt Bau-Rechner (HTTP 429); jede feste Abhängigkeit kommt zuerst über den Spiegel, mit festem Fingerabdruck
 { const bau = lies('windows/engine/build.mjs').toString('utf8'), von = (/dep\.url\.replace\('([^']+)','(https:\/\/maven-central\.storage-download\.googleapis\.com\/maven2\/)'\)/.exec(bau) || [])[1], deps = JSON.parse(lies('windows/engine/dependencies.json')).dependencies;
   ok('Windows-Engine: jede Abhängigkeit hat einen Weg über den Spiegel und wird am Fingerabdruck geprüft', !!von && deps.length > 0 && deps.every((d) => d.url.startsWith(von) && /^[0-9a-f]{64}$/.test(d.sha256)) && /if\(sha\(bytes\)!==dep\.sha256\)throw/.test(bau)); }
+// Halbes Inhaltsverzeichnis im Tresorordner (26.12.2026): eigene Datei, damit die Gegenprobe sie allein laufen lassen kann
+for (const [name, gut, info] of tresorAnschluss(root)) ok(name, gut, info);
 console.log(`\n${gruen} grün · ${rot} ROT`);
 process.exit(rot ? 1 : 0);

@@ -239,11 +239,11 @@ console.log('— 3. JVM: AppAufrufTest (Extra fp_oeffnen geprüft) —');
     const aus = mkdtempSync(join(tmpdir(), 'blp-appaufruf-')), cp = junit + ':' + ham;
     const M = join(WURZEL, 'android/app/src/main/java/de/familyprojekt'), T = join(WURZEL, 'android/app/src/test/java/de/familyprojekt');
     const quellen = [...readdirSync(join(M, 'tresor')).filter((f) => f.endsWith('.java') && f !== 'SafAblage.java').map((f) => join(M, 'tresor', f)),
-      join(M, 'bookledgerpro/AppAufruf.java'), join(T, 'bookledgerpro/AppAufrufTest.java')];
+      join(T, 'tresor/AppAufrufTest.java')];
     let ausgabe = '', gut = true;
     try {
       execFileSync('javac', ['-nowarn', '-d', aus, '-cp', cp, ...quellen], { stdio: 'pipe' });
-      ausgabe = execFileSync('java', ['-cp', aus + ':' + cp, 'org.junit.runner.JUnitCore', 'de.familyprojekt.bookledgerpro.AppAufrufTest'], { stdio: 'pipe' }).toString();
+      ausgabe = execFileSync('java', ['-cp', aus + ':' + cp, 'org.junit.runner.JUnitCore', 'de.familyprojekt.tresor.AppAufrufTest'], { stdio: 'pipe' }).toString();
     } catch (e) { gut = false; ausgabe = String((e.stdout || '') + (e.stderr || '') || e.message); }
     const m = ausgabe.match(/OK \((\d+) tests?\)/);
     ok('JUnit grün (leer = nur Start, Mail-Auftrag unverändert, kaputt/zu groß abgewiesen)', gut && m && Number(m[1]) >= 4, gut ? (m ? m[1] + ' Tests' : ausgabe.slice(-300)) : ausgabe.slice(-400));

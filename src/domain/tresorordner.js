@@ -156,6 +156,8 @@ const FEHLER = {
   TRESOR_ERSATZ_UNBEKANNT: 'Diese Teile gehören nicht zu diesem Tresorordner (oder zu einem älteren Satz).',
   TRESOR_ERSATZ_MIXED: 'Die Teile stammen aus verschiedenen Sätzen.',
   TRESOR_ERSATZ_DUPLICATE: 'Ein Teil wurde doppelt eingegeben.',
+  TRESOR_FACH_SCHLUESSEL_FEHLT: 'Im Tresor fehlt die Schlüsseldatei eines Fachs, in dem schon etwas liegt. Es wurde nichts geschrieben. Bitte die Datei fach-….json im Ordner „Tresorordner“ aus einer Kopie des Tresors zurückholen.',
+  TRESOR_FACH_SCHLUESSEL_ANDERS: 'Die Schlüsseldatei eines Fachs im Tresor wurde ausgetauscht. Es wurde nichts geschrieben. Bitte den Tresor sperren und neu öffnen.',
   TRESOR_FACH_FREMD: 'In dieses Fach schreibt nur seine App. BookLedgerPro liest es nur.',
   TRESOR_NUR_IN_DER_APP: 'Diese Datei öffnet nur ihre eigene App.',
   TRESOR_EINTRAG_FEHLT: 'Diese Datei ist nicht mehr im Tresorordner (in ihrer App gelöscht). Die Liste ist neu geladen.',

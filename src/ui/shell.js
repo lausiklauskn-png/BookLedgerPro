@@ -105,6 +105,7 @@ import { mountSbkimSuche } from './views/sbkimsuche.js';
 import { mountSteuer } from './views/steuer.js';
 import { mountTresorordner, tresorordnerVerfuegbar, neuImTresorordner } from './views/tresorordner.js';
 import { woLiegtWas } from './woLiegtWas.js';
+import { zeile as befundZeile } from './tresorBefund.js';
 import { mikrofonBeobachten, SPRACHEN as MIKRO_SPRACHEN, wortSpeicherZahl } from './mikro.js';
 import { spracherkennungSection } from './spracherkennung.js';
 import { mountSafebox } from './views/safebox.js';
@@ -1121,7 +1122,7 @@ function tresorAblageSection() {
       } else {
         // 1 · Neu im Tresorordner (von den anderen Pro-Apps) — die Zeile füllt sich, sobald gezählt ist.
         const neu = el('p', { class: 'small', 'data-ta-neu': '' });
-        tresor.push(neu);
+        tresor.push(neu, befundZeile());
         neuImTresorordner().then((n) => { if (n) neu.textContent = t('tresor.neuHinweis').replace('{n}', String(n)); }).catch(() => {});
         // Klaus 2026-11-09: Belege aus dem Eingang (von den anderen Pro-Apps) von selbst übernehmen. Ab Werk aus.
         tresor.push(el('label', { class: 'check-row', 'data-ta-eingang-auto': '' }, [

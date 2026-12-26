@@ -21,6 +21,11 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.36 in Vorbereitung, nicht veröffentlicht (Zweig `claude/fassung-0.1.36`; Android Code 37, Windows gleich, `sw.js` v334):**
+**Halbes Inhaltsverzeichnis im Tresorordner:** Tresor-Paket aus Workflow PDF Pro @ `1b9049d` (byte-gleich, neu `DokumentAblage`, `StandBefund`, `AppAufruf`; BLPs eigene `AppAufruf` ist weg). Endete eine App beim Schreiben des Verzeichnisses hart, blieb das Fach
+für alle beschädigt; jetzt gilt der Stand davor, **nie still**: `heilenErlauben()` nur zusammen mit `tresorHinweise` in jeder Antwort (Android `antworten(call, …)` statt `call.resolve`, Windows zentral in `DesktopTresor.call`). `native/blp-native.js` umhüllt die ganze Brücke, `src/ui/tresorBefund.js` zeigt Fenster und ruhige Zeile.
+Falsches Passwort = neuer Versuch. Fehlt der Schlüssel des eigenen Fachs, geht der Tresor trotzdem auf und nennt den Grund (`eigenesFach`, `fachProblem`); belegt an `tests/bestand-0.1.35/` (nie ändern). Regeln, Grenzen, Proben: `docs/TRESORORDNER.md` „Halbes Inhaltsverzeichnis“. ⚠ Nicht am Gerät.
+
 **0.1.35 veröffentlicht 26.12.2026** (ausgelöst von HS-WPP; Android Code 36 `8d18d65e…73ac`, Windows `1e815505…a9e3`, beide aus `8c88667`, eigener Server; `sw.js` v333; Inhalt #532, nur die Belegsuche #531, Regeln im Abschnitt „Suche über Belege“; `src/ai` und `src/netz` unverändert);
 Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.36** nur auf Klaus' neues Ja. Nicht am Gerät.
 
@@ -561,6 +566,12 @@ dem besten, nie unter 0,80, höchstens 12; sonst 3 „schwach"). Die Karte „Be
 `belegsucheWeit`). **Bedeutung** ist opt-in (`bedeutungssuche: 'an'`, Dialog nennt 118 MB und dass Belege das Gerät nicht
 verlassen): dasselbe e5-Modell wie die SBKIM-Suche (`loadEmbedder`), Vektoren je Abschnitt **verschlüsselt** am Beleg
 (`setBelegVektoren`, offen nur Anzahl/Zerlegung), Einordnen im Hintergrund mit Zustandszeile, danach beim Öffnen von selbst.
+**Ablage „KI-Modelle“ nicht erreichbar ist nicht „Modell fehlt“ (26.12.2026):** `modellStand()` in `embed.js` antwortet `da · zu · fehlt`. Bei `zu` (Karte abgezogen,
+Freigabe weg) lädt `loadEmbedder` nichts (`code: 'ABLAGE_ZU'`, nur `{ neu: true }` lädt), die Zeile bietet „Nachsehen“ und „Neu laden“ an, die Wahl „Auf dem Gerät“ bleibt
+gespeichert, und beim Zurückkommen geht es weiter. Nie zwischenspeichern, dass das Modell da ist.
+**„Auf dem Gerät“ nie von selbst zu Google:** `hoert()` in `src/ui/spracherkennung.js` entscheidet (nicht `wegFuer()` des Sprachkerns); ohne Modell wirft `geraetErkenner` `KeinModell`,
+`mikro.js` nimmt nichts auf und bietet „Nachsehen“ und „Diesmal Google“ (eine Aufnahme, die Wahl bleibt). Die gespeicherte Wahl stellt die App nie auf Google um. Probe `tests/smoke_modell_ablage.mjs` 24, Gegenprobe in
+`gegenprobe_suche_wahl.mjs`. ⚠ Nicht am Gerät.
 Probe-Haken `window.__blpEmbedderStub`. Proben: `tests/run.mjs` zwei Abschnitte „Belegsuche" (+24) · `tests/smoke_belegsuche.mjs`
 **18 grün** (echter Tresor, Embedder gestellt: verschlüsselter Text, Wort/Datum/A2, Opt-in, Einordnen, 🧠-Treffer ohne das Wort,
 Aus-Schalter) · `smoke_design` 90 grün. `sw.js` v262. ⚠ Das echte Modell lief hier nicht (Netz gesperrt), kein Tablet; die
@@ -873,7 +884,7 @@ das bisherige Mikrofon, in der App Androids Sprachfenster) oder **„Auf dem Ger
 Knöpfe Google und Whisper nacheinander bis „Fertig“, Karten mit Dauer, Trefferquote, Kerne, Platz, „Diese Stufe nehmen“). Wahl in `settings.spracherkennung`.
 - **Sprach-Kern byte-gleich** aus Mein Rezeptbuch @ `43f935b` unter `src/vendor/sprachkern/` (`sprache.mjs`, `spracherkennung.mjs`, `modellablage.mjs`, Pin
   `HERKUNFT.json`); **nie von Hand ändern**, nur `node tools/sprachkern-nachziehen.mjs --quelle ../Mein-Rezeptbuch [--stand <commit>]`; `--pruefen` in CI und `run.mjs`.
-- Oberfläche `src/ui/spracherkennung.js` (zeichnet sich selbst neu, kein `paint()`); `mikro.js` fragt `geraetErkenner()` zuerst, null → wie bisher (fail-soft);
+- Oberfläche `src/ui/spracherkennung.js` (zeichnet sich selbst neu, kein `paint()`); `mikro.js` fragt `geraetErkenner()` zuerst, null = Google gewählt;
   „Modell lädt / erkennt … N s“ mit drei Punkten im Status des Mikrofons. Whisper rechnet lokal und ist darum auch bei EU-Politik „bindend“ erlaubt.
 - **Entscheidung transformers.js:** wie beim Bedeutungsmodell (`src/sbkim/embed.js`, 2.17.2) kommt die Bibliothek (hier 4.3.2, `TRANSFORMERS_URL` des Kerns)
   erst auf ausdrücklichen Wunsch von jsDelivr, die Modelle von Hugging Face mit festem Stand und SHA-256; nichts davon im Repo.

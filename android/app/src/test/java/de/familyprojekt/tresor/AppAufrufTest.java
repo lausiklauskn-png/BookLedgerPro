@@ -1,11 +1,11 @@
-package de.familyprojekt.bookledgerpro;
+package de.familyprojekt.tresor;
 
 import static org.junit.Assert.*;
 import java.io.IOException;
 import org.junit.Test;
 
 public class AppAufrufTest {
-    /** Vertrag mit Private Brain Pro (Bausitzung J): String-Extra „fp_oeffnen“. */
+    /** Vertrag zwischen den Pro-Apps: String-Extra „fp_oeffnen“. */
     @Test public void extraName() { assertEquals("fp_oeffnen", AppAufruf.EXTRA); }
 
     @Test public void leerHeisstNurStarten() throws IOException {

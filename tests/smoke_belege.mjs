@@ -174,14 +174,15 @@ async function ocrTippen(name) {
   // Der OCR-Knopf steht in derselben Zeile wie die Prüf-Zelle.
   const b = await belegNamens(name);
   if (!b) { ok('OCR: Beleg „' + name + '" ist da', false); return false; }
-  const h = await page.$(`[data-beleg-id="${b.id}"]`);
-  const zeile = h && await h.evaluateHandle((td) => td.closest('tr'));
-  const menue = zeile && await zeile.asElement().$('[data-zeilen-menue] > summary');   // Pro-Umbau 3: Knöpfe im ⋯-Menü
-  if (menue && !(await zeile.evaluate((tr) => tr.querySelector('[data-zeilen-menue]').open))) await menue.click();
-  const knopf = zeile && await zeile.asElement().$('button:text("Texterkennung")');
-  if (!knopf) { ok('OCR-Knopf an „' + name + '"', false); return false; }
-  await knopf.click();
-  return true;
+  // Die Liste zeichnet sich nach der vorigen Handlung noch einmal neu: ein festgehaltenes Element hing dann nicht mehr im Bild (rot in der CI, 26.12.2026).
+  // Darum über die Zeile von heute suchen; geklickt wird genau einmal, wiederholt nur, was gar nicht zum Klick kam.
+  const zeile = page.locator('tr', { has: page.locator(`[data-beleg-id="${b.id}"]`) }), menue = zeile.locator('[data-zeilen-menue]'), knopf = zeile.locator('button:text("Texterkennung")');   // Pro-Umbau 3: Knöpfe im ⋯-Menü
+  let grund = '';
+  for (let i = 0; i < 5; i++) try {
+    if (await menue.count() && !(await menue.first().evaluate((m) => m.open, null, { timeout: 3000 }))) await menue.first().locator('> summary').click({ timeout: 3000 });
+    await knopf.first().click({ timeout: 3000 }); return true;
+  } catch (e) { grund = String(e.message).slice(0, 200); }
+  ok('OCR-Knopf an „' + name + '"', false, grund); return false;
 }
 const jpegAusBase64 = (b64) => Buffer.from(b64, 'base64');
 const visionBilder = (r) => { try { return JSON.parse(r.body).requests.map((q) => (q.image && q.image.content) || (q.inputConfig && q.inputConfig.content) || ''); } catch { return []; } };

@@ -51,7 +51,7 @@
       d.setAttribute('role', 'status'); d.setAttribute('data-nativ-hinweis', '');
       d.textContent = text;
       d.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + var(--sicher-unten, 0px));transform:translateX(-50%);z-index:2147483000;max-width:90vw;' +
-        'padding:10px 14px;border-radius:10px;background:#1f2933;color:#fff;font:15px/1.35 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3)';
+        'padding:10px 14px;border-radius:10px;background:#1f2933;color:#fff;font:15px/1.35 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3);pointer-events:none';   // nur Anzeige: er lag bis zu 8 s auf Knöpfen darunter und fing den Tipp ab
       (document.body || document.documentElement).appendChild(d);
       setTimeout(function () { d.remove(); }, ms || 4000);
     } catch (e) { /* nur Anzeige */ }
@@ -214,7 +214,27 @@
   // ---- 4 · Gemeinsamer Tresorordner (Schritt C, Klaus 2026-10-27) ------------------------------------------------
   // Passwörter gehen nie durch diese Datei: anlegen/entsperren/ändern öffnen den nativen Dialog. Hier nur Stücke
   // hin und her (Base64, 256 KiB) und die automatische Sicherung des Bestands ins eigene Fach.
-  var T = P.BlpTresor, tresor = null;
+  // Unlesbares Inhaltsverzeichnis (26.12.2026): endete eine App mitten im Schreiben, nimmt der Tresor den Stand davor und legt einen Hinweis in
+  // JEDE Antwort (tresorHinweise). Hier läuft jede Antwort der Tresor-Brücke durch, darum kann kein Aufrufer einen Hinweis verwerfen. Zeigen tut ihn
+  // src/ui/tresorBefund.js; lädt das nicht, sagt es wenigstens der Hinweis unten am Rand. Eine eigene Anfrage stellt hier niemand.
+  var befundGalt = false;
+  var melden = function (r) {
+    var hat = !!(r && Array.isArray(r.tresorHinweise) && r.tresorHinweise.length);
+    if (r && (hat || (befundGalt && typeof r.offen === 'boolean'))) {
+      befundGalt = true;
+      import(new URL('./src/ui/tresorBefund.js', document.baseURI).href).then(function (m) { m.melden(r); })
+        .catch(function () { if (hat) hinweis('Pro-Tresor: Ein Inhaltsverzeichnis ist unlesbar, benutzt wird der Stand davor. Die letzte Änderung kann fehlen. Es wurde nichts gelöscht.'); });
+    }
+    return r;
+  };
+  var mitMelden = function (roh) {
+    return new Proxy({}, { get: function (_, name) {
+      var f = roh[name];
+      if (typeof f !== 'function' || name === 'addListener') return f;
+      return function () { var p = f.apply(roh, arguments); return p && typeof p.then === 'function' ? p.then(melden) : p; };
+    } });
+  };
+  var T = P.BlpTresor ? mitMelden(P.BlpTresor) : null, tresor = null;
   if (T) {
     var ablegen = function (fach, unterordner, blob, name, auszug, datum, aufgabe, uebergabe) {
       return T.ablegenBeginnen({ fach: fach, unterordner: unterordner || '', name: name || 'Datei', art: uebergabe ? blob.type : (blob.type || 'application/octet-stream'),
@@ -289,7 +309,8 @@
           });
         });
       }).catch(function (e) {
-        hinweis('Sicherung in den Tresorordner ging nicht: ' + ((e && e.message) || e));
+        modul('./src/domain/tresorordner.js').then(function (to) { return to.fehlerText(e); }, function () { return String((e && e.message) || e); })
+          .then(function (grund) { hinweis('Sicherung in den Tresorordner ging nicht: ' + grund, 8000); });
         return { gesichert: false, grund: 'fehler', fehler: String((e && e.message) || e) };
       }).then(function (r) { sicherungLaeuft = null; return r; });
       return sicherungLaeuft;
@@ -332,6 +353,8 @@
       uebergabeBeschreibung: function (vaultId, entryId) { return T.uebergabeBeschreibung({ vaultId: vaultId, entryId: entryId }); },
       uebergabeQuittieren: function (vaultId, entryId, sha256) { return T.uebergabeQuittieren({ vaultId: vaultId, entryId: entryId, sha256: sha256 }); },
       uebergabeStand: function (vaultId, ziel, entryId) { return T.uebergabeStand({ vaultId: vaultId, ziel: ziel, entryId: entryId }); },
+      // „Dateien ohne Eintrag suchen“ (src/ui/tresorBefund.js); ältere Hülle ohne die Methode → null.
+      ohneEintrag: typeof T.ohneEintrag === 'function' ? function (vaultId) { return T.ohneEintrag({ vaultId: vaultId }); } : null,
       ablegen: ablegen,
       sichern: function () { return sichern(true); },
       letzteSicherung: function () { return merkLesen(); },

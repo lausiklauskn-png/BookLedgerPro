@@ -64,3 +64,30 @@ Von Gerät zu Gerät über das Backup.** Der Nutzer wählt nur den Speicher.
   (gibt ungeprüft zurück) legt die App vorher `modellwahlVorher` / nachher `modellwahlNachher`.
 
 Proben: `tests/smoke_arbeitsplatz.mjs`, Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs`. ⚠ Nicht am Gerät.
+
+## Halbes Inhaltsverzeichnis (26.12.2026, ab 0.1.36)
+
+**Fehler (bis 0.1.35, alle Pro-Apps):** Endete eine App hart, während sie das Inhaltsverzeichnis eines Fachs schrieb, blieb eine halbe Datei als neuester Stand liegen;
+das Fach galt danach für alle dauerhaft als beschädigt. Dateien und ältere Stände waren noch da. **Behoben im gemeinsamen Paket** (Workflow PDF Pro @ `1b9049d`,
+Erklärung dort in `docs/TRESORORDNER.md`): neue Stände erscheinen erst fertig unter ihrem Namen; ist trotzdem der neueste unlesbar, gilt der davor.
+
+**In BookLedgerPro:**
+- `heilenErlauben()` nach jedem Öffnen (`uebernehmen`, `entsperrenGemerkt`), nur zusammen mit `alleHinweise()` als `tresorHinweise` in jeder Antwort: Android
+  `antworten`/`zustandJetzt` in `BlpTresorPlugin`, Windows zentral in `DesktopTresor.call`. Ausnahmen: Abbrechen und das Starten anderer Apps (dort ändert sich am Tresor nichts).
+- Gezeigt wird zentral: `native/blp-native.js` umhüllt die ganze Tresor-Brücke, `src/ui/tresorBefund.js` zeigt das Fenster (je Stand einmal, Merker
+  `blpr_tresor_befund_v1`) und eine ruhige Zeile (Tresorordner, Einstellungen → „Tresor & Ablage“), solange der Stand einer anderen App gilt. Es fragt nie von selbst nach.
+- „Dateien ohne Eintrag suchen“ (im Fenster und bei „Pro-Übergaben“) nennt nur; „Noch einmal senden“ gibt es für den eigenen Ausgang, unter derselben Kennung
+  (`proNochmalSenden`). Gelöscht wird nichts.
+- Falsches Passwort ist ein neuer Versuch, mit Zusatz, wenn ein Passwort-Platz unlesbar ist (Android im selben Fenster; Windows schließt das Fenster und öffnet es mit dem Grund neu).
+- Passwort-Fenster (Android) belegen ihren Knopf im selben Zug wie das Zeigen, nie über `setOnShowListener`: Ein Tipp dazwischen schloss das Fenster ohne Antwort (im Emulator aufgefallen).
+- Fehlt die Schlüsseldatei `fach-bookledgerpro.json`, obwohl im Fach schon eine Datei des Tresors liegt (Fremdes wie `desktop.ini` zählt nicht), legt das Paket nie still eine neue an. Der Tresor geht trotzdem auf
+  (`eigenesFach`, Android und Windows), `zustand()` nennt `fachProblem`, die Ansicht sagt den Handgriff; Schreiben ins eigene Fach wird abgelehnt
+  (`TRESOR_FACH_SCHLUESSEL_FEHLT`, ausgetauscht `…_ANDERS`). `fachEinziehen` braucht BookLedgerPro nicht: Es bringt keinen eigenen Tresorschlüssel mit.
+- Ein Arbeits-Thread: Android `PluginWorker("tresor")`, Windows `blp-tresor` in `DesktopService`.
+
+**Grenzen:** Fehlt im eigenen Fach der letzte Eintrag (eine Sicherung oder ein Beleg-Original), legt die nächste Sicherung ihn neu ab; die alte Datei bleibt ohne Eintrag liegen.
+Eine schon abgeschnittene `fach-….json` aus einer älteren App wird nie von selbst ersetzt (Handgriff in der Anleitung von Workflow PDF Pro). Nicht am Gerät.
+
+Proben: `tests/smoke_tresor_befund.mjs`, `tests/bestand-0.1.35/` (Tresor, mit dem Motor der Fassung 0.1.35 angelegt, nur Erfundenes; nie ändern), `windows/engine/tests/EngineTests.java` (`halberStand`), `tools/native/tresor-anschluss-pruefen.mjs`, Gegenprobe
+`tests/gegenprobe_tresor_befund.mjs`; Emulator `NativeTresorBefundTest` mit Gegenprobe-APK (`tools/native/tresor-befund-geraet.sh`, Job „umstellungen“); Windows
+installiert `windows/pruefung/installed.mjs` (falsches Passwort).

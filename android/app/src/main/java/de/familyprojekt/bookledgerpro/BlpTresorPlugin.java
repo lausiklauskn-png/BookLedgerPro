@@ -24,6 +24,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import de.familyprojekt.tresor.Ablage;
+import de.familyprojekt.tresor.AppAufruf;
 import de.familyprojekt.tresor.Eintrag;
 import de.familyprojekt.tresor.Fach;
 import de.familyprojekt.tresor.Hauptordner;
@@ -64,6 +65,7 @@ public final class BlpTresorPlugin extends Plugin {
     private final PluginWorker worker = new PluginWorker("tresor");
     private Ablage ablage;
     private TresorOrdner offen;
+    private String fachProblem = ""; // eigenes Fach ohne Schlüssel (TresorEinrichtung.eigenesFach): steht in zustand()
     // Von Hand gesperrt (Tablet-Probe 2026-10-28: „Sperren“ tat nichts, weil zustand() mit dem gemerkten Schlüssel
     // sofort wieder öffnete). Bis zum nächsten Entsperren oder App-Neustart öffnet der gemerkte Schlüssel nicht von selbst.
     private boolean vonHandGesperrt;
@@ -113,11 +115,23 @@ public final class BlpTresorPlugin extends Plugin {
             if (offen != null) {
                 JSArray faecher = new JSArray();
                 for (Map<String, Object> f : offen.faecher()) faecher.put(new JSONObject(f));
-                z.put("faecher", faecher).put("ersatz", new JSONObject(offen.ersatzInfo()));
+                z.put("faecher", faecher).put("ersatz", new JSONObject(offen.ersatzInfo())).put("fachProblem", fachProblem);
             }
         } catch (IOException e) { z.put("erreichbar", false).put("problem", code(e)); }
-        return z;
+        return mitHinweisen(z);
     }
+    /** Fiel ein Inhaltsverzeichnis auf den Stand davor zurück (heilenErlauben), steht es in JEDER Antwort des offenen Tresors: „tresorHinweise“.
+     *  Gezeigt wird es zentral (native/blp-native.js → src/ui/tresorBefund.js), nie still. Nur im Arbeits-Thread rufen. */
+    private JSObject mitHinweisen(JSObject z) throws org.json.JSONException {
+        if (offen == null) return z;
+        List<Map<String, Object>> alle = offen.alleHinweise();
+        if (alle.isEmpty()) return z;
+        JSArray liste = new JSArray();
+        for (Map<String, Object> h : alle) liste.put(new JSONObject(h));
+        return z.put("tresorHinweise", liste);
+    }
+    /** Antwort auf eine Tresor-Anfrage, immer mit den Hinweisen. */
+    private void antworten(PluginCall call, JSObject z) throws org.json.JSONException { call.resolve(mitHinweisen(z)); }
 
     /** Dokumentkennung samt Hauptordner darunter (Android-Speicher: „…:Pfad/Name“). */
     private String mitPfad(String id) {
@@ -265,7 +279,8 @@ public final class BlpTresorPlugin extends Plugin {
         AlertDialog d = new AlertDialog.Builder(c).setTitle("Neuer Tresor-Hauptordner").setView(box)
             .setNegativeButton("Abbrechen", (x, w) -> call.resolve(abgebrochen())).setPositiveButton("Weiter", null).create();
         d.setOnCancelListener(x -> call.resolve(abgebrochen()));
-        d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        d.show(); // erst zeigen, im selben Zug den Knopf belegen: über setOnShowListener schloss ein Tipp dazwischen das Fenster ohne Antwort
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String n;
             try { n = Hauptordner.name(feld.getText().toString()); } catch (IOException ungueltig) { status.setText(NAME_GEHT_NICHT); return; }
             d.dismiss();
@@ -275,8 +290,8 @@ public final class BlpTresorPlugin extends Plugin {
                     getActivity().runOnUiThread(() -> { if (belegt) { einrichtenName(call, baum, s, e, merken, true); } else einrichtenPasswort(call, baum, s, e, n, merken); });
                 } catch (Exception f) { call.reject(code(f)); }
             });
-        }));
-        d.show(); feld.requestFocus();
+        });
+        feld.requestFocus();
     }
     /** EIN Passwort-Fenster. Gefunden: Passwort des Tresors (falsch → neu versuchen). Neu: zweimal + Bestätigung. UI-Thread. */
     private void einrichtenPasswort(PluginCall call, Uri baum, SafAblage s, Hauptordner.Ergebnis e, String name, boolean merkenVorgabe) {
@@ -302,7 +317,8 @@ public final class BlpTresorPlugin extends Plugin {
             .setNegativeButton("Abbrechen", (x, w) -> { leeren.run(); call.resolve(abgebrochen()); })
             .setPositiveButton(neu ? "Einrichten" : "Öffnen", null).create();
         d.setOnCancelListener(x -> { leeren.run(); call.resolve(abgebrochen()); });
-        d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        d.show(); // wie oben: Knopf im selben Zug belegen
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String p = Normalizer.normalize(eins.getText(), Normalizer.Form.NFC);
             if (neu && (p.codePointCount(0, p.length()) < TresorOrdner.MIN_PASSWORT || !p.equals(Normalizer.normalize(zwei.getText(), Normalizer.Form.NFC)) || !notiert.isChecked())) {
                 status.setText("Bitte mindestens 10 Zeichen, zweimal gleich, und das Notieren bestätigen."); return;
@@ -326,14 +342,14 @@ public final class BlpTresorPlugin extends Plugin {
                 } catch (Exception f) {
                     String k = code(f);
                     if (!neu && "TRESOR_PASSWORT_FALSCH".equals(k)) getActivity().runOnUiThread(() -> {
-                        status.setText("Das Passwort passt nicht zu diesem Tresor. Es wurde nichts verändert. Bitte erneut eingeben.");
+                        status.setText(passtNicht(f));
                         d.setCancelable(true); d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true); d.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
                     });
                     else { getActivity().runOnUiThread(d::dismiss); call.reject(k); }
                 }
             });
-        }));
-        d.show(); eins.requestFocus();
+        });
+        eins.requestFocus();
     }
 
     // ---------- Passwort-Dialog (nur nativ) ----------
@@ -352,17 +368,32 @@ public final class BlpTresorPlugin extends Plugin {
             eins.setHint("Passwort (mindestens 10 Zeichen)");
             box.addView(eins);
             if (zweimal) { zwei.setHint("Passwort wiederholen"); box.addView(zwei); }
-            new AlertDialog.Builder(c).setTitle(titel).setView(box)
-                .setPositiveButton("OK", (d, w) -> worker.submit(call, () -> {
-                    try { weiter.mit(eins.getText(), zweimal ? zwei.getText() : null); }
-                    catch (Exception e) { call.reject(code(e)); }
-                    finally { getActivity().runOnUiThread(() -> { eins.getText().clear(); zwei.getText().clear(); }); }
-                }))
-                .setNegativeButton("Abbrechen", (d, w) -> call.resolve(new JSObject().put("abgebrochen", true)))
-                .setOnCancelListener(d -> call.resolve(new JSObject().put("abgebrochen", true)))
-                .show();
+            TextView status = new TextView(c); box.addView(status);
+            AlertDialog d = new AlertDialog.Builder(c).setTitle(titel).setView(box).setPositiveButton("OK", null)
+                .setNegativeButton("Abbrechen", (x, w) -> call.resolve(abgebrochen())).create();
+            d.setOnCancelListener(x -> call.resolve(abgebrochen()));
+            Runnable leeren = () -> { eins.getText().clear(); zwei.getText().clear(); };
+            d.show(); // wie oben: Knopf im selben Zug belegen
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                d.setCancelable(false);
+                d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false); d.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+                worker.submit(call, () -> {
+                    try { weiter.mit(eins.getText(), zweimal ? zwei.getText() : null); getActivity().runOnUiThread(() -> { leeren.run(); d.dismiss(); }); }
+                    catch (Exception e) {
+                        // Falsches Passwort: neuer Versuch im selben Fenster (wie beim Einrichten); alles andere beendet die Anfrage.
+                        if (!zweimal && "TRESOR_PASSWORT_FALSCH".equals(code(e))) getActivity().runOnUiThread(() -> {
+                            leeren.run(); status.setText(passtNicht(e)); d.setCancelable(true);
+                            d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true); d.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
+                        });
+                        else { getActivity().runOnUiThread(() -> { leeren.run(); d.dismiss(); }); call.reject(code(e)); }
+                    }
+                });
+            });
         });
     }
+    private static final String PASST_NICHT = "Das Passwort passt nicht zu diesem Tresor. Es wurde nichts verändert. Bitte erneut eingeben.";
+    private static final String HALBER_PLATZ = " Außerdem ist im Tresor ein Passwort-Platz unlesbar (Schreiben abgebrochen). Bist du sicher, dass das Passwort stimmt, versuche das vorherige oder den Ersatzschlüssel.";
+    private static String passtNicht(Exception e) { return PASST_NICHT + (TresorOrdner.PasswortFalsch.mitHalbemPlatz(e) ? HALBER_PLATZ : ""); }
     private static void gleich(Editable a, Editable b) throws IOException {
         if (b == null) return;
         String x = Normalizer.normalize(a, Normalizer.Form.NFC), y = Normalizer.normalize(b, Normalizer.Form.NFC);
@@ -381,7 +412,6 @@ public final class BlpTresorPlugin extends Plugin {
                 gleich(p1, p2);
                 TresorOrdner t = TresorOrdner.anlegen(ablage(), APP, p1);
                 uebernehmen(t, merken);
-                t.fachAnlegen(Fach.BOOKLEDGER.slug);
                 t.fachAnlegen(Fach.EINGANG_BOOKLEDGER.slug);
                 call.resolve(zustandJetzt());
             });
@@ -393,7 +423,6 @@ public final class BlpTresorPlugin extends Plugin {
         dialog(call, "Tresorordner entsperren", null, false, (p1, p2) -> {
             TresorOrdner t = TresorOrdner.oeffnen(ablage(), APP, p1);
             uebernehmen(t, merken);
-            t.fachAnlegen(Fach.BOOKLEDGER.slug);
             call.resolve(zustandJetzt());
         });
     }
@@ -404,7 +433,7 @@ public final class BlpTresorPlugin extends Plugin {
             gleich(p1, p2);
             if (offen == null) throw new IOException("TRESOR_GESPERRT");
             offen.passwortAendern(p1);
-            call.resolve(new JSObject().put("geaendert", true));
+            antworten(call, new JSObject().put("geaendert", true));
         });
     }
 
@@ -426,7 +455,7 @@ public final class BlpTresorPlugin extends Plugin {
                 if (offen == null) throw new IOException("TRESOR_GESPERRT");
                 JSArray teile = new JSArray();
                 for (String t : offen.ersatzErstellen(5, 3)) teile.put(t);
-                call.resolve(new JSObject().put("teile", teile).put("n", 5).put("k", 3));
+                antworten(call, new JSObject().put("teile", teile).put("n", 5).put("k", 3));
             } catch (Exception e) { call.reject(code(e)); }
         });
     }
@@ -458,7 +487,9 @@ public final class BlpTresorPlugin extends Plugin {
         schliessen();
         vonHandGesperrt = false;
         offen = t;
+        offen.heilenErlauben(); // jede Antwort trägt die Hinweise (mitHinweisen), die Oberfläche zeigt sie
         if (merken) merken(t);
+        fachProblem = TresorEinrichtung.eigenesFach(t);
     }
     private void schliessen() {
         for (InputStream in : lesen.values()) try { in.close(); } catch (IOException ignoriert) { }
@@ -466,7 +497,7 @@ public final class BlpTresorPlugin extends Plugin {
         for (Ablegen a : ablegen.values()) a.datei.delete();
         ablegen.clear();
         if (offen != null) offen.close();
-        offen = null;
+        offen = null; fachProblem = "";
     }
 
     // ---------- Gerät merkt sich den Hauptschlüssel (Android-Schlüsselspeicher) ----------
@@ -505,6 +536,8 @@ public final class BlpTresorPlugin extends Plugin {
             c.updateAAD(geraetAad(id));
             haupt = c.doFinal(wert, 12, wert.length - 12);
             offen = TresorOrdner.mitHauptschluessel(a, APP, haupt);
+            offen.heilenErlauben(); // jede Antwort trägt die Hinweise (mitHinweisen), die Oberfläche zeigt sie
+            try { fachProblem = TresorEinrichtung.eigenesFach(offen); } catch (IOException spaeter) { fachProblem = ""; /* Speicher gerade weg: offen bleibt offen */ }
         } catch (Exception e) {
             // Gemerkter Schlüssel passt nicht mehr (anderer Ordner, Passwort/Ersatz neu): dann von Hand entsperren.
             offen = null;
@@ -535,7 +568,7 @@ public final class BlpTresorPlugin extends Plugin {
                 a.datei = File.createTempFile("ablegen-", ".tmp", ordner);
                 String ticket = UUID.randomUUID().toString();
                 ablegen.put(ticket, a);
-                call.resolve(new JSObject().put("ticket", ticket));
+                antworten(call, new JSObject().put("ticket", ticket));
             } catch (Exception e) { call.reject(code(e)); }
         });
     }
@@ -548,7 +581,7 @@ public final class BlpTresorPlugin extends Plugin {
                 if (a.groesse + b.length > (a.uebergabe != null ? Uebergaben.MAX_BYTES : 1L << 30)) throw new IOException("TRESOR_DATEI_ZU_GROSS");
                 try (FileOutputStream out = new FileOutputStream(a.datei, true)) { out.write(b); }
                 a.groesse += b.length;
-                call.resolve(new JSObject().put("groesse", a.groesse));
+                antworten(call, new JSObject().put("groesse", a.groesse));
             } catch (Exception e) { call.reject(code(e)); }
         });
     }
@@ -564,13 +597,13 @@ public final class BlpTresorPlugin extends Plugin {
                     e = m == null ? offen.ablegen(a.fach, a.unterordner, a.name, a.art, a.datum, in, a.auszug)
                         : uebergaben(m.optString("vaultId")).senden(m.optString("ziel"), m.optString("id"), m.optString("dokumentId"), m.optString("bezug", null), a.name, a.art, in);
                 }
-                call.resolve(new JSObject(new JSONObject(e.alsMap()).toString()));
+                antworten(call, new JSObject(new JSONObject(e.alsMap()).toString()));
             } catch (Exception e) { call.reject(code(e)); }
             finally { if (a != null) a.datei.delete(); }
         });
     }
     @PluginMethod public void ablegenAbbrechen(PluginCall call) {
-        worker.submit(call, () -> { Ablegen a = ablegen.remove(call.getString("ticket")); if (a != null) a.datei.delete(); call.resolve(); });
+        worker.submit(call, () -> { Ablegen a = ablegen.remove(call.getString("ticket")); if (a != null) a.datei.delete(); try { antworten(call, new JSObject()); } catch (Exception e) { call.reject(code(e)); } });
     }
 
     // ---------- Lesen: Verzeichnis, Dateien, Marken ----------
@@ -583,7 +616,7 @@ public final class BlpTresorPlugin extends Plugin {
                 for (Eintrag e : offen.verzeichnis(fach)) liste.put(new JSONObject(e.alsMap()));
                 JSArray marken = new JSArray();
                 for (String m : offen.marken(fach)) marken.put(m);
-                call.resolve(new JSObject().put("eintraege", liste).put("marken", marken));
+                antworten(call, new JSObject().put("eintraege", liste).put("marken", marken));
             } catch (Exception e) { call.reject(code(e)); }
         });
     }
@@ -597,7 +630,7 @@ public final class BlpTresorPlugin extends Plugin {
                 if (gefunden == null) throw new IOException("TRESOR_EINTRAG_FEHLT");
                 String ticket = UUID.randomUUID().toString();
                 lesen.put(ticket, offen.oeffnen(fach, gefunden));
-                call.resolve(new JSObject().put("ticket", ticket).put("groesse", gefunden.groesse).put("name", gefunden.name).put("art", gefunden.art));
+                antworten(call, new JSObject().put("ticket", ticket).put("groesse", gefunden.groesse).put("name", gefunden.name).put("art", gefunden.art));
             } catch (Exception e) { call.reject(code(e)); }
         });
     }
@@ -612,7 +645,7 @@ public final class BlpTresorPlugin extends Plugin {
                 while (n < puffer.length && (r = in.read(puffer, n, puffer.length - n)) != -1) n += r;
                 boolean fertig = n < puffer.length;
                 if (fertig) { lesen.remove(ticket); in.close(); }
-                call.resolve(new JSObject().put("data", Base64.encodeToString(puffer, 0, n, Base64.NO_WRAP)).put("fertig", fertig));
+                antworten(call, new JSObject().put("data", Base64.encodeToString(puffer, 0, n, Base64.NO_WRAP)).put("fertig", fertig));
             } catch (Exception e) {
                 lesen.remove(ticket);
                 if (in != null) try { in.close(); } catch (IOException ignoriert) { }
@@ -625,7 +658,7 @@ public final class BlpTresorPlugin extends Plugin {
             try {
                 if (offen == null) throw new IOException("TRESOR_GESPERRT");
                 offen.markeSetzen(call.getString("fach"), call.getString("id"));
-                call.resolve();
+                antworten(call, new JSObject());
             } catch (Exception e) { call.reject(code(e)); }
         });
     }
@@ -637,13 +670,28 @@ public final class BlpTresorPlugin extends Plugin {
         return new Uebergaben(offen);
     }
     @PluginMethod public void uebergabeBeschreibung(PluginCall call) {
-        worker.submit(call, () -> { try { call.resolve(new JSObject(new JSONObject(uebergaben(call.getString("vaultId", "")).beschreibung(call.getString("entryId", ""))).toString())); } catch (Exception e) { call.reject(code(e)); } });
+        worker.submit(call, () -> { try { antworten(call, new JSObject(new JSONObject(uebergaben(call.getString("vaultId", "")).beschreibung(call.getString("entryId", ""))).toString())); } catch (Exception e) { call.reject(code(e)); } });
     }
     @PluginMethod public void uebergabeQuittieren(PluginCall call) {
-        worker.submit(call, () -> { try { uebergaben(call.getString("vaultId", "")).quittieren(call.getString("entryId", ""), call.getString("sha256", "")); call.resolve(new JSObject().put("stand", "im-eingang")); } catch (Exception e) { call.reject(code(e)); } });
+        worker.submit(call, () -> { try { uebergaben(call.getString("vaultId", "")).quittieren(call.getString("entryId", ""), call.getString("sha256", "")); antworten(call, new JSObject().put("stand", "im-eingang")); } catch (Exception e) { call.reject(code(e)); } });
     }
     @PluginMethod public void uebergabeStand(PluginCall call) {
-        worker.submit(call, () -> { try { call.resolve(new JSObject().put("bestaetigt", uebergaben(call.getString("vaultId", "")).bestaetigt(call.getString("ziel", ""), call.getString("entryId", "")))); } catch (Exception e) { call.reject(code(e)); } });
+        worker.submit(call, () -> { try { antworten(call, new JSObject().put("bestaetigt", uebergaben(call.getString("vaultId", "")).bestaetigt(call.getString("ziel", ""), call.getString("entryId", "")))); } catch (Exception e) { call.reject(code(e)); } });
+    }
+    /** „Dateien ohne Eintrag suchen“: nur in Übergabefächern, in denen ein eigener Stand unlesbar war oder ist. Nur nennen, nie löschen. */
+    @PluginMethod public void ohneEintrag(PluginCall call) {
+        worker.submit(call, () -> {
+            try {
+                uebergaben(call.getString("vaultId", ""));
+                JSArray items = new JSArray();
+                for (String ziel : new String[] { Fach.FAMILIENAKTE_APP, Fach.WORKFLOW_PDF_APP, Fach.PRIVATE_BRAIN_APP }) {
+                    Fach f = Uebergaben.eingang(ziel);
+                    if (!offen.fachBekannt(f.slug) || !offen.hatBeiseite(f.slug)) continue;
+                    for (Map<String, Object> m : offen.ohneEintrag(f.slug)) items.put(new JSONObject(m).put("ziel", ziel).put("ordner", f.ordner));
+                }
+                antworten(call, new JSObject().put("items", items));
+            } catch (Exception e) { call.reject(code(e)); }
+        });
     }
     // ---------- „Wohin sicherst du?“ (Klaus 2026-12-03, Plan „Ein Arbeitsplatz, zwei Fragen“) ----------
     // Der Nutzer wählt nur den Speicher; die App legt darin den festen Ordner „BookLedgerPro Backup“ an (SicherungsOrt) und schreibt

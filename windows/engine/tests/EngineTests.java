@@ -24,7 +24,7 @@ public final class EngineTests {
     static final class Fake implements DesktopService.Host {
         final byte[] key=new byte[32];
         Path folder,save;String password="Probe-Passwort-2026",repeat=null;boolean cancel=false;
-        final List<String> calls=new ArrayList<>();final List<JSONObject> shown=new ArrayList<>();
+        final List<String> calls=new ArrayList<>();final List<JSONObject> shown=new ArrayList<>();final Deque<String> naechste=new ArrayDeque<>();final Set<String> faeden=new HashSet<>();
         Fake(){new SecureRandom().nextBytes(key);}
         public JSONObject call(String method,JSONObject o)throws Exception {
             calls.add(method);
@@ -38,7 +38,7 @@ public final class EngineTests {
                 }
                 case "folder": return folder==null?new JSONObject().put("cancelled",true):new JSONObject().put("path",folder.toString());
                 case "saveLocation": return save==null?new JSONObject().put("cancelled",true):new JSONObject().put("path",save.resolve(o.getString("name")).toString());
-                case "password": shown.add(o);if(cancel)return new JSONObject().put("cancelled",true);return new JSONObject().put("password",password).put("repeat",repeat==null?password:repeat);
+                case "password": shown.add(o);faeden.add(Thread.currentThread().getName());if(!naechste.isEmpty()){String w=naechste.poll();return w.isEmpty()?new JSONObject().put("cancelled",true):new JSONObject().put("password",w).put("repeat",w);}if(cancel)return new JSONObject().put("cancelled",true);return new JSONObject().put("password",password).put("repeat",repeat==null?password:repeat);
                 case "showFolder": shown.add(o);return new JSONObject();
                 case "startApp": throw new java.io.IOException("APP_FEHLT");
                 default: throw new java.io.IOException("NOT_ALLOWED");
@@ -104,8 +104,9 @@ public final class EngineTests {
         check("anderer Windows-Benutzer (anderer DPAPI-Schlüssel) kann die Einstellungen nicht lesen",fehlerKonstruktor(data,fremd));
         z=call(s2,"BlpTresor","sperren",new JSONObject().put("vergessen",true));
         check("sperren + vergessen löscht den gemerkten Schlüssel",!z.getBoolean("gemerkt"));
-        host.password="falsches-Passwort-123";
-        check("falsches Passwort öffnet nicht",!fehler(()->call(s2,"BlpTresor","entsperren")).isEmpty()&&!call(s2,"BlpTresor","zustand").getBoolean("offen"));
+        host.naechste.addAll(List.of("falsches-Passwort-123",""));int fenster=host.shown.size();
+        check("falsches Passwort öffnet nicht: das Fenster kommt mit dem Grund wieder, Abbrechen beendet",call(s2,"BlpTresor","entsperren").optBoolean("abgebrochen")&&!call(s2,"BlpTresor","zustand").getBoolean("offen")
+            &&host.shown.size()==fenster+2&&host.shown.get(fenster).getString("text").isEmpty()&&host.shown.get(fenster+1).getString("text").equals(DesktopTresor.PASST_NICHT));
         host.password="Probe-Passwort-2026";
         check("richtiges Passwort öffnet",call(s2,"BlpTresor","entsperren").getBoolean("offen"));
         host.password="Neues-Passwort-2026";
@@ -147,6 +148,8 @@ public final class EngineTests {
         call(s3,"BlpIncoming","acknowledge",new JSONObject().put("id",p.getString("id")).put("discard",true));
         check("verworfen → Kopie gelöscht",call(s3,"BlpIncoming","pending").optBoolean("empty")&&!Files.exists(data.resolve("eingang-v1").resolve(p.getString("id"))));
         check("unbekannte Methode verweigert",fehler(()->call(s,"BlpTresor","loeschen")).equals("INVALID_INPUT"));
+        halberStand(tmp);
+        bestand0135(tmp);
         updates(tmp);
     }
 
@@ -237,6 +240,110 @@ public final class EngineTests {
             JSONObject g=proSenden(s,id,"blp-gross",gross);
             check("Pro-Verbund: 20 MiB gehen durch die echten Stück-Methoden bytegleich",Arrays.equals(gross,f.lesen(g.getString("id"))));
             check("Pro-Verbund: größer als 20 MiB wird abgewiesen",fehler(()->proSenden(s,id,"blp-zu-gross",new byte[20*1024*1024+1])).equals("TRESOR_DATEI_ZU_GROSS"));
+        }
+    }
+    // ---------- Halber Stand des Inhaltsverzeichnisses (26.12.2026) ----------
+    /** Neuesten Stand eines Schreibers halbieren, wie nach einem harten Ende mitten im Schreiben (Fassungen bis 0.1.35). */
+    static Path halbieren(Path vault,String fach,String app)throws Exception {
+        Path dir=vault.resolve("Tresorordner/verzeichnis/"+fach+"/"+app);Path neuester;
+        try(var w=Files.list(dir)){neuester=w.filter(p->p.getFileName().toString().startsWith("v-")).max(Comparator.comparing(p->p.getFileName().toString())).get();}
+        byte[] b=Files.readAllBytes(neuester);Files.write(neuester,Arrays.copyOf(b,b.length/2));return neuester;
+    }
+    static JSONArray hinweise(JSONObject r){JSONArray h=r.optJSONArray("tresorHinweise");return h==null?new JSONArray():h;}
+    static long dateien(Path dir)throws Exception{try(var w=Files.walk(dir)){return w.filter(p->p.toString().endsWith(".fpt")).count();}}
+    static void halberStand(Path tmp)throws Exception {
+        Fake host=new Fake();Path data=tmp.resolve("app-halb"),vault=tmp.resolve("Tresor halb");Files.createDirectories(vault);host.folder=vault;
+        DesktopService s=new DesktopService(data,host);call(s,"BlpTresor","ordnerWaehlen");
+        String id=call(s,"BlpTresor","anlegen",new JSONObject().put("merken",true)).getString("kennung");
+        byte[] eins="Erfundener Brief eins".getBytes(StandardCharsets.UTF_8),zwei="Erfundener Brief zwei".getBytes(StandardCharsets.UTF_8);
+        JSONObject a=proSenden(s,id,"blp-halb-1",eins),b=proSenden(s,id,"blp-halb-2",zwei),fach=new JSONObject().put("fach","eingang-familienakte");
+        check("Halber Stand: ohne Schaden kein Hinweis",hinweise(call(s,"BlpTresor","zustand")).isEmpty()&&hinweise(a).isEmpty());
+        Path neuester=halbieren(vault,"eingang-familienakte","bookledgerpro");
+        JSONObject v=call(s,"BlpTresor","verzeichnis",fach);
+        check("Halber Stand: der Brief davor bleibt lesbar, der letzte Eintrag fehlt",v.getJSONArray("eintraege").length()==1&&v.getJSONArray("eintraege").getJSONObject(0).getString("id").equals(a.getString("id")));
+        JSONObject h=hinweise(v).optJSONObject(0,new JSONObject());
+        check("Halber Stand: die Antwort trägt den Hinweis (Fach, App, abgeschnitten)",hinweise(v).length()==1&&h.optString("art").equals("abgeschnitten")&&h.optString("schreiber").equals("bookledgerpro")&&h.optString("ordner").equals("Eingang-Familienakte"));
+        for(String m:List.of("zustand","ersatzErstellen"))check("Halber Stand: auch „"+m+"“ trägt ihn",hinweise(call(s,"BlpTresor",m)).length()==1);
+        check("Halber Stand: Lesen ändert nichts",Files.exists(neuester));
+        JSONObject frage=new JSONObject().put("vaultId",id);
+        check("Dateien ohne Eintrag: noch nichts beiseite, der unlesbare Stand zählt schon",call(s,"BlpTresor","ohneEintrag",frage).getJSONArray("items").length()==1);
+        // Neustart vor dem Zeigen: der gemerkte Schlüssel öffnet, der Hinweis ist noch da.
+        DesktopService neu=new DesktopService(data,host);
+        check("Halber Stand: nach einem Neustart mit gemerktem Schlüssel wieder gemeldet",hinweise(call(neu,"BlpTresor","zustand")).length()==1);
+        JSONObject o=call(neu,"BlpTresor","ohneEintrag",frage).getJSONArray("items").getJSONObject(0);
+        check("Dateien ohne Eintrag: nennt genau den fehlenden Brief mit Ziel",o.getString("verweis").startsWith("Uebergaben/blp-halb-2/")&&o.getString("ziel").equals("familienakte")&&o.getBoolean("lesbar")&&!o.getBoolean("quittiert"));
+        JSONObject wieder=proSenden(neu,id,"blp-halb-2",zwei);
+        check("Erneut senden: dieselbe Datei, dieselbe Kennung, nichts doppelt",wieder.getString("id").equals(b.getString("id"))&&dateien(vault.resolve("Eingang-Familienakte"))==2&&call(neu,"BlpTresor","verzeichnis",fach).getJSONArray("eintraege").length()==2);
+        check("Erneut senden: der unlesbare Stand liegt unverändert beiseite, der Hinweis bleibt",Files.exists(neuester.resolveSibling("beiseite-abgeschnitten-"+neuester.getFileName()))&&hinweise(wieder).length()==1);
+        check("Dateien ohne Eintrag: danach keine mehr",call(neu,"BlpTresor","ohneEintrag",frage).getJSONArray("items").isEmpty());
+        check("Dateien ohne Eintrag: fremder Tresor wird abgewiesen",fehler(()->call(neu,"BlpTresor","ohneEintrag",new JSONObject().put("vaultId","fremd"))).equals("TRESOR_UEBERGABE_FREMD"));
+        try(TresorOrdner familie=TresorOrdner.oeffnen(new DateiAblage(vault.toFile()),"familienakte","Probe-Passwort-2026")){
+            Uebergaben f=new Uebergaben(familie);
+            check("Der Empfänger sieht beide Briefe je einmal",f.offen().size()==2);
+            for(int i=1;i<=2;i++)f.senden("bookledgerpro","fa-"+i,"akte-"+i,"","Brief "+i+".pdf","application/pdf",new java.io.ByteArrayInputStream(eins));
+            halbieren(vault,"eingang-bookledgerpro","familienakte");
+            JSONObject e=call(neu,"BlpTresor","verzeichnis",new JSONObject().put("fach","eingang-bookledgerpro"));boolean fremd=false;
+            for(Object x:hinweise(e)){JSONObject y=(JSONObject)x;fremd|=y.getString("schreiber").equals("familienakte")&&!y.optBoolean("beiseite");}
+            check("Halber Stand einer anderen App: der Brief davor kommt an, der Hinweis nennt sie",e.getJSONArray("eintraege").length()==1&&fremd);
+        }
+        // Halber Passwort-Platz (ältere App): das richtige Passwort öffnet weiter, ein falsches nennt zusätzlich den unlesbaren Platz.
+        Files.write(vault.resolve("Tresorordner/kennwort-00000000-0000-4000-8000-000000000000.json"),"{\"format\":\"famil".getBytes(StandardCharsets.UTF_8));
+        call(neu,"BlpTresor","sperren",new JSONObject().put("vergessen",true));
+        host.naechste.addAll(List.of("falsches-Passwort-123","Probe-Passwort-2026"));
+        check("Halber Passwort-Platz: falsches Passwort → neuer Versuch mit Zusatz, das richtige öffnet",call(neu,"BlpTresor","entsperren").getBoolean("offen")&&host.shown.get(host.shown.size()-1).getString("text").equals(DesktopTresor.PASST_NICHT+DesktopTresor.HALBER_PLATZ));
+        check("Tresor-Arbeit läuft immer in demselben Thread",host.faeden.equals(Set.of("blp-tresor")));
+    }
+    // ---------- Tresor aus 0.1.35 (tests/bestand-0.1.35, mit dem Motor jener Fassung angelegt): niemand wird ausgesperrt ----------
+    static final String ALT_PASSWORT="Erfundenes-Passwort-0135";
+    static void kopieren(Path von,Path nach)throws Exception{try(var w=Files.walk(von)){for(Path p:(Iterable<Path>)w::iterator){Path z=nach.resolve(von.relativize(p).toString());if(Files.isDirectory(p))Files.createDirectories(z);else Files.copy(p,z);}}}
+    static Map<String,String> summen(Path dir)throws Exception{Map<String,String> m=new TreeMap<>();try(var w=Files.walk(dir)){for(Path p:(Iterable<Path>)w::iterator)if(Files.isRegularFile(p))m.put(dir.relativize(p).toString(),DesktopFiles.hex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(p))));}return m;}
+    static String lesen(DesktopService s,String fach,String name)throws Exception {
+        for(Object o:call(s,"BlpTresor","verzeichnis",new JSONObject().put("fach",fach)).getJSONArray("eintraege")){
+            JSONObject e=(JSONObject)o;if(!e.getString("name").equals(name))continue;
+            return new String(Base64.getDecoder().decode(call(s,"BlpTresor","lesenTeil",new JSONObject().put("ticket",call(s,"BlpTresor","lesenOeffnen",new JSONObject().put("fach",fach).put("id",e.getString("id"))).getString("ticket"))).getString("data")),StandardCharsets.UTF_8);
+        }
+        return "fehlt";
+    }
+    static JSONObject ablegen(DesktopService s,String name){
+        String t=call(s,"BlpTresor","ablegenBeginnen",new JSONObject().put("fach","bookledgerpro").put("unterordner","Belege").put("name",name).put("art","application/pdf").put("datum",1)).getString("ticket");
+        call(s,"BlpTresor","ablegenTeil",new JSONObject().put("ticket",t).put("data","eA=="));return call(s,"BlpTresor","ablegenFertig",new JSONObject().put("ticket",t));
+    }
+    static DesktopService oeffnen(Fake host,Path data,Path vault)throws Exception{host.folder=vault;host.password=ALT_PASSWORT;DesktopService s=new DesktopService(data,host);call(s,"BlpTresor","ordnerWaehlen");call(s,"BlpTresor","entsperren",new JSONObject().put("merken",true));return s;}
+    static void bestand0135(Path tmp)throws Exception {
+        Path quelle=Path.of(System.getProperty("bestand"));Fake host=new Fake();Path vault=tmp.resolve("alt-voll");kopieren(quelle,vault);
+        Map<String,String> vorher=summen(vault);
+        DesktopService s=oeffnen(host,tmp.resolve("app-alt"),vault);JSONObject z=call(s,"BlpTresor","zustand");
+        check("Bestand 0.1.35: öffnet mit demselben Passwort, kein Problem, kein Hinweis",z.getBoolean("offen")&&z.getString("fachProblem").isEmpty()&&hinweise(z).isEmpty());
+        check("Bestand 0.1.35: Sicherung, Beleg und beide Briefe sind lesbar",lesen(s,"bookledgerpro","Sicherung-2026-12-26.json").equals("{\"erfunden\":true}")&&lesen(s,"bookledgerpro","Rechnung-Muster.pdf").endsWith("erfundener Beleg")&&lesen(s,"eingang-bookledgerpro","Brief 1.pdf").endsWith("Brief 1")&&lesen(s,"eingang-bookledgerpro","Brief 2.pdf").endsWith("Brief 2"));
+        check("Bestand 0.1.35: Öffnen und Lesen ändern keine einzige Datei",summen(vault).equals(vorher));
+        check("Bestand 0.1.35: die alte Quittung gilt weiter",call(s,"BlpTresor","verzeichnis",new JSONObject().put("fach","eingang-bookledgerpro")).getJSONArray("marken").length()==1);
+        ablegen(s,"Neu.pdf");proSenden(s,z.getString("kennung"),"blp-neu-1","erfunden".getBytes(StandardCharsets.UTF_8));
+        Map<String,String> nachher=summen(vault);
+        check("Bestand 0.1.35: Ablegen und Senden gehen, alle Schlüssel und alten Dateien bleiben Byte für Byte",lesen(s,"bookledgerpro","Neu.pdf").equals("x")&&lesen(s,"bookledgerpro","Rechnung-Muster.pdf").endsWith("erfundener Beleg")&&nachher.entrySet().containsAll(vorher.entrySet()));
+        check("Bestand 0.1.35: Neustart mit gemerktem Schlüssel öffnet",call(new DesktopService(tmp.resolve("app-alt"),host),"BlpTresor","zustand").getBoolean("offen"));
+        host.password="Neues-Passwort-0136";call(s,"BlpTresor","passwortAendern");call(s,"BlpTresor","sperren",new JSONObject().put("vergessen",true));
+        check("Bestand 0.1.35: nach neuem Passwort weiter alles lesbar",call(s,"BlpTresor","entsperren").getBoolean("offen")&&lesen(s,"bookledgerpro","Rechnung-Muster.pdf").endsWith("erfundener Beleg"));
+
+        // Schlüsseldatei des eigenen Fachs weg, Inhalt da: der Tresor geht trotzdem auf, nichts wird still neu angelegt.
+        Fake h2=new Fake();Path ohne=tmp.resolve("alt-ohne-schluessel");kopieren(quelle,ohne);Path datei=ohne.resolve("Tresorordner/fach-bookledgerpro.json"),weg=tmp.resolve("weg.json");Files.move(datei,weg);Map<String,String> stand=summen(ohne);
+        DesktopService o=oeffnen(h2,tmp.resolve("app-ohne"),ohne);JSONObject y=call(o,"BlpTresor","zustand");
+        check("Schlüsseldatei fehlt: der Tresor geht auf, nennt den Grund, die anderen Fächer sind lesbar",y.getBoolean("offen")&&y.getString("fachProblem").equals("TRESOR_FACH_SCHLUESSEL_FEHLT")&&lesen(o,"eingang-bookledgerpro","Brief 2.pdf").endsWith("Brief 2"));
+        check("Schlüsseldatei fehlt: Ablegen wird abgelehnt, kein zweiter Schlüssel, nichts verändert","TRESOR_FACH_SCHLUESSEL_FEHLT".equals(fehler(()->ablegen(o,"Neu.pdf")))&&summen(ohne).equals(stand));
+        Files.move(weg,datei);DesktopService wieder=new DesktopService(tmp.resolve("app-ohne"),h2);
+        check("Schlüsseldatei zurückgelegt: alles wieder da",call(wieder,"BlpTresor","zustand").getString("fachProblem").isEmpty()&&lesen(wieder,"bookledgerpro","Rechnung-Muster.pdf").endsWith("erfundener Beleg"));
+        // Mitten in der Sitzung gegen den Schlüssel eines anderen Fachs getauscht oder neu erzeugt: nichts wird geschrieben.
+        try(TresorOrdner fremd=TresorOrdner.anlegen(new DateiAblage(Files.createDirectories(tmp.resolve("anderer")).toFile()),"bookledgerpro",ALT_PASSWORT)){fremd.fachAnlegen("bookledgerpro");}
+        Files.delete(datei);Files.copy(tmp.resolve("anderer/Tresorordner/fach-bookledgerpro.json"),datei);
+        String anders=fehler(()->ablegen(wieder,"Neu.pdf"));
+        check("Schlüsseldatei ausgetauscht: Ablegen wird abgelehnt ("+anders+")",anders.equals("TRESOR_FACH_SCHLUESSEL_ANDERS")||anders.equals("TRESOR_BESCHAEDIGT"));
+        // Tresor einer anderen App ohne BookLedgerPro-Fach: leer oder nur Fremdes darin → das Fach entsteht, Fremdes bleibt; eine Datei des Tresors ohne Schlüssel → offen mit Grund.
+        for(String da:new String[]{"","desktop.ini","0b0f6d3e-1111-4222-8333-444455556666.fpt"}){
+            boolean eigene=da.endsWith(".fpt");Path v=Files.createDirectories(tmp.resolve("nur-akte-"+da));TresorOrdner.anlegen(new DateiAblage(v.toFile()),"familienakte",ALT_PASSWORT).close();
+            if(!da.isEmpty()){Files.createDirectories(v.resolve("BookLedgerPro"));Files.writeString(v.resolve("BookLedgerPro/"+da),"x");}
+            JSONObject n=call(oeffnen(new Fake(),tmp.resolve("app-akte-"+da),v),"BlpTresor","zustand");
+            check(eigene?"Datei des Tresors im eigenen Ordner ohne Schlüssel: offen, mit Grund":da.isEmpty()?"Tresor einer anderen App: das eigene Fach entsteht":"Fremde Datei im eigenen Ordner: das Fach entsteht, die Datei bleibt unberührt",
+                n.getBoolean("offen")&&n.getString("fachProblem").equals(eigene?"TRESOR_FACH_SCHLUESSEL_FEHLT":"")&&Files.exists(v.resolve("Tresorordner/fach-bookledgerpro.json"))!=eigene
+                &&(da.isEmpty()||Files.readString(v.resolve("BookLedgerPro/"+da)).equals("x")));
         }
     }
     static boolean fehlerKonstruktor(Path data,Fake host){try{new DesktopService(data,host);return false;}catch(Exception e){return true;}}

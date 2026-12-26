@@ -112,12 +112,18 @@ let _embedderPromise = null;
  *  src/ui/spracherkennung.js hier `bereit` ein. Ist ein Ordner „KI-Modelle“ gewählt, liegt e5-small (fester Stand, SHA-256 im Sprach-Kern)
  *  in KI-Modelle/Bedeutungsmodelle/ — übernommen, aus dem App-Speicher umgezogen oder dorthin geladen —, und transformers.js liest es von
  *  dort ohne Zwischenspeicher des Browsers. Ohne Ablage oder bei einem Fehler: wie bisher (Hugging Face, Speicher der App). */
-export const BEDEUTUNG_ABLAGE = { bereit: null, vorhanden: null };
+export const BEDEUTUNG_ABLAGE = { bereit: null, stand: null };
 
-/** Liegt das Modell schon auf dem Gerät? Ohne es zu laden: ist der Speicher des Browsers geräumt, soll nichts ungefragt 118 MB holen. */
-export async function modellVorhanden() {
-  if (_embedderPromise) return true;
-  try { if (typeof BEDEUTUNG_ABLAGE.vorhanden === 'function' && await BEDEUTUNG_ABLAGE.vorhanden()) return true; } catch { /* dann der Speicher der App */ }
+/** Wo ist das Modell? 'da' | 'zu' (es liegt in der Ablage „KI-Modelle“, die gerade nicht erreichbar ist, z. B. Karte abgezogen) | 'fehlt'.
+ *  Ohne es zu laden: ist der Speicher des Browsers geräumt, soll nichts ungefragt 118 MB holen. „Nicht erreichbar“ ist nicht „fehlt“. */
+export async function modellStand() {
+  if (_embedderPromise) return 'da';
+  let ablage = '';
+  try { if (typeof BEDEUTUNG_ABLAGE.stand === 'function') ablage = await BEDEUTUNG_ABLAGE.stand(); } catch { ablage = 'zu'; }
+  if (ablage === 'ja' || await imAppSpeicher()) return 'da';
+  return ablage === 'zu' ? 'zu' : 'fehlt';
+}
+async function imAppSpeicher() {
   try {
     if (typeof caches === 'undefined' || !await caches.has('transformers-cache')) return false;
     const c = await caches.open('transformers-cache');
@@ -139,6 +145,10 @@ export async function loadEmbedder(opts = {}) {
   const url = opts.transformersUrl || TRANSFORMERS_URL;
   const say = typeof opts.onStatus === 'function' ? opts.onStatus : () => {};
   const p = (async () => {
+    // Das Modell liegt in der Ablage, die gerade nicht zu sehen ist: nicht still noch einmal aus dem Netz holen. opts.neu = ausdrücklich neu laden.
+    if (!opts.neu && typeof BEDEUTUNG_ABLAGE.stand === 'function' && await BEDEUTUNG_ABLAGE.stand().catch(() => 'zu') === 'zu' && !await imAppSpeicher()) {
+      throw Object.assign(new Error('Die Ablage „KI-Modelle“ ist gerade nicht erreichbar.'), { code: 'ABLAGE_ZU' });
+    }
     say('lädt transformers.js …');
     const tf = await import(/* @vite-ignore */ url);
     const pipeline = tf.pipeline || (tf.default && tf.default.pipeline);

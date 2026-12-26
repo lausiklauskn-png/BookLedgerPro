@@ -67,7 +67,10 @@ jobs:
         run: npm run sync:android
       - name: Bauen, Lint und JVM-Proben
         working-directory: android
-        run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleDebug lintDebug testDebugUnitTest
+        run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleDebug :app:assembleDebugAndroidTest lintDebug testDebugUnitTest
+      - name: Alle Lint-Fehler ins Protokoll (Gradle nennt nur den ersten)
+        if: failure()
+        run: for f in $(find android -path '*lint*' -name 'lint-results-*.txt' 2>/dev/null); do grep -A2 'Error:' "$f" | head -80; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -77,17 +80,22 @@ jobs:
             android/app/build/reports/
           if-no-files-found: warn
           retention-days: 14
-      # Zweite APK nur für die Gegenprobe des Jobs „umstellungen“: dieselbe App mit der alten, kürzeren configChanges-Liste.
-      - name: Gegenprobe-APK (alte configChanges-Liste)
+      # Zweite APK nur für die Gegenproben des Jobs „umstellungen“: dieselbe App mit der alten, kürzeren configChanges-Liste und ohne die Hinweise des
+      # Tresors (tresor-befund-geraet.sh). Ein Bau für beide.
+      - name: Gegenprobe-APK (alte configChanges-Liste, Tresor-Antworten ohne Hinweise)
         working-directory: android
         run: |
           set -euo pipefail
           mkdir -p ../umstellungen && cp app/build/outputs/apk/debug/app-debug.apk ../umstellungen/app.apk
+          cp app/build/outputs/apk/androidTest/debug/*.apk ../umstellungen/probe.apk
           sed -i -E 's/\|(layoutDirection|fontScale|fontWeightAdjustment|touchscreen|colorMode|grammaticalGender|mcc|mnc)//g' app/src/main/AndroidManifest.xml
           ! grep -q 'fontScale' app/src/main/AndroidManifest.xml
+          PLUGIN=app/src/main/java/de/familyprojekt/bookledgerpro/BlpTresorPlugin.java
+          sed -i 's/= offen\.alleHinweise();/= new ArrayList<>();/' "$PLUGIN"
+          ! grep -q 'offen.alleHinweise()' "$PLUGIN"
           bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk ../umstellungen/gegenprobe.apk
-          git checkout app/src/main/AndroidManifest.xml
+          git checkout app/src/main/AndroidManifest.xml "$PLUGIN"
       - uses: actions/upload-artifact@v4
         with:
           name: umstellungen
@@ -99,7 +107,7 @@ jobs:
   umstellungen:
     needs: android
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -123,7 +131,9 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: python3 tools/native/umstellungen-pruefen.py umstellungen/app.apk umstellungen/gegenprobe.apk
+          script: |
+            python3 tools/native/umstellungen-pruefen.py umstellungen/app.apk umstellungen/gegenprobe.apk
+            bash tools/native/tresor-befund-geraet.sh umstellungen/app.apk umstellungen/gegenprobe.apk umstellungen/probe.apk
       - name: Bilder mit Drei-Tasten-Leiste (hoch, quer)
         if: always()
         uses: actions/upload-artifact@v4
@@ -141,7 +151,7 @@ jobs:
     timeout-minutes: 100
     env:
       WIEDERHOLUNG_PAUSE: '600'
-      AUFGABEN: assembleDebug lintDebug testDebugUnitTest assembleRelease lintRelease testReleaseUnitTest
+      AUFGABEN: assembleDebug :app:assembleDebugAndroidTest lintDebug testDebugUnitTest assembleRelease lintRelease testReleaseUnitTest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
