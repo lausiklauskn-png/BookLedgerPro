@@ -8,8 +8,8 @@ Stand 26.12.2026. Alle Bilder zeigen erfundene Daten.
 | Fassung | 0.1.35 (Code 36) | 0.1.35 |
 | Ab | Android 7.0 (API 24) | Windows 10 oder 11, 64 Bit |
 | Datei | `BookLedgerPro-0.1.35.apk` | `BookLedgerPro-Windows-0.1.35-x64-setup.exe` |
-| Größe | OFFEN | OFFEN |
-| SHA-256 | `OFFEN` | `OFFEN` |
+| Größe | 106 115 759 Bytes | 118 308 470 Bytes |
+| SHA-256 | `8d18d65e51b1a560a59a1504c4bf0154f0b128a1e9f4e836465706c1863073ac` | `1e81550543065f55b45c0f47de5274794d5e19d90019830f3ecd0a766c71a9e3` |
 | Laden | https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.35.apk | https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.35-x64-setup.exe |
 | Signatur | eigenes Zertifikat | Setup nicht signiert, Windows warnt beim Start |
 

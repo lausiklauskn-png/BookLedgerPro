@@ -1,8 +1,19 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## In Vorbereitung: 0.1.35, 26. Dezember 2026 (nicht veröffentlicht; Freigabe von Klaus über die Hauptsitzung Workflow PDF Pro)
+## Stand: 0.1.35 veröffentlicht, 26. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
-Android Code 36, Windows gleich, `sw.js` v333. Inhalt nur die Belegsuche (#531 @ `6fb3e96`). **Nächste Schritte:** Entwurf mit grüner CI, dann Merge und Ausgabe durch HS-WPP, danach Nachweis, Kartendaten und Basic.
+**BookLedgerPro 0.1.35** (Android Code 36, Windows gleich, `sw.js` v333), Inhalt #532 (nur die Belegsuche, #531 @ `6fb3e96`), beide aus main `8c88667`.
+- **Android:** Lauf 51925712090, Release `v0.1.35`, `BookLedgerPro-0.1.35.apk`, 106 115 759 B, SHA-256
+  `8d18d65e51b1a560a59a1504c4bf0154f0b128a1e9f4e836465706c1863073ac` (bei GitHub gegengelesen, von HS-WPP ohne Anmeldung geladen und verglichen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.35.apk`.
+  Im Emulator (API 35) installiert, Tresor angelegt, dieselbe APK darüber installiert, Tresor noch da.
+- **Windows:** Lauf 51925730169, `BookLedgerPro-Windows-0.1.35-x64-setup.exe`, 118 308 470 B, SHA-256
+  `1e81550543065f55b45c0f47de5274794d5e19d90019830f3ecd0a766c71a9e3` (Größe und Prüfsumme im Laufprotokoll gegengelesen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.35-x64-setup.exe`.
+  Der Download wurde vom Lauf selbst von außen geprüft, von HS-WPP **nicht** geladen (die Adresse ist aus der Sitzung gesperrt).
+- **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus den Sitzungen gesperrt, die Downloads dort wurden nur im Lauf nachgelesen.
+
+**Nicht erneut auslösen, nächste Fassung 0.1.36** – nur auf Klaus' neues Ja.
+**BookLedger Basic:** #68 dort, Pin `8c88667`, Merge durch HS-WPP.
+**Kartendaten für die Marktplätze:** `docs/markt/0.1.35/`.
 
 **Was ist neu in 0.1.35 (Text für Klaus, alles seit 0.1.34; gilt für Android, Windows und Web):**
 - Die Belegsuche versteht Alltagswörter: „Krankschreibung“ findet auch die Arbeitsunfähigkeitsbescheinigung.
@@ -14,7 +25,7 @@ Android Code 36, Windows gleich, `sw.js` v333. Inhalt nur die Belegsuche (#531 @
 - Bei vielen Belegen bleibt die App beim Suchen bedienbar.
 **Grenzen:** Ein Alltagswort, das nicht in der gemeinsamen Wortliste steht, findet über die Bedeutung nicht sicher den richtigen Beleg. Belege ohne erkannten Text durchsucht die Suche nicht. Im Angebotsplaner bleibt „Bedeutung an“ nach einem Neustart nicht gemerkt. Nichts davon ist am Gerät geprüft.
 
-**Nicht in 0.1.35, für später vorgemerkt:** `pro-pdf-rein` Fassung 10 · Netz-Code (Modul 23) in den Tresor, Vorgabe aus Sage · lange Belege · Vorlagennamen mit nicht gespeicherten Personen · Telefonnummer über zwei Zeilen · 0.1.34 als Vergleichsstand der Maskenproben.
+**Für später vorgemerkt:** `pro-pdf-rein` Fassung 10 · Netz-Code (Modul 23) in den Tresor, Vorgabe aus Sage · lange Belege · Vorlagennamen mit nicht gespeicherten Personen · Telefonnummer über zwei Zeilen · 0.1.34 als Vergleichsstand der Maskenproben.
 
 ## Stand: 0.1.34 veröffentlicht, 23. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
@@ -27,7 +38,7 @@ Android Code 36, Windows gleich, `sw.js` v333. Inhalt nur die Belegsuche (#531 @
 - **Maske:** `a3a49ab` unabhängig geprüft und freigegeben (HS-WPP, 9115 Texte und 1630 Gespräche gegen 0.1.33 und 0.1.32): nichts neu lesbar, nichts neu gesperrt. Gegenproben in der CI 190 von 190 und 14 von 14.
 - **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus den Sitzungen gesperrt, die Downloads dort wurden nur im Lauf nachgelesen; E-Mail-Verweise im Impressum innerhalb der Hüllen.
 
-**Nicht erneut auslösen, nächste Fassung 0.1.35** – nur auf Klaus' neues Ja.
+**Nicht erneut auslösen.**
 **BookLedger Basic:** Entwurf #67 dort, Pin `8354a44`, Merge durch HS-WPP bei grüner CI.
 **Kartendaten für die Marktplätze:** `docs/markt/0.1.34/`.
 
