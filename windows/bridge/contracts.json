@@ -3,7 +3,7 @@
   "BlpIncoming": ["pending", "read", "acknowledge", "history", "restore", "discardArchived"],
   "BlpTresor": ["zustand", "ordnerWaehlen", "ordnerOeffnen", "appOeffnen", "anlegen", "entsperren", "passwortAendern",
     "wiederherstellen", "ersatzErstellen", "sperren", "entsperrtLassen", "ablegenBeginnen", "ablegenTeil", "ablegenFertig", "ablegenAbbrechen",
-    "verzeichnis", "lesenOeffnen", "lesenTeil", "markieren", "uebergabeBeschreibung", "uebergabeQuittieren", "uebergabeStand"],
+    "verzeichnis", "lesenOeffnen", "lesenTeil", "markieren", "uebergabeBeschreibung", "uebergabeQuittieren", "uebergabeStand", "ohneEintrag"],
   "BlpSpeech": ["verfuegbar", "zuhoeren"],
   "BlpFenster": ["schliessen"],
   "ProScanner": ["geraete", "scannen"],

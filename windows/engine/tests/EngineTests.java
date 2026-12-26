@@ -24,7 +24,7 @@ public final class EngineTests {
     static final class Fake implements DesktopService.Host {
         final byte[] key=new byte[32];
         Path folder,save;String password="Probe-Passwort-2026",repeat=null;boolean cancel=false;
-        final List<String> calls=new ArrayList<>();final List<JSONObject> shown=new ArrayList<>();
+        final List<String> calls=new ArrayList<>();final List<JSONObject> shown=new ArrayList<>();final Deque<String> naechste=new ArrayDeque<>();final Set<String> faeden=new HashSet<>();
         Fake(){new SecureRandom().nextBytes(key);}
         public JSONObject call(String method,JSONObject o)throws Exception {
             calls.add(method);
@@ -38,7 +38,7 @@ public final class EngineTests {
                 }
                 case "folder": return folder==null?new JSONObject().put("cancelled",true):new JSONObject().put("path",folder.toString());
                 case "saveLocation": return save==null?new JSONObject().put("cancelled",true):new JSONObject().put("path",save.resolve(o.getString("name")).toString());
-                case "password": shown.add(o);if(cancel)return new JSONObject().put("cancelled",true);return new JSONObject().put("password",password).put("repeat",repeat==null?password:repeat);
+                case "password": shown.add(o);faeden.add(Thread.currentThread().getName());if(!naechste.isEmpty()){String w=naechste.poll();return w.isEmpty()?new JSONObject().put("cancelled",true):new JSONObject().put("password",w).put("repeat",w);}if(cancel)return new JSONObject().put("cancelled",true);return new JSONObject().put("password",password).put("repeat",repeat==null?password:repeat);
                 case "showFolder": shown.add(o);return new JSONObject();
                 case "startApp": throw new java.io.IOException("APP_FEHLT");
                 default: throw new java.io.IOException("NOT_ALLOWED");
@@ -104,8 +104,9 @@ public final class EngineTests {
         check("anderer Windows-Benutzer (anderer DPAPI-Schlüssel) kann die Einstellungen nicht lesen",fehlerKonstruktor(data,fremd));
         z=call(s2,"BlpTresor","sperren",new JSONObject().put("vergessen",true));
         check("sperren + vergessen löscht den gemerkten Schlüssel",!z.getBoolean("gemerkt"));
-        host.password="falsches-Passwort-123";
-        check("falsches Passwort öffnet nicht",!fehler(()->call(s2,"BlpTresor","entsperren")).isEmpty()&&!call(s2,"BlpTresor","zustand").getBoolean("offen"));
+        host.naechste.addAll(List.of("falsches-Passwort-123",""));int fenster=host.shown.size();
+        check("falsches Passwort öffnet nicht: das Fenster kommt mit dem Grund wieder, Abbrechen beendet",call(s2,"BlpTresor","entsperren").optBoolean("abgebrochen")&&!call(s2,"BlpTresor","zustand").getBoolean("offen")
+            &&host.shown.size()==fenster+2&&host.shown.get(fenster).getString("text").isEmpty()&&host.shown.get(fenster+1).getString("text").equals(DesktopTresor.PASST_NICHT));
         host.password="Probe-Passwort-2026";
         check("richtiges Passwort öffnet",call(s2,"BlpTresor","entsperren").getBoolean("offen"));
         host.password="Neues-Passwort-2026";
@@ -147,6 +148,7 @@ public final class EngineTests {
         call(s3,"BlpIncoming","acknowledge",new JSONObject().put("id",p.getString("id")).put("discard",true));
         check("verworfen → Kopie gelöscht",call(s3,"BlpIncoming","pending").optBoolean("empty")&&!Files.exists(data.resolve("eingang-v1").resolve(p.getString("id"))));
         check("unbekannte Methode verweigert",fehler(()->call(s,"BlpTresor","loeschen")).equals("INVALID_INPUT"));
+        halberStand(tmp);
         updates(tmp);
     }
 
@@ -238,6 +240,57 @@ public final class EngineTests {
             check("Pro-Verbund: 20 MiB gehen durch die echten Stück-Methoden bytegleich",Arrays.equals(gross,f.lesen(g.getString("id"))));
             check("Pro-Verbund: größer als 20 MiB wird abgewiesen",fehler(()->proSenden(s,id,"blp-zu-gross",new byte[20*1024*1024+1])).equals("TRESOR_DATEI_ZU_GROSS"));
         }
+    }
+    // ---------- Halber Stand des Inhaltsverzeichnisses (26.12.2026) ----------
+    /** Neuesten Stand eines Schreibers halbieren, wie nach einem harten Ende mitten im Schreiben (Fassungen bis 0.1.35). */
+    static Path halbieren(Path vault,String fach,String app)throws Exception {
+        Path dir=vault.resolve("Tresorordner/verzeichnis/"+fach+"/"+app);Path neuester;
+        try(var w=Files.list(dir)){neuester=w.filter(p->p.getFileName().toString().startsWith("v-")).max(Comparator.comparing(p->p.getFileName().toString())).get();}
+        byte[] b=Files.readAllBytes(neuester);Files.write(neuester,Arrays.copyOf(b,b.length/2));return neuester;
+    }
+    static JSONArray hinweise(JSONObject r){JSONArray h=r.optJSONArray("tresorHinweise");return h==null?new JSONArray():h;}
+    static long dateien(Path dir)throws Exception{try(var w=Files.walk(dir)){return w.filter(p->p.toString().endsWith(".fpt")).count();}}
+    static void halberStand(Path tmp)throws Exception {
+        Fake host=new Fake();Path data=tmp.resolve("app-halb"),vault=tmp.resolve("Tresor halb");Files.createDirectories(vault);host.folder=vault;
+        DesktopService s=new DesktopService(data,host);call(s,"BlpTresor","ordnerWaehlen");
+        String id=call(s,"BlpTresor","anlegen",new JSONObject().put("merken",true)).getString("kennung");
+        byte[] eins="Erfundener Brief eins".getBytes(StandardCharsets.UTF_8),zwei="Erfundener Brief zwei".getBytes(StandardCharsets.UTF_8);
+        JSONObject a=proSenden(s,id,"blp-halb-1",eins),b=proSenden(s,id,"blp-halb-2",zwei),fach=new JSONObject().put("fach","eingang-familienakte");
+        check("Halber Stand: ohne Schaden kein Hinweis",hinweise(call(s,"BlpTresor","zustand")).isEmpty()&&hinweise(a).isEmpty());
+        Path neuester=halbieren(vault,"eingang-familienakte","bookledgerpro");
+        JSONObject v=call(s,"BlpTresor","verzeichnis",fach);
+        check("Halber Stand: der Brief davor bleibt lesbar, der letzte Eintrag fehlt",v.getJSONArray("eintraege").length()==1&&v.getJSONArray("eintraege").getJSONObject(0).getString("id").equals(a.getString("id")));
+        JSONObject h=hinweise(v).optJSONObject(0,new JSONObject());
+        check("Halber Stand: die Antwort trägt den Hinweis (Fach, App, abgeschnitten)",hinweise(v).length()==1&&h.optString("art").equals("abgeschnitten")&&h.optString("schreiber").equals("bookledgerpro")&&h.optString("ordner").equals("Eingang-Familienakte"));
+        for(String m:List.of("zustand","ersatzErstellen"))check("Halber Stand: auch „"+m+"“ trägt ihn",hinweise(call(s,"BlpTresor",m)).length()==1);
+        check("Halber Stand: Lesen ändert nichts",Files.exists(neuester));
+        JSONObject frage=new JSONObject().put("vaultId",id);
+        check("Dateien ohne Eintrag: noch nichts beiseite, der unlesbare Stand zählt schon",call(s,"BlpTresor","ohneEintrag",frage).getJSONArray("items").length()==1);
+        // Neustart vor dem Zeigen: der gemerkte Schlüssel öffnet, der Hinweis ist noch da.
+        DesktopService neu=new DesktopService(data,host);
+        check("Halber Stand: nach einem Neustart mit gemerktem Schlüssel wieder gemeldet",hinweise(call(neu,"BlpTresor","zustand")).length()==1);
+        JSONObject o=call(neu,"BlpTresor","ohneEintrag",frage).getJSONArray("items").getJSONObject(0);
+        check("Dateien ohne Eintrag: nennt genau den fehlenden Brief mit Ziel",o.getString("verweis").startsWith("Uebergaben/blp-halb-2/")&&o.getString("ziel").equals("familienakte")&&o.getBoolean("lesbar")&&!o.getBoolean("quittiert"));
+        JSONObject wieder=proSenden(neu,id,"blp-halb-2",zwei);
+        check("Erneut senden: dieselbe Datei, dieselbe Kennung, nichts doppelt",wieder.getString("id").equals(b.getString("id"))&&dateien(vault.resolve("Eingang-Familienakte"))==2&&call(neu,"BlpTresor","verzeichnis",fach).getJSONArray("eintraege").length()==2);
+        check("Erneut senden: der unlesbare Stand liegt unverändert beiseite, der Hinweis bleibt",Files.exists(neuester.resolveSibling("beiseite-abgeschnitten-"+neuester.getFileName()))&&hinweise(wieder).length()==1);
+        check("Dateien ohne Eintrag: danach keine mehr",call(neu,"BlpTresor","ohneEintrag",frage).getJSONArray("items").isEmpty());
+        check("Dateien ohne Eintrag: fremder Tresor wird abgewiesen",fehler(()->call(neu,"BlpTresor","ohneEintrag",new JSONObject().put("vaultId","fremd"))).equals("TRESOR_UEBERGABE_FREMD"));
+        try(TresorOrdner familie=TresorOrdner.oeffnen(new DateiAblage(vault.toFile()),"familienakte","Probe-Passwort-2026")){
+            Uebergaben f=new Uebergaben(familie);
+            check("Der Empfänger sieht beide Briefe je einmal",f.offen().size()==2);
+            for(int i=1;i<=2;i++)f.senden("bookledgerpro","fa-"+i,"akte-"+i,"","Brief "+i+".pdf","application/pdf",new java.io.ByteArrayInputStream(eins));
+            halbieren(vault,"eingang-bookledgerpro","familienakte");
+            JSONObject e=call(neu,"BlpTresor","verzeichnis",new JSONObject().put("fach","eingang-bookledgerpro"));boolean fremd=false;
+            for(Object x:hinweise(e)){JSONObject y=(JSONObject)x;fremd|=y.getString("schreiber").equals("familienakte")&&!y.optBoolean("beiseite");}
+            check("Halber Stand einer anderen App: der Brief davor kommt an, der Hinweis nennt sie",e.getJSONArray("eintraege").length()==1&&fremd);
+        }
+        // Halber Passwort-Platz (ältere App): das richtige Passwort öffnet weiter, ein falsches nennt zusätzlich den unlesbaren Platz.
+        Files.write(vault.resolve("Tresorordner/kennwort-00000000-0000-4000-8000-000000000000.json"),"{\"format\":\"famil".getBytes(StandardCharsets.UTF_8));
+        call(neu,"BlpTresor","sperren",new JSONObject().put("vergessen",true));
+        host.naechste.addAll(List.of("falsches-Passwort-123","Probe-Passwort-2026"));
+        check("Halber Passwort-Platz: falsches Passwort → neuer Versuch mit Zusatz, das richtige öffnet",call(neu,"BlpTresor","entsperren").getBoolean("offen")&&host.shown.get(host.shown.size()-1).getString("text").equals(DesktopTresor.PASST_NICHT+DesktopTresor.HALBER_PLATZ));
+        check("Tresor-Arbeit läuft immer in demselben Thread",host.faeden.equals(Set.of("blp-tresor")));
     }
     static boolean fehlerKonstruktor(Path data,Fake host){try{new DesktopService(data,host);return false;}catch(Exception e){return true;}}
     static boolean enthaelt(Path dir,byte[] stueck)throws Exception {

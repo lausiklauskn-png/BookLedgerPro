@@ -26,6 +26,15 @@ export async function proSenden(tresor, file, dokumentId, ziel, bezug) {
   if (!e || !/^[a-z0-9-]{1,80}$/.test(e.id) || e.groesse !== file.size || e.sha256 !== sha256 || e.name !== file.name || e.art !== file.type || e.schreiber !== 'bookledgerpro') throw new Error('Die Weitergabe wurde nicht passend bestätigt. Bitte erneut versuchen.');
   return aendern(dbName, id, alt => ({ ...alt, entryId: e.id, stand: alt.stand === 'im-eingang' ? 'im-eingang' : 'weitergegeben' }));
 }
+/** Dieselbe Übergabe noch einmal eintragen (ihr Eintrag ging mit einem unlesbaren Verzeichnis verloren): gleiche Kennung, gleicher Vertrag, gleiche Bytes.
+ *  Der Tresor nimmt dafür die vorhandene Datei; der Empfänger übernimmt nichts doppelt. */
+export async function proNochmalSenden(tresor, a, bytes) {
+  const dbName = getActiveDbName(), v = a.vertrag;
+  if (!bytes || await proHash(bytes) !== v.sha256) throw new Error('Der Beleg ist hier nicht mehr in derselben Fassung vorhanden.');
+  const e = await tresor.uebergabeSenden(a.vaultId, v, new File([bytes], v.name, { type: v.mime }));
+  if (!e || e.groesse !== v.groesse || e.sha256 !== v.sha256 || e.schreiber !== 'bookledgerpro') throw new Error('Die Weitergabe wurde nicht passend bestätigt. Bitte erneut versuchen.');
+  return aendern(dbName, a.id, alt => ({ ...(alt || a), entryId: e.id, stand: alt?.stand === 'im-eingang' ? 'im-eingang' : 'weitergegeben' }));
+}
 export async function proBestaetigung(tresor, a) {
   const dbName = getActiveDbName(), z = await tresor.zustand();
   if (!z?.offen || z.kennung !== a.vaultId || !z.uebergaben || !a.entryId) throw new Error('Bitte den zur Übergabe gehörenden Pro-Tresor öffnen.');

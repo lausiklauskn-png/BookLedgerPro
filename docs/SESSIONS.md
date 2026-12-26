@@ -1,5 +1,10 @@
 # Sitzungs-Log
 
+## 2026-12-26 — 0.1.36 begonnen: halbes Inhaltsverzeichnis im Tresorordner (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Tresor-Paket aus Workflow PDF Pro @ `bcecc17`, Anschluss für Android und Windows, Fenster und ruhige Zeile, Pflicht-Probe mit Gegenprobe, Emulator-Probe durch die ganze App.
+**Nächstes:** #533 übernehmen, wenn es fertig gemeldet ist; grüne CI; unabhängige Prüfung. **Offene Grenzen:** nichts am Gerät geprüft; `docs/TRESORORDNER.md` „Halbes Inhaltsverzeichnis“.
+
 ## 2026-12-26 — 0.1.35 veröffentlicht: Nachweis, Kartendaten, Basic (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Größe und Prüfsummen gegengelesen, Nachweis in `docs/PULS.md`, Kartendaten `docs/markt/0.1.35/`, BookLedger Basic nachgezogen (#68 dort). Ausgelöst hat HS-WPP.

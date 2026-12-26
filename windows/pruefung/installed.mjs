@@ -75,15 +75,20 @@ try{
     const v=await call('BlpTresor','verzeichnis',{fach:'bookledgerpro'});
     ok('Inhalt aus dem ersten Start ist da',(v.eintraege||[]).some(e=>e.name==='Windows-Probe.pdf'));
     z=await call('BlpTresor','sperren',{vergessen:true});ok('sperren und vergessen',z.offen===false&&z.gemerkt===false);
+    // Falsches Passwort: das Fenster schließt und kommt mit dem Grund wieder (26.12.2026); Abbrechen beendet, das richtige öffnet.
+    const zweites=async d=>{
+      const zu=d.waitForEvent('close');await d.locator('#password').fill('falsches-Passwort-123');await d.locator('#submit').click();await zu;
+      const neu=await dialog();await neu.locator('#help').filter({hasText:'passt nicht zu diesem Tresor'}).waitFor({state:'visible'});return neu;
+    };
     const falsch=await mitDialog(()=>{window.__probe=null;BLPNative.tresor.entsperren(false).then(v=>window.__probe=v,e=>window.__probe={fehler:e.code||'x'});},async d=>{
       ok('Entsperren fragt nur einmal',!await d.locator('#repeat').isVisible());
-      await d.locator('#password').fill('falsches-Passwort-123');await d.locator('#submit').click();
+      await (await zweites(d)).locator('#cancel').click();
     });
-    ok('falsches Passwort öffnet nicht',!!falsch.fehler);
+    ok('falsches Passwort: neues Fenster mit Grund, Abbrechen öffnet nicht',falsch.abgebrochen===true&&(await call('BlpTresor','zustand')).offen===false);
     const richtig=await mitDialog(()=>{window.__probe=null;BLPNative.tresor.entsperren(false).then(v=>window.__probe=v,e=>window.__probe={fehler:e.code||'x'});},async d=>{
-      await d.locator('#password').fill(PASSWORT);await d.locator('#submit').click();
+      const neu=await zweites(d);await neu.locator('#password').fill(PASSWORT);await neu.locator('#submit').click();
     });
-    ok('richtiges Passwort öffnet',richtig.offen===true);
+    ok('erst falsches, dann richtiges Passwort öffnet',richtig.offen===true);
     const abbruch=await mitDialog(()=>{window.__probe=null;BLPNative.tresor.passwortAendern().then(v=>window.__probe=v,e=>window.__probe={fehler:e.code||'x'});},async d=>{await d.locator('#cancel').click();});
     ok('Abbrechen im Passwort-Fenster ändert nichts',abbruch.abgebrochen===true);
   }

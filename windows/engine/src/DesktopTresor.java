@@ -40,7 +40,17 @@ final class DesktopTresor {
     }
     private DateiAblage ablage()throws IOException {return new DateiAblage(ordner().toFile());}
 
+    /** Jede Antwort des offenen Tresors trägt „tresorHinweise“ (TresorOrdner.alleHinweise): ein unlesbares Verzeichnis wird nie still ersetzt.
+     *  Gezeigt wird es zentral (native/blp-native.js → src/ui/tresorBefund.js). */
     synchronized JSONObject call(String method,JSONObject o)throws Exception {
+        JSONObject z=ausfuehren(method,o);
+        if(offen==null)return z;
+        List<Map<String,Object>> alle=offen.alleHinweise();
+        if(alle.isEmpty())return z;
+        JSONArray liste=new JSONArray();for(Map<String,Object> h:alle)liste.put(new JSONObject(h));
+        return z.put("tresorHinweise",liste);
+    }
+    private JSONObject ausfuehren(String method,JSONObject o)throws Exception {
         switch(method){
             case "zustand": return zustand();
             case "ordnerWaehlen": return ordnerWaehlen();
@@ -64,6 +74,7 @@ final class DesktopTresor {
             case "uebergabeBeschreibung": return new JSONObject(uebergaben(o.optString("vaultId")).beschreibung(o.optString("entryId")));
             case "uebergabeQuittieren": {uebergaben(o.optString("vaultId")).quittieren(o.optString("entryId"),o.optString("sha256"));return new JSONObject().put("stand","im-eingang");}
             case "uebergabeStand": return new JSONObject().put("bestaetigt",uebergaben(o.optString("vaultId")).bestaetigt(o.optString("ziel"),o.optString("entryId")));
+            case "ohneEintrag": return ohneEintrag(o.optString("vaultId"));
             default: throw new IOException("INVALID_INPUT");
         }
     }
@@ -148,14 +159,21 @@ final class DesktopTresor {
     }
     private JSONObject entsperren(boolean merken)throws Exception {
         DateiAblage a=ablage();
-        try(Passwort p=dialog("unlock","Tresorordner entsperren",null,false)){
-            if(p==null)return abgebrochen();
-            TresorOrdner t=TresorOrdner.oeffnen(a,APP,java.nio.CharBuffer.wrap(p.eins));
-            uebernehmen(t,merken);
-            t.fachAnlegen(Fach.BOOKLEDGER.slug);
-            return zustand();
+        // Falsches Passwort: das Fenster kommt mit dem Grund wieder, bis es passt oder abgebrochen wird.
+        for(String grund=null;;){
+            try(Passwort p=dialog("unlock","Tresorordner entsperren",grund,false)){
+                if(p==null)return abgebrochen();
+                TresorOrdner t;
+                try{t=TresorOrdner.oeffnen(a,APP,java.nio.CharBuffer.wrap(p.eins));}
+                catch(TresorOrdner.PasswortFalsch falsch){grund=PASST_NICHT+(falsch.halberPlatz?HALBER_PLATZ:"");continue;}
+                uebernehmen(t,merken);
+                t.fachAnlegen(Fach.BOOKLEDGER.slug);
+                return zustand();
+            }
         }
     }
+    static final String PASST_NICHT="Das Passwort passt nicht zu diesem Tresor. Es wurde nichts verändert. Bitte erneut eingeben.";
+    static final String HALBER_PLATZ=" Außerdem ist im Tresor ein Passwort-Platz unlesbar (Schreiben abgebrochen). Bist du sicher, dass das Passwort stimmt, versuche das vorherige oder den Ersatzschlüssel.";
     private JSONObject passwortAendern()throws Exception {
         offenPruefen();
         try(Passwort p=dialog("change","Neues Passwort","Gilt für alle Pro-Apps in diesem Ordner.",true)){
@@ -190,6 +208,7 @@ final class DesktopTresor {
 
     private void uebernehmen(TresorOrdner t,boolean merken)throws Exception {
         schliessen();vonHandGesperrt=false;offen=t;
+        offen.heilenErlauben(); // die Hinweise hängt call() an jede Antwort
         if(merken)merken(t);
     }
     void schliessen(){
@@ -218,6 +237,7 @@ final class DesktopTresor {
             haupt=prefs().unprotect(bindung(id),Base64.getDecoder().decode(prefs().get("merken","")));
             if(haupt.length!=32)return;
             offen=TresorOrdner.mitHauptschluessel(a,APP,haupt);
+            offen.heilenErlauben(); // die Hinweise hängt call() an jede Antwort
         }catch(Exception e){offen=null;}
         finally{if(haupt!=null)Arrays.fill(haupt,(byte)0);}
     }
@@ -272,6 +292,17 @@ final class DesktopTresor {
         if(id.isEmpty()||!id.equals(offen.id())||!id.equals(TresorOrdner.kennung(ablage())))throw new IOException("TRESOR_UEBERGABE_FREMD");
         if(ablage().gibtEs(de.familyprojekt.tresor.Umzug.VERMERK))throw new IOException("TRESOR_UMGEZOGEN");
         return new Uebergaben(offen);
+    }
+    /** „Dateien ohne Eintrag suchen“: nur in Übergabefächern, in denen ein eigener Stand unlesbar war oder ist. Nur nennen, nie löschen. */
+    private JSONObject ohneEintrag(String vaultId)throws Exception {
+        uebergaben(vaultId);
+        JSONArray items=new JSONArray();
+        for(String ziel:new String[]{Fach.FAMILIENAKTE_APP,Fach.WORKFLOW_PDF_APP,Fach.PRIVATE_BRAIN_APP}){
+            Fach f=Uebergaben.eingang(ziel);
+            if(!offen.fachBekannt(f.slug)||!offen.hatBeiseite(f.slug))continue;
+            for(Map<String,Object> m:offen.ohneEintrag(f.slug))items.put(new JSONObject(m).put("ziel",ziel).put("ordner",f.ordner));
+        }
+        return new JSONObject().put("items",items);
     }
     // ---------- Lesen ----------
     private JSONObject verzeichnis(String fach)throws Exception {

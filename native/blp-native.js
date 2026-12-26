@@ -214,7 +214,27 @@
   // ---- 4 · Gemeinsamer Tresorordner (Schritt C, Klaus 2026-10-27) ------------------------------------------------
   // Passwörter gehen nie durch diese Datei: anlegen/entsperren/ändern öffnen den nativen Dialog. Hier nur Stücke
   // hin und her (Base64, 256 KiB) und die automatische Sicherung des Bestands ins eigene Fach.
-  var T = P.BlpTresor, tresor = null;
+  // Unlesbares Inhaltsverzeichnis (26.12.2026): endete eine App mitten im Schreiben, nimmt der Tresor den Stand davor und legt einen Hinweis in
+  // JEDE Antwort (tresorHinweise). Hier läuft jede Antwort der Tresor-Brücke durch, darum kann kein Aufrufer einen Hinweis verwerfen. Zeigen tut ihn
+  // src/ui/tresorBefund.js; lädt das nicht, sagt es wenigstens der Hinweis unten am Rand. Eine eigene Anfrage stellt hier niemand.
+  var befundGalt = false;
+  var melden = function (r) {
+    var hat = !!(r && Array.isArray(r.tresorHinweise) && r.tresorHinweise.length);
+    if (r && (hat || (befundGalt && typeof r.offen === 'boolean'))) {
+      befundGalt = true;
+      import(new URL('./src/ui/tresorBefund.js', document.baseURI).href).then(function (m) { m.melden(r); })
+        .catch(function () { if (hat) hinweis('Pro-Tresor: Ein Inhaltsverzeichnis ist unlesbar, benutzt wird der Stand davor. Die letzte Änderung kann fehlen. Es wurde nichts gelöscht.'); });
+    }
+    return r;
+  };
+  var mitMelden = function (roh) {
+    return new Proxy({}, { get: function (_, name) {
+      var f = roh[name];
+      if (typeof f !== 'function' || name === 'addListener') return f;
+      return function () { var p = f.apply(roh, arguments); return p && typeof p.then === 'function' ? p.then(melden) : p; };
+    } });
+  };
+  var T = P.BlpTresor ? mitMelden(P.BlpTresor) : null, tresor = null;
   if (T) {
     var ablegen = function (fach, unterordner, blob, name, auszug, datum, aufgabe, uebergabe) {
       return T.ablegenBeginnen({ fach: fach, unterordner: unterordner || '', name: name || 'Datei', art: uebergabe ? blob.type : (blob.type || 'application/octet-stream'),
@@ -332,6 +352,8 @@
       uebergabeBeschreibung: function (vaultId, entryId) { return T.uebergabeBeschreibung({ vaultId: vaultId, entryId: entryId }); },
       uebergabeQuittieren: function (vaultId, entryId, sha256) { return T.uebergabeQuittieren({ vaultId: vaultId, entryId: entryId, sha256: sha256 }); },
       uebergabeStand: function (vaultId, ziel, entryId) { return T.uebergabeStand({ vaultId: vaultId, ziel: ziel, entryId: entryId }); },
+      // „Dateien ohne Eintrag suchen“ (src/ui/tresorBefund.js); ältere Hülle ohne die Methode → null.
+      ohneEintrag: typeof T.ohneEintrag === 'function' ? function (vaultId) { return T.ohneEintrag({ vaultId: vaultId }); } : null,
       ablegen: ablegen,
       sichern: function () { return sichern(true); },
       letzteSicherung: function () { return merkLesen(); },

@@ -21,7 +21,7 @@ const PRO_APPS:&[(&str,&str,&str)]=&[
 
 pub struct Host {
     pub app:tauri::AppHandle,pub data:PathBuf,pub engine:Mutex<Option<Arc<Engine>>>,
-    pub dialog:Mutex<Option<mpsc::Sender<Value>>>,pub dialog_config:Mutex<Value>,
+    pub dialog:Mutex<Option<mpsc::Sender<Value>>>,pub dialog_config:Mutex<Value>,pub dialog_gone:AtomicU64,
     pub language:Mutex<String>,pub session:String,
     pub closing:AtomicBool,pub close_asked:AtomicU64,
 }
@@ -30,7 +30,7 @@ impl Host {
         let data=app.path().app_local_data_dir().map_err(|_|"STORAGE_UNAVAILABLE")?.join("engine");
         win::no_links(&data)?;std::fs::create_dir_all(&data).map_err(|_|"STORAGE_UNAVAILABLE")?;
         let mut token=[0u8;32];getrandom::fill(&mut token).map_err(|_|"APP_RUNTIME_UNAVAILABLE")?;
-        Ok(Arc::new(Self{app,data,engine:Mutex::new(None),dialog:Mutex::new(None),dialog_config:Mutex::new(Value::Null),
+        Ok(Arc::new(Self{app,data,engine:Mutex::new(None),dialog:Mutex::new(None),dialog_config:Mutex::new(Value::Null),dialog_gone:AtomicU64::new(0),
             language:Mutex::new("de".into()),session:B64.encode(token),closing:AtomicBool::new(false),close_asked:AtomicU64::new(0)}))
     }
     pub fn start(self:&Arc<Self>)->Result<(),String>{
@@ -151,7 +151,7 @@ impl Host {
         }
     }
     fn show_dialog(&self,kind:&str,mut config:Value,work:Option<Box<dyn FnOnce(mpsc::Sender<Value>)+Send>>)->Result<Value,String>{
-        let (send,receive)=mpsc::channel();
+        let (send,receive)=mpsc::channel();let gone=self.dialog_gone.load(Ordering::SeqCst);
         {let mut current=self.dialog.lock().unwrap();if current.is_some(){return Err("DIALOG_OFFEN".into());}*current=Some(send.clone());}
         config["kind"]=json!(kind);config["language"]=json!(*self.language.lock().unwrap());*self.dialog_config.lock().unwrap()=config;
         let worker_send=send.clone();let app=self.app.clone();
@@ -169,6 +169,12 @@ impl Host {
         }).map_err(|_|"DIALOG_FEHLER")?;
         let result=receive.recv_timeout(Duration::from_secs(600)).map_err(|_|"DIALOG_ABGELAUFEN".to_owned());
         let app=self.app.clone();let _=self.app.run_on_main_thread(move||{if let Some(window)=app.get_webview_window("native-dialog"){let _=window.close();}});
+        // Erst weiter, wenn das Fenster wirklich weg ist: nach einem falschen Passwort geht sofort das nächste auf, und das späte
+        // „geschlossen“ des alten bräche es ab. Ohne Fenster (es ließ sich nicht öffnen) höchstens kurz warten.
+        for turn in 0..250{
+            if self.dialog_gone.load(Ordering::SeqCst)!=gone||(turn>=25&&self.app.get_webview_window("native-dialog").is_none()){break;}
+            std::thread::sleep(Duration::from_millis(20));
+        }
         *self.dialog.lock().unwrap()=None;*self.dialog_config.lock().unwrap()=Value::Null;result
     }
     pub fn event(&self,name:&str,data:Value){

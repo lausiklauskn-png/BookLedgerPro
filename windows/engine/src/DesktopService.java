@@ -4,6 +4,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.Base64;
+import java.util.concurrent.*;
 import org.json.*;
 
 /** Benannte Geräteverträge für denselben Klebstoff native/blp-native.js wie unter Android. Die Seite ruft nur die
@@ -39,7 +40,7 @@ final class DesktopService {
         JSONObject o=options==null?new JSONObject():options;
         return switch(plugin){
             case "BlpFiles" -> files(method,o);
-            case "BlpTresor" -> tresor.call(method,o);
+            case "BlpTresor" -> imTresor(()->tresor.call(method,o));
             case "BlpIncoming" -> inbox.call(method,o);
             case "BlpUpdates" -> {
                 if(method.equals("pruefen"))yield updates.pruefen();
@@ -53,6 +54,13 @@ final class DesktopService {
             }
             default -> throw new IOException("INVALID_INPUT");
         };
+    }
+
+    /** Alles am Tresorordner läuft in EINEM Arbeits-Thread (die Ablage ist nicht für mehrere gebaut); EngineMain nimmt je Anfrage einen eigenen. */
+    private final ExecutorService tresorArbeit=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"blp-tresor");t.setDaemon(true);return t;});
+    private JSONObject imTresor(Callable<JSONObject> arbeit)throws Exception {
+        try{return tresorArbeit.submit(arbeit).get();}
+        catch(ExecutionException e){if(e.getCause() instanceof Exception grund)throw grund;throw e;}
     }
 
     private static byte[] decode(JSONObject o)throws IOException {

@@ -1,5 +1,17 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## In Vorbereitung: 0.1.36 (nicht veröffentlicht; Auftrag der Hauptsitzung Workflow PDF Pro, 26. Dezember 2026)
+
+Android Code 37, Windows gleich, `sw.js` v334. Inhalt: Tresor-Paket @ `bcecc17` mit Anschluss; dazu kommt #533 (Sprachmodell in der Ablage), sobald die Bausitzung „Suche“ es fertig meldet. **Nächste Schritte:** grüne CI, unabhängige Prüfung durch HS-WPP, danach dort Merge und Ausgabe.
+
+**Was ist neu in 0.1.36 (Text für Klaus, alles seit 0.1.35):**
+- Pro-Tresor: Wird eine App mitten im Speichern beendet, bleibt der Ordner benutzbar. Vorher galt das Fach danach für alle Pro-Apps als beschädigt.
+- Passiert es doch, sagt BookLedgerPro genau, welcher Ordner und welche App betroffen sind. Gelöscht wird nichts.
+- Dateien, die dadurch aus der Liste gefallen sind, findet „Dateien ohne Eintrag suchen“. Eigene kannst du mit einem Tipp noch einmal senden, ohne dass etwas doppelt ankommt.
+- Falsches Tresor-Passwort: Du kannst es gleich noch einmal versuchen.
+- Große Ordner im Tresor gehen auf Android schneller auf.
+**Grenzen:** Damit ein Ordner überall wieder gut ist, muss auch die andere App aktualisiert sein. Nichts davon ist am Gerät geprüft.
+
 ## Stand: 0.1.35 veröffentlicht, 26. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
 **BookLedgerPro 0.1.35** (Android Code 36, Windows gleich, `sw.js` v333), Inhalt #532 (nur die Belegsuche, #531 @ `6fb3e96`), beide aus main `8c88667`.
