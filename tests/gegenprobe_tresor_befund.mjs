@@ -13,6 +13,7 @@ const FAELLE = [
   ['Fenster kommt bei jeder Antwort', F, '!gezeigt.has(h.schluessel) && !gesehen().includes(h.schluessel)', 'true', 'web', 'kommt nicht wieder'],
   ['Merker fehlt nach dem Neustart', F, 'localStorage.setItem(MERK,', 'void (', 'web', 'auch nach einem Neustart nicht'],
   ['schon beim Zeigen als gesehen gemerkt', F, "    gezeigt.add(h.schluessel);", "    gezeigt.add(h.schluessel); localStorage.setItem(MERK, JSON.stringify([h.schluessel]));", 'web', 'gilt es nicht als gesehen'],
+  ['Hinweis fällt ins eben geschlossene Fenster', F, 'overlay.remove(); document', 'setTimeout(() => overlay.remove(), 0); return document', 'web', 'neuer Hinweis genau beim Schließen'],
   ['fragt von selbst nach', F, "  texte.appendChild(el('p', { 'data-befund-stand'", "  suchen(); texte.appendChild(el('p', { 'data-befund-stand'", 'web', 'keine eigene Anfrage'],
   ['Zeile nennt auch den eigenen Stand', F, "&& !h.beiseite && h.schreiber !== 'bookledgerpro'", '', 'web', 'eine Zeile nennt die andere App'],
   ['Zeile bleibt für immer stehen', N, "(befundGalt && typeof r.offen === 'boolean')", 'false', 'web', 'ist sie weg'],

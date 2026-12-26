@@ -84,6 +84,13 @@ await page.evaluate(() => { __b.hinweise = [__b.h('familienakte', 'abgeschnitten
 ok('ein neuer unlesbarer Stand derselben App zeigt es wieder, nur für ihn', await da(page, FENSTER) && (await texte(page)).length === 1);
 await page.click('[data-befund-zu]');
 
+// Ein neuer Hinweis im selben Augenblick wie „Schließen“ darf nicht ins eben geschlossene Fenster fallen und ungesehen als gesehen gelten (Fund aus Workflow PDF Pro).
+await page.evaluate(() => { __b.hinweise = [__b.h('familienakte', 'abgeschnitten', 'v-10')]; return BLPNative.tresor.zustand(); }); await da(page, FENSTER);
+await page.evaluate(async () => { const m = await import('./src/ui/tresorBefund.js'); document.querySelector('[data-befund-zu]').click(); m.melden({ tresorHinweise: [__b.h('familienakte', 'abgeschnitten', 'v-11')] }); });
+await page.waitForTimeout(250);
+ok('neuer Hinweis genau beim Schließen: eigenes Fenster, nicht ungesehen gemerkt', await page.locator(FENSTER).count() === 1 && (await texte(page)).length === 1 && await page.evaluate(() => !localStorage.getItem('blpr_tresor_befund_v1').includes('v-11')));
+if (await page.locator(FENSTER).count()) await page.click('[data-befund-zu]');
+
 console.log('— B. Kein Aufrufer kann ihn verwerfen: jede Antwort zählt —');
 const RUFE = { entsperren: 'entsperren(false)', markieren: "markieren('f','i')", lesen: "lesen('f','i')", passwortAendern: 'passwortAendern()', ersatzErstellen: 'ersatzErstellen()', uebergabeStand: "uebergabeStand('k','familienakte','e')", uebergabeBeschreibung: "uebergabeBeschreibung('k','e')", uebergabeQuittieren: "uebergabeQuittieren('k','e','s')", ablegen: "ablegen('bookledgerpro','',new Blob(['x']),'x.txt')" };
 const stumm = [];
