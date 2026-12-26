@@ -67,7 +67,7 @@ jobs:
         run: npm run sync:android
       - name: Bauen, Lint und JVM-Proben
         working-directory: android
-        run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleDebug assembleDebugAndroidTest lintDebug testDebugUnitTest
+        run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleDebug :app:assembleDebugAndroidTest lintDebug testDebugUnitTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -148,7 +148,7 @@ jobs:
     timeout-minutes: 100
     env:
       WIEDERHOLUNG_PAUSE: '600'
-      AUFGABEN: assembleDebug assembleDebugAndroidTest lintDebug testDebugUnitTest assembleRelease lintRelease testReleaseUnitTest
+      AUFGABEN: assembleDebug :app:assembleDebugAndroidTest lintDebug testDebugUnitTest assembleRelease lintRelease testReleaseUnitTest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
