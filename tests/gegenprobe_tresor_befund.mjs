@@ -31,6 +31,7 @@ const FAELLE = [
   ['Windows: fehlende Schlüsseldatei wird verschwiegen', W, 'throw e;return SCHLUESSEL_FEHLT;', 'throw e;return "";', 'motor', 'Schlüsseldatei fehlt'],
   ['Ansicht verschweigt die fehlende Schlüsseldatei', 'src/ui/views/tresorordner.js', 'z.fachProblem ?', 'false ?', 'web', 'nennt den Grund mit Handgriff'],
   ['Android: eine Antwort ohne Hinweise', P, 'antworten(call, new JSObject().put("eintraege", liste)', 'call.resolve(new JSObject().put("eintraege", liste)', 'hülle', 'jede Antwort trägt die Hinweise'],
+  ['Android: Knopf erst nach dem Zeigen belegt', P, 'd.show(); // wie oben: Knopf im selben Zug belegen\n            d.getButton', 'd.setOnShowListener(x -> {}); d.show();\n            d.getButton', 'hülle', 'im selben Zug wie das Zeigen'],
   ['Android: gemerkt geöffnet ohne heilenErlauben', P, 'haupt);\n            offen.heilenErlauben();', 'haupt);', 'hülle', 'nach jedem Öffnen heilenErlauben'],
 ];
 async function kopie(f) {

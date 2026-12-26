@@ -72,12 +72,19 @@ public class NativeTresorBefundTest {
         return null;
     }
     private interface Tun { boolean mit(View fenster); }
-    /** Führt etwas im Passwort-Fenster aus, sobald es geht. */
+    /** Führt etwas im Passwort-Fenster aus, sobald es geht. Ohne Pause zwischen den Blicken: Der erste Tipp trifft das Fenster im selben Augenblick, in dem es erscheint. */
     private void imFenster(String was, Tun tun) {
         boolean[] gut = { false };
-        for (long ende = SystemClock.uptimeMillis() + 60000; !gut[0] && SystemClock.uptimeMillis() < ende; SystemClock.sleep(200))
+        for (long ende = SystemClock.uptimeMillis() + 60000; !gut[0] && SystemClock.uptimeMillis() < ende; )
             InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> { for (View w : WindowInspector.getGlobalWindowViews()) if (!gut[0] && finde(w, EditText.class, null) != null) gut[0] = tun.mit(w); });
-        assertTrue("Passwort-Fenster: " + was, gut[0]);
+        if (gut[0]) return;
+        StringBuilder da = new StringBuilder();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> { for (View w : WindowInspector.getGlobalWindowViews()) { da.append(" [").append(w.getClass().getSimpleName()); texte(w, da); da.append("]"); } });
+        fail("Passwort-Fenster: " + was + ". Offene Fenster:" + da);
+    }
+    private static void texte(View v, StringBuilder da) {
+        if (v instanceof TextView && !(v instanceof EditText)) da.append(" · ").append(((TextView) v).getText());
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) texte(((ViewGroup) v).getChildAt(i), da);
     }
     private void passwort(String p) {
         imFenster("eingeben", w -> {

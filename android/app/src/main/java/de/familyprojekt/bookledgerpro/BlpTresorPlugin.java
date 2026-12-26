@@ -279,7 +279,8 @@ public final class BlpTresorPlugin extends Plugin {
         AlertDialog d = new AlertDialog.Builder(c).setTitle("Neuer Tresor-Hauptordner").setView(box)
             .setNegativeButton("Abbrechen", (x, w) -> call.resolve(abgebrochen())).setPositiveButton("Weiter", null).create();
         d.setOnCancelListener(x -> call.resolve(abgebrochen()));
-        d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        d.show(); // erst zeigen, im selben Zug den Knopf belegen: über setOnShowListener schloss ein Tipp dazwischen das Fenster ohne Antwort
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String n;
             try { n = Hauptordner.name(feld.getText().toString()); } catch (IOException ungueltig) { status.setText(NAME_GEHT_NICHT); return; }
             d.dismiss();
@@ -289,8 +290,8 @@ public final class BlpTresorPlugin extends Plugin {
                     getActivity().runOnUiThread(() -> { if (belegt) { einrichtenName(call, baum, s, e, merken, true); } else einrichtenPasswort(call, baum, s, e, n, merken); });
                 } catch (Exception f) { call.reject(code(f)); }
             });
-        }));
-        d.show(); feld.requestFocus();
+        });
+        feld.requestFocus();
     }
     /** EIN Passwort-Fenster. Gefunden: Passwort des Tresors (falsch → neu versuchen). Neu: zweimal + Bestätigung. UI-Thread. */
     private void einrichtenPasswort(PluginCall call, Uri baum, SafAblage s, Hauptordner.Ergebnis e, String name, boolean merkenVorgabe) {
@@ -316,7 +317,8 @@ public final class BlpTresorPlugin extends Plugin {
             .setNegativeButton("Abbrechen", (x, w) -> { leeren.run(); call.resolve(abgebrochen()); })
             .setPositiveButton(neu ? "Einrichten" : "Öffnen", null).create();
         d.setOnCancelListener(x -> { leeren.run(); call.resolve(abgebrochen()); });
-        d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        d.show(); // wie oben: Knopf im selben Zug belegen
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String p = Normalizer.normalize(eins.getText(), Normalizer.Form.NFC);
             if (neu && (p.codePointCount(0, p.length()) < TresorOrdner.MIN_PASSWORT || !p.equals(Normalizer.normalize(zwei.getText(), Normalizer.Form.NFC)) || !notiert.isChecked())) {
                 status.setText("Bitte mindestens 10 Zeichen, zweimal gleich, und das Notieren bestätigen."); return;
@@ -346,8 +348,8 @@ public final class BlpTresorPlugin extends Plugin {
                     else { getActivity().runOnUiThread(d::dismiss); call.reject(k); }
                 }
             });
-        }));
-        d.show(); eins.requestFocus();
+        });
+        eins.requestFocus();
     }
 
     // ---------- Passwort-Dialog (nur nativ) ----------
@@ -371,7 +373,8 @@ public final class BlpTresorPlugin extends Plugin {
                 .setNegativeButton("Abbrechen", (x, w) -> call.resolve(abgebrochen())).create();
             d.setOnCancelListener(x -> call.resolve(abgebrochen()));
             Runnable leeren = () -> { eins.getText().clear(); zwei.getText().clear(); };
-            d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            d.show(); // wie oben: Knopf im selben Zug belegen
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 d.setCancelable(false);
                 d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false); d.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
                 worker.submit(call, () -> {
@@ -385,8 +388,7 @@ public final class BlpTresorPlugin extends Plugin {
                         else { getActivity().runOnUiThread(() -> { leeren.run(); d.dismiss(); }); call.reject(code(e)); }
                     }
                 });
-            }));
-            d.show();
+            });
         });
     }
     private static final String PASST_NICHT = "Das Passwort passt nicht zu diesem Tresor. Es wurde nichts verändert. Bitte erneut eingeben.";

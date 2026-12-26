@@ -79,6 +79,7 @@ Erklärung dort in `docs/TRESORORDNER.md`): neue Stände erscheinen erst fertig 
 - „Dateien ohne Eintrag suchen“ (im Fenster und bei „Pro-Übergaben“) nennt nur; „Noch einmal senden“ gibt es für den eigenen Ausgang, unter derselben Kennung
   (`proNochmalSenden`). Gelöscht wird nichts.
 - Falsches Passwort ist ein neuer Versuch, mit Zusatz, wenn ein Passwort-Platz unlesbar ist (Android im selben Fenster; Windows schließt das Fenster und öffnet es mit dem Grund neu).
+- Passwort-Fenster (Android) belegen ihren Knopf im selben Zug wie das Zeigen, nie über `setOnShowListener`: Ein Tipp dazwischen schloss das Fenster ohne Antwort (im Emulator aufgefallen).
 - Fehlt die Schlüsseldatei `fach-bookledgerpro.json`, obwohl im Fach schon eine Datei des Tresors liegt (Fremdes wie `desktop.ini` zählt nicht), legt das Paket nie still eine neue an. Der Tresor geht trotzdem auf
   (`eigenesFach`, Android und Windows), `zustand()` nennt `fachProblem`, die Ansicht sagt den Handgriff; Schreiben ins eigene Fach wird abgelehnt
   (`TRESOR_FACH_SCHLUESSEL_FEHLT`, ausgetauscht `…_ANDERS`). `fachEinziehen` braucht BookLedgerPro nicht: Es bringt keinen eigenen Tresorschlüssel mit.
