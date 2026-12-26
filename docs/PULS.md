@@ -12,6 +12,7 @@ Android Code 37, Windows gleich, `sw.js` v334. Inhalt: Tresor-Paket @ `1b9049d` 
 - Große Ordner im Tresor gehen ab Android 8 schneller auf.
 - Liegt das Sprachmodell auf einer Karte, die gerade nicht steckt, lädt die App nichts neu. Sie sagt es und macht weiter, sobald die Karte wieder da ist.
 - Spracherkennung „Auf dem Gerät“: Fehlt das Modell, hört nie von selbst Google zu. Es wird nichts aufgenommen, und du kannst „Diesmal Google“ antippen.
+- Im Impressum und unter „Recht & Doku“ steht jetzt, für wen die App gedacht ist und wofür du bei geschäftlicher Nutzung selbst verantwortlich bist.
 **Grenzen:** Damit ein Ordner überall wieder gut ist, muss auch die andere App aktualisiert sein. Nichts davon ist am Gerät geprüft.
 
 ## Stand: 0.1.35 veröffentlicht, 26. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)

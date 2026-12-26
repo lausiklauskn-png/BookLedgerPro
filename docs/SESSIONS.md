@@ -3,7 +3,7 @@
 ## 2026-12-26 — 0.1.36 begonnen: halbes Inhaltsverzeichnis im Tresorordner (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Tresor-Paket aus Workflow PDF Pro @ `1b9049d`, Anschluss für Android und Windows, Fenster und ruhige Zeile, Pflicht-Probe mit Gegenprobe, Emulator-Probe durch die ganze App.
-#533 (Sprachmodell in der Ablage) zusammengeführt. **Nächstes:** grüne CI; unabhängige Prüfung durch HS-WPP. **Offene Grenzen:** nichts am Gerät geprüft; `docs/TRESORORDNER.md` „Halbes Inhaltsverzeichnis“.
+#533 (Sprachmodell in der Ablage) zusammengeführt. Nutzungshinweis (private Nutzung und kleine Firmen, eigene Verantwortung) im Impressum und unter „Recht & Doku“. **Nächstes:** grüne CI; unabhängige Prüfung durch HS-WPP. **Offene Grenzen:** nichts am Gerät geprüft; `docs/TRESORORDNER.md` „Halbes Inhaltsverzeichnis“.
 
 ## 2026-12-26 — Sprachmodell in der Ablage: abgezogene Karte ist nicht „fehlt“ (Bausitzung „Suche“, Auftrag HS-WPP)
 

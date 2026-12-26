@@ -40,6 +40,7 @@ export function mountLegal(host) {
   _host = host;
   mount(_host, el('section', { class: 'view legal' }, [
     el('h1', { text: t('legal.title') }),
+    textCard(t('recht.haftung'), [t('recht.nutzung')]),   // Wortlaut wie impressum.html (Klaus 26.12.2026)
     siegel(),
     transparenzCard(),
     // In der Pro-App gibt es keinen Browser-Speicher (Leitfaden § 4).
