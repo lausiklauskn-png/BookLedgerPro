@@ -1,5 +1,21 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## In Vorbereitung: 0.1.35, 26. Dezember 2026 (nicht veröffentlicht; Freigabe von Klaus über die Hauptsitzung Workflow PDF Pro)
+
+Android Code 36, Windows gleich, `sw.js` v333. Inhalt nur die Belegsuche (#531 @ `6fb3e96`). **Nächste Schritte:** Entwurf mit grüner CI, dann Merge und Ausgabe durch HS-WPP, danach Nachweis, Kartendaten und Basic.
+
+**Was ist neu in 0.1.35 (Text für Klaus, alles seit 0.1.34; gilt für Android, Windows und Web):**
+- Die Belegsuche versteht Alltagswörter: „Krankschreibung“ findet auch die Arbeitsunfähigkeitsbescheinigung.
+- Ganze Sätze gehen: „ich suche meine Krankschreibungen“ sucht nur nach dem, worauf es ankommt.
+- Das gesuchte Papier steht vorn. Belege, die das Wort nur nebenbei erwähnen, kommen danach. Das gilt auch für „Überall suchen“ und den Tresorordner.
+- Mit eingeschalteter Suche nach Bedeutung: Erwähnt kein Beleg das Gesuchte deutlich, stehen die drei am besten passenden vorn.
+- Du wählst, ob neue Belege für diese Suche auf deinen Tipp warten („Selbst einordnen“, ab Werk) oder still dazukommen („Automatisch einordnen“). Dabei wird nichts gebucht und nichts verschoben.
+- Das Sprachmodell (118 MB) lädt nie ungefragt. Fehlt es, bietet die App das Laden an.
+- Bei vielen Belegen bleibt die App beim Suchen bedienbar.
+**Grenzen:** Ein Alltagswort, das nicht in der gemeinsamen Wortliste steht, findet über die Bedeutung nicht sicher den richtigen Beleg. Belege ohne erkannten Text durchsucht die Suche nicht. Im Angebotsplaner bleibt „Bedeutung an“ nach einem Neustart nicht gemerkt. Nichts davon ist am Gerät geprüft.
+
+**Nicht in 0.1.35, für später vorgemerkt:** `pro-pdf-rein` Fassung 10 · Netz-Code (Modul 23) in den Tresor, Vorgabe aus Sage · lange Belege · Vorlagennamen mit nicht gespeicherten Personen · Telefonnummer über zwei Zeilen · 0.1.34 als Vergleichsstand der Maskenproben.
+
 ## Stand: 0.1.34 veröffentlicht, 23. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
 **BookLedgerPro 0.1.34** (Android Code 35, Windows gleich, `sw.js` v332), Inhalt #529, beide aus main `8354a44`. Bausteine aus Workflow PDF Pro @ `561c8ff`: `pro-pdf-rein` Fassung 9, `TastenStreifen`.
@@ -26,7 +42,7 @@
 - Android 15 mit dunklem System: Die drei Tasten am unteren Rand sind auch bei heller App gut zu sehen.
 **Grenzen:** Ein geschnittener Beleg kann in seltenen Fällen noch einzelne Reste weggelassener Seiten tragen; schon abgelegte Belege bleiben, wie sie sind. Namen ohne Anrede und ohne Beschriftung bleiben oft lesbar. Nichts davon ist am Gerät geprüft.
 
-**Für 0.1.35 vorgemerkt:** `pro-pdf-rein` Fassung 10 · der Netz-Code (Modul 23) gehört in den Tresor statt offen in den Speicher des Browsers, Vorgabe aus Sage · lange Belege (300 KB brauchen rund 12 s) · Vorlagennamen mit nicht gespeicherten Personen · Telefonnummer über zwei Zeilen.
+**Damals für 0.1.35 vorgemerkt:** siehe oben „für später vorgemerkt“.
 
 ## Stand: 0.1.33 veröffentlicht, 23. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 

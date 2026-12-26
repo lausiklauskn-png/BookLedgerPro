@@ -1,5 +1,10 @@
 # Sitzungs-Log
 
+## 2026-12-26 — Fassung 0.1.35 vorbereitet (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** #531 (Belegsuche) durchgesehen und auf main zusammengeführt, Fassung und Vorrat erhöht, „Was ist neu“ geschrieben. Sonst nichts dazugenommen.
+**Nächstes:** grüne CI, Merge und Ausgabe durch HS-WPP; danach Nachweis, Kartendaten, Basic. **Offene Grenzen:** nichts am Gerät geprüft.
+
 ## 2026-12-25 — Belegsuche: Alltagswörter, Bedeutung nach jeder Suche, „Selbst“ oder „Automatisch einordnen“ (Bausitzung „Suche“, Auftrag Klaus)
 
 **Was getan:** Suche nach „Krankschreibung“ findet die Arbeitsunfähigkeitsbescheinigung vor der Gehaltsabrechnung, die das Wort nur erwähnt; Wahl, ob neue Belege auf den Tipp warten oder still dazukommen; kein Download ohne Tipp; Liste der Belege wird in kleinen Stücken gelesen.
