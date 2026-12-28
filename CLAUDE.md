@@ -21,6 +21,7 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.39 in Arbeit** (Entwurf, Zweig `claude/fassung-0.1.39`, Android Code 40, `sw.js` v337; ausgegeben wird durch HS-WPP): Module aus Sage `13f6fa28`, Namen in Listen, „ausgezahlt“/„gutgeschrieben“ als Erstattung (`KOMMT_ZURUECK` in `extract.js`); Text in `docs/PULS.md`. ⚠ Nicht am Gerät.
 **0.1.38 veröffentlicht 28.12.2026** (ausgelöst von HS-WPP; Android Code 39 `97eaadd2…7a5c`, Windows `cda4bfe8…8e64`, beide aus `90f3188`, eigener Server; `sw.js` v336; Inhalt #538); Nachweis und Vormerkungen für 0.1.39 `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.39**. Nicht am Gerät. **0.1.37 veröffentlicht 28.12.2026** (ausgelöst von HS-WPP; Android Code 38 `44eec199…3598`, Windows `a3172d19…d653`, beide aus `e35e808`, eigener Server; `sw.js` v335; Inhalt #537);
 Nachweis `docs/PULS.md`; nicht erneut auslösen. **Inhalt 0.1.37:**
 **Sprachmodell nie ungefragt:** wer nebenbei nach Bedeutung sucht (`tresorordner.js`, `tresorFund.js`), nimmt `embedderWennDa()` aus `embed.js`, nie `loadEmbedder`; fehlt das Modell, steht ein Satz da (`bedeutungGrund`), laden bietet nur die Belegsuche an.
