@@ -63,9 +63,10 @@ export async function kontoFindenDialog(opt = {}) {
     if (!q) return;
     bedeutungKnopf.setAttribute('disabled', '');
     try {
-      const { loadEmbedder } = await import('../sbkim/embed.js');
+      const { modellHolen } = await import('./modellFrage.js');
       const { sbkimHybridSearch } = await import('../sbkim/hybridSearch.js');
-      const embedder = await loadEmbedder({ onStatus: (s) => { status.textContent = s; } });
+      const embedder = await modellHolen({ onStatus: (s) => { status.textContent = s; } });
+      if (!embedder) { status.textContent = t('modell.nicht'); return; }
       if (!_vektoren) _vektoren = await embedCorpus(eintraege, embedder.embedPassage, (d, n) => { status.textContent = t('kf.ordnet').replace('{d}', String(d)).replace('{n}', String(n)); });
       const cfg = ki.checked ? await getAiConfig().catch(() => ({})) : {};
       const res = await sbkimHybridSearch(q, _vektoren, { apiKey: ki.checked ? cfg.mistralKey : undefined, provider: 'mistral', euOnly: true, queryLabel: 'BookLedgerPro', model: cfg.mistralModel, k: 8, minScore: 0, embedQuery: embedder.embedQuery });

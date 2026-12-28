@@ -23,7 +23,7 @@ const OHNE_KOMMA = new RegExp(`${START}(?:(?<g>\\d{1,3}(?:\\.\\d{3})+)|(?<z>\\d{
 const MIT_BUCHSTABEN = /(?:(?<=\.\.)|(?<![\p{L}\d.,]))(?=[\d.,]*[OolISBZG])(?=[OolISBZG.,]*\d)[\dOolISBZG][\d.OolISBZG]*,[\dOolISBZG]{2}(?![\p{L}\d])/gu;
 const ALS_ZIFFER = { O: 0, o: 0, l: 1, I: 1, S: 5, B: 8, Z: 2, G: 6 };   // so verliest die Texterkennung
 /** Andere Währung am Betrag: nie ein Euro-Betrag. */
-const FREMDE = '(?:usd|chf|gbp|pln|czk|dkk|sek|nok|huf|ron|try|jpy|cny|us\\s?\\$|[$£¥]|z\u0142|k\u010d|sfr\\.?|fr\\.)', FREMD_NACH = new RegExp(`^\\s?${FREMDE}(?!\\p{L})`, 'iu'), FREMD_VOR = new RegExp(`(?<!\\p{L})${FREMDE}\\s?[-−–]?\\s?$`, 'iu');
+const FREMDE = '(?:usd|chf|gbp|pln|czk|dkk|sek|nok|huf|ron|try|jpy|cny|us\\s?\\$|us-?\\s?dollar|dollar|[$£¥]|z\u0142|k\u010d|sfr\\.?|fr\\.)', FREMD_NACH = new RegExp(`^\\s?${FREMDE}(?!\\p{L})`, 'iu'), FREMD_VOR = new RegExp(`(?<!\\p{L})${FREMDE}\\s?[-−–]?\\s?$`, 'iu');
 const WAEHRUNG_NACH = /^\s?(?:€|eur(?:o)?(?!\p{L}))/iu, WAEHRUNG_VOR = /(?:€|(?<!\p{L})eur(?:o)?)\s?[-−–]?\s?$/iu;
 /** Wörter, hinter denen eine Summe steht (keine Menge davor). */
 export const SUMMENWORT = /(gesamt|summe|rechnungsbetrag|zu\s*zahlen|zahlbetrag|brutto|endbetrag|total)/i;

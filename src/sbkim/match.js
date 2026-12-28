@@ -15,7 +15,7 @@
 //
 // Vorfilter: BLPs embed.js (Opt-in-Modell, kein neuer CDN). Richter: Mistral EU (BYOK).
 
-import { cosineSimilarity, loadEmbedder, EMBED_DIM } from './embed.js';
+import { cosineSimilarity, embedderWennDa, EMBED_DIM } from './embed.js';
 import { ki, fest, daten } from '../ai/maske.js';
 
 export const SBKIM_MATCH_SPEC = 'sbkim-hybrid-match';
@@ -117,7 +117,7 @@ export async function queryLocal(text, k = 5, options = {}) {
   const minScore = typeof options.minScore === 'number' ? options.minScore : PROVIDER_MIN_MATCH;
   const corpus = Array.isArray(options.corpus) ? options.corpus : [];
   if (corpus.length === 0) return [];
-  const embedQuery = options.embedQuery || (await loadEmbedder(options)).embedQuery;
+  const embedQuery = options.embedQuery || (await embedderWennDa()).embedQuery;
   const qv = await embedQuery(q);
   const scored = [];
   for (const c of corpus) {

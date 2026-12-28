@@ -308,6 +308,7 @@ const CORE_ASSETS = [
   './src/sbkim/nodeProfile.js',
   './src/sbkim/peers.js',
   './src/sbkim/embed.js',
+  './src/ui/modellFrage.js',
   './src/sbkim/match.js',
   './src/sbkim/hybridSearch.js',
   './src/sbkim/searchCorpus.js',

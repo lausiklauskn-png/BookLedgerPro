@@ -65,7 +65,7 @@ export function mycelFensterOeffnen() {
 export async function netzKorpusBauen({ belege, buchungen, texte = null, laden = false, onStatus } = {}) {
   const emb = W().SbkimEmbedding;
   if (!emb || typeof emb.embedPassage !== 'function') throw new Error('Modul 03 (Sprachmodell) ist nicht geladen.');
-  if (typeof emb.init === 'function') { await emb.init({ nurVomGeraet: !laden }); if (laden) await emb.init({ nurVomGeraet: true }); }
+  if (typeof emb.init === 'function') await emb.init({ nurVomGeraet: !laden });   // danach gilt wieder nur das Gerät (modellTor in sbkim/sbkim-init.js)
   const eintraege = netzKorpusEintraege(belege, buchungen, { texte });
   const aus = [];
   const neu = new Map();

@@ -120,6 +120,39 @@
     try { Object.defineProperty(window, "SbkimNostrRelay", { configurable: true, enumerable: true, get: function () { return rel; }, set: function (x) { rel = torRelais(x); } }); } catch (e) {}
   }
   netzTor();
+
+  // ── Sprachmodell-Tor (28.12.2026, 0.1.38): Modul 03 darf ab Werk herunterladen, sobald jemand etwas einbetten lässt – „Antwort holen“ im Mycel-Fenster
+  // holte so 118 MB, ohne zu fragen, auch bei ausgeschaltetem Netz. Hier rechnet es nur mit der Kopie auf dem Gerät (nurVomGeraet, gesetzt beim ersten
+  // Gebrauch, damit das Öffnen der App nichts lädt). Ein init() ohne Angabe kommt von einem Knopf der Netz-Fenster: Fehlt das Modell, wird gefragt.
+  // init({ nurVomGeraet: false }) heißt: Die Person hat schon zugestimmt. Die Kanon-Datei bleibt byte-gleich.
+  var MODELL_FRAGE = "Dafür lädt die App einmal das Sprachmodell (etwa 118 MB, von family-projekt.de oder Hugging Face, das Programm dazu von jsDelivr). Jetzt laden?";
+  function modellTor() {
+    var E = window.SbkimEmbedding;
+    if (!E || E.__blpTor || typeof E.init !== "function") return;
+    var echt = E.init, gestellt = false;
+    function vomGeraet() { gestellt = true; return Promise.resolve(echt.call(E, { nurVomGeraet: true })); }
+    function laden(o) { return Promise.resolve(echt.call(E, Object.assign({}, o, { nurVomGeraet: false }))).then(vomGeraet, function (e) { return vomGeraet().catch(function () {}).then(function () { throw e; }); }); }
+    E.init = function (o) {
+      if (o && o.nurVomGeraet === false) return laden(o);
+      return vomGeraet().catch(function (e) {
+        if ((o && o.nurVomGeraet) || !e || e.code !== "modell_nicht_auf_dem_geraet") throw e;
+        if (!window.confirm(MODELL_FRAGE)) throw new Error("Das Sprachmodell wurde nicht geladen.");
+        return laden(o);
+      });
+    };
+    ["embedQuery", "embedPassage", "embedQueryBatch", "embedPassageBatch", "embedContentVector", "embedSnippets", "reload"].forEach(function (name) {
+      var fn = E[name];
+      if (typeof fn !== "function") return;
+      E[name] = function () {
+        var a = arguments;
+        // Eine Frage einbetten ist hier immer für das Netz: ist es aus, wird gar nichts geholt, auch nicht das Programm zum Modell auf dem Gerät.
+        if (/^embedQuery/.test(name) && !netzAn()) return Promise.reject(new Error(NETZ_AUS_SATZ));
+        return (gestellt ? Promise.resolve() : vomGeraet()).then(function () { return fn.apply(E, a); });
+      };
+    });
+    E.__blpTor = true;
+  }
+  modellTor();
   function lauschen() {
     if (!netzAn() || !window.SbkimNostrRelay || !window.SbkimAnastomose || typeof SbkimAnastomose.listenNostr !== "function") return Promise.resolve(false);
     return SbkimAnastomose.listenNostr().then(function () {
@@ -371,13 +404,7 @@
     if (!window.SbkimEmbedding || !window.SbkimSpore) {
       return Promise.reject(new Error("Module 02/03 nicht geladen."));
     }
-    // Erst nur vom Gerät. Fehlt das Sprachmodell, wird gefragt; ohne Ja wird nichts geladen (Bauregel Bedeutungssuche: nie ungefragt).
-    return window.SbkimEmbedding.init({ nurVomGeraet: true })
-      .catch(function (e) {
-        if (!e || e.code !== "modell_nicht_auf_dem_geraet") throw e;
-        if (!window.confirm("Zum ersten Verbinden lädt die App einmal das Sprachmodell (etwa 118 MB, von jsDelivr und Hugging Face). Jetzt laden?")) throw new Error("Das Sprachmodell wurde nicht geladen.");
-        return window.SbkimEmbedding.init({ nurVomGeraet: false }).then(function () { return window.SbkimEmbedding.init({ nurVomGeraet: true }); });
-      })
+    return window.SbkimEmbedding.init()   // fragt, wenn das Sprachmodell fehlt (modellTor)
       .then(function () {
         // Inhalts-Vektor bevorzugen (Domänen-Labels), fail-soft auf Beschreibung.
         if (typeof window.SbkimEmbedding.embedContentVector === "function") {
@@ -413,6 +440,7 @@
   function mountRendezvous() {
     richterAus();
     netzTor();
+    modellTor();
     if (!window.SbkimRendezvousUI) return;
     // Anzeige-Name = Basis-Name + optionaler Gerätename. NUR an die Anzeige/den
     // Announce geben — NIE an generateOwnSpore (rdvCreateIdentity nutzt weiter

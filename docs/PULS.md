@@ -8,7 +8,8 @@ Zweig `claude/auszug-vorzeichen` (#538), Android Code 39, Windows gleich, `sw.js
 - Steht im Beleg eine Restzahlung, ein Abschlag oder eine andere Währung, gilt der Betrag nie als sicher.
 - „Bestand 28.12.“ in der Kasse ist ein Tag und kein Betrag: Die App fragt nach.
 - Die Suche nach Bedeutung sagt jetzt, wenn Belege nicht eingeordnet werden konnten oder das Sprachmodell nicht antwortet, und bietet „Erneut versuchen“ an.
-- Bevor die App 118 MB lädt, fragt sie auch beim ersten Verbinden im Netz und bei „Einordnen“.
+- Bevor die App das Sprachmodell (118 MB) lädt, fragt sie jetzt überall: auch bei „Antwort holen“ im Netz, bei „Passendes Konto finden“, beim ersten Verbinden, bei „Einordnen“ und im Angebotsplaner.
+- Akonto, Teilbetrag, Einbehalt, Erstattung oder Guthaben im Beleg: Der Betrag gilt dann nie als sicher.
 - Die Sicherung wird kleiner: Was die Suche nach Bedeutung berechnet hat, liegt nicht mehr darin. Nach dem Einspielen tippst du einmal auf „Einordnen“.
 
 ## Stand: 0.1.37 veröffentlicht, 28. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)

@@ -41,6 +41,7 @@ import { angebotMarkeLesen } from '../../domain/workflowPdfRundlauf.js';
 import { listAngebote, setzeAngebotVerweise } from '../../domain/angebote-store.js';
 import { suchFrage, frageTreffer, vorbereitet, brauchtBedeutung, ausschnitt, zerlegen, besteNaehe, bedeutungsRang, kombiniere, brauchtVektoren, gleichesModell, eintragText, ZERLEGUNG, belegeFuerFrage, frageNachrichten, antwortTeile, FRAGE_TEXT_MAX } from '../../domain/belegsuche.js';
 import { listBuchungen } from '../../domain/store.js';
+import { modellHolen } from '../modellFrage.js';
 import { loadEmbedder, modellStand, mitFristen, mitWachfrist, FRISTEN, ZEIT } from '../../sbkim/embed.js';
 import { getSettings, navigate, updateSettings } from '../../state.js';
 import { zeigeFeature, FEATURE } from '../../domain/nutzungsmodus.js';
@@ -374,7 +375,7 @@ async function vorschlagKarte(vorschlag, belegId, quelltext) {
 // Schließt die Kette Beleg-OCR → semantische Anfrage → On-Device-Einbettung →
 // SBKIM-Vorfilter + Richter (Mistral EU, opt-in, fail-soft) → SKR03-Konten.
 // Opt-in wie die SBKIM-Suche: erst beim Klick wird das Embedding-Modell (einmalig,
-// ~30 MB) geladen; der Richter nutzt — wenn hinterlegt — den Mistral-Schlüssel (EU).
+// rund 118 MB, nach Rückfrage) geladen; der Richter nutzt — wenn hinterlegt — den Mistral-Schlüssel (EU).
 
 function richterErgebnis(res) {
   if (!res || res.mode === 'leer' || res.mode === 'vorfilter-leer') {
@@ -407,7 +408,8 @@ function sbkimRichterBlock(quelltext) {
       const setStatus = (s) => { status.textContent = s; };
       try {
         setStatus(t('docs.richterLoading'));
-        const embedder = await loadEmbedder({ onStatus: setStatus });
+        const embedder = await modellHolen({ onStatus: setStatus });
+        if (!embedder) { setStatus(t('modell.nicht')); return; }
         const ex = extractFromText(quelltext);
         const cfg = await getAiConfig();
         setStatus(cfg.mistralKey ? t('docs.richterJudging') : t('docs.richterPrefiltering'));

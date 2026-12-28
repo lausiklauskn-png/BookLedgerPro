@@ -13,7 +13,7 @@
 
 import { accountCorpusEntries, embedCorpus } from '../sbkim/searchCorpus.js';
 import { sbkimHybridSearch } from '../sbkim/hybridSearch.js';
-import { loadEmbedder } from '../sbkim/embed.js';
+import { embedderWennDa } from '../sbkim/embed.js';
 
 // Beleg-Floskeln/Boilerplate, die für die Kontierung NICHTS aussagen (rein Anfrage-seitig;
 // die Konten-Texte bleiben unangetastet). Klein geschrieben, Vergleich case-insensitiv.
@@ -105,7 +105,7 @@ export function buildBelegQuery(ocrText, extracted = {}, opts = {}) {
  * nach Eignung sortiert, plus die tatsächlich genutzte Anfrage (Transparenz).
  *
  * NODE-TESTBAR: werden `opts.embedQuery`/`opts.embedPassage` übergeben, wird KEIN Modell
- * geladen (kein CDN). Im Browser lädt sich der Embedder einmalig opt-in über loadEmbedder.
+ * geladen (kein CDN). Im Browser holt die Ansicht den Embedder (ui/modellFrage.js, mit Rückfrage).
  *
  * @param {string} ocrText  roher OCR-Text des Belegs
  * @param {{vendor?:string, ustSatz?:number}} extracted  Felder aus ai/extract
@@ -127,7 +127,7 @@ export async function belegKontierung(ocrText, extracted, konten, opts = {}) {
   let embedQuery = opts.embedQuery;
   let embedPassage = opts.embedPassage;
   if (typeof embedQuery !== 'function' || typeof embedPassage !== 'function') {
-    const e = await loadEmbedder(opts);
+    const e = await embedderWennDa();   // lädt nie herunter; gefragt wird in der Ansicht
     embedQuery = embedQuery || e.embedQuery;
     embedPassage = embedPassage || e.embedPassage;
   }
