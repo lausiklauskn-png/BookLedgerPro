@@ -3,12 +3,12 @@
  "quelle": "lausiklauskn-png/Meine-Familienakte",
  "werkzeug": "tools/maskenliste-nachziehen.mjs",
  "benutzt": "listeMitTrenner",
- "commit": "20253f613618a88c7046d403a7d986fd98fab8b4",
+ "commit": "1cb57269aa37833c4dcb3e67d6c436e653870262",
  "dateien": {
   "maske.mjs": {
    "pfad": "lib/maske.ts",
-   "quelleSha256": "86cce18e75176c654a3a86b74f087a5cf12228b80f0d935e652f6487343ab250",
-   "ergebnisSha256": "a377e90fa726130d9dc9b282434bc235396a997130fb28eb1cebea91cffdc858"
+   "quelleSha256": "9edb994ab3376a90253c21abafe659f45e00ece5c5fb90c594f60c6850e19eda",
+   "ergebnisSha256": "ff34dacb450825c13e1f44c6ac3da8c7434e5b9a602d2e66e1f7e073de71785a"
   },
   "ki-auftrag.mjs": {
    "pfad": "lib/ki-auftrag.ts",

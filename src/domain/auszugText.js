@@ -566,8 +566,8 @@ export function leseAuszugText(text, antwort = null) {
   const fraglich = saldoStimmt || g.abschnitte ? g.frage : null;
   if (!bekannt) warnungen.push({ code: 'saldo-fehlt', detail: 'Anfangs- oder Endsaldo nicht lesbar – keine Gegenrechnung' });
 
-  // Ein Kontostand mit zwei Lesarten und ein errechneter Betrag: Die Rechnung geht dann mit jeder Lesart auf und beweist nichts.
-  const standOffen = gewaehlt.some((o) => o.errechnet) && [start, ende].some((p) => p && new Set(p.opts.map((o) => Math.abs(o.v))).size > 1);
+  // Ein Kontostand mit zwei Lesarten und dazu ein unleserlicher Betrag: Die Rechnung kann dann mit beiden Lesarten aufgehen und beweist nichts.
+  const standOffen = !antwort && umsaetze.some((u, i) => gewaehlt[i].errechnet || (u.grund && u._optionen.length > 1)) && [start, ende].some((p) => p && new Set(p.opts.map((o) => Math.abs(o.v))).size > 1);
   // Zwei oder mehr Zeichen gegen die Schreibweise umgedreht: Das kann Zufall sein, dann ist keine Zeile sicher.
   const gewagt = umsaetze.filter((u, i) => gewaehlt[i].r !== u._optionen[0].r && !u.ohneRichtung && u._quelle !== 'buchungsart').length > 1;
   const herleitung = umsaetze.some((u, i) => u._quelle === 'buchungsart' || u.ohneRichtung || gewaehlt[i].r !== u._optionen[0].r) || !!(g.z && ((g.z.s.ohne && g.z.s.v < 0) || (g.z.e.ohne && g.z.e.v < 0)));

@@ -9,7 +9,7 @@ import { nurInDerApp, auslassen } from './hilfe_app.mjs';
 
 const WURZEL = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const AUSLASSEN = new Set(['.git', 'windows', 'node_modules', 'discovery', 'docs/archiv']);
-const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt', L = 'smoke_leiste', J = 'smoke_rechtliches', N = 'smoke_android_worker', T = 'smoke_lesekern_vorrat';
+const M = 'smoke_ki_maske', E = 'smoke_eingaben', P = 'smoke_pruefkern', K = 'smoke_ki_richter', W = 'smoke_ki_wege', R = 'run', D = 'smoke_spracherkennung', V = 'vergleich_maske', A = 'smoke_apps', H = 'smoke_genau_haengt', L = 'smoke_leiste', J = 'smoke_rechtliches', N = 'smoke_android_worker', T = 'smoke_lesekern_vorrat';
 // Seit 0.1.33 läuft die ganze Fassung 0.1.32 als Netz mit und fängt fast jeden Fehler in den eigenen Regeln auf. Damit die Regeln selbst geprüft bleiben, läuft
 // ein Fall, den das Netz auffängt, ein zweites Mal ohne Netz: dann muss die Probe ROT werden (gegen den Grundstand ohne Netz).
 const NETZ_AN = 'mitNetz(t, neu, alt.texte[i], m, alt.wertVon, tage)', NETZ = 'src/ai/maske.js', NETZ_GANZ = `mitNetz(t, ${NETZ_AN}, allein[i].text, m, allein[i].wertVon, tage)`;   // ohne Netz heißt auch: ohne den zweiten Lauf je Text (einzeln)
@@ -139,6 +139,12 @@ const ALLE = [
   [R, 'Kundennummer mit anderer Vorwahl lesbar', 'src/ai/maske.js', "for (const v of ['0', '+49', '0049', ''])", 'for (const v of [])'],
   [R, 'Zeitraum mit zweistelligem Jahr sperrt', 'src/ai/ner.js', '|(?:0?[1-9]|1[0-2])/[1-3]\\\\d(?!\\\\d))', ')'],
   [R, 'gespeicherte Nummer hinter Lieferschein lesbar', 'src/ai/maske.js', 'if (bekannteNummern.some(', 'if (false && bekannteNummern.some('],
+  [W, 'Bauauftrag ohne Maske', 'apps/blp-bruecke.js', 'bauauftrag = bauauftragMitMaske(BA);', 'bauauftrag = BA;'],
+  [W, 'Bauauftrag: ohne geladene Maske entsteht trotzdem einer', 'apps/blp-bruecke.js', 'if (typeof maske !== "function") return stopp("Die Maske von BookLedgerPro ist nicht geladen.");', 'if (typeof maske !== "function") return vorher.apply(this, arguments);'],
+  [W, 'Bauauftrag: Platzhalter der App gehen durch die Maske', 'apps/blp-bruecke.js', 'return "‹" + kurz(i) + "›"; })', 'return x; })'],
+  [W, 'Bauauftrag: Stammdaten beim Öffnen nicht geladen', 'src/ui/views/apps.js', "key === 'calculate' || key === 'needs'", "key === 'calculate'"],
+  [W, 'Pseudonymisieren: Datenschutz „Aus“ schaltet es ab', 'src/ui/schluesselabgleich.js', '{ immer: true }', '{}'],
+  [W, 'Pseudonymisieren: fremde Sprache ohne Hinweis', 'src/ui/schluesselabgleich.js', 'istFremdsprachig(klartext) ?', 'false ?'],
   [R, 'Liste: Namen unter der Personenspalte lesbar', 'src/ai/anker.js', '...listeMitTrenner(text)', '...[]'],
   [R, 'Liste: „Nie verdecken“ gilt dort nicht', 'src/ai/anker.js', ".filter((x) => !nie.has(x.toLocaleLowerCase('de')))", ''],
   [R, 'Liste: fehlt im Vorrat', 'sw.js', "  './src/vendor/maskenliste/maske.mjs',\n", ''],

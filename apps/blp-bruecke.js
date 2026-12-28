@@ -1,7 +1,7 @@
 /* apps/blp-bruecke.js — Klebstoff von BookLedgerPro in den eingebetteten Apps (Workflow Calculate, Workflow Needs).
    Klaus 2026-10-26: „eins zu eins übernehmen … als Brücke". Die Apps liegen byte-1:1 unter apps/<app>/; diese Datei
    wird nur über die kontrollierte Abweichung in index.html (tools/apps-patch.mjs) VOR jedem Modul der App geladen.
-   Sie tut genau acht Dinge, 1 bis 4 nur, wenn die App in BLP eingebettet läuft (sonst kehrt sie dann zurück):
+   Sie tut genau neun Dinge, 1 bis 4 nur, wenn die App in BLP eingebettet läuft (sonst kehrt sie dann zurück):
      1. Thema: BLP schickt {typ:'blp-thema', theme, farbe} per postMessage; hier wird data-theme (hell/dunkel, das kennen
         die Apps selbst) und data-blp-farbe (blau · graphit · petrol, apps/blp-thema.css) am <html> der App gesetzt.
      2. Übergabe ohne Sprung: Calculates „An BookLedgerPro" würde die Seite nach …/BookLedgerPro/?uebernahme= schicken —
@@ -19,9 +19,12 @@
         er schickte Frage und Treffer-Titel im Klartext an den Anbieter. Läuft immer; die Zeile blendet apps/blp-thema.css aus.
      8. Sprachmodell nie ungefragt (28.12.2026): Fehlt es auf dem Gerät, fragt ein Knopf vorher mit Größe, und Einbetten nebenbei holt nichts. Hat die App
         selbst gefragt (Suche nach Bedeutung), gilt ihr Ja.
+     9. Bauauftrag der Bedarfsanalyse (28.12.2026): Die Datei ist für eine KI-Sitzung gedacht. Die App verdeckt darin nur die Kundenfelder und „Weitere Namen“;
+        ein Name im freien Text („klärt Frau …“) blieb lesbar. Jeder Text läuft jetzt zusätzlich durch die Maske von BookLedgerPro, sonst entsteht keine Datei.
    Kein Zugriff auf Daten der App, keine Änderung an ihrem Speicher. Klassisches Skript, kein Modul. */
 (function () {
   "use strict";
+  var fragenVorher = window.confirm;
   // 5. zuerst, noch vor assets/kern/ki-anfrage.js: WC.kiAnfrage bekommt beim Setzen die Maske davor.
   var EIGEN = "Im eigenen Fenster kennt der Angebotsplaner die Stammdaten von BookLedgerPro nicht und kann nicht alles verdecken. Es geht nichts hinaus. Bitte in BookLedgerPro unter Verkauf → Angebotsplaner öffnen.";
   // Produktwörter aus dem mitgelieferten Katalog: „Anfrage Aufkleber“ ist kein Name. Eigene Vorlagen zählen nicht, dort steht oft ein Kunde („Schild Mooskamp“).
@@ -88,6 +91,57 @@
     var recherche; Object.defineProperty(wc, "recherche", { configurable: true, enumerable: true, get: function () { return recherche; }, set: function (R) { recherche = rechercheOhnePersonen(R); } });
     Object.defineProperty(wc, "kiAnfrage", { configurable: true, enumerable: true, get: function () { return kiAnfrage; }, set: function (KI) { kiAnfrage = mitMaske(KI); } });
   }
+  // 9. Zuerst verdeckt die App wie bisher (⟦KUNDE-1⟧ …), dann die Maske, was übrig ist (⟦B_PERSON-1⟧ …). Zwei Durchgänge: Im ersten werden alle Texte gesammelt,
+  // damit ein Name, der in einem Text erkannt wird, auch in jedem anderen verdeckt ist. Gleicher Wert = gleicher Platzhalter, auch beim nächsten Bauauftrag.
+  function bauauftragMitMaske(BA) {
+    var vorher = BA.erzeuge;
+    function stopp(satz) { return { ok: false, grund: "sicherung", fund: satz, zeile: null }; }
+    BA.erzeuge = function (v, alt, neu, opts, P, tabellen) {
+      if (!v || v.eigenesVorhaben || !P || typeof P.pseudonymize !== "function") return vorher.apply(this, arguments);   // eigenes Vorhaben: die App sagt „verdeckt: nein“
+      if (window.parent === window) return stopp("Im eigenen Fenster fehlen die Stammdaten von BookLedgerPro. Bitte dort unter Verkauf → Bedarfsanalyse öffnen.");
+      var maske = null; try { maske = window.parent.BLP_APP_MASKE; } catch (_e) { maske = null; }
+      if (typeof maske !== "function") return stopp("Die Maske von BookLedgerPro ist nicht geladen.");
+      var WN = window.WN || {}, waren = JSON.stringify([WN.BAUSTEINE, WN.FAKTOREN, WN.BEREICHE]).match(/[A-Za-zÄÖÜäöüß]{3,}/g) || [];
+      var namen = BA.bekannte(v).values.map(function (x) { return x.value; }), eigene = {}, blp = {}, nachWert = {}, hoechste = {}, texte = [], fertig = {}, sammeln = true, app = this;
+      Object.keys(v.zuordnung || {}).forEach(function (k) { (/^⟦B_/.test(k) ? blp : eigene)[k] = v.zuordnung[k]; });
+      function merken(tok) { var m = /^⟦B_(\w+)-(\d+)⟧$/.exec(tok); if (m) { nachWert[m[1] + "|" + blp[tok]] = tok; hoechste[m[1]] = Math.max(hoechste[m[1]] || 0, Number(m[2])); } }
+      Object.keys(blp).forEach(merken);
+      function verdecken(t) {
+        // Die Platzhalter der App gehen als ‹aa›, ‹ab› … durch die Maske: „BETRAG-1“ hielte sie sonst selbst für eine Nummer.
+        var drin = [], kurz = function (i) { return String.fromCharCode(97 + Math.floor(i / 26) % 26, 97 + i % 26); };
+        var m = maske(t.replace(/⟦[A-Z][A-Z0-9_]*-\d+⟧/g, function (x) { var i = drin.indexOf(x); if (i < 0) i = drin.push(x) - 1; if (i > 675) throw new Error("Zu viele Platzhalter in einem Text."); return "‹" + kurz(i) + "›"; }), namen, waren);
+        if (m && m.aus) return t;   // Datenschutz „Aus“ in den Einstellungen: wie in der einzelnen App
+        if (!m || m.fehler || typeof m.text !== "string") throw new Error((m && m.fehler) || "Der Text ließ sich nicht sicher verdecken.");
+        return m.text.replace(/⟦B_(\w+)-\d+⟧/g, function (tok, typ) {
+          if (!(tok in m.map)) return tok;
+          var w = m.map[tok], schon = nachWert[typ + "|" + w]; if (schon) return schon;
+          var neu = "⟦B_" + typ + "-" + ((hoechste[typ] || 0) + 1) + "⟧"; blp[neu] = w; merken(neu); return neu;
+        }).replace(/‹([a-z])([a-z])›/g, function (x, a, b) { return drin[(a.charCodeAt(0) - 97) * 26 + b.charCodeAt(0) - 97] || x; });
+      }
+      var Q = Object.assign({}, P, { pseudonymize: function (t, o) {
+        var r = P.pseudonymize.call(P, t, o); if (sammeln) { texte.push(r.text); return r; }
+        if (!(r.text in fertig)) fertig[r.text] = verdecken(r.text);   // derselbe Text steht mehrmals im Auftrag
+        return Object.assign({}, r, { text: fertig[r.text] });
+      } });
+      var ohneBlp = Object.assign({}, v, { zuordnung: eigene });
+      try {
+        var probe = vorher.call(app, ohneBlp, alt, neu, opts, Q, tabellen); if (!probe.ok) return probe;
+        sammeln = false;
+        var alles = texte.join("\n\n"), m = maske(alles, namen, waren);
+        if (!m || m.fehler) return stopp((m && m.fehler) || "Der Text ließ sich nicht sicher verdecken.");
+        if (m.fremd && !fragenVorher.call(window, "Die Texte sind überwiegend nicht deutsch. Namen und Anschriften werden darin oft nicht erkannt und stehen dann lesbar im Bauauftrag. Trotzdem erzeugen?")) return stopp("Der Text ist überwiegend nicht deutsch.");
+        Object.keys(m.map || {}).forEach(function (k) { if (/(?:PERSON|NAME|FIRMA|KUNDE|MITARBEITER)-/.test(k)) namen.push(m.map[k]); });
+        var r = vorher.call(app, ohneBlp, alt, neu, opts, Q, tabellen);
+        if (r.ok) r.zuordnung = Object.assign({}, r.zuordnung, blp);
+        return r;
+      } catch (e) { return stopp(String(e && e.message || e)); }
+    };
+    return BA;
+  }
+  if (/\/apps\/needs\//.test(location.pathname)) {
+    var wn = window.WN = window.WN || {}, bauauftrag;
+    Object.defineProperty(wn, "bauauftrag", { configurable: true, enumerable: true, get: function () { return bauauftrag; }, set: function (BA) { bauauftrag = bauauftragMitMaske(BA); } });
+  }
   // 7. Die Kanon-Datei bleibt byte-gleich; beim Setzen wird den drei sendenden Funktionen der Schlüssel genommen. Ohne ihn antwortet der Kanon „nicht opt-in“.
   function richterAus(m) {
     [["hybridMatch", 2], ["queryLocalJudged", 2], ["explainMatchLLM", 1]].forEach(function (x) {
@@ -105,7 +159,7 @@
   // 8. Wie modellTor() in sbkim/sbkim-init.js (seit 0.1.39 trägt die App dasselbe Modul 03): Einbetten nebenbei rechnet nur mit der Kopie auf dem Gerät, ein
   // init() ohne Angabe fragt mit Größe. Hat die App selbst gefragt (Suche nach Bedeutung), gilt ihr Ja für genau das nächste Laden.
   var MODELL_FRAGE = "Dafür lädt die App einmal das Sprachmodell (etwa 118 MB, von family-projekt.de oder Hugging Face, das Programm dazu von jsDelivr). Jetzt laden?";
-  var zugestimmt = false, fragenVorher = window.confirm;
+  var zugestimmt = false;
   window.confirm = function (satz) { var ja = fragenVorher.call(window, satz); if (ja && satz !== MODELL_FRAGE && /Sprachmodell/.test(String(satz)) && /\d MB/.test(String(satz))) zugestimmt = true; return ja; };
   function modellTor(E) {
     if (!E || typeof E.init !== "function") return E;

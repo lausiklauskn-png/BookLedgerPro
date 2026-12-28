@@ -141,7 +141,7 @@ function groesser(f) { f.belegt = true; f.sicher = true; f.grund = ''; delete f.
 /** Zahlen einer Zeile, die weder ein gelesener Betrag noch Datum, Jahr, Uhrzeit, Prozentsatz, Menge oder Nummer sind: vielleicht ein verlesener Betrag. */
 export function restZahlen(zeile) {
   const z = String(zeile || ''), funde = betraegeInZeile(z), aus = [];
-  for (const m of z.matchAll(/(?<![\p{L}\d.,-])\d(?:[\d.,:;'’‘´·OolISB]|[ \u00a0](?=\d))*/gu)) {
+  for (const m of z.matchAll(/(?<![\p{L}\d-])(?<!\d[.,])\d(?:[\d.,:;'’‘´·OolISB]|[ \u00a0](?=\d))*/gu)) {
     const start = m.index, text = m[0].replace(/[.,:;\s]+$/, ''), ende = start + text.length, vor = z.slice(0, start), nach = z.slice(ende);
     if (ziffern(text).length < 3 || funde.some((f) => start < f.ende && ende > f.start) || EINHEIT.test(nach) || einheitDavor(vor) || NUMMERNWORT.test(vor) || /(?:nummer|konto|telefon|tel\.?)\s*:?\s*$/i.test(vor)) continue;
     if (/^(?:19|20)\d{2}$/.test(text) || /^\d{1,2}[.:]\d{1,2}(?:[.:]\d{2,4})?$/.test(text) && !WAEHRUNG_NACH.test(nach) || /^\s?[-–/]\s?\d/.test(nach)) continue;
@@ -202,13 +202,13 @@ export function altBrutto(text) {
 const NETTO_ZEILE = /(?<!\p{L})netto/iu, STEUER_ZEILE = /mwst|(?<!\p{L})ust(?!\p{L}|\s?-?\s?id)|umsatzsteuer|mehrwertsteuer/iu, STEUER_NIE = /inkl|enthalten|einschl|ust-?\s?id|frei|ohne/i;
 /**
  * Netto + Steuer aus dem Text, nur wenn beide eindeutig sind und zueinander passen (19 % oder 7 %).
- * @returns {{netto:number, steuer:number, brutto:number}|null}
+ * @returns {{netto:number, steuer:number, brutto:number, lose?:true}|null}  lose = eine der beiden Zahlen ist vielleicht abgeschnitten: warnt, beweist aber nichts
  */
 export function nettoUndSteuer(funde) {
   const letzter = (zeilen) => { const m = new Map(); for (const f of zeilen) if (f.cent != null && f.sicher) m.set(f.zeile, f.cent); return [...new Set(m.values())]; };
   const netto = letzter(funde.filter((f) => NETTO_ZEILE.test(f.zeilentext) && !STEUER_ZEILE.test(f.zeilentext) && !/brutto/i.test(f.zeilentext)));
   const steuer = letzter(funde.filter((f) => STEUER_ZEILE.test(f.zeilentext) && !STEUER_NIE.test(f.zeilentext) && !NETTO_ZEILE.test(f.zeilentext)));
   if (netto.length !== 1 || steuer.length !== 1) return null;
-  const [n] = netto, [s] = steuer;
-  return [0.19, 0.07].some((q) => Math.abs(n * q - s) <= 2) ? { netto: n, steuer: s, brutto: n + s } : null;
+  const [n] = netto, [s] = steuer, lose = funde.some((f) => f.lose && (f.cent === n || f.cent === s) && (NETTO_ZEILE.test(f.zeilentext) || STEUER_ZEILE.test(f.zeilentext)));   // dann kein Beweis
+  return [0.19, 0.07].some((q) => Math.abs(n * q - s) <= 2) ? { netto: n, steuer: s, brutto: n + s, ...(lose ? { lose } : {}) } : null;
 }

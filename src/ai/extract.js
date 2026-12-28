@@ -40,11 +40,11 @@ function findeBrutto(text) {
   const stoert = offen.filter((x) => !((x.schwach || (x.cent == null && !x.waehrung && !/,/.test(x.text))) && viaKeyword)).filter((x) => (inSumme(x) && !viaKeyword) || ((x.cent ?? x.moeglich) > (f ? f.cent : 0) && (inSumme(x) || !viaKeyword)));
   if (stoert.length) {
     const x = groesster(stoert.some(inSumme) ? stoert.filter(inSumme) : stoert);
-    if (probe && [x.cent, x.andere, x.moeglich].includes(probe.brutto)) return fertig(probe.brutto, true);
+    if (probe && !probe.lose && [x.cent, x.andere, x.moeglich].includes(probe.brutto)) return fertig(probe.brutto, true);
     if (x.cent == null || x.punkt || x.stueck) return fertig(viaKeyword ? f.cent : null, viaKeyword, x.grund);
     return fertig(viaKeyword ? f.cent : vorgeschlagen(x), viaKeyword || inSumme(x), x.grund);
   }
-  const alt = altBrutto(text), unlesbar = () => { const nr = zeilen.findIndex((s, i) => (/\d/.test(s) && SUMMENWORT.test(wortDavor(i))) || restZahlen(s).length && (SUMMENWORT.test(s) || /€|(?<!\p{L})eur/iu.test(s))); return nr < 0 ? null : `„${zeilen[nr].trim().slice(0, 40)}“ ist nicht sauber zu lesen`; };
+  const alt = altBrutto(text), unlesbar = () => { const nr = zeilen.findIndex((s, i) => (/\d/.test(s) && SUMMENWORT.test(wortDavor(i))) || (SUMMENWORT.test(s) && /\d{3}\s*(?:€|eur(?:o)?)?\s*$/i.test(s)) || restZahlen(s).length && (SUMMENWORT.test(s) || /€|(?<!\p{L})eur/iu.test(s))); return nr < 0 ? null : `„${zeilen[nr].trim().slice(0, 40)}“ ist nicht sauber zu lesen`; };
   if (!f && mitRueckgeld && gegeben.length) return nachRueckgeld > 0 ? fertig(nachRueckgeld, false, `gegeben ${betragText(gegeben[0])}, Rückgeld ${betragText(zurueckGeld[0])}: das ergibt ${betragText(nachRueckgeld)}`) : fertig(null, false, `im Beleg steht nur, was bar gegeben wurde (${betragText(Math.max(...gegeben))})`);
   if (!f) return fertig(null, false, alt && alt.stellen.some((a) => !/^\s?[%‰]/.test(a.nach)) ? `im Beleg steht ${betragText(alt.cent)}, vielleicht eine Menge` : unlesbar());   // nie stumm leer
   if (f && KEINE_RECHNUNGSSUMME.test(f.zeilentext)) return fertig(f.cent, false, `„${f.zeilentext.trim().slice(0, 40)}“ ist vielleicht nicht der Rechnungsbetrag`);

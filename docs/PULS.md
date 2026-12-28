@@ -8,6 +8,8 @@ Android Code 40, Windows gleich, `sw.js` v337. Geprüft und ausgegeben wird durc
 - Bar gegeben und Rückgeld: Das gegebene Geld gilt nie mehr als Rechnungsbetrag. Die App rechnet gegeben minus Rückgeld nach.
 - Kontoauszug als Text (Leser ab Werk aus): „1,200.00“ wird als 1.200,00 gelesen und nicht mehr als 200,00. Das Einlesen bricht bei „1 409,46 Haben“ nicht mehr ab. Fehlt an einer Zahl das Zeichen, gilt das Plus nur als angenommen.
 - „Beträge bitte prüfen“ sieht jeden Beleg noch einmal durch, auch die schon geprüften. Geändert wird dabei nichts.
+- Bedarfsanalyse, „Bauauftrag“: Die Datei ist für eine KI-Sitzung gedacht. Darin sind jetzt auch Namen und Anschriften im freien Text verdeckt, nicht nur die Kundenfelder. Im eigenen Fenster entsteht kein Bauauftrag mehr, dort fehlen die Stammdaten.
+- Einstellungen, „Pseudonymisieren“: verdeckt jetzt genauso gründlich wie vor jeder Anfrage an die KI.
 - Namen in Listen werden jetzt auch dann verdeckt, wenn nur eine Spalte Personen nennt, zum Beispiel „Nachname, Vorname – Klasse“ oder „Name – Beitrag“. Vorher konnte ein unbekannter Name dort lesbar an die KI gehen.
 - Eigenes Netz (Test): Der Fehler mit der falschen Kennung beim ersten Verbinden ist jetzt an der Quelle behoben, auch im Angebotsplaner und in der Bedarfsanalyse.
 - Liegt das Sprachmodell schon auf dem Gerät, finden Angebotsplaner und Bedarfsanalyse es jetzt auch ohne Internet.

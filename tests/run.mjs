@@ -7509,7 +7509,7 @@ await section('Beträge lesen, 0.1.39: verlesene Summe, Bargeld, Komma als Tause
   const { extractFromText } = await import('../src/ai/extract.js'), { buildVorschlag } = await import('../src/ai/suggest.js'), { leseAuszugText } = await import('../src/domain/auszugText.js'), { betragBefund } = await import('../src/domain/betragPruefung.js');
   const lies = (t) => { const r = extractFromText(t); return { c: r.betragBrutto, h: r.betragHinweis, sicher: r.betragBrutto != null && !r.betragHinweis }; };
   // 1 · verlesene Summe: nie still ein Posten
-  const summen = ['5.077 39 €', '5077 39', '5.077,,39', '5.07739', '5.077.,39 €', '5.077:39', '5:077,39', '5-077,39', '5 .077,39', '5. 077.39 €', '5  077,39'];
+  const summen = ['5.077 39 €', '5077 39', '5.077,,39', '5.07739', '5.077.,39 €', '5.077:39', '5:077,39', '5-077,39', '5 .077,39', '5. 077.39 €', '5  077,39', '5 .07739', '5. 07739'];
   const still = summen.filter((s) => { const r = lies(`Montage 4.890,90\nTeile 186,49\nGesamtbetrag ${s}`); return !r.h && r.c !== 507739 || (r.c == null && !r.h); });
   ok('verlesene Summe: kein Posten rückt still nach, nie stumm leer', still.length === 0, still.join(' | '));
   ok('… auch wenn die Zahl unter „Gesamtbetrag“ steht', ['5.077 39 €', '5  077,39', '9-55', '5.077:39'].every((s) => !!lies(`Montage 4.890,90\nGesamtbetrag\n${s}`).h));
@@ -7523,6 +7523,7 @@ await section('Beträge lesen, 0.1.39: verlesene Summe, Bargeld, Komma als Tause
   ok('gegebenes Bargeld mit Rückgeld ist nie der Rechnungsbetrag', bar.c === 1573 && untereinander.c === 1573 && lies('Gegeben 20,00\nWechselgeld 4,27').c === 1573 && !!lies('Gegeben 20,00\nWechselgeld 4,27').h, JSON.stringify([bar, untereinander]));
   ok('gegeben minus Rückgeld ergibt etwas anderes: unsicher, und der Grund steht dabei', /ergibt 17,73, gelesen wurde 15,73/.test(lies('Kabel 15,73\nPapier 2,00\nBar 20,00\nRückgeld 2,27').h || ''), JSON.stringify(lies('Kabel 15,73\nPapier 2,00\nBar 20,00\nRückgeld 2,27')));
   ok('ein Posten mit einer losen Zahl davor beweist die kleine Summe nicht', !lies('Bohrer 313,36 EUR\nMontage 829  350,23 EUR\nTeile 46,91 EUR\nTotal 829 710,50 EUR').sicher && !lies('Bohrer 3  026,81\nGesamtbetrag\n3  026,81').sicher);
+  ok('Netto und Steuer mit loser Zahl davor beweisen die kleine Summe nicht', !lies('Schrauben 353.300,37 €\nTeile 4.303,21 €\nNetto 300  507,21 €\nMwSt 19 % 57  096,37 €\nRechnungsbetrag: 357..603,58 €').sicher);
   ok('eine Barzahlung ohne Rückgeld bleibt, wie sie ist', lies('Taxi\nBar 20,00').sicher && lies('Gesamt 20,00\nBar 20,00').sicher && !!lies('Kabel 15,73\nBar 20,73').h);
   // Schon gebucht? Die Durchsicht findet es.
   ok('eine Buchung mit dem Posten statt der Summe kommt in die Durchsicht', betragBefund({ id: 'x' }, 'Montage 4.890,90\nTeile 186,49\nGesamtbetrag 5.077 39 €', { buchungen: [{ id: 'b', belegRef: 'x', status: 'entwurf', zeilen: [{ seite: 'S', betrag: 489090 }, { seite: 'H', betrag: 489090 }] }] })?.buchungen.length === 1);
@@ -7542,6 +7543,8 @@ await section('Beträge lesen, 0.1.39: verlesene Summe, Bargeld, Komma als Tause
   ok('… auch wenn die Buchungsart widerspricht; ein Auszug, der Plus nie druckt, bleibt sicher', buchart.umsaetze[0].unsicher && ruhig.umsaetze.every((u) => !u.unsicher), JSON.stringify([buchart.umsaetze[0].grund, ruhig.umsaetze.map((u) => u.grund)]));
   const offen = l('Alter Kontostand 644,58 H\n05.12.2026 05.12.2026 Quandel 85.57 S\n12.12.2026 12.12.2026 Dauerauftrag Kornfeld 53 .80960 S\n26.12.2026 26.12.2026 Gutschrift Probe AG 250,68 H\nNeuer Kontostand 52 .999,91 S');
   ok('ein Kontostand mit zwei Lesarten und ein errechneter Betrag beweisen nichts: keine Zeile sicher', offen.umsaetze.length === 3 && offen.umsaetze.every((u) => u.unsicher), kurz(offen) + ' ' + offen.saldoEndeCent);
+  const beideOffen = l('Alter Kontostand +1.349,58\n02.12.2026 02.12.2026 Probe AG -885 30706\n08.12.2026 08.12.2026 Lastschrift Muster -795,57\nNeuer Kontostand -884 .753 ,05');
+  ok('… ebenso, wenn die Lesart des Betrags nur gewählt ist', beideOffen.umsaetze.every((u) => u.unsicher), kurz(beideOffen) + ' ' + beideOffen.saldoEndeCent);
   const { spawnSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url'), m = spawnSync(process.execPath, [fileURLToPath(new URL('./messung_verlesen.mjs', import.meta.url)), '20000', '39'], { encoding: 'utf8', timeout: 60000 });
   ok('20 000 verschiedene verlesene Belege und Auszüge: nichts Falsches gilt als sicher', m.status === 0, (m.stdout || m.stderr || '').slice(0, 900));
 });

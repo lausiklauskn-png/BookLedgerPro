@@ -107,7 +107,7 @@ export function mountApp(host, key) {
   const a = APPS[key];
   if (!a) return;
   hoeren();
-  if (key === 'calculate') appMaskeLaden();   // bei jedem Öffnen neu: Kunden können dazugekommen sein
+  if (key === 'calculate' || key === 'needs') appMaskeLaden();   // bei jedem Öffnen neu: Kunden können dazugekommen sein
   const stand = el('span', { class: 'muted small', 'data-apps-offline-stand': '' });
   const rahmen = el('section', { class: 'app-rahmen', 'data-app': key });
   const platz = el('div', { class: 'app-frame-platz', 'data-app-platz': key });
