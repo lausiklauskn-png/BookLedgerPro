@@ -1,15 +1,35 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## In Vorbereitung: 0.1.37 (nicht veröffentlicht)
+## In Vorbereitung: 0.1.38 (nicht veröffentlicht)
 
-Zweig `claude/fassung-0.1.37`, Android Code 38, Windows gleich, `sw.js` v335. **Offen:** unabhängige Prüfung und Ausgabe durch die Hauptsitzung, danach BookLedger Basic auf 0.1.37 und Kartendaten. Nicht in 0.1.37: Bedeutungssuche nach der Bauregel (noch Entwurf), Vorzeichen der Kontostände im Kontoauszug-Text.
+Zweig `claude/auszug-vorzeichen` (#538), Android Code 39, Windows gleich, `sw.js` v336. **Offen:** unabhängige Prüfung und Ausgabe durch die Hauptsitzung (nicht sofort nach 0.1.37), danach BookLedger Basic und Kartendaten.
+**Was ist neu in 0.1.38 (Text für Klaus, alles seit 0.1.37):**
+- Fehlt im Kontoauszug das Minus am Kontostand, merkt die App das an der Rechnung und fragt dich. Vorher ist keine Zeile buchbar. (Der Leser für Text-Auszüge bleibt ab Werk aus.)
+- Steht im Beleg eine Restzahlung, ein Abschlag oder eine andere Währung, gilt der Betrag nie als sicher.
+- „Bestand 28.12.“ in der Kasse ist ein Tag und kein Betrag: Die App fragt nach.
+- Die Suche nach Bedeutung sagt jetzt, wenn Belege nicht eingeordnet werden konnten oder das Sprachmodell nicht antwortet, und bietet „Erneut versuchen“ an.
+- Bevor die App 118 MB lädt, fragt sie auch beim ersten Verbinden im Netz und bei „Einordnen“.
+- Die Sicherung wird kleiner: Was die Suche nach Bedeutung berechnet hat, liegt nicht mehr darin. Nach dem Einspielen tippst du einmal auf „Einordnen“.
+
+## Stand: 0.1.37 veröffentlicht, 28. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
+
+**BookLedgerPro 0.1.37** (Android Code 38, Windows gleich, `sw.js` v335), Inhalt #537, beide aus main `e35e808`.
+- **Android:** Lauf 52319959580, Release `v0.1.37`, `BookLedgerPro-0.1.37.apk`, 106 152 882 B, SHA-256
+  `44eec199a4e63d8838a6bbcd32e19a786783ef23357d960e45c90ab2d3d43598` (Angabe von GitHub, von der Hauptsitzung geladen und verglichen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.37.apk`.
+- **Windows:** Lauf 52319984485, `BookLedgerPro-Windows-0.1.37-x64-setup.exe`, 118 378 213 B, SHA-256
+  `a3172d19565cc091823b77538d9de323aa1a72378cf4654ca76b6b0763e3d653` (aus dem Lauf, Angabe der Hauptsitzung), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.37-x64-setup.exe`.
+- **BookLedger Basic:** #69 gemergt (main `5e3f4ed`).
+- **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus der Sitzung gesperrt.
+
+**Nicht erneut auslösen, nächste Fassung 0.1.38.**
+
 **Was ist neu in 0.1.37 (Text für Klaus, alles seit 0.1.36):**
 - Beträge ab 1.000 Euro werden jetzt richtig gelesen, auch wenn beim Scan der Punkt fehlt oder verrutscht ist. Vorher wurde aus „1409,46“ in der Liste der Positionen 409,46, und aus „1 409,46“ auch im Buchungsvorschlag.
 - Ist ein Betrag nicht sicher zu lesen, stehen zwei verschiedene da oder geht die Rechnung nicht auf, steht das dabei. Dann wird nie von selbst eine Buchung angelegt.
 - Unter „Belege“ siehst du einmal, welche älteren Belege davon betroffen sind. Die App ändert dort nichts: Du siehst alten und neuen Betrag und entscheidest selbst.
 - Tippst du „1.409“ in ein Betragsfeld, sind das jetzt 1.409 Euro und nicht mehr 1,41 Euro.
 - Das Sprachmodell (118 MB) lädt auch bei „Überall suchen“ und im Tresorordner nie ungefragt. Fehlt es, sagt die App, dass nur nach Wörtern gesucht wurde.
-- Die Datenschutzseite sagt jetzt, dass sich die App beim Öffnen mit dem Relais von family-projekt.de verbindet.
+- Das Netz ist jetzt aus, bis du es einschaltest (Netz → Mycel). Vorher hat sich die App beim Öffnen von selbst verbunden. Das eigene Netz ist als Test gekennzeichnet, und aus Belegen antwortet die App nur dort.
 - Angebotsplaner und Bedarfsanalyse: Im Netz-Fenster ließ sich noch eine KI einschalten, die Frage und Treffer unverdeckt bekam. Das ist jetzt auch dort abgeschaltet.
 - Mikrofon: Tippst du genau in dem Augenblick auf Stopp, in dem die Aufnahme von selbst endet, fängt keine neue an.
 - Pro-Tresor: Liegt eine verlorene Schlüsseldatei wieder da, verschwindet der Hinweis von selbst.

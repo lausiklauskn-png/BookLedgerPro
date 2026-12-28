@@ -21,7 +21,8 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
-**0.1.37 in Vorbereitung, nicht veröffentlicht (Zweig `claude/fassung-0.1.37`; Android Code 38, Windows gleich, `sw.js` v335):**
+**0.1.38 in Vorbereitung, nicht veröffentlicht (Zweig `claude/auszug-vorzeichen`, #538; Android Code 39, Windows gleich, `sw.js` v336).** **0.1.37 veröffentlicht 28.12.2026** (ausgelöst von HS-WPP; Android Code 38 `44eec199…3598`, Windows `a3172d19…d653`, beide aus `e35e808`, eigener Server; `sw.js` v335; Inhalt #537);
+Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.38**. **Inhalt 0.1.37:**
 **Sprachmodell nie ungefragt:** wer nebenbei nach Bedeutung sucht (`tresorordner.js`, `tresorFund.js`), nimmt `embedderWennDa()` aus `embed.js`, nie `loadEmbedder`; fehlt das Modell, steht ein Satz da (`bedeutungGrund`), laden bietet nur die Belegsuche an.
 **Mikrofon:** endet die Aufnahme genau zwischen dem Tipp auf Stopp und dem Lesen der Einstellungen, fängt nichts Neues an (hier hörte sonst Google zu). **Tresor:** liegt `fach-bookledgerpro.json` wieder da, nimmt `zustand()` den Hinweis weg, ohne Sperren.
 **Haftung:** Satz zu Vorsatz und grober Fahrlässigkeit im Impressum.
