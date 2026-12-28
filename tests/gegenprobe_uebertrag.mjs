@@ -141,7 +141,7 @@ const ALLE = [
   [R, 'gespeicherte Nummer hinter Lieferschein lesbar', 'src/ai/maske.js', 'if (bekannteNummern.some(', 'if (false && bekannteNummern.some('],
   [W, 'Bauauftrag ohne Maske', 'apps/blp-bruecke.js', 'bauauftrag = bauauftragMitMaske(BA);', 'bauauftrag = BA;'],
   [W, 'Bauauftrag: ohne geladene Maske entsteht trotzdem einer', 'apps/blp-bruecke.js', 'if (typeof maske !== "function") return stopp(', 'if (typeof maske !== "function") return vorher.apply(this, arguments); if (false) return stopp('],
-  [W, 'Bauauftrag: Satz fehlt, warum keiner entsteht', 'apps/blp-bruecke.js', 'm.textContent = "Es ist kein Bauauftrag entstanden. " + satzJetzt;', ''],
+  [W, 'Bauauftrag: Satz fehlt, warum keiner entsteht', 'apps/blp-bruecke.js', 'm.textContent = "Es ist kein Bauauftrag entstanden. " + satzJetzt;', 'm.title = "";'],
   [W, 'Bauauftrag: Platzhalter der App gehen durch die Maske', 'apps/blp-bruecke.js', 'return "‹" + kurz(i) + "›"; })', 'return x; })'],
   [W, 'Bauauftrag: Stammdaten beim Öffnen nicht geladen', 'src/ui/views/apps.js', "key === 'calculate' || key === 'needs'", "key === 'calculate'"],
   [W, 'Pseudonymisieren: Datenschutz „Aus“ schaltet es ab', 'src/ui/schluesselabgleich.js', '{ immer: true }', '{}'],
