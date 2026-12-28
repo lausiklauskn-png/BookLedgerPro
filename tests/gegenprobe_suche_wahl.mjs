@@ -45,8 +45,13 @@ const FAELLE = [
   ['leere Prüfsumme löscht das gute Modell', S, "if (!h) throw new Error('Ablage nicht erreichbar');", '', 'ablage', 'E Karte wackelt'],
   ['gelöschtes Modell bleibt „nicht erreichbar“', S, "if (!await ablageErreichbar()) return 'zu';", "return 'zu';", 'ablage', 'F Ordner da'],
   ['neue Fassung räumt das Modell weg', 'sw.js', 'k.startsWith(VORRAT_PRAEFIX) && k !== CACHE_NAME', 'k !== CACHE_NAME', 'ablage', 'H Neue Fassung'],
+  ['„Überall suchen“ lädt das Modell ungefragt', E, "if (wo !== 'da') throw", 'if (false) throw', 'tresorfund', 'nichts wird aus dem Netz geladen'],
+  ['Tresorordner lädt das Modell ungefragt', E, "if (wo !== 'da') throw", 'if (false) throw', 'tresorordner', 'lädt nichts aus dem Netz'],
+  ['„Überall suchen“ verschweigt es', 'src/ui/views/sbkimsuche.js', 'ohneBedeutung.textContent = bedeutungGrund(e);', '', 'tresorfund', 'ein Satz sagt'],
+  ['Stopp genau beim Ende: Google hört zu', 'src/ui/mikro.js', 'if (!start && !aktiv && !aufnahme) return;', '', 'sprache', 'Google hört danach nicht zu'],
   ['rechnet am Stück', D, 'if (performance.now() - seit > 24)', 'if (false)', 'D', '506 Belege'],
 ];
+const PROBEN = { frage: 'smoke_frage_auswahl.mjs', tresorfund: 'smoke_tresorfund.mjs', tresorordner: 'smoke_tresorordner.mjs', sprache: 'smoke_spracherkennung.mjs' };
 async function kopie(f) {
   const ziel = await mkdtemp(join(tmpdir(), 'blp-such-'));
   for (const e of await readdir(WURZEL)) if (!['src', 'tests', 'assets', '.git', f[1]].includes(e)) await symlink(join(WURZEL, e), join(ziel, e));
@@ -61,7 +66,7 @@ async function reihe() {
   for (let f; (f = liste.shift());) {
     let ziel; try { ziel = await kopie(f); } catch (e) { schlecht++; console.log('TOTER ANKER     ' + f[0] + ' — ' + e.message); continue; }
     if (process.env.NUR_ANKER) { gut++; await rm(ziel, { recursive: true, force: true }); continue; }
-    const aus = await laufen(f[4] === 'run' ? [join(ziel, 'tests/run.mjs')] : f[4] === 'ablage' ? [join(ziel, 'tests/smoke_modell_ablage.mjs')] : f[4] === 'frage' ? [join(ziel, 'tests/smoke_frage_auswahl.mjs')] : [join(ziel, 'tests/smoke_suche_wahl.mjs')], { BLP_WURZEL: ziel, TEIL: f[4] });
+    const aus = await laufen(f[4] === 'run' ? [join(ziel, 'tests/run.mjs')] : f[4] === 'ablage' ? [join(ziel, 'tests/smoke_modell_ablage.mjs')] : PROBEN[f[4]] ? [join(ziel, 'tests/' + PROBEN[f[4]])] : [join(ziel, 'tests/smoke_suche_wahl.mjs')], { BLP_WURZEL: ziel, TEIL: f[4] });
     await rm(ziel, { recursive: true, force: true });
     const rote = aus.split('\n').filter((z) => /✗/.test(z)), da = rote.some((z) => z.includes(f[5]));
     if (da) gut++; else schlecht++;

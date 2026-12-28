@@ -7734,7 +7734,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.36 · Code 37 (Android), Windows gleich', /versionCode 37\b/.test(gr) && /versionName "0\.1\.36"/.test(gr) && tc.version === '0.1.36');
+    ok('Version 0.1.37 · Code 38 (Android), Windows gleich', /versionCode 38\b/.test(gr) && /versionName "0\.1\.37"/.test(gr) && tc.version === '0.1.37');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
@@ -8924,6 +8924,7 @@ await section('Rechtliches in den Einstellungen, keine Fußzeile (Klaus 23.12.20
   const NUTZUNG = 'Für private Nutzung und kleine Firmen. Nutzt du die App geschäftlich, bist du selbst verantwortlich für Datenschutz, Aufbewahrungsfristen und Sicherungen. Die App ersetzt keine Steuer- oder Rechtsberatung. Prüfe wichtige Ergebnisse, bevor du dich darauf verlässt.';
   const i18nText = lies('src/ui/i18n.js'), imp = lies('impressum.html'), englisch = (/'recht\.nutzung': '(For private use[^']+)'/.exec(i18nText) || [])[1];
   ok('Nutzungshinweis: Wortlaut unverändert im Impressum und unter „Recht & Doku“, englisch an beiden Stellen gleich', imp.includes('</strong> ' + NUTZUNG + '</p>') && i18nText.includes("'recht.nutzung': '" + NUTZUNG + "'") && !!englisch && imp.includes('</strong> ' + englisch + '</p>') && lies('src/ui/views/legal.js').includes("[t('recht.nutzung')]"));
+  ok('Haftungsausschluss: Vorsatz, grobe Fahrlässigkeit, Leben, Körper und Gesundheit bleiben unberührt (Wortlaut wie Workflow PDF)', imp.includes('<p data-vorsatz>Die Haftung für Vorsatz und grobe Fahrlässigkeit sowie für Schäden an Leben, Körper und Gesundheit bleibt unberührt.</p>') && imp.indexOf('data-vorsatz') > imp.indexOf('id="haftungsausschluss"') && imp.indexOf('data-vorsatz') < imp.indexOf('<h2>Urheberrecht'));
   ok('Impressum, Datenschutz, Lizenz und Sicherheit liegen im Vorrat und im App-Paket', dateien.length === 4 && dateien.every((d) => sw.includes(`'./${d}'`) && (!LAUFZEIT_DATEIEN || LAUFZEIT_DATEIEN.includes(d))), dateien.join());
   ok('Einstellungen enden mit „Rechtliches“; Anmeldung und Deckblatt tragen die kleine Zeile', /backupEinstellungen\(\),\s*(?:\/\/[^\n]*\s*)?rechtlichesAbschnitt\(\),\s*\]\);/.test(lies('src/ui/shell.js')) && /rechtlicheZeile\(\)/.test(lies('src/ui/lock.js')) && /rechtlicheZeile\(\)/.test(lies('src/ui/intro.js')));
 });

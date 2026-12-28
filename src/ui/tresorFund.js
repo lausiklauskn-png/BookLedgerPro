@@ -17,6 +17,8 @@ const _vektoren = new Map();   // fach|id|datum → Vektor (nur diese Sitzung)
 const NAEHE_MIN = 0.8, HOECHSTENS = 12;
 
 function cosinus(a, b) { let s = 0, na = 0, nb = 0; for (let i = 0; i < a.length; i++) { s += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; } return na && nb ? s / Math.sqrt(na * nb) : 0; }
+/** Warum nicht nach Bedeutung gesucht wurde, als Satz (Code von embedderWennDa). */
+export const bedeutungGrund = (e) => t(e?.code === 'ABLAGE_ZU' ? 'tresor.bedeutungAblageZu' : e?.code === 'MODELL_FEHLT' ? 'tresor.bedeutungOhneModell' : 'tresor.bedeutungFehlt');
 export function appVonFach(fach) { const f = FAECHER.find((x) => x.fach === fach); return f ? (f.app || f.ordner) : fach; }
 
 /**
@@ -33,8 +35,7 @@ export async function tresorBedeutung(bruecke, frage, { ohne = ['bookledgerpro']
     try { const r = await bruecke.verzeichnis(f.fach); faecher.push({ fach: f.fach, eintraege: (r && r.eintraege) || [] }); } catch { /* Fach fehlt */ }
   }
   const wort = new Set(eintraegeSuchen(faecher, frage).map((x) => x.fach + '|' + x.eintrag.id));
-  let emb = embedder || (typeof window !== 'undefined' && window.__blpEmbedderStub) || null;
-  if (!emb) { const m = await import('../sbkim/embed.js'); emb = await m.loadEmbedder({}); }
+  const emb = embedder || await (await import('../sbkim/embed.js')).embedderWennDa();
   const q = await emb.embedQuery(frage);
   const aus = [];
   for (const f of faecher) for (const e of f.eintraege) {

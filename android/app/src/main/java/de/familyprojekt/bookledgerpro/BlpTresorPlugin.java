@@ -113,6 +113,8 @@ public final class BlpTresorPlugin extends Plugin {
             if (offen == null && da && p.contains("merken") && !vonHandGesperrt) entsperrenGemerkt();
             z.put("offen", offen != null);
             if (offen != null) {
+                // Schlüsseldatei zurückgelegt? Dann gilt der Hinweis nicht mehr, ohne Sperren und neu Öffnen.
+                if (!fachProblem.isEmpty()) try { fachProblem = TresorEinrichtung.eigenesFach(offen); } catch (IOException spaeter) { /* bleibt stehen */ }
                 JSArray faecher = new JSArray();
                 for (Map<String, Object> f : offen.faecher()) faecher.put(new JSONObject(f));
                 z.put("faecher", faecher).put("ersatz", new JSONObject(offen.ersatzInfo())).put("fachProblem", fachProblem);

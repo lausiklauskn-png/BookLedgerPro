@@ -4,6 +4,13 @@
 
 Android Code 37, Windows gleich, `sw.js` v334. Inhalt: Tresor-Paket @ `1b9049d` mit Anschluss und #533 @ `91c8dbb` (Sprachmodell in der Ablage, Bausitzung „Suche“). **Nächste Schritte:** grüne CI, unabhängige Prüfung durch HS-WPP, danach dort Merge und Ausgabe.
 
+**In Vorbereitung: 0.1.37** (Zweig `claude/fassung-0.1.37`, setzt auf 0.1.36 @ `f6a9fda` auf, kein PR vor der Ausgabe von 0.1.36; Android Code 38, `sw.js` v335). Offen: Texte zu GoBD, DSGVO und EU (Vorschlag bei HS-WPP), Bedeutungssuche nach der Bauregel.
+**Was ist neu in 0.1.37 (Text für Klaus, alles seit 0.1.36):**
+- Das Sprachmodell (118 MB) lädt auch bei „Überall suchen“ und im Tresorordner nie ungefragt. Fehlt es, sagt die App, dass nur nach Wörtern gesucht wurde.
+- Mikrofon: Tippst du genau in dem Augenblick auf Stopp, in dem die Aufnahme von selbst endet, fängt keine neue an.
+- Pro-Tresor: Liegt eine verlorene Schlüsseldatei wieder da, verschwindet der Hinweis von selbst.
+- Das Impressum nennt jetzt ausdrücklich, dass die Haftung für Vorsatz, grobe Fahrlässigkeit und Schäden an Leben, Körper und Gesundheit bleibt.
+
 **Was ist neu in 0.1.36 (Text für Klaus, alles seit 0.1.35):**
 - Pro-Tresor: Wird eine App mitten im Speichern beendet, bleibt der Ordner benutzbar. Vorher galt das Fach danach für alle Pro-Apps als beschädigt. Das gilt auch, wenn ein Ordner gerade zum ersten Mal angelegt wird.
 - Passiert es doch, sagt BookLedgerPro genau, welcher Ordner und welche App betroffen sind. Gelöscht wird nichts.

@@ -12,7 +12,7 @@
 //
 // Reine Logik in src/domain/ueberall.js (node-geprüft), Browser-Probe tests/smoke_umbau11.mjs.
 
-import { tresorBedeutung, tresorFundZeigen } from '../tresorFund.js';
+import { tresorBedeutung, tresorFundZeigen, bedeutungGrund } from '../tresorFund.js';
 import { el, mount } from '../dom.js';
 import { t, tOpt } from '../i18n.js';
 import { getSettings, navigate } from '../../state.js';
@@ -55,11 +55,12 @@ function gemeinsamerKasten() {
   const U = typeof window !== 'undefined' ? window.ProUeberall : null;
   if (!U || !window.ProBedienung || typeof U.kasten !== 'function' || !(U.FASSUNG >= 2)) return false;
   const b = tresor();
+  const ohneBedeutung = el('p', { class: 'small', role: 'status', 'data-ue-ohne-bedeutung': '' });   // sonst sähe es aus, als gäbe es nach Bedeutung nichts
   const k = U.kasten({
     appName: 'BookLedgerPro', appLabel: t('ue.q.app') + ' · ' + t('ue.q.apps'),
     // Klaus 2026-11-09: auch „nach Bedeutung“ in den Fächern der anderen Pro-Apps, mit „in Meine Familienakte“ usw. je Zeile.
-    app: async (frage) => [...await suchenApp(frage), ...(await suchenApps(frage)).map((z) => ({ ...z, herkunft: 'app', gruppe: t('ue.herkunft.' + z.herkunft), quelle: z.herkunft })),
-      ...await tresorBedeutung(b, frage).catch(() => [])],
+    app: async (frage) => { ohneBedeutung.textContent = ''; return [...await suchenApp(frage), ...(await suchenApps(frage)).map((z) => ({ ...z, herkunft: 'app', gruppe: t('ue.herkunft.' + z.herkunft), quelle: z.herkunft })),
+      ...await tresorBedeutung(b, frage).catch((e) => { ohneBedeutung.textContent = bedeutungGrund(e); return []; })]; },
     tresor: b && typeof b.verzeichnis === 'function' ? () => ({ zustand: () => b.zustand(), fach: (fach) => b.verzeichnis(fach) }) : null,
     tresorOhne: ['bookledgerpro'],
     netz: () => window.SbkimRendezvous || null,
@@ -73,7 +74,7 @@ function gemeinsamerKasten() {
   k.element.id = 'blpUeberall'; k.element.classList.add('card');
   if (k.eingabe) { k.eingabe.setAttribute('data-mikro', ''); k.eingabe.setAttribute('data-mikro-key', 'ueberall'); k.eingabe.setAttribute('data-ue-frage', ''); }
   _kiHost = el('div', { 'data-ue-ki-bereich': '' });
-  mount(_host, el('section', { class: 'view' }, [el('h1', { text: t('ue.titel') }), k.element, _kiHost]));
+  mount(_host, el('section', { class: 'view' }, [el('h1', { text: t('ue.titel') }), k.element, ohneBedeutung, _kiHost]));
   return true;
 }
 let _kiHost = null;

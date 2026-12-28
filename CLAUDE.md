@@ -21,6 +21,11 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
+**0.1.37 in Vorbereitung, nicht veröffentlicht (Zweig `claude/fassung-0.1.37`, auf 0.1.36 @ `f6a9fda`; Android Code 38, Windows gleich, `sw.js` v335):**
+**Sprachmodell nie ungefragt:** wer nebenbei nach Bedeutung sucht (`tresorordner.js`, `tresorFund.js`), nimmt `embedderWennDa()` aus `embed.js`, nie `loadEmbedder`; fehlt das Modell, steht ein Satz da (`bedeutungGrund`), laden bietet nur die Belegsuche an.
+**Mikrofon:** endet die Aufnahme genau zwischen dem Tipp auf Stopp und dem Lesen der Einstellungen, fängt nichts Neues an (hier hörte sonst Google zu). **Tresor:** liegt `fach-bookledgerpro.json` wieder da, nimmt `zustand()` den Hinweis weg, ohne Sperren.
+**Haftung:** Satz zu Vorsatz und grober Fahrlässigkeit im Impressum. ⚠ Nicht am Gerät.
+
 **0.1.36 in Vorbereitung, nicht veröffentlicht (Zweig `claude/fassung-0.1.36`; Android Code 37, Windows gleich, `sw.js` v334):**
 **Halbes Inhaltsverzeichnis im Tresorordner:** Tresor-Paket aus Workflow PDF Pro @ `1b9049d` (byte-gleich, neu `DokumentAblage`, `StandBefund`, `AppAufruf`; BLPs eigene `AppAufruf` ist weg). Endete eine App beim Schreiben des Verzeichnisses hart, blieb das Fach
 für alle beschädigt; jetzt gilt der Stand davor, **nie still**: `heilenErlauben()` nur zusammen mit `tresorHinweise` in jeder Antwort (Android `antworten(call, …)` statt `call.resolve`, Windows zentral in `DesktopTresor.call`). `native/blp-native.js` umhüllt die ganze Brücke, `src/ui/tresorBefund.js` zeigt Fenster und ruhige Zeile.

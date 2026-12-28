@@ -1,5 +1,10 @@
 # Sitzungs-Log
 
+## 2026-12-26 — 0.1.37 begonnen (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Haftungssatz, Sprachmodell nie ungefragt (`embedderWennDa`), Mikrofon bei Stopp genau am Ende, Tresor-Hinweis nach dem Zurücklegen der Schlüsseldatei; je Probe und Gegenprobe. `smoke_tresorfund` läuft jetzt in der CI mit.
+**Nächstes:** Texte zu GoBD, DSGVO und EU nach Rückmeldung von HS-WPP; Bedeutungssuche mit der Bauregel; PR erst nach der Ausgabe von 0.1.36. **Offene Grenzen:** nichts am Gerät, Android-Teil nur im Quelltext geprüft (CI steht aus).
+
 ## 2026-12-26 — 0.1.36 begonnen: halbes Inhaltsverzeichnis im Tresorordner (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Tresor-Paket aus Workflow PDF Pro @ `1b9049d`, Anschluss für Android und Windows, Fenster und ruhige Zeile, Pflicht-Probe mit Gegenprobe, Emulator-Probe durch die ganze App.

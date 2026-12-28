@@ -22,6 +22,7 @@ import { proAusgaenge, proBestaetigung } from '../../core/proVerbund.js';
 import { belegeInsFach } from '../../core/tresorBelege.js';
 import { parseEml } from '../../domain/mailEml.js';
 import { icon } from '../icons.js';
+import { bedeutungGrund } from '../tresorFund.js';
 import { zeile as befundZeile, suchKnopf as befundSuchKnopf } from '../tresorBefund.js';
 
 let _host = null, _zustand = null, _faecher = [], _frage = '', _meldung = '', _teile = null, _laeuft = false;
@@ -195,8 +196,7 @@ function ersatzKarte(teile) {
 
 async function bedeutungsTreffer(frage) {
   if (getSettings().bedeutungssuche !== 'an' || !frage.trim()) return [];
-  let emb = window.__blpEmbedderStub || null;
-  if (!emb) { const m = await import('../../sbkim/embed.js'); emb = await m.loadEmbedder({}); }
+  const emb = await (await import('../../sbkim/embed.js')).embedderWennDa();
   const q = await emb.embedQuery(frage);
   const aus = [];
   for (const f of _faecher) for (const e of f.eintraege) {
@@ -434,7 +434,7 @@ function zeichnen(suchen = false) {
           const neu = tr.filter((x) => !schon.has(x.fach + '|' + x.eintrag.id));
           mount(bed, el('div', {}, [el('p', { class: 'muted small', text: t('tresor.bedeutungTreffer').replace('{n}', String(neu.length)) }),
             el('ul', { class: 'tresor-liste' }, neu.map((x) => eintragZeile(_faecher.find((f) => f.fach === x.fach), x.eintrag, '🧠 ' + (x.eintrag.auszug || ''))))]));
-        }).catch(() => mount(bed, el('p', { class: 'muted small', text: t('tresor.bedeutungFehlt') })));
+        }).catch((e) => mount(bed, el('p', { class: 'small', 'data-ohne-modell': e?.code || '', text: bedeutungGrund(e) })));
       }
     }
     // 1 · Neu im Tresorordner: was BookLedgerPro übernehmen kann und noch nicht übernommen hat.
