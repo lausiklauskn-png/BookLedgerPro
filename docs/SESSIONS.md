@@ -1,5 +1,18 @@
 # Sitzungs-Log
 
+## 2026-12-28 — Beträge ab 1.000 falsch gelesen (Bausitzung BLP, Auftrag HS-WPP)
+
+**Was getan:** Ein Leser für alle Beträge (`src/domain/betragLeser.js`), Gegenrechnung mit Hinweis, unsichere Beträge buchen nie von selbst, Karte „Beträge bitte prüfen“ für ältere Belege. Probe und Gegenprobe (19 Fälle).
+Die unabhängige Prüfung lehnte `44070bf` ab: Der neue Leser gab in einigen Lagen falsche Beträge als sicher aus (ganze Zahlen, Tag.Monat, Leerzeichen hinter einem Summenwort). Umgebaut nach „Im Zweifel unsicher“, dazu Vergleichsprobe gegen 0.1.36.
+**Stand:** in 0.1.37 (`claude/fassung-0.1.37`). Die falschen Werte der Positionsliste liefen nie in eine Buchung; der Buchungsvorschlag las andere Schreibweisen falsch („1 409,46“), solche Werte konnten als Entwurf übernommen werden. Dazu nach dem Ja der Leitung die Texte (`claude/texte-0.1.37`) und der KI-Richter in den eingebetteten Apps aus. **Nächstes:** unabhängige Prüfung und Ausgabe durch HS-WPP; danach Vorzeichen der Kontostände im Kontoauszug-Text und Basic auf 0.1.37.
+**Offene Grenzen:** nichts am Gerät; Belege ohne gemerkten Text und schon eingelesene Bankdateien sind nicht nachprüfbar; gepinnte Kopien (`apps/calculate`, Sortier-Kern) unverändert, an die Quelle zu melden.
+
+## 2026-12-26 — 0.1.37 begonnen (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Haftungssatz, Sprachmodell nie ungefragt (`embedderWennDa`), Mikrofon bei Stopp genau am Ende, Tresor-Hinweis nach dem Zurücklegen der Schlüsseldatei; je Probe und Gegenprobe. `smoke_tresorfund` läuft jetzt in der CI mit.
+Texte zu GoBD, Datenschutz und EU auf Belegbares zurückgenommen (Klaus' Ja 28.12., `docs/design/TEXTVORSCHLAG-2026-12-28.md`).
+**Nächstes:** Bedeutungssuche mit der Bauregel; Kartendaten. Seit 26.12. sparsam: nur eine Sitzung arbeitet. **Offene Grenzen:** nichts am Gerät, Android-Teil nur im Quelltext geprüft (CI steht aus).
+
 ## 2026-12-26 — 0.1.36 begonnen: halbes Inhaltsverzeichnis im Tresorordner (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Tresor-Paket aus Workflow PDF Pro @ `1b9049d`, Anschluss für Android und Windows, Fenster und ruhige Zeile, Pflicht-Probe mit Gegenprobe, Emulator-Probe durch die ganze App.

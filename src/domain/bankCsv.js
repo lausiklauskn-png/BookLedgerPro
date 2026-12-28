@@ -11,7 +11,7 @@
 // CSV-Dateien selten verlässlich; gelesen wird er nur, wenn eine Saldo-Spalte zugeordnet ist (dann
 // Anfang = Saldo vor der ältesten Zeile, Ende = Saldo nach der jüngsten).
 
-import { parseEuroToCents } from './money.js';
+import { dezimalZuCents } from './money.js';
 
 export const CSV_FASSUNG = 1;
 const TRENNER = [';', ',', '\t', '|'];
@@ -106,10 +106,14 @@ export function betragLesen(wert, dezimal = ',') {
   if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
   if (/-$/.test(s)) { neg = !neg; s = s.slice(0, -1); }        // „42,90-“ (manche Banken)
   if (/^[+-]/.test(s)) { if (s[0] === '-') neg = !neg; s = s.slice(1); }
-  if (dezimal === ',') s = s.replace(/[.']/g, '').replace(',', '.');
-  else s = s.replace(/[,']/g, '');
+  s = s.replace(/['’]/g, '');
+  // „1409.46“ oder „1.409.46“ in einer Komma-Datei (und umgekehrt): Vor genau zwei Schlussziffern steht das Komma, davor höchstens saubere Dreiergruppen.
+  const fremd = /^(\d{1,3}(?:[.,]\d{3})+|\d+)([.,])(\d{2})$/.exec(s);
+  if (fremd && (fremd[2] !== dezimal || fremd[1].includes(dezimal))) s = fremd[1].replace(/[.,]/g, '') + '.' + fremd[3];
+  else if (dezimal === ',') s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(/,/g, '');
   if (!/^\d+(\.\d+)?$/.test(s)) return null;
-  const cent = parseEuroToCents(s);
+  const cent = dezimalZuCents(s);
   if (!Number.isFinite(cent)) return null;
   return neg ? -cent : cent;
 }

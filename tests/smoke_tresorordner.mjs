@@ -231,6 +231,12 @@ await page.fill('[data-tresor-suche]', 'Frühstück');
 await page.press('[data-tresor-suche]', 'Enter');
 await page.waitForFunction(() => /nach Bedeutung/.test(document.querySelector('[data-tresor-bedeutung]')?.textContent || ''));
 ok('Bedeutungssuche: „Frühstück“ (0 Worttreffer) findet den Bäckerei-Beleg nach Bedeutung, nicht die Mail', await page.evaluate(() => { const t = document.querySelector('[data-tresor-treffer]'); const b = document.querySelector('[data-tresor-bedeutung]'); return /^0 Treffer/.test(t.textContent) && /^1 weitere/.test(b.textContent) && /Rechnung Bäckerei/.test(b.textContent) && !/Mietvertrag/.test(b.textContent); }));
+// Bedeutung an, Sprachmodell nicht auf dem Gerät: nie ungefragt laden, ein Satz sagt es (26.12.2026)
+const netz = []; await page.route(/cdn\.jsdelivr\.net|huggingface\.co/, (r) => { netz.push(r.request().url()); return r.abort(); });
+await page.evaluate(() => { window.__blpEmbedderStub = null; });
+await page.fill('[data-tresor-suche]', 'Frühstück'); await page.press('[data-tresor-suche]', 'Enter');
+await page.waitForFunction(() => document.querySelector('[data-ohne-modell]'), null, { timeout: 8000 }).catch(() => {});
+ok('Bedeutungssuche ohne Sprachmodell: lädt nichts aus dem Netz und sagt es', netz.length === 0 && await page.evaluate(() => { const p = document.querySelector('[data-ohne-modell]'); return !!p && p.dataset.ohneModell === 'MODELL_FEHLT' && /nicht auf dem Gerät/.test(p.textContent); }), JSON.stringify(netz));
 await page.evaluate(() => window.__probe.updateSettings({ bedeutungssuche: 'aus' }, { still: true }));
 await page.click('[data-tresor-fach="eingang-bookledgerpro"] [data-tresor-uebernehmen]');
 await page.waitForFunction(() => window.__probe.getRoute() === 'documents');

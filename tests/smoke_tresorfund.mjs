@@ -145,6 +145,13 @@ try {
   await page.evaluate(async () => { const { updateSettings } = await import('./src/state.js'); await updateSettings({ bedeutungssuche: 'aus' }, { still: true }); });
   await suche('Medikamente bezahlt');
   ok('ohne Bedeutungssuche keine Bedeutungs-Funde', !(await zeilen()).some((x) => /Apotheke/.test(x.name || '')));
+  console.log('— E. Bedeutung an, aber das Sprachmodell ist nicht auf dem Gerät —');
+  const netz = []; await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co/, (r) => { netz.push(r.request().url()); return r.abort(); });
+  await page.evaluate(async () => { const { updateSettings } = await import('./src/state.js'); await updateSettings({ bedeutungssuche: 'an' }, { still: true }); window.__blpEmbedderStub = null; });
+  await suche('Apotheke'); await page.waitForTimeout(300);
+  const satz = await page.evaluate(() => document.querySelector('[data-ue-ohne-bedeutung]')?.textContent || '');
+  ok('nichts wird aus dem Netz geladen, die Wort-Funde stehen da', netz.length === 0 && (await zeilen()).some((x) => /Apotheke/.test(x.name || '')), JSON.stringify(netz));
+  ok('ein Satz sagt, dass nicht nach Bedeutung gesucht wurde und wo man das Modell lädt', /nicht auf dem Gerät/.test(satz) && /Belege/.test(satz), satz);
   ok('keine Seitenfehler', fehler.length === 0, fehler.join(' | '));
   await ctx.close();
 } finally { await browser.close(); server.close(); }

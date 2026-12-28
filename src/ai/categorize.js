@@ -10,6 +10,7 @@
 // eines kleinen Betriebs (SKR03) und zählt Treffer, statt den ersten zu nehmen. Maßstab und Messung:
 // Datei-Organizer `docs/PRUEFSTAPEL-BLP-REGELN.md`.
 
+import { betraegeInZeile } from '../domain/betragLeser.js';
 import { KONTOART } from '../domain/accounts.js';
 
 /** Wortanfang: „miete“ trifft „Mietzins“ nicht, „versicherung“ trifft „Versicherungsschein“; nie mitten im Wort. */
@@ -82,8 +83,11 @@ function ustSatz(text) {
 }
 /** Größter Nettobetrag einer Zeile „Netto … 1.234,56“ in Cent (für die GWG-Grenze); null, wenn nicht genannt. */
 function nettoCent(text) {
-  const m = text.match(/netto[^\n\d]{0,80}(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})/i);
-  return m ? Number(m[1].replace(/\./g, '')) * 100 + Number(m[2]) : null;
+  for (const zeile of text.split(/\r?\n/)) for (const m of zeile.matchAll(/netto/gi)) {
+    const ab = m.index + m[0].length, f = betraegeInZeile(zeile).find((x) => x.start >= ab && x.cent != null && x.sicher && !x.ganzeEuro);
+    if (f && f.start - ab <= 80 && !/\d/.test(zeile.slice(ab, f.start))) return f.cent;
+  }
+  return null;
 }
 
 const aus = (konto, label, richtung, confidence, grund) => ({ konto, art: richtung === 'einnahme' ? KONTOART.ERTRAG : KONTOART.AUFWAND, label, richtung, confidence, grund });

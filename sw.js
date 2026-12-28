@@ -13,7 +13,7 @@
  *           statische Assets -> stale-while-revalidate (frisch beim nächsten Load).
  */
 
-const CACHE_VERSION = 'v334';
+const CACHE_VERSION = 'v335';
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter,
@@ -81,7 +81,6 @@ const CORE_ASSETS = [
   './assets/img/hero-lock.png',
   './assets/img/cover.webp',
   './assets/img/cover-640.webp',
-  './assets/img/iso-iec.jpg',
   './assets/img/empty-journal.png',
   './assets/img/empty-documents.png',
   './assets/img/empty-customers.png',
@@ -163,6 +162,9 @@ const CORE_ASSETS = [
   './src/domain/vorgang.js',
   './src/domain/mailEml.js',
   './src/domain/belegPositionen.js',
+  './src/domain/betragLeser.js',
+  './src/domain/betragPruefung.js',
+  './src/ui/betragDurchsicht.js',
   './src/domain/workflowPdfRundlauf.js',
   './src/domain/nachkalkulation-store.js',
   './src/domain/bilanz.js',

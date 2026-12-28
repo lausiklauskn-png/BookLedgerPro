@@ -12,7 +12,7 @@
 //
 // Reine Logik in src/domain/ueberall.js (node-geprüft), Browser-Probe tests/smoke_umbau11.mjs.
 
-import { tresorBedeutung, tresorFundZeigen } from '../tresorFund.js';
+import { tresorBedeutung, tresorFundZeigen, bedeutungGrund } from '../tresorFund.js';
 import { el, mount } from '../dom.js';
 import { t, tOpt } from '../i18n.js';
 import { getSettings, navigate } from '../../state.js';
@@ -22,7 +22,7 @@ import { listAuftraege, listKunden } from '../../domain/crm-store.js';
 import { suchFrage, frageTreffer, vorbereitet, ausschnitt, eintragText } from '../../domain/belegsuche.js';
 import { appsSuchen, gruppieren, netzZeilen, kiKandidaten } from '../../domain/ueberall.js';
 import { FAECHER, eintraegeSuchen } from '../../domain/tresorordner.js';
-import { netzFragen, mycelFensterOeffnen } from '../../sbkim/netz.js';
+import { netzFragen, netzAn, mycelFensterOeffnen } from '../../sbkim/netz.js';
 import { getAiConfig } from '../../ai/aiConfig.js';
 import { hybridMatch } from '../../sbkim/match.js';
 import { belegVorschau } from '../belegVorschau.js';
@@ -38,6 +38,9 @@ function quellenLesen() {
   return v;
 }
 function quellenMerken(q) { try { localStorage.setItem(MERK, JSON.stringify(q)); } catch { /* egal */ } }
+
+/** Ist das Netz aus, führt der Weg zum Schalter (Mycel-Seite), sonst ins Mycel-Fenster. */
+const mycelOeffnen = () => (netzAn() ? mycelFensterOeffnen() : navigate('network'));
 
 export async function mountSbkimSuche(host) {
   _kiHost = null;
@@ -55,15 +58,16 @@ function gemeinsamerKasten() {
   const U = typeof window !== 'undefined' ? window.ProUeberall : null;
   if (!U || !window.ProBedienung || typeof U.kasten !== 'function' || !(U.FASSUNG >= 2)) return false;
   const b = tresor();
+  const ohneBedeutung = el('p', { class: 'small', role: 'status', 'data-ue-ohne-bedeutung': '' });   // sonst sähe es aus, als gäbe es nach Bedeutung nichts
   const k = U.kasten({
     appName: 'BookLedgerPro', appLabel: t('ue.q.app') + ' · ' + t('ue.q.apps'),
     // Klaus 2026-11-09: auch „nach Bedeutung“ in den Fächern der anderen Pro-Apps, mit „in Meine Familienakte“ usw. je Zeile.
-    app: async (frage) => [...await suchenApp(frage), ...(await suchenApps(frage)).map((z) => ({ ...z, herkunft: 'app', gruppe: t('ue.herkunft.' + z.herkunft), quelle: z.herkunft })),
-      ...await tresorBedeutung(b, frage).catch(() => [])],
+    app: async (frage) => { ohneBedeutung.textContent = ''; return [...await suchenApp(frage), ...(await suchenApps(frage)).map((z) => ({ ...z, herkunft: 'app', gruppe: t('ue.herkunft.' + z.herkunft), quelle: z.herkunft })),
+      ...await tresorBedeutung(b, frage).catch((e) => { ohneBedeutung.textContent = bedeutungGrund(e); return []; })]; },
     tresor: b && typeof b.verzeichnis === 'function' ? () => ({ zustand: () => b.zustand(), fach: (fach) => b.verzeichnis(fach) }) : null,
     tresorOhne: ['bookledgerpro'],
     netz: () => window.SbkimRendezvous || null,
-    mycelOeffnen: () => mycelFensterOeffnen(),
+    mycelOeffnen: mycelOeffnen,
     // Tresor-Funde im gemeinsamen Format (fpt1) lassen sich nur zum Lesen öffnen (src/ui/tresorFund.js).
     kannOeffnen: (z) => (z.herkunft === 'app' && (z.quelle !== 'tresor' || z.oeffenbar)) || (z.herkunft === 'tresor' && (z.oeffenbar || z.typ === 'eingang-bookledgerpro')),
     oeffnen: (z) => ((z.herkunft === 'tresor' || z.quelle === 'tresor') && z.daten && b ? tresorFundZeigen(b, z.typ, z.daten)
@@ -73,7 +77,7 @@ function gemeinsamerKasten() {
   k.element.id = 'blpUeberall'; k.element.classList.add('card');
   if (k.eingabe) { k.eingabe.setAttribute('data-mikro', ''); k.eingabe.setAttribute('data-mikro-key', 'ueberall'); k.eingabe.setAttribute('data-ue-frage', ''); }
   _kiHost = el('div', { 'data-ue-ki-bereich': '' });
-  mount(_host, el('section', { class: 'view' }, [el('h1', { text: t('ue.titel') }), k.element, _kiHost]));
+  mount(_host, el('section', { class: 'view' }, [el('h1', { text: t('ue.titel') }), k.element, ohneBedeutung, _kiHost]));
   return true;
 }
 let _kiHost = null;
@@ -175,7 +179,7 @@ async function suchen() {
     if (q.netz) {
       zeichnen(t('ue.fragtNetz'));
       const n = await netzFragen(frage);
-      if (!n.ok) { _netzZu = n.reason !== 'nicht-geladen'; _netzInfo = _netzZu ? t('ue.netzZu') : t('ue.netzFehlt'); }
+      if (!n.ok) { _netzZu = n.reason !== 'nicht-geladen'; _netzInfo = n.reason === 'netz-aus' ? t('ue.netzAus') : _netzZu ? t('ue.netzZu') : t('ue.netzFehlt'); }
       else if (!n.knoten) _netzInfo = t('ue.netzLeer');
       else { const z = netzZeilen(n.antworten); _treffer.push(...z); _netzInfo = t('ue.netzAntworten').replace('{n}', String(n.knoten)).replace('{z}', String(z.length)); }
     }
@@ -260,7 +264,7 @@ function zeichnen(status) {
       ].filter(Boolean)),
       status ? el('p', { class: 'muted small', 'data-ue-status': '', role: 'status', text: status }) : null,
       _netzInfo ? el('p', { class: 'muted small', 'data-ue-netzinfo': '' }, [el('span', { text: _netzInfo + ' ' }),
-        _netzZu ? el('button', { class: 'btn btn-sm', type: 'button', text: t('ue.mycelOeffnen'), onClick: () => mycelFensterOeffnen() }) : null].filter(Boolean)) : null,
+        _netzZu ? el('button', { class: 'btn btn-sm', type: 'button', text: netzAn() ? t('ue.mycelOeffnen') : t('ue.netzEinschalten'), onClick: mycelOeffnen }) : null].filter(Boolean)) : null,
     ].filter(Boolean)),
     _frage.trim() && !_laeuft && _treffer.length === 0 && fertig ? el('p', { class: 'muted', 'data-ue-leer': '', text: t('ue.nichts') }) : null,
     _treffer.length ? el('div', { class: 'card' }, [

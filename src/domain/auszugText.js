@@ -201,6 +201,9 @@ function betragHinten(zeile, mitBuchstaben = false) {
   const m = fix.match(BETRAG_ENDE);
   if (m) {
     const cent = centAus(m[2]);
+    // „1 409,46“: der Punkt fehlt vielleicht. Nicht 409,46 nehmen, sondern beide Lesarten zur Saldo-Gegenrechnung geben.
+    const luecke = /(?<![\d.,\/-])([1-9]\d{0,2})[ \u00a0\u202f]$/.exec(fix.slice(0, m.index + m[0].length - m[0].replace(/^\s+/, '').length));
+    if (cent != null && luecke && /^\d{3}[,.]\d{2}$/.test(m[2]) && !m[1]) return { unleserlich: `${luecke[1]} ${m[2]}${m[3] ? ' ' + m[3] : ''}`, start: luecke.index };
     if (cent != null) {
       const start = m.index + (m[0].length - m[0].replace(/^\s+/, '').length);
       const res = { cent, vorne: m[1] || '', hinten: m[3] || '', start, ende: fix.length };
@@ -239,6 +242,8 @@ function lesarten(roh, mitKennzeichen) {
     return { r: /[S5$s]/.test(m[1].slice(-1)) ? 'ausgabe' : 'einnahme', ok: mitKennzeichen };
   };
   if (/[^\d.,'°SHsh$]/.test(s)) return out;      // Buchstaben dazwischen: keine Lesart, nur die Gegenrechnung
+  const l = /^(\d{1,3})\s(\d{3})[,.](\d{2})\s?([+\-SHsh])?$/.exec(roh.trim());
+  if (l) { const k = kenn(l[4] || ''); out.push({ cent: Number(l[2]) * 100 + Number(l[3]), r: k.r, kosten: 1 }); }   // die Zahl davor gehört zum Text
   const komma = s.search(/[,.](?=\d{2}[^,.]*$)/);
   if (komma > 0) {
     const ganz = s.slice(0, komma).replace(/[.']/g, '');

@@ -4,8 +4,8 @@
  * BookLedgerPro war bisher SBKIM-Knoten nur über Identität (Ed25519-Spore) +
  * Briefkasten (§11.6). Dieser Init hebt den Knoten auf den Live-Nostr-Kanal:
  * er lädt den Modul-Runtime (01 Storage / 02 Spore / 03 Embedding /
- * 04 Match / 05 Anastomose / 05b Nostr-Relais / 07 Apoptose) und beginnt
- * beim Öffnen selbsttätig am Relais `wss://relay.family-projekt.de` zu lauschen.
+ * 04 Match / 05 Anastomose / 05b Nostr-Relais / 07 Apoptose). Am Relais lauscht
+ * er seit 0.1.37 NUR, wenn das Netz eingeschaltet ist (ab Werk aus, siehe „Netz-Schalter“).
  *
  * EMPFANGSMODUS MIT ANTWORTRECHT: der Knoten lauscht auf eingehende
  * Handshakes und ANTWORTET nur — er initiiert NIE von sich aus (kein
@@ -50,6 +50,103 @@
     m.__blpRichterAus = true;
   }
   richterAus();
+
+  // ── Netz-Schalter (28.12.2026, 0.1.37): ab Werk AUS. Bis 0.1.36 verband sich die App beim Öffnen von selbst mit dem Relais. Aus heißt: keine
+  // Verbindung, auch nicht über das Mycel-Fenster oder den Briefkasten. Bestand: Wer ein eigenes Netz gespeichert hat, behält es an. Die Kanon-Dateien
+  // bleiben byte-gleich; das Tor sitzt vor publish/subscribe (Modul 05b, jede Sendung kommt dort vorbei) und vor den Netz-Funktionen von Modul 23.
+  var NETZ_SCHALTER = "blpr_netz";   // "an" | "aus"; fehlt = nie gewählt = aus
+  var NETZ_AUS_SATZ = "Das Netz ist aus. Einschalten: Netz → Mycel → „Netz verwenden“.";
+  var ANTWORT_SATZ = "Antworten aus deinen Belegen gibt es nur im eigenen Netz. Einschalten: Netz → Mycel → „Anderen antworten“.";
+  function ereignis(name, detail) { try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) {} }
+  function eigenesNetzGespeichert() {
+    try { var s = JSON.parse(window.localStorage.getItem("sbkim_netz_" + DB_SUFFIX) || "null"); return !!(s && typeof s.code === "string" && s.code); } catch (e) { return false; }
+  }
+  function netzAn() { try { return window.localStorage.getItem(NETZ_SCHALTER) === "an"; } catch (e) { return false; } }
+  function netzMerken(an) { try { window.localStorage.setItem(NETZ_SCHALTER, an ? "an" : "aus"); } catch (e) {} ereignis("blp-netz-schalter", { an: netzAn() }); }
+  try { if (window.localStorage.getItem(NETZ_SCHALTER) === null && eigenesNetzGespeichert()) window.localStorage.setItem(NETZ_SCHALTER, "an"); } catch (e) {}
+
+  // Was hinaus darf: ins eigene Netz nur der verschlüsselte Umschlag (wechselt das Netz mitten in einer Antwort, ginge sie sonst im Klartext
+  // hinaus), im Klartext nie eine Trefferliste. Damit gibt BookLedgerPro öffentlich nur die Beschreibung der App heraus.
+  function darfHinaus(body) {
+    var marken = ((body && body.tags) || []).filter(function (x) { return x && x[0] === "t"; }).map(function (x) { return String(x[1]); }), o = null;
+    try { o = JSON.parse(body.content); } catch (e) {}
+    if (marken.some(function (x) { return x.indexOf("sbkim-netz") === 0; })) return !!(o && o.v === 1 && typeof o.iv === "string" && typeof o.ct === "string" && Object.keys(o).length === 3);
+    return !(o && Array.isArray(o.results) && o.results.length);
+  }
+  function torRelais(rel) {
+    if (!rel || rel.__blpTor || typeof rel.publish !== "function") return rel;
+    var senden = rel.publish, hoeren = rel.subscribe;
+    rel.publish = function (body) {
+      if (!netzAn()) return Promise.reject(new Error(NETZ_AUS_SATZ));
+      if (!darfHinaus(body)) return Promise.reject(new Error("Nicht gesendet: Diese Antwort gehört nicht in dieses Netz."));
+      var weg = senden.apply(rel, arguments), zu = function () { if (!netzAn()) { try { rel.close(); } catch (e) {} } };   // inzwischen ausgeschaltet: nicht offen lassen
+      weg.then(zu, zu);
+      return weg;
+    };
+    rel.subscribe = function () { if (!netzAn()) throw new Error(NETZ_AUS_SATZ); return hoeren.apply(rel, arguments); };
+    rel.__blpTor = true;
+    return rel;
+  }
+  function torRaum(r) {
+    if (!r || r.__blpTor) return;
+    ["connectAndAnnounce", "announce", "discover", "askNode", "fetchAnswers", "handshakeCard", "repairAndReconnect"].forEach(function (name) {
+      var echt = r[name];
+      if (typeof echt === "function") r[name] = function () { return netzAn() ? echt.apply(r, arguments) : Promise.resolve({ ok: false, outcome: "netz-aus", reason: NETZ_AUS_SATZ, cards: [], answers: [] }); };
+    });
+    // Antworten schaltet nur src/sbkim/netz.js ein (sie meldet dafür ihren Bestand an). Der Knopf im Mycel-Fenster allein genügt nicht.
+    var antworten = r.enableAnswering;
+    if (typeof antworten === "function") r.enableAnswering = function () {
+      if (!netzAn()) return Promise.resolve({ ok: false, reason: NETZ_AUS_SATZ });
+      var m = r._meta || {};
+      return m.network === "eigen" && m.hasPrepareCorpus ? antworten.apply(r, arguments) : Promise.resolve({ ok: false, reason: ANTWORT_SATZ });
+    };
+    // Netzwechsel: erst hört das Antworten auf (netz.js lauscht auf das Ereignis), dann wird gewechselt.
+    var anwenden = r.applyNetwork, setzen = r.setNetwork, speichern = r.saveNetwork;
+    if (typeof setzen === "function") r.setNetwork = function () { ereignis("blp-netz-wechsel"); return setzen.apply(r, arguments); };
+    if (typeof anwenden === "function") r.applyNetwork = function (s) {
+      ereignis("blp-netz-wechsel");
+      // Eigenes Netz entfernt: nicht still im öffentlichen weiterlauschen.
+      if (s == null && (r._meta || {}).network !== "oeffentlich") netzSchalten(false);
+      return anwenden.apply(r, arguments).then(function (res) { if (res && res.ok && s != null) lauschen(); return res; });
+    };
+    // Ein eigenes Netz einzurichten heißt, es zu benutzen (Chefcode, Beitritts-Zettel, Link).
+    if (typeof speichern === "function") r.saveNetwork = function () { var res = speichern.apply(r, arguments); if (res && res.ok) netzMerken(true); return res; };
+    r.__blpTor = true;
+  }
+  function netzTor() {
+    torRaum(window.SbkimRendezvous);
+    if (window.SbkimNostrRelay) { torRelais(window.SbkimNostrRelay); return; }
+    var rel;   // Modul 05b kommt als ES-Modul, notfalls später: dann greift das Tor beim Setzen.
+    try { Object.defineProperty(window, "SbkimNostrRelay", { configurable: true, enumerable: true, get: function () { return rel; }, set: function (x) { rel = torRelais(x); } }); } catch (e) {}
+  }
+  netzTor();
+  function lauschen() {
+    if (!netzAn() || !window.SbkimNostrRelay || !window.SbkimAnastomose || typeof SbkimAnastomose.listenNostr !== "function") return Promise.resolve(false);
+    return SbkimAnastomose.listenNostr().then(function () {
+      console.info("[BLP-SBKIM] Netz an: lauscht (Empfangsmodus mit Antwortrecht).");
+      ereignis("sbkim:nostr-listening", { active: true });   // VERKEHR-Lampe im Widget
+      return true;
+    }).catch(function (e) { console.warn("[BLP-SBKIM] Lauschen übersprungen:", e); return false; });
+  }
+  function netzSchalten(an) {
+    if (an) {
+      netzMerken(true);
+      return lauschen().then(function (l) {
+        var r = window.SbkimRendezvous, s = window.SbkimSpore;
+        if (!r || !r._meta || r._meta.network !== "eigen" || !s || typeof s.getOwnSpore !== "function") return { ok: l };
+        // Im eigenen Netz gleich anmelden, wie beim Öffnen. Ohne Kennung nicht: die legt erst „Verbinden …“ nach Rückfrage an.
+        return s.getOwnSpore().then(function (own) { return own && own.id ? r.connectAndAnnounce({}) : { ok: l }; }).catch(function () { return { ok: l }; });
+      });
+    }
+    ereignis("blp-netz-wechsel");
+    try { if (window.SbkimRendezvous) SbkimRendezvous.disableAnswering(); } catch (e) {}
+    try { if (window.SbkimAnastomose) SbkimAnastomose.stopListenNostr(); } catch (e) {}
+    try { if (window.SbkimNostrRelay) SbkimNostrRelay.close(); } catch (e) {}
+    netzMerken(false);
+    ereignis("sbkim:nostr-listening", { active: false });
+    return Promise.resolve({ ok: true });
+  }
+  window.BLP_NETZ = { an: netzAn, schalten: netzSchalten, satz: NETZ_AUS_SATZ };
 
   // Wartet kurz, bis das deferred type=module 05b window.SbkimNostrRelay
   // gesetzt hat (Module laufen nach klassischen Skripten). Fail-soft.
@@ -142,19 +239,7 @@
         }
 
         await waitForRelay();
-        if (window.SbkimAnastomose &&
-            typeof SbkimAnastomose.listenNostr === "function" &&
-            window.SbkimNostrRelay) {
-          try {
-            SbkimAnastomose.listenNostr()
-              .then(function () {
-                console.info("[BLP-SBKIM] Auto-Lauschen aktiv (Empfangsmodus mit Antwortrecht).");
-                // Sichtbar im Widget: VERKEHR-Lampe ruhig grün (= lauscht).
-                try { window.dispatchEvent(new CustomEvent("sbkim:nostr-listening", { detail: { active: true } })); } catch (e) {}
-              })
-              .catch(function (e) { console.warn("[BLP-SBKIM] Auto-Lauschen übersprungen:", e); });
-          } catch (e) { console.warn("[BLP-SBKIM] Auto-Lauschen übersprungen:", e); }
-        }
+        lauschen();   // nur bei eingeschaltetem Netz
       } catch (e) {
         console.warn("[BLP-SBKIM] Andock-Init übersprungen (braucht Browser):", e);
       }
@@ -321,6 +406,7 @@
   }
   function mountRendezvous() {
     richterAus();
+    netzTor();
     if (!window.SbkimRendezvousUI) return;
     // Anzeige-Name = Basis-Name + optionaler Gerätename. NUR an die Anzeige/den
     // Announce geben — NIE an generateOwnSpore (rdvCreateIdentity nutzt weiter

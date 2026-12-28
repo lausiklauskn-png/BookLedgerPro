@@ -261,6 +261,7 @@ function anbringen(feld) {
     // „Auf dem Gerät“ (Whisper, Nachtsitzung 01.12.2026): rechnet im Gerät, nichts geht hinaus — erlaubt auch bei EU-Politik „bindend“.
     // Ist Google gewählt, gibt geraetErkenner null zurück und es geht wie bisher weiter. Fehlt die Stufe, hört niemand zu (KeinModell): nur ein Satz
     // mit „Nachsehen“ und „Diesmal Google“ (gilt für genau diese eine Aufnahme, die Wahl bleibt).
+    if (!start && !aktiv && !aufnahme) return;   // Tipp auf Stopp, und die Aufnahme endete eben von selbst: nichts Neues anfangen, sonst hörte hier Google zu
     let geraet = null; const mitGoogle = diesmal; diesmal = false;
     if (start && !mitGoogle) { try { geraet = await geraetErkenner(code, status); } catch (f) { if (!start.aus) { if (f && f.name === 'KeinModell') keinModell(f.grund, engine === 'browser'); else status.textContent = t('speech.micDenied'); } return; } }
     if (start && start.aus) return;   // inzwischen abgebrochen: das Mikrofon geht nicht mehr auf

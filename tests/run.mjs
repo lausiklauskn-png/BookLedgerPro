@@ -7363,8 +7363,7 @@ await section('Mail an BookLedgerPro teilen (.eml): MIME lesen, Ablage, Anhänge
 });
 
 await section('Positionen aus dem Belegtext (Steuer-Plan S1, Klaus 2026-10-26)', async () => {
-  const { belegPositionen, centsVon } = await import('../src/domain/belegPositionen.js');
-  ok('centsVon: 1.234,56 · 12,90 · 12.90 · -5,00', centsVon('1.234,56') === 123456 && centsVon('12,90') === 1290 && centsVon('12.90') === 1290 && centsVon('-5,00') === -500 && centsVon('x') === null);
+  const { belegPositionen } = await import('../src/domain/belegPositionen.js');
   const bon = 'REWE Markt\nKaffee Crema 500g        4,99 A\n3 x Milch 1,5%  1,09   3,27 B\nDruckerpapier A4 500 Bl.   6,49 A\nSumme EUR  14,75\nBar 20,00\nRückgeld 5,25\nMwSt A 19% 1,83\nDatum 12.10.2026';
   const b = belegPositionen(bon);
   ok('Kassenbon: drei Positionen, Menge 3 × 1,09 erkannt, Kennzeichen A/B, Bar/Rückgeld/MwSt/Datum keine Positionen', b.positionen.length === 3 && b.positionen[1].menge === 3 && b.positionen[1].einzelpreisCent === 109 && b.positionen[1].betragCent === 327 && b.positionen[0].kz === 'A' && b.positionen[1].kz === 'B', JSON.stringify(b.positionen));
@@ -7381,6 +7380,110 @@ await section('Positionen aus dem Belegtext (Steuer-Plan S1, Klaus 2026-10-26)',
   ok('englische Rechnung: eine Position, Subtotal = netto, Total = Summe, VAT/Amount paid keine Positionen → stimmt', en.positionen.length === 1 && en.positionen[0].betragCent === 1015 && /^Claude Pro/.test(en.positionen[0].beschreibung) && !/€$/.test(en.positionen[0].beschreibung) && en.nettoCent === 1015 && en.erkannteSummeCent === 1208 && en.stimmt === true, JSON.stringify(en));
   ok('… „Taxi" bleibt eine Position (Tax nur als ganzes Wort)', belegPositionen('Taxi Flughafen 23,50\nGesamt 23,50').positionen.length === 1);
   ok('USt-Satz hinter dem Betrag („19 %") wird gelesen', belegPositionen('Beratung 100,00 € 19 %').positionen[0].ustSatz === 19);
+});
+
+await section('Beträge lesen: Einheit vor dem Betrag, wiederholte Beträge (Nachprüfung 28.12.2026)', async () => {
+  const { extractFromText } = await import('../src/ai/extract.js'), { belegPositionen } = await import('../src/domain/belegPositionen.js'), { betragBefund } = await import('../src/domain/betragPruefung.js');
+  const FLAECHE = 'Fläche gesamt 80 qm 640,00\nNebenkosten 60,00\nMüll 60,00';
+  const gut = [['Tisch 1 x 24,16 24,16\nNetto 24,16\nzzgl. 19% USt 4,59\nGesamt 1 Stk 28,75', 2875], ['Heizöl 1.500 Liter 1.425,00\nLieferung 20,00\nTankreinigung 20,00', 142500], ['Stuhl 83,33\nStuhl 83,33\nStuhl 83,33\nGesamt 3 Stk 249,99', 24999],
+    [FLAECHE, 64000], ['Montage 20,00\nFahrt 20,00\nGesamt 100 km 40,00', 4000], ['Gesamt 3 Stk 249,99', 24999], ['Reinigung 2 Stück 30,00', 3000], ['Paket 2 kg 7,49', 749]];
+  const f1 = gut.filter(([x, soll]) => { const r = extractFromText(x); return r.betragBrutto !== soll || r.betragHinweis; });
+  ok('Menge mit Einheit vor dem Betrag („3 Stk 249,99“): der Betrag bleibt, wie 0.1.36 ihn las', !f1.length, JSON.stringify(f1));
+  const p = belegPositionen('Lampe 1 Stk 99,99\nPaket 2 kg 7,49\nReinigung 2 Stück 30,00').positionen.map((x) => [x.betragCent, x.hinweis || '']);
+  ok('Positionen mit Einheit verschwinden nicht', JSON.stringify(p) === '[[9999,""],[749,""],[3000,""]]', JSON.stringify(p));
+  const unsicher = ['Preis je kg 12,50', 'Bananen kg 1,99', 'Verbrauch 2026 qm 45,10'].map((x) => extractFromText(x));
+  ok('Einheit ohne eigene Zahl davor: nicht verworfen, aber mit Zweifel; Strom („kWh 2.350,50“) ist eine Menge und nie stumm leer', unsicher.map((r) => r.betragBrutto).join() === '1250,199,4510' && unsicher.every((r) => r.betragHinweis)
+    && ((r) => r.betragBrutto === null && /2\.350,50/.test(r.betragHinweis))(extractFromText('Verbrauch kWh 2.350,50')), JSON.stringify(unsicher.map((r) => [r.betragBrutto, r.betragHinweis])));
+  // Weicht der Leser von 0.1.36 ab, ist nichts sicher: auch nicht, wenn der gewählte Betrag mehrmals dasteht oder Netto + Steuer ihn ergeben
+  const oft = ['Gesamtgewicht 12,50 kg\nGesamt 8,00\nBar 8,00\nZahlung 8,00', 'Gesamtgewicht 812,50 kg\nNetto 100,00\nMwSt 19 % 19,00\nGesamt 119,00'].map((x) => extractFromText(x));
+  ok('Weicht 0.1.36 ab, ist nichts sicher, auch nicht bei wiederholten Beträgen oder passender Steuer', oft[0].betragBrutto === 800 && oft[1].betragBrutto === 11900 && oft.every((r) => /steht auch/.test(r.betragHinweis || '')), JSON.stringify(oft.map((r) => [r.betragBrutto, r.betragHinweis])));
+  const buchung = (c) => ({ id: 'b', belegRef: 'x', status: 'festgeschrieben', zeilen: [{ seite: 'S', betrag: c }, { seite: 'H', betrag: c }] });
+  ok('Die Durchsicht meldet dazu keine richtige Buchung', gut.every(([x, soll]) => betragBefund({ id: 'x' }, x, { buchungen: [buchung(soll)] }) === null));
+});
+
+await section('Beträge lesen: ein Leser für alle Stellen (HS-WPP 28.12.2026, „1409,46“ wurde 409,46)', async () => {
+  const L = await import('../src/domain/betragLeser.js'), { extractFromText } = await import('../src/ai/extract.js'), { belegPositionen } = await import('../src/domain/belegPositionen.js');
+  const { parseEuroToCents } = await import('../src/domain/money.js'), { betragLesen } = await import('../src/domain/bankCsv.js'), { satzZuFeldern } = await import('../src/domain/tagesabschluss.js'), { belegVorschlag, belegUnsicher } = await import('../src/domain/stapel.js');
+  const { buildVorschlag } = await import('../src/ai/suggest.js');
+  const FORMEN = ['1.409,46', '1409,46', '1 409,46', '1\u00a0409,46', '1\u202f409,46', '1\u2009409,46', '1,409,46', '1.409.46', '1. 409,46', '1409 ,46', '1,409.46', "1'409,46", '1409.46'];
+  const beleg = (f) => `Muster GmbH\nRechnung\nLaptop ${f}\nGesamtbetrag ${f} EUR`;
+  const falsch = (lies, soll = 140946) => FORMEN.filter((f) => lies(f) !== soll).join(' | ');
+  const alle = (name, lies) => { const x = falsch(lies); ok(`${name}: alle ${FORMEN.length} Schreibweisen von 1.409,46`, !x, x); };
+  alle('Buchungsvorschlag', (f) => extractFromText(beleg(f)).betragBrutto);
+  alle('Stapel prüfen', (f) => belegVorschlag(beleg(f), {}).betragCent);
+  alle('Position', (f) => belegPositionen(beleg(f)).positionen[0]?.betragCent);
+  alle('Position mit Artikelnummer davor', (f) => belegPositionen(`Laptop 4711 ${f}`).positionen[0]?.betragCent);
+  alle('Summenzeile der Positionen', (f) => belegPositionen(beleg(f)).erkannteSummeCent);
+  alle('Bank-CSV', (f) => betragLesen(f));
+  const kasse = FORMEN.map((f) => satzZuFeldern(`Bestand ${f} Euro`));
+  ok('Kasse: 1.409,46 oder „unklar“, nie eine abgeschnittene Zahl', kasse.every((k) => k.endCent === 140946 || (k.endCent == null && k.unklar.length > 0)), JSON.stringify(kasse.map((k) => k.endCent)));
+  ok('-1409,46 und 12345,60', belegPositionen('Rabatt -1409,46').positionen[0].betragCent === -140946 && betragLesen('-1409,46') === -140946 && parseEuroToCents('-1409,46') === -140946 && extractFromText(beleg('12345,60')).betragBrutto === 1234560 && belegPositionen(beleg('12345,60')).positionen[0].betragCent === 1234560);
+  ok('Kleine Beträge, Artikelnummer, Positionsnummer und Datum bleiben, wie sie sind', belegPositionen('Maus 409,46').positionen[0].betragCent === 40946 && belegPositionen('Laptop 4711 409,46').positionen[0].betragCent === 40946 && L.betraegeInZeile('Pos. 1 409,46 Kabel')[0].cent === 40946 && L.betraegeInZeile('am 12.10.2026 um 12:30').every((f) => f.punkt || f.cent == null) && extractFromText('Rechnung 12.10.2026\nGesamt 100,00').betragBrutto === 10000);
+  // Eingabe von Hand
+  ok('Eingabe: „1.409“ sind 1409 €, „12.50“ sind 12,50 €, „1,409.46“ englisch, Unsinn wird abgewiesen', parseEuroToCents('1.409') === 140900 && parseEuroToCents('12.50') === 1250 && parseEuroToCents('1,409.46') === 140946 && parseEuroToCents('1 409,46') === 140946 && Number.isNaN(parseEuroToCents('1,409,46')) && Number.isNaN(parseEuroToCents('abc')));
+  // Fehlt das Komma: nicht raten
+  const ohne = extractFromText('Laptop\nGesamtbetrag 140946 €'), v = buildVorschlag(ohne, { konto: '4980', confidence: 0.5 }, {});
+  ok('Komma fehlt: kein Betrag, aber ein Hinweis', ohne.betragBrutto === null && /ohne Komma, vielleicht 1\.409,46/.test(ohne.betragHinweis) && !v.ok && /ohne Komma/.test(v.fehler) && belegPositionen('Laptop\nGesamtbetrag 140946 €').hinweise.length === 1);
+  ok('… auch nicht auf den kleineren Betrag daneben ausweichen', extractFromText('Versand 9,90\nGesamtbetrag 140946 €').betragBrutto === null);
+  ok('… mit Netto und Steuer daneben ist er belegt', extractFromText('Netto 1.184,42\nMwSt 19 % 225,04\nGesamt 140946 €').betragBrutto === 140946);
+  // „2 409,46“ kann Menge mal Preis sein
+  const menge = belegPositionen('Regal 2 409,46 818,92\nGesamt 818,92').positionen[0];
+  ok('„2 409,46  818,92“ sind 2 × 409,46', menge.menge === 2 && menge.einzelpreisCent === 40946 && menge.betragCent === 81892 && !menge.hinweis);
+  const offen = belegPositionen('Regal 2 409,46').positionen[0];
+  ok('ohne Beleg dafür steht der Zweifel dabei', offen.betragCent === 240946 && /kann 2\.409,46 oder 2 × 409,46 sein/.test(offen.hinweis) && /oder 2 ×/.test(extractFromText('Regal 2 409,46').betragHinweis));
+  const s1 = belegPositionen('Laptop 1 409,46\nMaus 10,00\nGesamt 1.419,46'), s2 = belegPositionen('Regal 2 409,46\nMaus 10,00\nGesamt 419,46');
+  ok('die Summe entscheidet, wenn genau eine Lesart aufgeht', s1.positionen[0].betragCent === 140946 && s1.stimmt && !s1.positionen[0].hinweis && s2.positionen[0].betragCent === 40946 && s2.stimmt);
+  // Gegenrechnung
+  ok('Menge × Einzelpreis geht nicht auf: gekennzeichnet, nicht geändert', (() => { const p = belegPositionen('Kabel 3 x 10,00 35,00').positionen[0]; return p.betragCent === 3500 && /3 × 10,00 ergibt 30,00/.test(p.hinweis); })());
+  const steuer = 'Netto 1.184,42\nMwSt 19 % 225,04\nGesamt 409,46', x = extractFromText(steuer);
+  ok('Netto + Steuer passt nicht zum Brutto: gekennzeichnet, nicht geändert', x.betragBrutto === 40946 && /ergeben 1\.409,46/.test(x.betragHinweis) && belegPositionen(steuer).hinweise.some((h) => /ergeben 1\.409,46, nicht 409,46/.test(h)) && !extractFromText('Netto 100,00\nMwSt 19 % 19,00\nVersand 5,00\nGesamt 124,00').betragHinweis);
+  const idx = { 4980: { nummer: '4980', typ: 'aufwand' }, 1200: { nummer: '1200', typ: 'aktiv' } }, uv = buildVorschlag({ ...x, datum: '2026-01-02', vendor: 'Muster' }, { konto: '4980', confidence: 0.5 }, idx);
+  ok('Vorschlag trägt den Zweifel als ersten Hinweis und die Marke; Stapel-Karte gilt als unsicher', uv.ok && uv.vorschlag.betragUnsicher === true && /^Betrag bitte prüfen/.test(uv.vorschlag.warnungen[0]) && belegUnsicher({ datum: '2026-01-02', betragCent: 1, lieferant: 'x', betragHinweis: 'y' }, true));
+  const d = _readSpore(new URL('../src/ui/views/documents.js', import.meta.url), 'utf8');
+  ok('Ein unsicherer Betrag legt nie von selbst einen Entwurf an', /autonomy === 'suggest' \|\| vorschlag\.betragUnsicher/.test(d));
+});
+
+await section('Beträge: im Zweifel unsicher (unabhängige Prüfung von 44070bf, 28.12.2026)', async () => {
+  const { extractFromText } = await import('../src/ai/extract.js'), { belegPositionen } = await import('../src/domain/belegPositionen.js'), { parseEuroToCents } = await import('../src/domain/money.js'), { betragLesen } = await import('../src/domain/bankCsv.js');
+  const lies = (t) => { const x = extractFromText(t); return x.betragHinweis ? 'unsicher' : x.betragBrutto; }, pruef = (name, faelle) => { const x = faelle.filter(([t, soll]) => ![].concat(soll).includes(lies(t))).map(([t]) => JSON.stringify(t) + ' → ' + lies(t)); ok(name, !x.length, x.join(' | ')); };
+  pruef('ganze Zahl mit Tausenderpunkt hinter einem Summenwort verdrängt keinen Betrag', [['Gesamtverbrauch kWh 2.350\nGesamtbetrag 688,50 €', 68850], ['Zählerstand gesamt 45.321\nRechnungsbetrag 88,50 EUR', 8850], ['Gesamtgewicht 1.250\nGesamt 88,50', 8850], ['Gesamtbetrag 119,00 Kd-Nr. 12.345', 11900], ['Rechnungsbetrag 119,00 € Vertragskonto 200.123.456', 11900], ['Gesamtverbrauch kWh 2.350,50\nGesamtbetrag 688,50 €', [68850, 'unsicher']]]);
+  pruef('Tag.Monat und Zahl mit Einheit sind kein Betrag', [['Rechnungsbetrag zahlbar bis 28.12.\nReinigung 19,46', 1946], ['Zu zahlen bis 28.12. 19,46', 1946], ['Zu zahlen bis 15.01. ohne Abzug\nMaler 409,46', 40946], ['Gesamt 12.50 kg\nBetrag 8,50', 850], ['Gesamt 12,50 kg\nBetrag 8,50', [850, 'unsicher']], ['Gesamt 12.50', 'unsicher']]);
+  pruef('„n 409,46“ hinter einem Summenwort: nur mit Beleg dafür sicher', [['Lampe 409,46\nGesamt 1 409,46\nEC-Karte 409,46', 40946], ['Lampe 204,73\nLampe 204,73\nGesamt 2 409,46', 40946], ['Zu zahlen bis 15. 409,46', 40946], ['fällig 28/12/26 409,46', 40946], ['Laptop\nGesamt 1 409,46', 'unsicher'], ['Laptop 1.400,00\nKabel 9,46\nGesamt 1 409,46', 140946], ['Laptop\nGesamt 8 82,79', 'unsicher'], ['Gesamt........8 82,79', 'unsicher'], ['Gesamt 15 000,00', 1500000], ['Kabel 378,11 €\nLaptop 6 x 2 500,00 15 000,00 €\nGesamt EUR 15 378,11', 1537811]]);
+  pruef('abgeschnittene und verlesene Zahlen sind nie sicher', [['Gesamt 1.4O9,46', 'unsicher'], ['Gesamt 14 09,46', 'unsicher'], ['Gesamt 1..409,46', 'unsicher'], ['Gesamt 1·409,46', 'unsicher'], ['Gesamt 4.492,O5', 'unsicher']]);
+  ok('„1409 €“: beide Möglichkeiten, die wahrscheinliche zuerst', /vielleicht 1\.409,00 oder 14,09/.test(extractFromText('Rechnungsbetrag 1409 €').betragHinweis));
+  ok('steht ein anderer Betrag klar da, den 0.1.36 las, ist keiner von beiden sicher', /steht auch 9,90/.test(extractFromText('Versand 9,90\nGesamtbetrag 1.409 €').betragHinweis));
+  const p = (t) => { const x = belegPositionen(t).positionen[0]; return x.betragCent + (x.hinweis ? '?' : ''); };
+  ok('Vorzeichen bei Positionen: klebendes Minus zählt, ein Strich mit Leerraum ist nur ein Zweifel', p('Storno 1 -49,00') === '-4900' && p('Leergut 2 x 0,25 -0,50') === '-50' && p('Rabatt 100,00 -10,00') === '-1000' && p('Rabatt 10,00-') === '-1000' && p('Lampe LED – 10,00') === '1000?' && p('Lampe LED - 10,00') === '1000?' && p('Schrauben M8 182,61') === '18261');
+  const rabatt = belegPositionen('Laptop 1 409,46\nRabatt -10,00\nGesamt 1.399,46');
+  ok('mit einem Abzug dazwischen entscheidet die Summe samt Vorzeichen', rabatt.positionen[0].betragCent === 140946 && !rabatt.positionen[0].hinweis && rabatt.stimmt === true, JSON.stringify(rabatt.positionen));
+  ok('Eingabe „0.500“ sind 0,50; CSV mit mehreren Dezimalzeichen wird abgewiesen statt geraten', parseEuroToCents('0.500') === 50 && parseEuroToCents('1.409') === 140900 && betragLesen('1.234.567', '.') === null && betragLesen('1,234,567', ',') === null && betragLesen('1.409.46', ',') === 140946);
+  const { spawnSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url'), v = spawnSync(process.execPath, [fileURLToPath(new URL('./vergleich_betrag.mjs', import.meta.url)), '4000', '1'], { encoding: 'utf8', timeout: 60000 });
+  ok('Vergleich mit 0.1.36 an 4000 erfundenen Belegen: kein richtiger Betrag wird zu einem anderen sicheren', v.status === 0, (v.stdout || v.stderr || '').slice(0, 600));
+  const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
+  ok('die Durchsicht rät nicht zum Storno, sondern zum Vergleich mit dem Original', !/'betrag\.fest': '[^']*[Ss]torno/.test(i18) && /'betrag\.satz': '[^']*mit dem Original vergleichen/.test(i18) && /'betrag\.festWie': 'Stimmt die Buchung, ist nichts zu tun/.test(i18));
+});
+
+await section('Früher falsch gelesene Beträge finden (nur zur Durchsicht)', async () => {
+  const { altBrutto } = await import('../src/domain/betragLeser.js'), { betragBefund, buchungsBetrag } = await import('../src/domain/betragPruefung.js'), { belegPositionen } = await import('../src/domain/belegPositionen.js');
+  ok('altBrutto liest wie bis 0.1.36', altBrutto('Gesamt 1 409,46').cent === 40946 && altBrutto('Gesamt 1409,46').cent === 140946 && altBrutto('Gesamt 1,409,46').cent === 946 && altBrutto('nichts') === null);
+  const text = 'Muster GmbH\nRechnungsnummer: RE-2026-77\nDatum 02.03.2026\nLaptop 1 409,46\nGesamtbetrag 1 409,46 EUR';
+  const buchung = (betrag, mehr = {}) => ({ id: 'b1', belegRef: 'x', status: 'entwurf', datum: '2026-03-02', zeilen: [{ konto: '4980', seite: 'S', betrag: betrag - 100 }, { konto: '1576', seite: 'S', betrag: 100 }, { konto: '1200', seite: 'H', betrag }], ...mehr });
+  ok('buchungsBetrag = Summe der Soll-Seite', buchungsBetrag(buchung(40946)) === 40946);
+  const vorher = [buchung(40946), buchung(40946, { id: 'b2', status: 'festgeschrieben' })], kopie = JSON.stringify(vorher), f = betragBefund({ id: 'x' }, text, { buchungen: vorher });
+  ok('Buchung mit dem alten falschen Betrag wird gefunden, Entwurf und festgeschrieben getrennt', f && f.alt === 40946 && f.neu === 140946 && f.buchungen.length === 2 && f.buchungen[0].entwurf && !f.buchungen[1].entwurf);
+  ok('… und nicht verändert', JSON.stringify(vorher) === kopie);
+  ok('richtig gebucht, von Hand berichtigt, storniert oder fremder Beleg: nichts', !betragBefund({ id: 'x' }, text, { buchungen: [buchung(140946), buchung(50000), buchung(40946, { storniertDurch: 's' }), buchung(40946, { stornoVon: 's' }), buchung(40946, { belegRef: 'y' })] }));
+  ok('Beleg, den auch 0.1.36 richtig las: nichts', !betragBefund({ id: 'x' }, 'Gesamt 409,46', { buchungen: [buchung(40946)] }) && !betragBefund({ id: 'x' }, '', { buchungen: [buchung(40946)] }));
+  const er = { id: 'e1', kreditor: 'Muster GmbH', rechnungsnr: 'RE-2026-77', datum: '2026-03-02', bruttoCent: 40945 };
+  ok('Verbindlichkeit über Rechnungsnummer (ein Cent Spiel), andere Nummer nicht', betragBefund({ id: 'x' }, text, { verbindlichkeiten: [er] })?.verbindlichkeiten.length === 1 && !betragBefund({ id: 'x' }, text, { verbindlichkeiten: [{ ...er, rechnungsnr: 'RE-1' }] }) && !betragBefund({ id: 'x' }, text.replace(/Rechnungsnummer.*\n/, ''), { verbindlichkeiten: [er] }) && !betragBefund({ id: 'x' }, text, { verbindlichkeiten: [{ ...er, storniert: true }] }));
+  // gespeichert wie bis 0.1.36: ohne Fassung des Lesers, „Laptop 1409,46“ als 409,46
+  const t2 = 'Laptop 1409,46\nMaus 20,00\nGesamt 1429,46', alt = { positionen: [{ zeile: 1, beschreibung: 'Laptop 1', menge: 1, einzelpreisCent: null, betragCent: 40946 }, { zeile: 2, beschreibung: 'Maus', menge: 1, einzelpreisCent: null, betragCent: 2000 }], summeCent: 42946, erkannteSummeCent: 42946, stimmt: true };
+  const p = betragBefund({ id: 'x' }, t2, { positionen: alt }), { leser, ...ohneLeser } = belegPositionen('Maus 20,00\nGesamt 20,00');
+  ok('gespeicherte Positionen weichen ab: Befund mit alter und neuer Summe', p && p.positionen.alt === 42946 && p.positionen.neu === 142946 && !p.buchungen.length);
+  ok('gleiche Zahlen oder schon mit dem neuen Leser gelesen: nichts', leser === 2 && !betragBefund({ id: 'x' }, 'Maus 20,00\nGesamt 20,00', { positionen: ohneLeser }) && !betragBefund({ id: 'x' }, t2, { positionen: { ...alt, leser: 2 } }));
+  const u = _readSpore(new URL('../src/ui/betragDurchsicht.js', import.meta.url), 'utf8'), i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8'), sw = _readSpore(new URL('../sw.js', import.meta.url), 'utf8');
+  ok('Die Karte schreibt keine Buchung und keine Verbindlichkeit', !/saveEntwurf|festschreiben|storno\(|deleteEntwurf|saveEingangsrechnung|zahlungHinzufuegen/.test(u));
+  ok('i18n DE/EN vollständig, Dateien in der Schale', [...new Set([...u.matchAll(/'(betrag\.[a-zA-Z]+)'/g)].map((m) => m[1]))].every((k) => i18.split(`'${k}':`).length === 3) && ['src/domain/betragLeser.js', 'src/domain/betragPruefung.js', 'src/ui/betragDurchsicht.js'].every((d) => sw.includes(`'./${d}'`)));
 });
 
 await section('Rundlauf R3 — Stand zurück an WorkFloh (Klaus 2026-10-26)', async () => {
@@ -7700,7 +7803,7 @@ await section('Pro-Umbau 14 A2 (Klaus 2026-10-31): Netz liest den ganzen Brief, 
   ok('Neubau bei Beleg-Änderung: Ereignis aus documents.js, entprellt, setLocalCorpus ohne Aus/An, Vektoren wiederverwendet',
     /BELEGE_GEAENDERT = 'blp-belege-geaendert'/.test(doc) && (doc.match(/geaendert\((rec\.id|id|belegId)\)/g) || []).length >= 4
     && /addEventListener\(BELEGE_GEAENDERT, _beiAenderung\)/.test(nz) && /setTimeout\(\(\) => \{ korpusNeuBauen\(\); \}, KORPUS_NEU_MS\)/.test(nz)
-    && /m\.setLocalCorpus\(korpus\)/.test(nz) && /_vecCache\.get\(e\.text\)/.test(nz));
+    && /_filter\.setLocalCorpus\(korpus\)/.test(nz) && !/SbkimMatch[^\n]*setLocalCorpus|m\.setLocalCorpus/.test(nz) && /_vecCache\.get\(e\.text\)/.test(nz));
 });
 
 await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigenen Netz, gemeinsamer Kasten Überall suchen', async () => {
@@ -7723,22 +7826,29 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
   ok('Antwort-Filter ohne Prüfung (eigen fehlt): gar keine Antwort', (await U.antwortFilter(echt, { texte }).queryLocal('Heizung')).length === 0);
   const nz = _readSpore(new URL('../src/sbkim/netz.js', import.meta.url), 'utf8');
   ok('Netz-Korpus mit Float32Array (Modul 04 validateCorpus; 0.1.6 gab Listen, jede Antwort blieb still leer)', /v = roh instanceof Float32Array \? roh : Float32Array\.from\(roh\)/.test(nz) && /passageVec: v \}/.test(nz));
-  ok('antwortenAn mit texte nur im eigenen Netz, Filter wird gesetzt und beim Ausschalten abgemeldet', /if \(texte && !imEigenenNetz\(\)\) return \{ ok: false/.test(nz) && /match: texte \? antwortFilter\(echt, \{ eigen: imEigenenNetz, texte: _texteLive \}\) : null/.test(nz) && /prepareCorpus: null, match: null/.test(nz));
+  ok('antwortenAn immer nur im eigenen Netz (0.1.37), Filter wird immer gesetzt und beim Ausschalten abgemeldet', /if \(nein\(\)\) return \{ ok: false/.test(nz) && /_filter = antwortFilter\(echt, \{ eigen: darfAntworten, texte: _texteLive \}\);/.test(nz) && /match: _filter \}/.test(nz) && !/match: texte \?/.test(nz) && /prepareCorpus: null, match: null/.test(nz));
+  let gesehenerKorpus = null, wechselt = false;
+  const g = U.antwortFilter({ queryLocal: async (_f, _k, o) => { gesehenerKorpus = o.corpus; if (wechselt) eigen = false; return [{ label: 'Beleg · Miete', anchorId: 'beleg:b9', score: 0.8, passageVec: new Float32Array(3) }]; }, setLocalCorpus() { throw new Error('gemeinsamer Bestand'); } }, { eigen: () => eigen, texte: new Map() });
+  eigen = true; g.setLocalCorpus([{ label: 'x' }]);
+  const nur = await g.queryLocal('Miete', 5, {});
+  ok('Antwort-Filter hält den Bestand selbst (nie in Modul 04) und gibt nur Zeile und Wert heraus', gesehenerKorpus.length === 1 && JSON.stringify(nur) === '[{"label":"Beleg · Miete","score":0.8}]', JSON.stringify(nur));
+  wechselt = true;
+  ok('Wechselt das Netz während des Suchens, gibt es keine Antwort', (await g.queryLocal('Miete', 5, {})).length === 0);
   const sb = _readSpore(new URL('../src/ui/views/sbkimsuche.js', import.meta.url), 'utf8');
   ok('Überall suchen: in der App der gemeinsame Kasten (ProUeberall Fassung ≥ 2), PWA behält die eigene Fassung', /U\.FASSUNG >= 2/.test(sb) && /if \(gemeinsamerKasten\(\)\) return;/.test(sb) && /tresorOhne: \['bookledgerpro'\]/.test(sb));
   const nw = _readSpore(new URL('../src/ui/views/network.js', import.meta.url), 'utf8');
-  ok('Mycel-Seite: Chefcode-Kasten (gemeinsamer Baustein), Ausschnitt-Schalter nur im eigenen Netz', /window\.ProChefcode/.test(nw) && /if \(!st\.eigen\) ausschnitt\.disabled = true;/.test(nw));
+  ok('Mycel-Seite: Chefcode-Kasten (gemeinsamer Baustein), Ausschnitt-Schalter nur im eigenen Netz', /window\.ProChefcode/.test(nw) && /if \(!\(st\.an && st\.eigen\)\) ausschnitt\.disabled = true;/.test(nw) && /!\(st\.an && st\.eigen\)\) schalter\.disabled = true;/.test(nw));
   const { existsSync: _app } = await import('node:fs');
   if (_app(new URL('../tools/native/prepare-web.mjs', import.meta.url))) {   // BookLedger Basic hat keine App-Teile (android/, windows/, native/)
     const pw = _readSpore(new URL('../tools/native/prepare-web.mjs', import.meta.url), 'utf8');
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.36 · Code 37 (Android), Windows gleich', /versionCode 37\b/.test(gr) && /versionName "0\.1\.36"/.test(gr) && tc.version === '0.1.36');
+    ok('Version 0.1.37 · Code 38 (Android), Windows gleich', /versionCode 38\b/.test(gr) && /versionName "0\.1\.37"/.test(gr) && tc.version === '0.1.37');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
-  ok('i18n DE/EN: Ausschnitt-Sätze zweimal (' + keys.length + ')', keys.length >= 4 && (i18.match(/'net\.ausschnittAnText'/g) || []).length === 2 && keys.every((kk) => (i18.match(new RegExp(`'${kk.replace(/\./g, '\\.')}'`, 'g')) || []).length >= 2));
+  ok('i18n DE/EN: Ausschnitt-Sätze zweimal (' + keys.length + ')', keys.length >= 2 && ['net.an', 'net.anErklaerung', 'net.erstAn', 'net.nurEigen', 'net.antwortenBeendet', 'net.eigenTest', 'net.chefcodeTest', 'net.testErklaerung', 'ue.netzAus', 'ue.netzEinschalten'].every((x) => i18.split(`'${x}'`).length === 3) && (i18.match(/'net\.ausschnittAnText'/g) || []).length === 2 && keys.every((kk) => (i18.match(new RegExp(`'${kk.replace(/\./g, '\\.')}'`, 'g')) || []).length >= 2));
 });
 
 await section('Tresor-Plan 2026-11-03: falscher Ordner, Wo liegt was?, Speichern mit echtem Namen', async () => {
@@ -8915,6 +9025,22 @@ await section('Stapel prüfen: nichts von weggelassenen Seiten im abgelegten Bel
   ok('der Baustein wird vor dem Zerlegen geladen, ein Rest wird gezeigt und am Beleg vermerkt', /const rein = await pdfReinLaden\(\);\s*return stapelZerlegen\([^;]*, rein\);/.test(lesen) && ui.includes('rest: pdfs[j].grund') && ui.includes('data-stapel-rest'));
 });
 
+await section('Nur Belegbares über Datenschutz, EU und GoBD (Klaus 28.12.2026)', async () => {
+  const lies = (p) => _readSpore(new URL('../' + p, import.meta.url), 'utf8'), { readdirSync } = await import('node:fs'), wurzel = new URL('../', import.meta.url);
+  const js = (o) => readdirSync(new URL(o, wurzel), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? js(o + e.name + '/') : e.name.endsWith('.js') ? [o + e.name] : []));
+  const VERBOTEN = /(?:GoBD|DSGVO|GDPR|rechts?|steuer|gesetzes)[-– ]?(?:sicher|konform|compliant)|100\s?%\s?EU|audit-safe|revisionssicher|Konformität — nachprüfbar|iso-iec/i;
+  const ohneKommentar = (t) => t.split('\n').filter((z) => !/^\s*(?:\/\/|\*|\/\*)/.test(z)).join('\n');
+  const dateien = [...js('src/ui/'), 'src/domain/aufklaerung.js', 'index.html', 'impressum.html', 'datenschutz.html', 'sicherheit.html', 'docs/TRANSPARENZ_ZWISCHENSTAND.html', 'docs/legal/Datenschutz.md', 'docs/legal/Verfahrensdokumentation.md', 'sw.js'];
+  const funde = dateien.flatMap((d) => { const m = VERBOTEN.exec(ohneKommentar(lies(d))); return m ? [d + ': ' + m[0]] : []; });
+  ok('keine Zusage zu GoBD, DSGVO oder „100 % EU“ in Oberfläche, Rechtstexten und Bericht', dateien.length > 40 && !funde.length, funde.join(' · '));
+  const ds = lies('datenschutz.html'), planer = lies('apps/calculate/assets/kern/ki-anfrage.js').includes('api.anthropic.com');
+  ok('Der Anbieter des Angebotsplaners in den USA wird genannt (Deckblatt, Datenschutz, Recht & Doku)', planer && ['src/ui/intro.js', 'datenschutz.html', 'src/ui/views/legal.js'].every((d) => /Anthropic[^<]*(?:<code>[^<]*<\/code>)?[^<]*USA/.test(lies(d))));
+  const init = lies('sbkim/sbkim-init.js');
+  ok('Datenschutz nennt, was von allein geschieht: nur die Update-Frage; mit dem Netz erst nach dem Einschalten (0.1.37), und so ist es gebaut; keine Anbieter, die es hier nicht gibt',
+    /Von allein<\/strong> fragt die App nur nach Updates/.test(ds) && /Mit dem Netz verbindet sich die App nur,\s+wenn du es einschaltest/.test(ds) && !/Beim Öffnen verbindet sich die App von\s+selbst/.test(ds + lies('docs/legal/Datenschutz.md'))
+    && (init.match(/listenNostr\(\)/g) || []).length === 1 && /function lauschen\(\) \{\n    if \(!netzAn\(\)/.test(init) && !/generativelanguage/.test(ds) && !js('src/ai/').some((d) => /generativelanguage|api\.anthropic\.com/.test(lies(d))));
+});
+
 await section('Rechtliches in den Einstellungen, keine Fußzeile (Klaus 23.12.2026)', async () => {
   const lies = (p) => _readSpore(new URL('../' + p, import.meta.url), 'utf8');
   const { RECHTSSEITEN } = await import('../src/ui/rechtliches.js');
@@ -8924,6 +9050,7 @@ await section('Rechtliches in den Einstellungen, keine Fußzeile (Klaus 23.12.20
   const NUTZUNG = 'Für private Nutzung und kleine Firmen. Nutzt du die App geschäftlich, bist du selbst verantwortlich für Datenschutz, Aufbewahrungsfristen und Sicherungen. Die App ersetzt keine Steuer- oder Rechtsberatung. Prüfe wichtige Ergebnisse, bevor du dich darauf verlässt.';
   const i18nText = lies('src/ui/i18n.js'), imp = lies('impressum.html'), englisch = (/'recht\.nutzung': '(For private use[^']+)'/.exec(i18nText) || [])[1];
   ok('Nutzungshinweis: Wortlaut unverändert im Impressum und unter „Recht & Doku“, englisch an beiden Stellen gleich', imp.includes('</strong> ' + NUTZUNG + '</p>') && i18nText.includes("'recht.nutzung': '" + NUTZUNG + "'") && !!englisch && imp.includes('</strong> ' + englisch + '</p>') && lies('src/ui/views/legal.js').includes("[t('recht.nutzung')]"));
+  ok('Haftungsausschluss: Vorsatz, grobe Fahrlässigkeit, Leben, Körper und Gesundheit bleiben unberührt (Wortlaut wie Workflow PDF)', imp.includes('<p data-vorsatz>Die Haftung für Vorsatz und grobe Fahrlässigkeit sowie für Schäden an Leben, Körper und Gesundheit bleibt unberührt.</p>') && imp.indexOf('data-vorsatz') > imp.indexOf('id="haftungsausschluss"') && imp.indexOf('data-vorsatz') < imp.indexOf('<h2>Urheberrecht'));
   ok('Impressum, Datenschutz, Lizenz und Sicherheit liegen im Vorrat und im App-Paket', dateien.length === 4 && dateien.every((d) => sw.includes(`'./${d}'`) && (!LAUFZEIT_DATEIEN || LAUFZEIT_DATEIEN.includes(d))), dateien.join());
   ok('Einstellungen enden mit „Rechtliches“; Anmeldung und Deckblatt tragen die kleine Zeile', /backupEinstellungen\(\),\s*(?:\/\/[^\n]*\s*)?rechtlichesAbschnitt\(\),\s*\]\);/.test(lies('src/ui/shell.js')) && /rechtlicheZeile\(\)/.test(lies('src/ui/lock.js')) && /rechtlicheZeile\(\)/.test(lies('src/ui/intro.js')));
 });

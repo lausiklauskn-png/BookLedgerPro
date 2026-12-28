@@ -43,10 +43,14 @@ Sitzungsschlüssel nur im Arbeitsspeicher). Eine Sicherung ist eine
 verschlüsselte Datei, die du selbst ablegst. Nichts davon geht an den
 Betreiber. Einzelheiten stehen auf der Seite <a href="sicherheit.html">Sicherheit</a>.</p>
 <h2>Wohin etwas geht — und nur dann</h2>
-<p><strong>Von allein geht nichts.</strong> Jede der folgenden Übertragungen
-setzt voraus, dass du deinen <strong>eigenen Schlüssel</strong> beim jeweiligen
-Anbieter einträgst und die Übertragung im Einzelfall bestätigst; die
-Voreinstellung ist aus.</p>
+<p><strong>An eine KI geht nichts ohne deinen eigenen Schlüssel</strong>; ab Werk
+ist sie aus. Bilder gehen erst nach deiner Bestätigung hinaus. Text für
+Kontovorschlag und Erklärungen geht hinaus, sobald du einen Schlüssel eingetragen
+hast, mit verdeckten Namen, solange der Datenschutz-Modus an ist (ab Werk an).</p>
+<p><strong>Von allein</strong> fragt die App nur nach Updates: die installierte App bei
+<code>family-projekt.de</code>, die Web-Fassung bei GitHub Pages. Der Server sieht dabei
+deine IP-Adresse und den Zeitpunkt, keine Buchungsdaten. Mit dem Netz verbindet sie
+sich nur, wenn du es einschaltest (siehe „Netz-Verbindung“ unten).</p>
 <p><strong>Beleg-Texterkennung und Sprache:</strong> Google Cloud, EU-Endpunkte
 (<code>eu-vision.googleapis.com</code>, <code>eu-speech.googleapis.com</code>).
 Hinaus geht dabei nicht die Originaldatei: ein PDF wird als gezeichnete
@@ -55,15 +59,25 @@ neu gezeichnet und ohne Bild-Metadaten (Kamera, Ort). Das Original bleibt
 unverändert im Archiv. Die Prüfung eines Belegs auf versteckte Anweisungen läuft
 nur auf diesem Gerät; PDF-Leser und Texterkennung werden mit der App ausgeliefert,
 dafür geht nichts ins Netz.</p>
-<p><strong>Kontierung, Steuer-Assistent, Berater:</strong> je nach dem Anbieter,
-den du selbst wählst — Mistral AI (<code>api.mistral.ai</code>, Frankreich),
-Anthropic PBC (<code>api.anthropic.com</code>, USA) oder Google
-(<code>generativelanguage.googleapis.com</code>, USA). Übertragen wird nur der
+<p><strong>Kontierung, Steuer-Assistent, Berater:</strong> Mistral AI
+(<code>api.mistral.ai</code>, Frankreich). <strong>Angebotsplaner:</strong>
+Anthropic PBC (<code>api.anthropic.com</code>, USA). Übertragen wird nur der
 Beleg oder die Frage, die du gerade bearbeitest.</p>
-<p><strong>Netz-Verbindung (SBKIM):</strong> nur auf deine Aktion, über das
-Relais des Betreibers <code>relay.family-projekt.de</code> (Hetzner Online GmbH,
-Deutschland). Das Relais sieht, dass sich dein Browser verbindet, und die
-Visitenkarte, die du selbst veröffentlichst.</p>
+<p><strong>Mikrofon:</strong> ab Werk die Spracherkennung deines Geräts, meist
+Google; der Ton kann dabei die EU verlassen. „Auf dem Gerät“ in den Einstellungen
+rechnet ohne Netz.</p>
+<p><strong>Netz-Verbindung (SBKIM):</strong> Mit dem Netz verbindet sich die App nur,
+wenn du es einschaltest (Netz → Mycel → „Netz verwenden“, ab Werk aus) oder ein eigenes
+Netz einrichtest. Dann verbindet sie sich auch beim Öffnen mit dem Relais, ab Werk
+<code>relay.family-projekt.de</code> (Hetzner Online GmbH, Deutschland). Das Relais sieht
+deine IP-Adresse, den Zeitpunkt und die Kennung deines Geräts. Im öffentlichen Netz gibt
+die App nur ihre Beschreibung heraus: Name, Kennung, Adresse, Stichworte und den
+Gerätenamen, wenn du einen eingetragen hast. Titel, Datum und Betrag von Belegen, auf
+Wunsch mit kurzem Ausschnitt, gibt sie nur im eigenen Netz heraus, verschlüsselt und nur,
+wenn du „Anderen antworten“ einschaltest. Stellst du selbst eine Frage ans Netz, geht
+deren Text hinaus: im öffentlichen Netz lesbar, im eigenen verschlüsselt. Angebotsplaner
+und Bedarfsanalyse haben ein eigenes Netz-Fenster; sie verbinden sich, wenn du dort auf
+„Verbinden“ tippst oder ein eigenes Netz gespeichert hast.</p>
 <p>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</p>
 <h2>Deine Rechte</h2>
 <p>Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und

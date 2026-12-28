@@ -123,6 +123,14 @@ export async function modellStand() {
   if (ablage === 'ja' || await imAppSpeicher()) return 'da';
   return ablage === 'zu' ? 'zu' : 'fehlt';
 }
+/** Für Suchen nebenbei (Tresorordner, „Überall suchen“): das Modell nur, wenn es schon da ist. Lädt nie etwas ungefragt aus dem Netz; sonst Fehler
+ *  mit code 'MODELL_FEHLT' | 'ABLAGE_ZU'. Laden bietet nur die Belegsuche an, auf Tipp. */
+export async function embedderWennDa() {
+  if (typeof window !== 'undefined' && window.__blpEmbedderStub) return window.__blpEmbedderStub;   // Probe-Haken
+  const wo = await modellStand();
+  if (wo !== 'da') throw Object.assign(new Error('Sprachmodell nicht greifbar'), { code: wo === 'zu' ? 'ABLAGE_ZU' : 'MODELL_FEHLT' });
+  return loadEmbedder();
+}
 async function imAppSpeicher() {
   try {
     if (typeof caches === 'undefined' || !await caches.has('transformers-cache')) return false;

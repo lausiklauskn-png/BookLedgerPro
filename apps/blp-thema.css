@@ -57,3 +57,5 @@
 .app-fuss { display: none !important; }
 body { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
 :root[data-blp-vollbild] body { padding-bottom: 108px; }   /* im Vollbild schweben Lampenleiste und Mycel-Knopf von BookLedgerPro über dem unteren Rand (src/ui/views/apps.js) */
+/* KI-Richter im Mycel-Fenster der App: aus, auch im eigenen Fenster (28.12.2026; gesperrt in apps/blp-bruecke.js, Punkt 7). */
+#sbkim-rdv-panel div:has(> button + select + input[type="password"]) { display: none !important; }

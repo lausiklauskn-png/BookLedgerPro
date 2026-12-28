@@ -98,6 +98,10 @@ public final class TresorEinrichtungTest {
                 assertEquals(ohneSchluessel ? 0 : 2, r.tresor.verzeichnis(Fach.BOOKLEDGER.slug).size());
                 assertEquals(ohneSchluessel ? TresorEinrichtung.SCHLUESSEL_FEHLT : "", TresorEinrichtung.eigenesFach(r.tresor));
                 assertEquals("nie still ein zweiter Schlüssel", !ohneSchluessel, schluessel.exists());
+                if (ohneSchluessel) {   // zurückgelegt: im selben offenen Tresor wieder in Ordnung
+                    Files.copy(new File(bestand(), "Tresorordner/fach-bookledgerpro.json").toPath(), schluessel.toPath());
+                    assertEquals("", TresorEinrichtung.eigenesFach(r.tresor)); assertEquals(2, r.tresor.verzeichnis(Fach.BOOKLEDGER.slug).size());
+                }
             } finally { r.tresor.close(); }
         }
     }

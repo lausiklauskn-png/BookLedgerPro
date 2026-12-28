@@ -11,6 +11,7 @@
 //   faelligkeiten(text, belegDatum) → [{ datum, titel, zitat, stand: 'erkannt' }]
 import { dunkelAnteil, istTrennblattText, leerSeite, schnitteVorschlagen, seitenAbdruck, teileAusSchnitten, trennblattImBild, wegVorschlagen } from '../vendor/stapelkern/erkennung.js';
 import { extractFromText } from '../ai/extract.js';
+import { parseEuroToCents } from './money.js';
 import { categorize } from '../ai/categorize.js';
 
 export * from '../vendor/stapelkern/erkennung.js';
@@ -193,7 +194,7 @@ export function belegVorschlag(text, o = {}) {
   const datum = ex.datum || null;
   const art = belegArt(text);
   return {
-    datum, betragCent: ex.betragBrutto ?? null, lieferant: ex.vendor || '', art, rechnungsnr: ex.rechnungsnummer || '', ustSatz: ex.ustSatz ?? null,
+    datum, betragCent: ex.betragBrutto ?? null, betragHinweis: ex.betragHinweis || '', lieferant: ex.vendor || '', art, rechnungsnr: ex.rechnungsnummer || '', ustSatz: ex.ustSatz ?? null,
     konto: kat && kat.konto ? { nr: kat.konto, name: kat.label || '', sicher: kat.confidence || 0 } : null,
     termine: art === 'Gutschrift' || art === 'Kontoauszug' ? [] : faelligkeiten(text, datum),
   };
@@ -202,7 +203,7 @@ export function belegVorschlag(text, o = {}) {
 /** Unsicher = genauer ansehen: ohne Trennblatt getrennt, Datum/Betrag/Lieferant fehlt oder ein erkannter Termin liegt vor dem Belegdatum. */
 export function belegUnsicher(k, sicherGetrennt) {
   if (!k) return true;
-  return !sicherGetrennt || !k.datum || k.betragCent == null || !String(k.lieferant || '').trim()
+  return !sicherGetrennt || !k.datum || k.betragCent == null || !!k.betragHinweis || !String(k.lieferant || '').trim()
     || (k.termine || []).some((t) => k.datum && t.datum < k.datum);
 }
 
@@ -215,9 +216,9 @@ export function belegTeilName(name, nr, anzahl) {
 /** Betrag „119,00“ ↔ Cent. */
 export const centText = (c) => c == null ? '' : (c / 100).toFixed(2).replace('.', ',');
 export function textCent(s) {
-  const t = String(s || '').replace(/[€\s]/g, ''); if (!t) return null;
-  const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
-  return Number.isFinite(n) ? Math.round(n * 100) : null;
+  if (!String(s || '').replace(/[€\s]/g, '')) return null;
+  const c = parseEuroToCents(s);
+  return Number.isFinite(c) ? c : null;
 }
 
 /** Fälligkeit → offene Verbindlichkeit (vorhandene Fristen: Verbindlichkeiten mit faelligAm). null, wenn etwas fehlt

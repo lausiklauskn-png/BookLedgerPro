@@ -17,8 +17,10 @@ erhält keine Daten.
   Speicherverlust.
 
 ## Externe KI (optional, opt-in)
-- Standardmäßig **deaktiviert**. Nur mit eigenem Anthropic-API-Schlüssel (BYOK) nutzbar.
-- Eine Übertragung an Anthropic erfolgt **ausschließlich nach ausdrücklicher Bestätigung**.
+- Standardmäßig **deaktiviert**. Nur mit eigenem Schlüssel nutzbar: Google (Texterkennung, EU-Adresse),
+  Mistral (Kontierung, Steuer-Assistent, Frankreich); der Angebotsplaner nutzt Anthropic (USA).
+- Bilder gehen **erst nach Bestätigung** hinaus, Text, sobald ein Schlüssel eingetragen ist, mit **verdeckten Namen**, solange der Datenschutz-Modus an ist.
+- Mit dem Netz verbindet sich die App nur, wenn du es einschaltest (ab Werk aus) oder ein eigenes Netz einrichtest; dann auch beim Öffnen, ab Werk mit dem Relais `relay.family-projekt.de`. Es sieht IP-Adresse, Zeitpunkt und die Kennung des Geräts. Öffentlich gibt die App nur ihre Beschreibung heraus; Titel, Datum und Betrag von Belegen, auf Wunsch mit kurzem Ausschnitt, nur im eigenen Netz, verschlüsselt und nur, wenn „Anderen antworten“ an ist. Eine Frage, die du selbst ans Netz stellst, geht hinaus: öffentlich lesbar, im eigenen Netz verschlüsselt.
 - **Datenminimierung**: Der Steuer-Assistent sendet nur **aggregierte Kennzahlen** (keine
   Einzelbelege, keine Personendaten). Die Belegerkennung sendet das jeweils ausgewählte
   Beleg-Bild — nur auf Ihre Bestätigung hin.

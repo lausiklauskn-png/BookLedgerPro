@@ -16,7 +16,7 @@
 // belegt ist; reale Bank-Dialekte weichen ab → strittige Punkte sind WARNUNGEN
 // (nicht-blockierend), nur klare Verstöße sind FEHLER. Konservativ: im Zweifel mild.
 
-import { parseEuroToCents } from './money.js';
+import { dezimalZuCents } from './money.js';
 import { erkenneBankformat } from './bankimport.js';
 import { istAuszugText, leseAuszugText } from './auszugText.js';
 import { vorschauAn } from './vorschau.js';
@@ -264,7 +264,7 @@ export function validiereCAMT(xml) {
       const ccy = xmlAttr(n, 'Amt', 'Ccy');
       if (!ccy) fehler.push({ code: 'ntry-ccy-fehlt', detail: `Ntry #${idx}: <Amt> ohne Ccy-Attribut` });
       else if (!/^[A-Z]{3}$/.test(ccy)) fehler.push({ code: 'ntry-ccy-format', detail: `Ntry #${idx}: Ccy="${ccy}"` });
-      if (parseEuroToCents((xmlBlock(n, 'Amt') || '').trim()) == null) fehler.push({ code: 'ntry-amt-format', detail: `Ntry #${idx}` });
+      if (dezimalZuCents((xmlBlock(n, 'Amt') || '').trim()) == null) fehler.push({ code: 'ntry-amt-format', detail: `Ntry #${idx}` });
     }
     const cdi = (xmlBlock(n, 'CdtDbtInd') || '').trim().toUpperCase();
     if (!cdi) fehler.push({ code: 'ntry-cdtdbt-fehlt', detail: `Ntry #${idx}` });

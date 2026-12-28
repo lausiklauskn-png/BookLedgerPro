@@ -16,6 +16,7 @@
 // Steuerberater bestätigen. Keine TSE, keine elektronische Registrierkasse.
 
 import { baueBuchungZeilen } from './journal.js';
+import { betraegeInZeile } from './betragLeser.js';
 
 export const KONTEN_TA = Object.freeze({
   kasse: '1000', bank: '1200', privatEntnahme: '1800', privatEinlage: '1890',
@@ -147,14 +148,16 @@ function zahlCent(m) {
  */
 export function satzZuFeldern(satz) {
   const out = { endCent: null, ausgaben: [], bankCent: 0, entnahmeCent: 0, einlageCent: 0, unklar: [] };
-  const teile = String(satz || '').replace(/\s+/g, ' ')
+  const teile = String(satz || '').replace(/\s+/g, ' ').replace(/(\d{1,3})\. (?=\d{3},\d{2}(?!\d))/g, '$1 ')
     .split(/\s*(?:[;\n]|,(?!\d)|\.(?!\d)|\bund dann\b|\bdann\b|\bund\b(?=\s+\d))\s*/i)
     .map((s) => s.trim()).filter(Boolean);
   for (const teil of teile) {
-    const m = teil.match(ZAHL);
     const t = teil.toLowerCase();
+    const gelesen = betraegeInZeile(teil);
+    if (gelesen.some((f) => !f.sicher && !f.schwach && !f.punkt && !(f.cent == null && !/[.,]/.test(f.text)))) { out.unklar.push(teil); continue; }   // „1 409,46“: nachfragen statt raten
+    const eins = gelesen.length === 1 && gelesen[0].cent != null && gelesen[0].sicher ? gelesen[0] : null, m = eins ? eins : teil.match(ZAHL);
     if (!m) { if (/\d/.test(t) || /bestand|bank|privat|ausgegeben/.test(t)) out.unklar.push(teil); continue; }
-    const cent = zahlCent(m);
+    const cent = eins ? eins.cent : zahlCent(m);
     if (/(end)?bestand|gezählt|gezaehlt|in der kasse|kasse hat|kassenstand/.test(t) && !/ausgegeben|bank|privat/.test(t)) {
       if (out.endCent != null) out.unklar.push(teil); else out.endCent = cent;
     } else if (/bank/.test(t)) out.bankCent += cent;

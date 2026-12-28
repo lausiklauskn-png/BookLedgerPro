@@ -5,7 +5,8 @@
 //   1 ein langer Brief (> 3000 Zeichen), „Mit freundlichen Grüßen … Hans Meier“ nur ganz am Ende → „Brief von Herrn Meier“ trifft ihn,
 //     die Antwortzeile zeigt „Meier“ im Ausschnitt (≤ 200 Zeichen), eine Zeile je Beleg
 //   2 ein neuer Beleg NACH dem Einschalten wird gefunden, ohne Aus/An (Neubau entprellt, Modul 23 nicht neu eingeschaltet)
-//   3 ohne Ausschnitt (öffentlich) geht nie Belegtext in den Korpus
+//   3 ohne Ausschnitt geht nie Belegtext in den Korpus; im öffentlichen Netz (und bei ausgeschaltetem Netz) lässt sich das Antworten gar nicht einschalten
+//   4 der Belegbestand liegt nie im gemeinsamen Bestand von Modul 04 (0.1.37)
 // Rückgabe: 0 grün · 1 ROT · 2 nicht lauffähig. WURZEL=<Pfad> prüft eine andere Kopie (Gegenprobe).
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -33,12 +34,13 @@ const PROBE = `<!doctype html><html lang="de"><head><meta charset="utf-8"></head
   window.__passagen = 0;
   window.SbkimEmbedding = { init: async () => {}, embedPassage: async (s) => { window.__passagen++; return vec(s); }, embedQuery: async (s) => vec(s) };
   // Modul 23, auf das Nötige gestellt: eigenes Netz, Korpus wie der Kanon über prepareCorpus → Modul 04 (setLocalCorpus).
-  const meta = { network: 'eigen', answering: false };
+  const meta = { network: 'eigen', answering: false, queryTag: 'sbkim-netzq-probe' };
+  window.__an = true; window.BLP_NETZ = { an: () => window.__an, schalten: async () => ({ ok: true }) };
   window.__rdv = { an: 0, aus: 0, match: null };
   window.SbkimRendezvous = { _meta: meta,
     configure(o) { if ('prepareCorpus' in o) this._prep = o.prepareCorpus; if ('match' in o) window.__rdv.match = o.match; },
     connectAndAnnounce: async () => ({ ok: true }),
-    enableAnswering: async () => { window.__rdv.an++; meta.answering = true; if (this && false) return; const k = await window.SbkimRendezvous._prep(); window.SbkimMatch.setLocalCorpus(k); return { ok: true }; },
+    enableAnswering: async () => { window.__rdv.an++; meta.answering = true; if (this && false) return; const k = await window.SbkimRendezvous._prep(); window.__rdv.match.setLocalCorpus(k); return { ok: true }; },
     disableAnswering() { window.__rdv.aus++; meta.answering = false; } };
 })();
 </script>
@@ -63,7 +65,7 @@ const laden = (mitText) => async () => {
   return { belege, buchungen: new Map(), texte: mitText ? texte : null };
 };
 window.__N = N; window.__leg = leg; window.__laden = laden;
-window.__frage = async (f) => { const h = await window.__rdv.match.queryLocal(f, 5, { hybrid: true, exclude: true }); return h.map((x) => ({ a: x.anchorId, l: x.label })); };
+window.__frage = async (f) => { const h = await window.__rdv.match.queryLocal(f, 5, { hybrid: true, exclude: true }); return h.map((x) => ({ a: String(x.label).split(' — ')[0], l: x.label, felder: Object.keys(x).join() })); };
 window.__probeBereit = true;
 </script></body></html>`;
 
@@ -91,7 +93,10 @@ if (!bereit) { ok('Probe-Seite lädt (Tresor, Belege, netz.js)', false, fehler.j
 const br = await page.evaluate(() => window.__brief);
 ok('Selbst-Riegel: der Brief ist lang, „Meier“ steht hinter den ersten 1500 Zeichen (dort endete der Korpus bis 0.1.8)', br.laenge > 3000 && br.meierAb > 1500, JSON.stringify(br));
 
-// 3 — öffentlich: nie Belegtext
+// 3 — öffentlich oder ausgeschaltet: gar nicht; eigenes Netz ohne Ausschnitt: nie Belegtext
+const zu = await page.evaluate(async () => { const m = window.SbkimRendezvous._meta, aus = {}; m.network = 'oeffentlich'; aus.oeff = await window.__N.antwortenAn({ laden: window.__laden(false) }); m.network = 'eigen';
+  window.__an = false; aus.aus = await window.__N.antwortenAn({ laden: window.__laden(false) }); window.__an = true; return { oeff: aus.oeff.ok, grund: aus.oeff.reason, aus: aus.aus.ok, an: window.__rdv.an, passagen: window.__passagen }; });
+ok('Öffentliches Netz oder Netz aus: Antworten lässt sich nicht einschalten, nichts wird vorbereitet', zu.oeff === false && /eigenen Netz/.test(zu.grund) && zu.aus === false && zu.an === 0 && zu.passagen === 0, JSON.stringify(zu));
 const oeff = await page.evaluate(async () => { const r = await window.__N.antwortenAn({ laden: window.__laden(false) }); const k = await window.SbkimRendezvous._prep(); window.__N.antwortenAus();
   return { ok: r.ok, texte: k.every((e) => e.text === e.label), anzahl: r.anzahl }; });
 ok('Ohne Ausschnitt: Korpus nur Titel · Datum · Betrag (nie Belegtext), ein Eintrag je Beleg', oeff.ok && oeff.texte && oeff.anzahl === 14, JSON.stringify(oeff));
@@ -100,11 +105,12 @@ ok('Ohne Ausschnitt: Korpus nur Titel · Datum · Betrag (nie Belegtext), ein Ei
 const an = await page.evaluate(async () => { const r = await window.__N.antwortenAn({ laden: window.__laden(true) }); return { ok: r.ok, anzahl: r.anzahl, abschnitte: r.abschnitte, reason: r.reason }; });
 ok('Mit Ausschnitt an: 14 Belege, deutlich mehr Abschnitte als Belege', an.ok && an.anzahl === 14 && an.abschnitte > 30, JSON.stringify(an));
 const h = await page.evaluate(() => window.__frage('Brief von Herrn Hans Meier'));
-const meier = await page.evaluate(() => 'beleg:' + window.__meier);
+const meier = h.length ? (/^Beleg · Schreiben-2026-09 · /.test(h[0].a) ? h[0].a : 'anderer Beleg') : 'keiner';
+ok('Hinaus gehen nur Zeile und Wert (kein Vektor, keine Belegkennung), der gemeinsame Bestand von Modul 04 bleibt leer', h.length > 0 && h.every((x) => x.felder === 'label,score') && await page.evaluate(() => window.SbkimMatch._meta.localCorpusRegistered === false), JSON.stringify(h));
 ok('„Brief von Herrn Hans Meier“ → erster Treffer ist der Brief, dessen Name nur am Ende steht', h.length > 0 && h[0].a === meier, JSON.stringify(h));
 ok('Antwortzeile: Titel — Ausschnitt mit „Meier“, ≤ 200 Zeichen', h.length > 0 && / — .*Meier/.test(h[0].l) && h[0].l.length <= 200, h[0] && h[0].l);
 const hv = await page.evaluate(() => window.__frage('Warenannahme Lager Nord'));
-ok('Je Beleg höchstens eine Antwortzeile, auch wenn viele Abschnitte passen (Abschnitte teilen die anchorId)', hv.length >= 1 && new Set(hv.map((x) => x.a)).size === hv.length, JSON.stringify(hv.map((x) => x.a)));
+ok('Je Beleg höchstens eine Antwortzeile, auch wenn viele Abschnitte passen (gleiche Titelzeile nur einmal)', hv.length >= 1 && new Set(hv.map((x) => x.a)).size === hv.length, JSON.stringify(hv.map((x) => x.a)));
 
 // 2 — neuer Beleg nach dem Einschalten
 const vorher = await page.evaluate(() => ({ an: window.__rdv.an, aus: window.__rdv.aus }));

@@ -1,0 +1,70 @@
+// tests/gegenprobe_betrag.mjs — jeder eingebaute Fehler beim Lesen von Beträgen muss seine EIGENE rote Zeile werfen (run.mjs, smoke_betrag.mjs).
+//   node tests/gegenprobe_betrag.mjs        vier nebeneinander in Wegwerf-Kopien · NUR_FALL="Punkt" · NUR_ANKER=1
+import { cp, readFile, writeFile, rm, mkdtemp, symlink, readdir } from 'node:fs/promises';
+import { join, dirname, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..'), L = 'src/domain/betragLeser.js', P = 'src/domain/betragPruefung.js', D = 'src/ui/views/documents.js', K = 'src/ui/betragDurchsicht.js';
+// [Name, Datei, Anker, Ersatz, 'run' oder 'seite', Stück der erwarteten roten Zeile]
+const FAELLE = [
+  ['alter Stand: Zahl ohne Anker, 1409,46 wird 409,46', L, "`(?<a>${GANZ}),(?<ac>\\\\d{2})`", "`(?<a>\\\\d{1,3}),(?<ac>\\\\d{2})`", 'run', 'Position: alle', [[L, "const START = `(?<!\\\\d)(?<!\\\\d[.,'’‘´/])`", 'const START = ``']]],
+  ['Leerzeichen statt Punkt wird abgeschnitten', L, "(?<e>\\\\d{1,3})(?<s>", '(?<e>x)(?<s>', 'run', 'Buchungsvorschlag: alle', [[L, 'if (kopf && ', 'if (false && ']]],
+  ['1,409,46 wird 9,46', L, "  '(?<c>\\\\d{1,3}(?:[.,]\\\\d{3})+)[.,](?<cc>\\\\d{2})',", "  '(?<c>x)(?<cc>x)',", 'run', 'Buchungsvorschlag: alle'],
+  ['Komma fehlt: still geraten', L, 'else { f.moeglich = zahl; const wahl', 'else if (true) { f.cent = zahl; f.sicher = true; } else { f.moeglich = zahl; const wahl', 'run', 'Komma fehlt'],
+  ['„2 409,46“ gilt als sicher', L, 'else if (!fest) zweifel(f,', 'else if (false) zweifel(f,', 'run', 'ohne Beleg dafür steht der Zweifel'],
+  ['Menge × Preis in der Zeile zählt nicht', L, 'if (f.andere != null && f.zahlDavor > 1 && aus.some(', 'if (false && aus.some(', 'run', 'sind 2 × 409,46'],
+  ['Summe entscheidet nicht', 'src/domain/belegPositionen.js', 'if (passt.length === 1)', 'if (false)', 'run', 'die Summe samt Vorzeichen'],
+  ['Menge × Preis geht nicht auf, niemand sagt es', 'src/domain/belegPositionen.js', 'if (rechnung && Math.abs(', 'if (false && Math.abs(', 'run', 'Einzelpreis geht nicht auf'],
+  ['Netto + Steuer geht nicht auf, niemand sagt es', L, 'if (netto.length !== 1 || steuer.length !== 1) return null;', 'return null;', 'run', 'Netto + Steuer passt nicht'],
+  ['Eingabe „1.409“ wird 1,41', 'src/domain/stapel.js', "const c = parseEuroToCents(s);", 'const c = parseEuroToCents(s);', 'run', 'Eingabe:', [['src/domain/money.js', 'export function parseEuroToCents(input) {', 'export function parseEuroToCents(input) { if (/^\\d\\.\\d{3}$/.test(input)) return Math.round(Number(input) * 100);']]],
+  ['ganze Zahl ohne Euro-Zeichen gilt als Betrag', L, 'if (g.strich || (g.g && geld)) {', 'if (g.strich || g.g) {', 'run', 'Vergleich mit 0.1.36'],
+  ['ganze Euro verdrängen Cent-Beträge', 'src/ai/extract.js', 'klar.filter((f) => inSumme(f) && !f.ganzeEuro), ', '', 'run', 'Vergleich mit 0.1.36', [[L, 'if (g.strich || (g.g && geld)) {', 'if (g.strich || g.g) {']]],
+  ['Tag.Monat gilt als Betrag', L, 'if (/^\\./.test(o.nach) || FRIST.test(o.vor)) continue; f.punkt = true;', '', 'run', 'Tag.Monat'],
+  ['Summenwort gilt als Beweis', L, 'else if (!fest) zweifel(f,', 'else if (!fest && !o.summe) zweifel(f,', 'run', 'nur mit Beleg dafür sicher'],
+  ['verlesene Zahl wird abgeschnitten', L, 'f.stueck = true; zweifel(f, `der', 'f.stueck = true; (() => 0)(f, `der', 'run', 'abgeschnittene und verlesene'],
+  ['Leerraum mitten in der Zahl fällt nicht auf', L, 'if (kopf && ', 'if (false && ', 'run', 'nur mit Beleg dafür sicher'],
+  ['Gegenprobe mit 0.1.36 fehlt', 'src/ai/extract.js', '!alt.stellen.every(stueck)', 'false', 'run', 'den 0.1.36 las'],
+  ['„kommt zweimal vor“ schaltet die Gegenprobe ab', 'src/ai/extract.js', 'alt.cent !== f.cent && !alt.stellen', 'alt.cent !== f.cent && klar.filter((x) => x.cent === f.cent).length < 2 && !alt.stellen', 'run', 'auch nicht bei wiederholten'],
+  ['passende Steuer schaltet die Gegenprobe ab', 'src/ai/extract.js', 'alt.cent !== f.cent && !alt.stellen', 'alt.cent !== f.cent && !(probe && probe.brutto === f.cent) && !alt.stellen', 'run', 'auch nicht bei wiederholten'],
+  ['Einheit vor dem Betrag löscht ihn (Stand b2c2ff7)', L, "if (!m) return ''; const davor = vor.slice(0, m.index);", "if (!m) return ''; return 'kWh'; const davor = '';", 'run', 'Menge mit Einheit vor dem Betrag'],
+  ['Einheit ohne Zahl davor fällt nicht auf', L, 'if (einheit) zweifel(f,', 'if (false) zweifel(f,', 'run', 'Einheit ohne eigene Zahl'],
+  ['Feld bleibt stumm leer', 'src/ai/extract.js', "if (!f) return fertig(null, false, alt &&", "if (!f) return fertig(null, false, false &&", 'run', 'nie stumm leer'],
+  ['Strich gilt als Minus', 'src/domain/belegPositionen.js', "(?:^|[\\s(€])[-−–](?:€\\s?)?$/", "(?:^|[\\s(€])[-−–]\\s?$/", 'run', 'Vorzeichen bei Positionen'],
+  ['klebendes Minus fällt weg', 'src/domain/belegPositionen.js', "/^[-−–](?!\\d)/.test(dahinter) ? -1 : 1", "false ? -1 : 1", 'run', 'Vorzeichen bei Positionen'],
+  ['„0.500“ sind 500 Euro', 'src/domain/money.js', '[1-9]\\d{0,2}(?:\\.\\d{3})+$', '\\d{1,3}(?:\\.\\d{3})+$', 'run', '0.500'],
+  ['Stornierte Buchungen werden gemeldet', P, ' && !b.stornoVon && !b.storniertDurch', '', 'run', 'storniert oder fremder Beleg'],
+  ['richtige Positionen werden gemeldet', P, 'if (zahlen(positionen) !== zahlen(jetzt))', 'if (true)', 'run', 'gleiche Zahlen'],
+  ['Verbindlichkeit bei fremdem Beleg', P, 'ex.rechnungsnummer || r.rechnungsnr ?', 'ex.rechnungsnummer && r.rechnungsnr ?', 'seite', 'nur bei ihrem eigenen Beleg'],
+  ['Karte fehlt', D, '    betragDurchsicht(belege),\n', "    el('div', { 'data-betrag-durchsicht': '', 'data-fertig': '0' }),\n", 'seite', 'genau die vier'],
+  ['Positionen werden still ersetzt', K, "    if (f) funde.push({ b, f });", "    if (f && f.positionen) await setBelegPositionen(b.id, belegPositionen(text));\n    if (f) funde.push({ b, f });", 'seite', 'bis jemand tippt'],
+  ['„Gesehen“ wird vergessen', K, 'm.add(id); await kvSet', 'await kvSet', 'seite', 'kommt nicht wieder'],
+  ['unsicherer Betrag legt von selbst einen Entwurf an', D, "autonomy === 'suggest' || vorschlag.betragUnsicher", "autonomy === 'suggest'", 'seite', 'noch keine Buchung'],
+  ['Verbindlichkeit ohne Rückfrage', D, 'let gesehen = !ex.betragHinweis;', 'let gesehen = true;', 'seite', 'der erste Tipp zeigt'],
+  ['Positionsliste verschweigt den Zweifel', D, "p.hinweis ? el('div'", "false ? el('div'", 'seite', 'zeigt, was nicht aufgeht'],
+];
+async function kopie(f) {
+  const ziel = await mkdtemp(join(tmpdir(), 'blp-betrag-'));
+  for (const e of await readdir(WURZEL)) if (!['src', 'tests', '.git'].includes(e)) await symlink(join(WURZEL, e), join(ziel, e));
+  for (const o of ['src', 'tests']) await cp(join(WURZEL, o), join(ziel, o), { recursive: true });
+  for (const [datei, anker, ersatz] of [[f[1], f[2], f[3]], ...(f[6] || [])]) {
+    const s = await readFile(join(ziel, datei), 'utf8'), n = s.split(anker).length - 1; if (n !== 1) throw new Error('Anker ' + n + '-mal: ' + anker.slice(0, 60));
+    await writeFile(join(ziel, datei), s.replace(anker, () => ersatz));
+  }
+  return ziel;
+}
+const laufen = (args, env) => new Promise((r) => { let aus = ''; const p = spawn(process.execPath, args, { env: { ...process.env, FOTOS: '', ...env }, timeout: 240000 }); p.stdout.on('data', (d) => aus += d); p.stderr.on('data', (d) => aus += d); p.on('close', () => r(aus)); });
+const nur = process.env.NUR_FALL || '', liste = FAELLE.filter((f) => !nur || f[0].includes(nur)); let gut = 0, schlecht = 0;
+async function reihe() {
+  for (let f; (f = liste.shift());) {
+    let ziel; try { ziel = await kopie(f); } catch (e) { schlecht++; console.log('TOTER ANKER     ' + f[0] + ' — ' + e.message); continue; }
+    if (process.env.NUR_ANKER) { gut++; await rm(ziel, { recursive: true, force: true }); continue; }
+    const aus = await laufen([join(ziel, f[4] === 'run' ? 'tests/run.mjs' : 'tests/smoke_betrag.mjs')], { BLP_WURZEL: ziel });
+    await rm(ziel, { recursive: true, force: true });
+    const rote = aus.split('\n').filter((z) => /✗/.test(z)), da = rote.some((z) => z.includes(f[5]));
+    if (da) gut++; else schlecht++;
+    console.log((da ? 'gefangen        ' : rote.length ? 'STOLPERT        ' : 'DURCHGERUTSCHT  ') + f[0] + (da ? '' : ' — ' + (rote[0] || aus.slice(-200)).replace(/\s+/g, ' ').trim().slice(0, 300)));
+  }
+}
+await Promise.all([reihe(), reihe(), reihe(), reihe()]);
+console.log(`\n${gut} gefangen · ${schlecht} nicht`); process.exit(schlecht ? 1 : 0);

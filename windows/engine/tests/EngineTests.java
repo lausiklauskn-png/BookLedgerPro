@@ -329,7 +329,9 @@ public final class EngineTests {
         DesktopService o=oeffnen(h2,tmp.resolve("app-ohne"),ohne);JSONObject y=call(o,"BlpTresor","zustand");
         check("Schlüsseldatei fehlt: der Tresor geht auf, nennt den Grund, die anderen Fächer sind lesbar",y.getBoolean("offen")&&y.getString("fachProblem").equals("TRESOR_FACH_SCHLUESSEL_FEHLT")&&lesen(o,"eingang-bookledgerpro","Brief 2.pdf").endsWith("Brief 2"));
         check("Schlüsseldatei fehlt: Ablegen wird abgelehnt, kein zweiter Schlüssel, nichts verändert","TRESOR_FACH_SCHLUESSEL_FEHLT".equals(fehler(()->ablegen(o,"Neu.pdf")))&&summen(ohne).equals(stand));
-        Files.move(weg,datei);DesktopService wieder=new DesktopService(tmp.resolve("app-ohne"),h2);
+        Files.move(weg,datei);
+        check("Schlüsseldatei zurückgelegt: derselbe offene Tresor nimmt den Hinweis weg, und Ablegen geht wieder",call(o,"BlpTresor","zustand").getString("fachProblem").isEmpty()&&fehler(()->ablegen(o,"Neu.pdf")).isEmpty()&&summen(ohne).entrySet().containsAll(stand.entrySet()));
+        DesktopService wieder=new DesktopService(tmp.resolve("app-ohne"),h2);
         check("Schlüsseldatei zurückgelegt: alles wieder da",call(wieder,"BlpTresor","zustand").getString("fachProblem").isEmpty()&&lesen(wieder,"bookledgerpro","Rechnung-Muster.pdf").endsWith("erfundener Beleg"));
         // Mitten in der Sitzung gegen den Schlüssel eines anderen Fachs getauscht oder neu erzeugt: nichts wird geschrieben.
         try(TresorOrdner fremd=TresorOrdner.anlegen(new DateiAblage(Files.createDirectories(tmp.resolve("anderer")).toFile()),"bookledgerpro",ALT_PASSWORT)){fremd.fachAnlegen("bookledgerpro");}

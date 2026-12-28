@@ -2,7 +2,7 @@
 //
 // EHRLICHE ABGRENZUNG (im UI sichtbar): BookLedgerPro RECHNET die Lohnsteuer/Sozialversicherung
 // NICHT. Du gibst die bereits berechneten Beträge ein (aus der Entgeltabrechnung des Lohnbüros/
-// Steuerberaters/Lohnprogramms); BLP bucht sie GoBD-sicher (Brutto-Methode) und führt ein
+// Steuerberaters/Lohnprogramms); BLP bucht sie nach der Brutto-Methode und führt ein
 // Lohnkonto je Mitarbeiter. Festschreiben bleibt manuell (GoBD) — diese Ansicht erzeugt nur Entwürfe.
 //
 // Reine Logik (node-getestet) in domain/lohnbuchung.js; Store/Buchungs-Glue in domain/lohn-store.js.

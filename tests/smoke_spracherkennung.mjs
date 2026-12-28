@@ -175,6 +175,18 @@ try {
   await page.waitForFunction((k) => /Miete Büro Hamburg/.test(document.querySelector(k).closest('.mikro').previousElementSibling.value), K, { timeout: 12000 }).catch(() => null);
   const m6 = await page.evaluate((k) => ({ wert: document.querySelector(k).closest('.mikro').previousElementSibling.value, ...window.__mik }), K);
   ok('danach geht das Diktat ganz normal, das Mikrofon ist am Ende zu', /Miete Büro Hamburg/.test(m6.wert) && m6.auf === 1 && m6.zu === 1, JSON.stringify(m6));
+  // Tipp auf Stopp, und genau dabei endet die Aufnahme von selbst (26.12.2026): danach darf nichts Neues zuhören, auch nicht Google. Gestellt: das Lesen der Einstellungen dauert 2,5 s.
+  await stellen(0); await page.evaluate(async (k) => {
+    document.querySelector(k).closest('.mikro').previousElementSibling.value = ''; await window.__p.setAiConfig({ speechPolicy: 'frei' });
+    const P = AudioContext.prototype, neu = window.__neu = P.createScriptProcessor; P.createScriptProcessor = function (...a) { return window.__knoten = neu.apply(this, a); };
+  }, K);
+  const google = await page.evaluate(() => window.__erkannt.length); await page.click(K); await warte(() => !!(window.__knoten && window.__knoten.onaudioprocess)); await page.waitForTimeout(600);
+  await page.evaluate((k) => {
+    const s = window.crypto.subtle, d = window.__decrypt = s.decrypt; s.decrypt = async function (...a) { await new Promise((r) => setTimeout(r, 2500)); return d.apply(s, a); };
+    document.querySelector(k).click(); window.__knoten.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(48000 * 31) } });
+  }, K);
+  await page.waitForTimeout(3600); const nachher = await page.evaluate(() => { delete window.crypto.subtle.decrypt; AudioContext.prototype.createScriptProcessor = window.__neu; return window.__erkannt.length; }), stand8 = await knopfStand();
+  ok('Stopp genau in dem Augenblick, in dem die Aufnahme endet: Google hört danach nicht zu, das Mikrofon ist zu', nachher === google && !stand8.an && stand8.auf === 1 && stand8.zu === 1, JSON.stringify([google, nachher, stand8]));
   // Cloud-Aufnahme (EU): ein zweiter Tipp vor dem Öffnen startete eine zweite Aufnahme, das erste Mikrofon blieb an
   await page.evaluate(async () => { const s = window.__p.getSettings(); window.__weg = s.spracherkennung; await window.__p.updateSettings({ spracherkennung: { ...s.spracherkennung, weg: 'google' } }); await window.__p.setAiConfig({ speechPolicy: 'bindend' }); });
   await page.evaluate(() => window.__p.navigate('dashboard')); await page.evaluate(() => window.__p.navigate('journal')); await warte(() => document.querySelector('#content .mikro[data-mikro] [data-mikro-knopf]'));

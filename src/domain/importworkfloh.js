@@ -25,7 +25,7 @@
 // crm-store.importWorkFloh. Unvollständige Zahlungen (Datum/Betrag) werden verworfen + als Warnung
 // gezählt — nichts wird erfunden, der Festschreibe-Schritt bleibt manuell (GoBD).
 
-import { parseEuroToCents } from './money.js';
+import { dezimalZuCents } from './money.js';
 
 const SAETZE = new Set([0, 7, 19]);
 
@@ -33,7 +33,7 @@ function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 
 function centsOf(pos) {
   if (Number.isInteger(pos.einzelpreisCent)) return pos.einzelpreisCent;
-  if (pos.einzelpreis != null) return parseEuroToCents(String(pos.einzelpreis)) || 0;
+  if (pos.einzelpreis != null) return dezimalZuCents(String(pos.einzelpreis)) || 0;
   return 0;
 }
 
@@ -80,7 +80,7 @@ function normalizeZahlungen(raw, label, warnungen) {
   raw.forEach((z, i) => {
     if (!z || typeof z !== 'object') { warnungen.push(`Rechnung „${label || '?'}": Zahlung ${i + 1} ungültig → übersprungen.`); return; }
     const datum = String(z.datum || '').trim();
-    const betrag = Number.isInteger(z.betragCent) ? z.betragCent : (z.betrag != null ? parseEuroToCents(String(z.betrag)) : 0);
+    const betrag = Number.isInteger(z.betragCent) ? z.betragCent : (z.betrag != null ? dezimalZuCents(String(z.betrag)) : 0);
     const betragCent = Math.round(Number(betrag) || 0);
     if (!ISO_DATUM.test(datum) || !(betragCent > 0)) {
       warnungen.push(`Rechnung „${label || '?'}": Zahlung ${i + 1} unvollständig (Datum/Betrag) → übersprungen.`);
