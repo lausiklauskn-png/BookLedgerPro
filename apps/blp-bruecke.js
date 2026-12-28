@@ -17,8 +17,8 @@
         Fußzeile blendet apps/blp-thema.css aus). Läuft ebenfalls immer, sonst wären sie im eigenen Fenster weg.
      7. KI-Richter der Netz-Fenster (Kanon-Module 04/23) aus, wie im Hauptfenster (sbkim/sbkim-init.js, richterAus; 28.12.2026):
         er schickte Frage und Treffer-Titel im Klartext an den Anbieter. Läuft immer; die Zeile blendet apps/blp-thema.css aus.
-     8. Sprachmodell nie ungefragt (28.12.2026): „Antwort holen“ im Mycel-Fenster und das Verbinden holten rund 118 MB, ohne zu fragen. Fehlt das Modell
-        auf dem Gerät, fragt ein Knopf jetzt vorher, und Einbetten nebenbei holt nichts. Hat die App selbst gefragt (Suche nach Bedeutung), gilt ihr Ja.
+     8. Sprachmodell nie ungefragt (28.12.2026): Fehlt es auf dem Gerät, fragt ein Knopf vorher mit Größe, und Einbetten nebenbei holt nichts. Hat die App
+        selbst gefragt (Suche nach Bedeutung), gilt ihr Ja.
    Kein Zugriff auf Daten der App, keine Änderung an ihrem Speicher. Klassisches Skript, kein Modul. */
 (function () {
   "use strict";
@@ -102,35 +102,28 @@
     return m;
   }
   var match; Object.defineProperty(window, "SbkimMatch", { configurable: true, enumerable: true, get: function () { return match; }, set: function (m) { match = richterAus(m); } });
-  // 8. Die Fassung von Modul 03 in den Apps kennt „nur vom Gerät“ noch nicht; nachgesehen wird darum hier, im selben Vorrat, aus dem sie liest.
+  // 8. Wie modellTor() in sbkim/sbkim-init.js (seit 0.1.39 trägt die App dasselbe Modul 03): Einbetten nebenbei rechnet nur mit der Kopie auf dem Gerät, ein
+  // init() ohne Angabe fragt mit Größe. Hat die App selbst gefragt (Suche nach Bedeutung), gilt ihr Ja für genau das nächste Laden.
+  var MODELL_FRAGE = "Dafür lädt die App einmal das Sprachmodell (etwa 118 MB, von family-projekt.de oder Hugging Face, das Programm dazu von jsDelivr). Jetzt laden?";
   var zugestimmt = false, fragenVorher = window.confirm;
-  window.confirm = function (satz) { var ja = fragenVorher.call(window, satz); if (ja && /Sprachmodell/.test(String(satz)) && /\d MB/.test(String(satz))) zugestimmt = true; return ja; };
-  // Liegt eine vollständige Kopie da, die das Modul auch wirklich nimmt? Es fragt zuerst den eigenen Server und lädte von dort neu, auch wenn die Kopie
-  // aus BookLedgerPro (Hugging Face) schon da ist: Dann bekommt es keine eigene Adresse. Antwortet der Server zur eigenen Kopie nicht, wiche es auf Hugging Face aus.
-  function modellDa() {
-    var dateien = ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_quantized.onnx"], M = "Xenova/multilingual-e5-small/";
-    if (!window.caches) return Promise.resolve(false);
-    return caches.has("transformers-cache").then(function (da) { return da ? caches.open("transformers-cache").then(function (c) { return c.keys(); }) : []; }).then(function (k) {
-      var urls = k.map(function (x) { return decodeURIComponent(x.url || ""); }), ganz = function (basis) { return dateien.every(function (d) { return urls.indexOf(basis + d) >= 0; }); };
-      if (ganz("https://huggingface.co/" + M + "resolve/main/")) { window.SBKIM_MODEL_ROOT = "-"; return true; }
-      var eigen = String(window.SBKIM_MODEL_ROOT || "").replace(/\/?$/, "/") + M;
-      return ganz(eigen) ? fetch(eigen + "config.json", { cache: "no-store" }).then(function (r) { return r.ok; }) : false;
-    }).catch(function () { return false; });
-  }
+  window.confirm = function (satz) { var ja = fragenVorher.call(window, satz); if (ja && satz !== MODELL_FRAGE && /Sprachmodell/.test(String(satz)) && /\d MB/.test(String(satz))) zugestimmt = true; return ja; };
   function modellTor(E) {
     if (!E || typeof E.init !== "function") return E;
-    var init = E.init;
-    function darf() { return zugestimmt || (typeof E.isReady === "function" && E.isReady()) ? Promise.resolve(true) : modellDa(); }
-    E.init = function () {
-      var a = arguments;
-      return darf().then(function (ja) {
-        if (!ja && !window.confirm("Dafür lädt die App einmal das Sprachmodell (etwa 118 MB, von family-projekt.de oder Hugging Face, das Programm dazu von jsDelivr). Jetzt laden?")) throw new Error("Das Sprachmodell wurde nicht geladen.");
-        return init.apply(E, a);
+    var echt = E.init, fragen = E.ladeMitJa, gestellt = false;
+    function vomGeraet() { gestellt = true; return Promise.resolve(echt.call(E, { nurVomGeraet: true })); }
+    function danach(p) { return Promise.resolve(p).then(vomGeraet, function (e) { return vomGeraet().catch(function () {}).then(function () { throw e; }); }); }
+    E.init = function (o) {
+      var ja = zugestimmt; zugestimmt = false;
+      if (ja || (o && o.nurVomGeraet === false)) return danach(echt.call(E, Object.assign({}, o, { nurVomGeraet: false })));
+      if (o && o.nurVomGeraet === true) { gestellt = true; return echt.call(E, o); }
+      return vomGeraet().catch(function () {
+        return fragen.call(E, MODELL_FRAGE).then(function (da) { if (!da) throw new Error("Das Sprachmodell wurde nicht geladen."); });
       });
     };
-    ["embedQuery", "embedPassage", "embedQueryBatch", "embedPassageBatch", "embedContentVector", "embedSnippets"].forEach(function (name) {
+    E.ladeMitJa = function (satz) { return fragen.call(E, satz || MODELL_FRAGE); };
+    ["embedQuery", "embedPassage", "embedQueryBatch", "embedPassageBatch", "embedContentVector", "embedSnippets", "reload"].forEach(function (name) {
       var fn = E[name]; if (typeof fn !== "function") return;
-      E[name] = function () { var a = arguments; return darf().then(function (ja) { if (!ja) throw new Error("Das Sprachmodell ist nicht auf dem Gerät."); return fn.apply(E, a); }); };
+      E[name] = function () { var a = arguments; return (gestellt ? Promise.resolve() : vomGeraet()).then(function () { return fn.apply(E, a); }); };
     });
     return E;
   }

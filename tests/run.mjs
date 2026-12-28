@@ -6816,10 +6816,10 @@ await section('sbkim/: die kopierten Module sind genagelt', async () => {
   //         false → weicht ab; Grund steht daneben. Kein Freibrief, sondern eine
   //                 offene Aufgabe, die sichtbar bleiben soll.
   const KOPIEN = [
-    { datei: '01_storage.js',        sha: '5a5a4bf64dfcc107', kanon: true },
-    { datei: '02_spore.js',          sha: '0cbf0664e2a79f13', kanon: true },
-    { datei: '03_embedding.js',      sha: 'f5d632a551c3563c', kanon: true },
-    { datei: '04_match.js',          sha: '8238b702d0a40755', kanon: true },   // Sage f3947f0, 28.12.2026
+    { datei: '01_storage.js',        sha: '3dc4f59dac4b5aaa', kanon: true },
+    { datei: '02_spore.js',          sha: '97c079cf13ef6ffa', kanon: true },
+    { datei: '03_embedding.js',      sha: '378a9f044c465de7', kanon: true },
+    { datei: '04_match.js',          sha: 'f841282ee86ec608', kanon: true },
     { datei: '05_anastomose.js',     sha: '865cfd97ce64ec40', kanon: true },
     { datei: '05b_nostr_relay.js',   sha: '37eee5b196b3efad', kanon: true },
     { datei: '07_apoptose.js',       sha: '0acdd6ab2d95e131', kanon: true },
@@ -6829,8 +6829,8 @@ await section('sbkim/: die kopierten Module sind genagelt', async () => {
     { datei: '20_schluessel_safe.js', sha: '38404dc0a16d69cb', kanon: false,
       grund: 'hinterher: 14 Zeilen fehlen, keine eigenen Änderungen' },
     { datei: '21_spracheingabe.js',  sha: '020ca26ff52f2ed7', kanon: true },
-    { datei: '23_rendezvous.js',     sha: 'abf84060cfe28908', kanon: true },
-    { datei: '23_rendezvous_ui.js',  sha: '66b2c6b95d27e35c', kanon: true },
+    { datei: '23_rendezvous.js',     sha: '0c33eb50a1b5bb1b', kanon: true },
+    { datei: '23_rendezvous_ui.js',  sha: '088e9bda631ced56', kanon: true },
     { datei: '25_pseudonym.js',      sha: '8c3092babee80b8f', kanon: true },   // Namensvorschläge (2026-10-14)
     { datei: 'noble-secp256k1.js',   sha: '8f3879ca422c4fdf', kanon: true },
   ];
@@ -7287,6 +7287,9 @@ await section('Eingebettete Apps (Klaus 2026-10-26): Patch, Pins, Helfer, Verdra
   ok('istGepatcht erkennt die ungepatchte Quelle als nicht gepatcht', !istGepatcht(muster));
   // Pins: jede Datei unter apps/<app>/ steht mit ihrer SHA-256 in HERKUNFT.json — nicht mehr, nicht weniger
   const herkunft = JSON.parse(_readSpore(new URL('../apps/HERKUNFT.json', import.meta.url), 'utf8'));
+  const SAGE = await import('../tools/sage-nachziehen.mjs'), sagePin = JSON.parse(_readSpore(new URL('../sbkim/HERKUNFT.json', import.meta.url), 'utf8'));
+  ok('SBKIM-Module: an allen drei Stellen gleich dem Pin (Commit aus Sage-Protokol), index.html lädt sie, Modul 01 und 02 kommen zusammen', SAGE.pruefen().length === 0 && /^[0-9a-f]{40}$/.test(sagePin.commit) && Object.keys(sagePin.dateien).join() === Object.keys(SAGE.MODULE).join()
+    && /update: update/.test(_readSpore(new URL('../sbkim/01_storage.js', import.meta.url), 'utf8')) && /storage\.update\(/.test(_readSpore(new URL('../sbkim/02_spore.js', import.meta.url), 'utf8')));
   const alle = (dir, basis) => readdirSync(dir).sort().flatMap((n) => { const p = dir + '/' + n; return statSync(p).isDirectory() ? alle(p, basis) : [p.slice(basis.length + 1)]; });
   for (const app of ['calculate', 'needs']) {
     const e = herkunft.apps[app];
@@ -7297,7 +7300,9 @@ await section('Eingebettete Apps (Klaus 2026-10-26): Patch, Pins, Helfer, Verdra
     const shaOk = gelistet.every((f) => createHash('sha256').update(_readSpore(wurzel + '/' + f)).digest('hex') === e.dateien[f]);
     ok(`${e.name}: ${gelistet.length} Dateien byte-1:1 gepinnt (SHA-256 je Datei, Commit ${e.commit.slice(0, 7)}), keine Datei ohne Pin`, gleich && shaOk && /^[0-9a-f]{40}$/.test(e.commit));
     ok(`${e.name}: kein sw.js, keine tests/tools/docs in der Kopie`, !gelistet.includes('sw.js') && !gelistet.some((f) => /^(tests|tools|docs)\//.test(f)));
-    ok(`${e.name}: Modul 04 ist dieselbe Datei wie im Hauptfenster, sonst keine Abweichung außer index.html`, Object.keys(e.abweichungen).sort().join() === ['index.html', app === 'calculate' ? 'vendor/sbkim/04_match.js' : 'modules/04_match.js'].sort().join() && _readSpore(`${wurzel}/${app === 'calculate' ? 'vendor/sbkim' : 'modules'}/04_match.js`, 'utf8') === _readSpore(new URL('../sbkim/04_match.js', import.meta.url), 'utf8'));
+const erlaubt = Object.entries(SAGE.MODULE).flatMap(([n, orte]) => orte.filter((o) => o.startsWith(`apps/${app}/`)).map((o) => o.slice(`apps/${app}/`.length)));
+    ok(`${e.name}: Abweichungen nur index.html und die SBKIM-Module, und die sind dieselben Dateien wie im Hauptfenster`, Object.keys(e.abweichungen).every((f) => f === 'index.html' || erlaubt.includes(f)) && erlaubt.length === 9
+      && erlaubt.every((f) => _readSpore(`${wurzel}/${f}`, 'utf8') === _readSpore(new URL('../' + SAGE.vorlage(app, f), import.meta.url), 'utf8')));
     ok(`${e.name}: index.html trägt genau die kontrollierte Abweichung (Quelle-SHA vermerkt)`, istGepatcht(_readSpore(wurzel + '/index.html', 'utf8')) && e.abweichungen['index.html'] && /^[0-9a-f]{64}$/.test(e.abweichungen['index.html'].quelle) && e.abweichungen['index.html'].aenderungen.length === 3);   // welche Abweichungen es geben darf, steht in der Zeile darüber
     ok(`${e.name}: Schublade der App unverändert (eigener SBKIM-Knoten bleibt)`, _readSpore(wurzel + '/index.html', 'utf8').includes('window.SBKIM_DB_SUFFIX = "workflow' + (app === 'needs' ? 'needs' : 'calculate') + '"'));
   }
@@ -7412,6 +7417,8 @@ await section('Beträge lesen, 0.1.38: Restzahlung, Kreditlimit, andere Währung
   pruefe('Erstattung als Überschrift', 'Erstattung\nGesamt 115,50 EUR', 11550, /Geld zurück/);
   pruefe('Wir überweisen Ihnen: vielleicht kommt Geld zurück', 'Wir überweisen Ihnen 80,00 EUR', 8000, /Geld zurück/);
   pruefe('Abschläge gesamt und Guthaben: nie sicher', 'Abschläge gesamt 1.000,00\nIhr Guthaben 115,50', 100000, /Geld zurück/);
+  pruefe('Kartenguthaben ausgezahlt: nie sicher (0.1.39)', 'Gesamt 49,90 EUR\nGeschenkkarte Restguthaben ausgezahlt 12,50', 4990, /Geld zurück/);
+  pruefe('Kartenguthaben gutgeschrieben: nie sicher (0.1.39)', 'Gesamt 49,90 EUR\nGuthabenkarte gutgeschrieben 12,50', 4990, /Geld zurück/);
   pruefe('Teilbetrag neben der Summe: nie sicher', 'Gesamt 1.000,00\nTeilbetrag 500,00', 100000, /Teilbetrag von 500,00/);
   pruefe('Sicherheitseinbehalt: nie sicher', 'Gesamt 500,00\nSicherheitseinbehalt 5% 25,00', 50000, /Einbehalt von 25,00/);
   pruefe('Zahlbetrag weicht von der Summe ab: nie sicher', 'Gesamt 500,00\nZahlbetrag 450,00', 50000, /450,00/);
@@ -7879,7 +7886,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.38 · Code 39 (Android), Windows gleich', /versionCode 39\b/.test(gr) && /versionName "0\.1\.38"/.test(gr) && tc.version === '0.1.38');
+    ok('Version 0.1.39 · Code 40 (Android), Windows gleich', /versionCode 40\b/.test(gr) && /versionName "0\.1\.39"/.test(gr) && tc.version === '0.1.39');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];

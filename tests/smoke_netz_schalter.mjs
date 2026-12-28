@@ -40,7 +40,7 @@ for (const f of ${JSON.stringify(STAPEL)}) await new Promise((ja, no) => { const
     window.__passagen = []; window.__denk = 0;
     const passage = async (t) => { const v = vec(t); window.__passagen.push({ t: String(t), v }); return v; };
     window.__init = []; window.__ohneModell = false;
-    window.SbkimEmbedding = { init: async (o) => { window.__init.push(o && o.nurVomGeraet); if (o && o.nurVomGeraet === false) window.__ohneModell = false; if (window.__ohneModell) throw Object.assign(new Error('Modell fehlt'), { code: 'modell_nicht_auf_dem_geraet' }); }, isReady: () => true, embedPassage: passage, embedQuery: async (t) => { window.__fragen = (window.__fragen || 0) + 1; await new Promise((r) => setTimeout(r, window.__denk)); return vec(t); },
+    window.SbkimEmbedding = { init: async (o) => { window.__init.push(o && o.nurVomGeraet); if (o && o.nurVomGeraet === false) window.__ohneModell = false; if (window.__ohneModell) throw Object.assign(new Error('Modell fehlt'), { code: 'modell_nicht_auf_dem_geraet' }); }, isReady: () => true, ladeVomGeraet: async () => !window.__ohneModell, ladeMitJa: async (satz) => { if (!window.__ohneModell) return true; if (!window.confirm(satz)) return false; window.__init.push(false); window.__ohneModell = false; return true; }, embedPassage: passage, embedQuery: async (t) => { window.__fragen = (window.__fragen || 0) + 1; await new Promise((r) => setTimeout(r, window.__denk)); return vec(t); },
       embedPassageBatch: (l) => Promise.all(l.map(passage)), embedQueryBatch: async (l) => l.map(vec), embedContentVector: async (l) => { const v = await passage(l.join(' ')); return { vector: v, count: l.length, source: 'content' }; } };
   }); });
 // Was vor dem Verschlüsseln im Umschlag steht (nur mitgelesen)
@@ -116,7 +116,7 @@ try {
     for (let i = 0; i < 4; i++) { const slot = 'probe' + i, [x, karte, y] = await Promise.all([S.getOrCreateIdentity(slot), S.generateOwnSpore(meta, slot), S.getOrCreateIdentity(slot)]), o = { frage: i };
       aus.push(x.nodeId === karte.id && y.nodeId === karte.id && await S.verifyDetached(o, await S.signDetached(o, slot), karte.publicKey)); } return aus; });
   ok('A Kennung gleichzeitig angelegt: ein Schlüssel, und die Unterschrift passt zur Visitenkarte', paare.length === 4 && paare.every((x) => x === true), JSON.stringify(paare));
-  const kaputt = await k.evaluate(async () => { const S = window.SbkimSpore, St = window.SbkimStorage; await S.generateOwnSpore({ domain: 'probe', endpoint: 'https://probe.example.invalid/', nodeType: 'hybrid', nodeName: 'Probe' }); await St.put('sbkim_keys', 'main', { ...await St.get('sbkim_keys', 'probe0'), keyId: 'main' }); S.resetIdentityCache(); return (await S.getOwnSpore()).id !== await S.getNodeId(); });
+  const kaputt = await k.evaluate(async () => { const S = window.SbkimSpore, St = window.SbkimStorage; await S.generateOwnSpore({ domain: 'probe', endpoint: 'https://probe.example.invalid/', nodeType: 'hybrid', nodeName: 'Probe' }); await St.put('sbkim_keys', 'main', { ...await St.get('sbkim_keys', 'probe0'), keyId: 'main' }); S.resetIdentityCache(); return (await St.get('sbkim_spore', 'main')).sporeJson.id !== await S.getNodeId(); });   // roh gelesen: getOwnSpore() richtet es schon
   await laden(k);
   const heil = await bis(() => k.evaluate(async () => { const S = window.SbkimSpore, karte = await S.getOwnSpore(), o = { frage: 1 }; return karte && karte.nodeName === 'Probe' && karte.id === await S.getNodeId() && await S.verifyDetached(o, await S.signDetached(o), karte.publicKey); }));
   ok('A schon zerrissene Kennung: beim nächsten Öffnen passen Visitenkarte und Schlüssel wieder zusammen', kaputt === true && heil === true, JSON.stringify({ kaputt, heil })); await k.context().close();
@@ -138,8 +138,8 @@ try {
   // Sprachmodell noch nicht auf dem Gerät: das erste Verbinden fragt, bevor es 118 MB lädt
   const f = await kontext('F', () => { try { localStorage.setItem('blpr_netz', 'an'); } catch {} }); await laden(f);
   const frag = await f.evaluate(async () => { const r = window.SbkimRendezvous, aus = {}; window.__ohneModell = true; window.__fragte = []; let ja = false; window.confirm = (t) => { window.__fragte.push(t); return ja; };
-    aus.nein = (await r.connectAndAnnounce({})).ok; aus.geladenNein = window.__init.includes(false); aus.satz = window.__fragte.join(); ja = true; aus.ja = (await r.connectAndAnnounce({})).ok; aus.geladenJa = window.__init.includes(false); aus.danach = window.__init.at(-1); return aus; });
-  ok('B erstes Verbinden ohne Sprachmodell: fragt mit Größe, ein Nein lädt nichts, ein Ja verbindet', !frag.nein && !frag.geladenNein && /118 MB/.test(frag.satz) && frag.ja && frag.geladenJa && frag.danach === true, JSON.stringify(frag));
+    aus.nein = (await r.connectAndAnnounce({})).ok; aus.geladenNein = window.__init.includes(false); aus.satz = window.__fragte.join(); ja = true; aus.ja = (await r.connectAndAnnounce({})).ok; aus.geladenJa = window.__init.includes(false); aus.vorher = window.__init.indexOf(true) >= 0 && window.__init.indexOf(true) < window.__init.indexOf(false); return aus; });
+  ok('B erstes Verbinden ohne Sprachmodell: fragt mit Größe, ein Nein lädt nichts, ein Ja verbindet', !frag.nein && !frag.geladenNein && /118 MB/.test(frag.satz) && frag.ja && frag.geladenJa && frag.vorher, JSON.stringify(frag));
   await f.context().close();
 
   const b = await kontext('B', () => { try { localStorage.setItem('blpr_netz', 'an'); } catch {} }); await laden(b); const bDa = await b.evaluate(() => window.SbkimRendezvous.connectAndAnnounce({}));

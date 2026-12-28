@@ -15,7 +15,7 @@ const ANGEZAHLT = /abschl[aä]g|anzahlung|vorauszahlung|vorauskasse|bereits\s+(?
 /** Hier kommt vielleicht Geld zurück: kein Betrag, der zu zahlen ist. */
 const ERSTATTUNG = /erstattung|(?:wir|werden)\s+(?:\S+\s+)?überw(?:eisen|iesen)|guthaben/i, ERSTATTUNG_KOPF = /^[ \t]*(?:ihre?[ \t]+)?(?:rück)?erstattung(?:sbetrag)?[ \t]*:?[ \t]*$/im;
 /** Guthaben auf einer Karte, die hier verkauft, aufgeladen oder benutzt wurde: keine Erstattung. */
-const KARTENGUTHABEN = /(?:geschenk|gutschein|prepaid|guthaben)[- ]?karte|prepaid/i, KOMMT_ZURUECK = /erstatt|überw|auszahl|gutschr|rückzahl/i;
+const KARTENGUTHABEN = /(?:geschenk|gutschein|prepaid|guthaben)[- ]?karte|prepaid/i, KOMMT_ZURUECK = /erstatt|überw|aus(?:ge)?zahl|gutschr|gutgeschr|rück(?:ge)?zahl|zurück(?:ge)?zahl/i;
 /** Die Währung steht für sich allein („Beträge in CHF“, eine Zeile „USD“), nicht am Betrag. */
 const FREMDE_ZEILE = /^[ \t(]*(?:(?:alle[ \t]+)?(?:beträge|preise|angaben|währung|currency)[ \t]*(?:in|:)?[ \t]*)?(?:usd|chf|gbp|pln|czk|dkk|sek|nok|huf|ron|us[- ]?dollar|dollar|schweizer[ \t]+franken|britische[ \t]+pfund|z[lł]oty)[ \t).:]*$/im;
 

@@ -18,7 +18,7 @@
  * Netz-Fehler passiert schlicht nichts — die App bleibt voll nutzbar.
  *
  * Muster: family-project/sbkim/sbkim-init.js + Sage-Protokol/sbkim-init.js.
- * Die acht Module sind byte-identisch aus Sage `src/modules/` kopiert.
+ * Die Module sind byte-identisch aus Sage `src/modules/` kopiert (Pin sbkim/HERKUNFT.json, tools/sage-nachziehen.mjs).
  */
 (function () {
   "use strict";
@@ -121,98 +121,33 @@
   }
   netzTor();
 
-  // ── Speicher-Tor (28.12.2026, 0.1.38): Legt Modul 01 eine Ablage an, schließt es kurz die Datenbank. Wer genau dann las, öffnete sie mit der alten Nummer und
-  // scheiterte; auf einem langsamen Gerät entstand so beim ersten Verbinden gleich nach dem Öffnen keine Kennung („Noch keine Identität“). Jetzt warten Lesen und
-  // Schreiben, bis die Ablage steht. Läuft keine Anlage, ändert sich nichts. Die Kanon-Datei bleibt byte-gleich.
-  function speicherTor() {
-    var S = window.SbkimStorage;
-    if (!S || S.__blpTor || typeof S.ensureStore !== "function") return;
-    var laufend = 0, kette = Promise.resolve();
-    function frei() { var k = kette; return k.then(function () { return k === kette ? undefined : frei(); }); }
-    ["ensureStore", "migrateIdentityFrom"].forEach(function (name) {
-      var echt = S[name];
-      if (typeof echt !== "function") return;
-      S[name] = function () {
-        var p = echt.apply(S, arguments), davor = kette, fertig = function () { laufend--; return davor; };
-        laufend++;
-        kette = Promise.resolve(p).then(fertig, fertig);
-        return p;
-      };
-    });
-    ["init", "get", "put", "del", "all", "clear"].forEach(function (name) {
-      var echt = S[name];
-      if (typeof echt !== "function") return;
-      S[name] = function () { var a = arguments; return laufend ? frei().then(function () { return echt.apply(S, a); }) : echt.apply(S, a); };
-    });
-    S.__blpTor = true;
-  }
-  speicherTor();
-
-  // ── Kennungs-Tor (28.12.2026, 0.1.38): Modul 02 sieht erst nach, ob es einen Schlüssel gibt, und legt dann einen an. Zwei Bausteine gleichzeitig (Modul 05 beim
-  // Öffnen, „Verbinden“ gleich danach) legten zwei an: Visitenkarte vom einen, gespeicherter Schlüssel vom anderen. Jede Unterschrift war dann falsch, auf Dauer,
-  // und niemand bekam eine Antwort. Jetzt läuft das Anlegen hintereinander.
-  function kennungTor() {
-    var S = window.SbkimSpore, davor = Promise.resolve();
-    if (!S || S.__blpTor) return;
-    ["getOrCreateIdentity", "generateOwnSpore"].forEach(function (name) {
-      var echt = S[name];
-      if (typeof echt !== "function") return;
-      S[name] = function () {
-        var a = arguments, p = davor.then(function () { return echt.apply(S, a); });
-        davor = p.catch(function () {});
-        return p;
-      };
-    });
-    S.__blpTor = true;
-  }
-  kennungTor();
-  // Geräte, auf denen das schon passiert ist: die Visitenkarte mit dem gespeicherten Schlüssel neu schreiben. Verloren geht nichts, der andere ist nirgends mehr.
-  function kennungHeilen() {
-    var S = window.SbkimSpore;
-    if (!S || typeof S.regenerateOwnSpore !== "function") return Promise.resolve(false);
-    return Promise.all([S.getOwnSpore(), S.getNodeId()]).then(function (x) {
-      if (!x[0] || !x[1] || x[0].id === x[1]) return false;
-      console.info("[BLP-SBKIM] Visitenkarte und Schlüssel passten nicht zusammen, neu geschrieben.");
-      return S.regenerateOwnSpore({}).then(function () { return true; });
-    }).catch(function (e) { console.warn("[BLP-SBKIM] Kennung nicht geprüft:", e); return false; });
-  }
-
-  // ── Sprachmodell-Tor (28.12.2026, 0.1.38): Modul 03 darf ab Werk herunterladen, sobald jemand etwas einbetten lässt – „Antwort holen“ im Mycel-Fenster
-  // holte so 118 MB, ohne zu fragen, auch bei ausgeschaltetem Netz. Hier rechnet es nur mit der Kopie auf dem Gerät (nurVomGeraet, gesetzt beim ersten
-  // Gebrauch, damit das Öffnen der App nichts lädt). Ein init() ohne Angabe kommt von einem Knopf der Netz-Fenster: Fehlt das Modell, wird gefragt.
-  // init({ nurVomGeraet: false }) heißt: Die Person hat schon zugestimmt. Die Kanon-Datei bleibt byte-gleich.
-  // Läuft ein bestätigtes Laden, bekommt es jeder weitere Aufruf zurück: Modul 03 verwirft es sonst beim nächsten „nur vom Gerät“, und es fängt von vorn an.
+  // ── Sprachmodell-Tor (28.12.2026; seit 0.1.39 mit Modul 03 aus Sage 13f6fa2): Einbetten nebenbei rechnet nur mit der Kopie auf dem Gerät (nurVomGeraet,
+  // gesetzt beim ersten Gebrauch, damit das Öffnen der App nichts lädt). Ein init() ohne Angabe kommt von einem Knopf: Fehlt das Modell, fragt Modul 03 mit
+  // unserem Satz (ladeMitJa). init({ nurVomGeraet: false }) heißt: Die Person hat schon zugestimmt. Ein bestätigtes Laden bleibt im Modul bestehen, auch wenn
+  // währenddessen etwas anderes „nur vom Gerät“ verlangt; danach gilt hier wieder nur das Gerät. Ist das Netz aus, wird für das Netz gar nichts geholt,
+  // auch nicht das Programm zum Modell auf dem Gerät. Die Kanon-Datei bleibt byte-gleich.
   var MODELL_FRAGE = "Dafür lädt die App einmal das Sprachmodell (etwa 118 MB, von family-projekt.de oder Hugging Face, das Programm dazu von jsDelivr). Jetzt laden?";
   function modellTor() {
     var E = window.SbkimEmbedding;
     if (!E || E.__blpTor || typeof E.init !== "function") return;
-    var echt = E.init, gestellt = false, laeuft = null;
+    var echt = E.init, fragen = E.ladeMitJa, nachsehen = E.ladeVomGeraet, gestellt = false;
     function vomGeraet() { gestellt = true; return Promise.resolve(echt.call(E, { nurVomGeraet: true })); }
-    function laden(o) {
-      if (laeuft) return laeuft;
-      var mein = laeuft = Promise.resolve(echt.call(E, Object.assign({}, o, { nurVomGeraet: false }))).then(vomGeraet, function (e) { return vomGeraet().catch(function () {}).then(function () { throw e; }); });
-      function fertig() { if (laeuft === mein) laeuft = null; }
-      mein.then(fertig, fertig);
-      return mein;
-    }
+    function danach(p) { return Promise.resolve(p).then(vomGeraet, function (e) { return vomGeraet().catch(function () {}).then(function () { throw e; }); }); }
     E.init = function (o) {
-      if (laeuft) return laeuft;
-      if (o && o.nurVomGeraet === false) return laden(o);
-      return vomGeraet().catch(function (e) {
-        if (laeuft) return laeuft;   // zwei Tipps kurz hintereinander: Der erste wurde schon bestätigt.
-        if ((o && o.nurVomGeraet) || !e || e.code !== "modell_nicht_auf_dem_geraet") throw e;
-        if (!window.confirm(MODELL_FRAGE)) throw new Error("Das Sprachmodell wurde nicht geladen.");
-        return laden(o);
+      if (o && o.nurVomGeraet === false) return danach(echt.call(E, o));
+      if (o && o.nurVomGeraet === true) { gestellt = true; return echt.call(E, o); }
+      return vomGeraet().catch(function () {
+        return fragen.call(E, MODELL_FRAGE).then(function (ja) { if (!ja) throw new Error("Das Sprachmodell wurde nicht geladen."); });
       });
     };
+    if (typeof nachsehen === "function") E.ladeVomGeraet = function () { return netzAn() ? nachsehen.call(E) : Promise.resolve(false); };
     ["embedQuery", "embedPassage", "embedQueryBatch", "embedPassageBatch", "embedContentVector", "embedSnippets", "reload"].forEach(function (name) {
       var fn = E[name];
       if (typeof fn !== "function") return;
       E[name] = function () {
         var a = arguments;
-        // Eine Frage einbetten ist hier immer für das Netz: ist es aus, wird gar nichts geholt, auch nicht das Programm zum Modell auf dem Gerät.
         if (/^embedQuery/.test(name) && !netzAn()) return Promise.reject(new Error(NETZ_AUS_SATZ));
-        return (laeuft || (gestellt ? Promise.resolve() : vomGeraet())).then(function () { return fn.apply(E, a); });
+        return (gestellt ? Promise.resolve() : vomGeraet()).then(function () { return fn.apply(E, a); });
       };
     });
     E.__blpTor = true;
@@ -335,7 +270,8 @@
         if (window.SbkimAnastomose && typeof SbkimAnastomose.init === "function") {
           await SbkimAnastomose.init();
         }
-        await kennungHeilen();
+        // Geräte, auf denen bis 0.1.37 Visitenkarte und Schlüssel auseinanderliefen: Modul 02 richtet das beim Lesen und meldet es erst danach.
+        if (window.SbkimSpore) { try { await SbkimSpore.getOwnSpore(); } catch (e) { console.warn("[BLP-SBKIM] Kennung nicht geprüft:", e); } }
 
         await waitForRelay();
         lauschen();   // nur bei eingeschaltetem Netz

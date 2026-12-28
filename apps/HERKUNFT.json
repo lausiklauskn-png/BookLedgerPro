@@ -51,23 +51,23 @@
         "icons/maskable-512.png": "5a6ee8d5d416d76b28f3d348110b11ed7c19448ab2b5e92490cba1bd0e072fc7",
         "icons/quelle/icon-klaus.png": "534c40c1a3b2b605f456e45a7c77f1e458c0c59667618bc77eec614dbfaa5d84",
         "impressum.html": "a877cb517051c621b1fee703c36c4cb779f3711c2b2d3647a3bb4374c9c91793",
-        "index.html": "6b5be851ce91ed2c1d42f2bea4232703b4bc597785d833b53ac40a3031b43397",
+        "index.html": "bab56a1ef47680e2ed367e118ecb3073ed66de54047f6cb5f866db1fb15fc0af",
         "manifest.json": "6fb1c10e4ff6db6667ef6e7d5ce9b2fb204baa3f89681652ad7f071a2f30c2f0",
-        "modules/01_storage.js": "5a5a4bf64dfcc107da7ed70fb755d7db5cce7d80e963b3e2fbc2004537747820",
-        "modules/02_spore.js": "0cbf0664e2a79f1301c03e52f7ac0030d4b2961f03b97b38e8634827a52353c5",
-        "modules/05_anastomose.js": "255ac79aeb3b0203e92f0cebd0a905e47c488b43efe18f41332a7d35520bbf23",
+        "modules/01_storage.js": "3dc4f59dac4b5aaa30ae3ecec80f0ec8d8d0807426d733c5c43d32eb9dd42b8d",
+        "modules/02_spore.js": "97c079cf13ef6ffa0d1b3842c4ff42f735b95c58fc47834b22ee963d31a354c2",
+        "modules/05_anastomose.js": "865cfd97ce64ec40586fff8b1d6496d5f608a79b14650dc111c54ad1d28e44ca",
         "modules/05b_nostr_relay.js": "37eee5b196b3efad57131edd1cc3c0ee23acb97b5ca40740d6a0771db4b4a421",
         "modules/07_apoptose.js": "0acdd6ab2d95e131fa6953061cc0e95a2396e05fff091a7dc690b2668a4c035a",
         "modules/15_membran.js": "829a5bc01976b59c5ce428125314b87b314b6212cd5a473634c2d22c02579397",
         "modules/16_siegel.js": "d26a262f593a75c44d22377059d4d076e4455e9f6bcc68b0c2ea992cd3380d37",
-        "modules/16b_andock_wizard.js": "c415eafdb1b660a5256e19957c667074b64b0c3990cc8acc4daeeef34a57e85d",
-        "modules/23_rendezvous.js": "5aa8262638eeaf70f5e5563592a730f240a95ed80daf41a4df5d7d51824afb74",
-        "modules/23_rendezvous_ui.js": "66b2c6b95d27e35cb3b9697a5edc3250dfb50eb960375f9a68ab696ab05b82d2",
+        "modules/16b_andock_wizard.js": "27f95d2fa932d326f7794ffb712df40f17ae5a1859e9f78b187343d7e80e799c",
+        "modules/23_rendezvous.js": "0c33eb50a1b5bb1b7f7279cd056265995c71f7c6cbbaeb13346a1f2c9654d0df",
+        "modules/23_rendezvous_ui.js": "088e9bda631ced56bcff795338be8f9fbcda7f6bbdfb425dcb40336f187bb4d7",
         "modules/25_pseudonym.js": "8c3092babee80b8fce2c6607cc4c8ced4bbef4addf31a5f0f3de6ba5c92c2ad7",
         "modules/noble-secp256k1.js": "8f3879ca422c4fdfe7ca0361688636fa7cc550a59bd94d512ed6ec79aa3d55d1",
         "sicherheit.html": "0611b146bdf466e5cb0957dd341af7498e6fdc155ebaff4432258f8914ba4a65",
-        "vendor/sbkim/03_embedding.js": "2e31baa09a2959c95efff8eecd224e8343e75695b4b293aa35209d8f96d1f3b5",
-        "vendor/sbkim/04_match.js": "8238b702d0a40755a7009f53589d2f4be611b12662d83770c24ae60743f6aea3"
+        "vendor/sbkim/03_embedding.js": "378a9f044c465de7ddb8619b5e2a673fd5416beab82b0ca166ebbefa060358f3",
+        "vendor/sbkim/04_match.js": "f841282ee86ec6081bc07236c5c4beca2ec9d649ed89c1a14e01b4925bd335fa"
       },
       "abweichungen": {
         "index.html": {
@@ -81,7 +81,49 @@
         "vendor/sbkim/04_match.js": {
           "quelle": "721eecc3c0d6ea4c259259e6071215ec1cd16f1c43c87b42ce9e72e9a0b5e41c",
           "aenderungen": [
-            "Modul 04 wie in sbkim/ (byte-gleich aus Sage f3947f0): verdeckt vor dem Senden"
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/01_storage.js": {
+          "quelle": "5a5a4bf64dfcc107da7ed70fb755d7db5cce7d80e963b3e2fbc2004537747820",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/02_spore.js": {
+          "quelle": "0cbf0664e2a79f1301c03e52f7ac0030d4b2961f03b97b38e8634827a52353c5",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "vendor/sbkim/03_embedding.js": {
+          "quelle": "2e31baa09a2959c95efff8eecd224e8343e75695b4b293aa35209d8f96d1f3b5",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/05_anastomose.js": {
+          "quelle": "255ac79aeb3b0203e92f0cebd0a905e47c488b43efe18f41332a7d35520bbf23",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/16b_andock_wizard.js": {
+          "quelle": "c415eafdb1b660a5256e19957c667074b64b0c3990cc8acc4daeeef34a57e85d",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/23_rendezvous.js": {
+          "quelle": "5aa8262638eeaf70f5e5563592a730f240a95ed80daf41a4df5d7d51824afb74",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/23_rendezvous_ui.js": {
+          "quelle": "66b2c6b95d27e35cb3b9697a5edc3250dfb50eb960375f9a68ab696ab05b82d2",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
           ]
         }
       }
@@ -154,20 +196,20 @@
         "icons/quelle/icon-prisma.jpg": "ae71c45cc767a1057afcd1a21707fab88d9c3015fc55684235896f4a58cbc2b5",
         "icons/werbung-1200.jpg": "1a3b0653194a31ed6b376addfc649c8d24c851a45c961fbcfcaffb285e31e90c",
         "impressum.html": "be626b464a478fa0c2ceb9b6b0c84b827af4ef8f89ea183b0f3f03501288490f",
-        "index.html": "c33c3b72ea5cc34d55599be0f318b75407f1a448bb5bf973c829293d25ae7425",
+        "index.html": "fc4104a3a272d1e179622e780ff1f6ee601071e5fc320f665a8357ad4f5ab919",
         "manifest.json": "a9467276c6ec4bd2f390392e211ad47bda6febfc6db18d439cd44fb8169b8445",
-        "modules/01_storage.js": "5a5a4bf64dfcc107da7ed70fb755d7db5cce7d80e963b3e2fbc2004537747820",
-        "modules/02_spore.js": "0cbf0664e2a79f1301c03e52f7ac0030d4b2961f03b97b38e8634827a52353c5",
-        "modules/03_embedding.js": "2e31baa09a2959c95efff8eecd224e8343e75695b4b293aa35209d8f96d1f3b5",
-        "modules/04_match.js": "8238b702d0a40755a7009f53589d2f4be611b12662d83770c24ae60743f6aea3",
-        "modules/05_anastomose.js": "255ac79aeb3b0203e92f0cebd0a905e47c488b43efe18f41332a7d35520bbf23",
+        "modules/01_storage.js": "3dc4f59dac4b5aaa30ae3ecec80f0ec8d8d0807426d733c5c43d32eb9dd42b8d",
+        "modules/02_spore.js": "97c079cf13ef6ffa0d1b3842c4ff42f735b95c58fc47834b22ee963d31a354c2",
+        "modules/03_embedding.js": "378a9f044c465de7ddb8619b5e2a673fd5416beab82b0ca166ebbefa060358f3",
+        "modules/04_match.js": "f841282ee86ec6081bc07236c5c4beca2ec9d649ed89c1a14e01b4925bd335fa",
+        "modules/05_anastomose.js": "865cfd97ce64ec40586fff8b1d6496d5f608a79b14650dc111c54ad1d28e44ca",
         "modules/05b_nostr_relay.js": "37eee5b196b3efad57131edd1cc3c0ee23acb97b5ca40740d6a0771db4b4a421",
         "modules/07_apoptose.js": "0acdd6ab2d95e131fa6953061cc0e95a2396e05fff091a7dc690b2668a4c035a",
         "modules/15_membran.js": "829a5bc01976b59c5ce428125314b87b314b6212cd5a473634c2d22c02579397",
         "modules/16_siegel.js": "d26a262f593a75c44d22377059d4d076e4455e9f6bcc68b0c2ea992cd3380d37",
-        "modules/16b_andock_wizard.js": "c415eafdb1b660a5256e19957c667074b64b0c3990cc8acc4daeeef34a57e85d",
-        "modules/23_rendezvous.js": "5aa8262638eeaf70f5e5563592a730f240a95ed80daf41a4df5d7d51824afb74",
-        "modules/23_rendezvous_ui.js": "66b2c6b95d27e35cb3b9697a5edc3250dfb50eb960375f9a68ab696ab05b82d2",
+        "modules/16b_andock_wizard.js": "27f95d2fa932d326f7794ffb712df40f17ae5a1859e9f78b187343d7e80e799c",
+        "modules/23_rendezvous.js": "0c33eb50a1b5bb1b7f7279cd056265995c71f7c6cbbaeb13346a1f2c9654d0df",
+        "modules/23_rendezvous_ui.js": "088e9bda631ced56bcff795338be8f9fbcda7f6bbdfb425dcb40336f187bb4d7",
         "modules/25_pseudonym.js": "8c3092babee80b8fce2c6607cc4c8ced4bbef4addf31a5f0f3de6ba5c92c2ad7",
         "modules/noble-secp256k1.js": "8f3879ca422c4fdfe7ca0361688636fa7cc550a59bd94d512ed6ec79aa3d55d1",
         "sicherheit.html": "0611b146bdf466e5cb0957dd341af7498e6fdc155ebaff4432258f8914ba4a65",
@@ -187,7 +229,49 @@
         "modules/04_match.js": {
           "quelle": "721eecc3c0d6ea4c259259e6071215ec1cd16f1c43c87b42ce9e72e9a0b5e41c",
           "aenderungen": [
-            "Modul 04 wie in sbkim/ (byte-gleich aus Sage f3947f0): verdeckt vor dem Senden"
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/01_storage.js": {
+          "quelle": "5a5a4bf64dfcc107da7ed70fb755d7db5cce7d80e963b3e2fbc2004537747820",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/02_spore.js": {
+          "quelle": "0cbf0664e2a79f1301c03e52f7ac0030d4b2961f03b97b38e8634827a52353c5",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/03_embedding.js": {
+          "quelle": "2e31baa09a2959c95efff8eecd224e8343e75695b4b293aa35209d8f96d1f3b5",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/05_anastomose.js": {
+          "quelle": "255ac79aeb3b0203e92f0cebd0a905e47c488b43efe18f41332a7d35520bbf23",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/16b_andock_wizard.js": {
+          "quelle": "c415eafdb1b660a5256e19957c667074b64b0c3990cc8acc4daeeef34a57e85d",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/23_rendezvous.js": {
+          "quelle": "5aa8262638eeaf70f5e5563592a730f240a95ed80daf41a4df5d7d51824afb74",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
+          ]
+        },
+        "modules/23_rendezvous_ui.js": {
+          "quelle": "66b2c6b95d27e35cb3b9697a5edc3250dfb50eb960375f9a68ab696ab05b82d2",
+          "aenderungen": [
+            "Modul wie in sbkim/ (byte-gleich aus Sage, Pin sbkim/HERKUNFT.json)"
           ]
         }
       }

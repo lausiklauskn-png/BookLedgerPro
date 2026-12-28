@@ -13,7 +13,7 @@
  *           statische Assets -> stale-while-revalidate (frisch beim nächsten Load).
  */
 
-const CACHE_VERSION = 'v336';
+const CACHE_VERSION = 'v337';
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter,
@@ -30,8 +30,9 @@ const CACHE_NAME = `blpr-shell-${CACHE_VERSION}`;
  * Der Vorrat ueberlebt ein neues CACHE_VERSION (BLEIBT). Name = GETEILT_VORRAT in src/domain/workflowPdf.js. */
 const GETEILT_VORRAT = 'blpr-geteilt';
 /* Eingebettete Apps (Workflow Calculate/Needs, Klaus 2026-10-26): eigener Vorrat, nicht in der Schale (8 MB), beim Oeffnen
- * oder ueber „Offline bereitlegen" gefuellt; ueberlebt ein neues CACHE_VERSION. Name = APPS_VORRAT in src/ui/views/apps.js. */
-const APPS_VORRAT = 'blpr-apps';
+ * oder ueber „Offline bereitlegen" gefuellt; ueberlebt ein neues CACHE_VERSION. Name = APPS_VORRAT in src/domain/eingebettet.js. Zahl erhoehen, wenn
+ * mehrere Module der Apps zusammen neu sind (0.1.39: 2) – sonst liefe einmal alt neben neu. */
+const APPS_VORRAT = 'blpr-apps-2';
 /* Hilfe-Seite „Discovery“ (Klaus 2026-11-15; assets/discovery/, byte-gleich aus dem Datei-Organizer, Pin HERKUNFT.json dort):
  * rund 49 MB mit Filmen, Bildern und 15 Tonspuren — nicht in der Schale. Eigener Vorrat, gefuellt beim Abruf (und still beim ersten Oeffnen,
  * src/ui/discoveryKarte.js). Der Name traegt den Quell-Commit des Pins (tests/run.mjs haelt beides zusammen): gleicher Pin =
