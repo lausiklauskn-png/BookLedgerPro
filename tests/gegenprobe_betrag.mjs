@@ -26,6 +26,18 @@ const FAELLE = [
   ['„Gesehen“ wird vergessen', K, 'm.add(id); await kvSet', 'await kvSet', 'seite', 'kommt nicht wieder'],
   ['unsicherer Betrag legt von selbst einen Entwurf an', D, "autonomy === 'suggest' || vorschlag.betragUnsicher", "autonomy === 'suggest'", 'seite', 'noch keine Buchung'],
   ['Verbindlichkeit ohne Rückfrage', D, 'let gesehen = !ex.betragHinweis;', 'let gesehen = true;', 'seite', 'der erste Tipp zeigt'],
+  // Vorzeichen der Kontostände (saldoRechnung.js, auszugText.js, bankCsv.js)
+  ['alter Stand: Kontostand ohne Zeichen ist immer Plus', 'src/domain/auszugText.js', '{ v: c, kosten: i, ohne: true }, { v: -c, kosten: i + 1, ohne: true }', '{ v: c, kosten: i, ohne: true }', 'run', 'neuer Stand −1.500'],
+  ['hergeleitetes Minus wird nicht gemeldet', 'src/domain/auszugText.js', 'hergeleitet && (hergeleitet.start || hergeleitet.ende) ? hergeleitet : null', 'null', 'run', 'hergeleitet und gemeldet'],
+  ['zwei Lesarten: eine wird still gewählt', 'src/domain/saldoRechnung.js', 'return je.size > 1 ? [...je.values()] : null;', 'return null;', 'run', 'gefragt statt gewählt'],
+  ['Vorzeichen aus der Buchungsart gilt als gelesen', 'src/domain/auszugText.js', "if (u.vorzeichen === 'buchungsart') gruende.push(", "if (false) gruende.push(", 'run', 'als hergeleitet gekennzeichnet'],
+  ['Übertrag zählt nicht mit', 'src/domain/auszugText.js', 'if (o && roheUmsaetze.length) staende.push(', 'if (false) staende.push(', 'run', 'ein Übertrag mit Minus klärt'],
+  ['Saldo-Spalte zählt nicht mit', 'src/domain/auszugText.js', 'if (standDanach) staende.push(', 'if (false) staende.push(', 'run', 'genau die falsche Zeile'],
+  ['Abschnitt, der aufgeht, gilt als sicher', 'src/domain/auszugText.js', 'if (!saldoStimmt) {      // solange', 'if (!geht) {      // solange', 'run', 'keine Zeile gilt als sicher'],
+  ['verlorener Punkt: anderer Betrag errechnet', 'src/domain/auszugText.js', 'if (!b.luecke) for (const r of rs)', 'for (const r of rs)', 'run', 'nie ein anderer Betrag errechnet'],
+  ['CSV-Hinweis fehlt', 'src/domain/bankCsv.js', '    vorzeichenPruefen(umsaetze, salden);\n', '', 'run', 'CSV: Saldo-Spalte'],
+  ['vor der Bestätigung schon buchbar', D, 'umsatzRow(u, posten, { nurZeigen: true })', 'umsatzRow(u, posten)', 'bank', 'aber nicht zu buchen'],
+  ['Antwort „Stimmt“ geht verloren', D, "(antwort) => leseAuszugText(roh, antwort)", "() => leseAuszugText(roh)", 'bank', 'Probe lief durch'],
   ['Positionsliste verschweigt den Zweifel', D, "p.hinweis ? el('div'", "false ? el('div'", 'seite', 'zeigt, was nicht aufgeht'],
 ];
 async function kopie(f) {
@@ -44,7 +56,7 @@ async function reihe() {
   for (let f; (f = liste.shift());) {
     let ziel; try { ziel = await kopie(f); } catch (e) { schlecht++; console.log('TOTER ANKER     ' + f[0] + ' — ' + e.message); continue; }
     if (process.env.NUR_ANKER) { gut++; await rm(ziel, { recursive: true, force: true }); continue; }
-    const aus = await laufen([join(ziel, f[4] === 'run' ? 'tests/run.mjs' : 'tests/smoke_betrag.mjs')], { BLP_WURZEL: ziel });
+    const aus = await laufen([join(ziel, f[4] === 'run' ? 'tests/run.mjs' : f[4] === 'bank' ? 'tests/smoke_bankcsv.mjs' : 'tests/smoke_betrag.mjs')], { BLP_WURZEL: ziel, BH_WURZEL: ziel });
     await rm(ziel, { recursive: true, force: true });
     const rote = aus.split('\n').filter((z) => /✗/.test(z)), da = rote.some((z) => z.includes(f[5]));
     if (da) gut++; else schlecht++;

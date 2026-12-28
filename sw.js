@@ -236,6 +236,7 @@ const CORE_ASSETS = [
   './src/domain/steuermappe.js',
   './src/domain/steuermappe-store.js',
   './src/domain/auszugText.js',
+  './src/domain/saldoRechnung.js',
   './src/domain/vorschau.js',
   './src/domain/bankschema.js',
   './src/domain/zahlungsabgleich.js',

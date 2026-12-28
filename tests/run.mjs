@@ -8006,6 +8006,54 @@ await section('Sortier-Kern (Aussteller aus dem Datei-Organizer, byte-gleich mit
   ok('sw.js hält die Kern-Dateien vor', sw.includes("'./src/vendor/sortierkern/erkennen.js'") && sw.includes("'./src/vendor/sortierkern/kategorien.js'"));
 });
 
+await section('Vorzeichen der Kontostände in der Gegenrechnung (Klaus 28.12.2026: „dann muss ich immer noch Minus haben“)', async () => {
+  const { leseBankCsv } = await import('../src/domain/bankCsv.js');
+  const K = 'Musterbank Kontoauszug\nZeitraum 01.04.2026 bis 30.04.2026\n', l = (t, a) => leseAuszugText(K + t, a), code = (r, c) => r.warnungen.find((w) => w.code === c);
+  const klaus = l('alter Kontostand 2.000,00-\n02.04. Zahlung Muster +500,00\nneuer Kontostand 1.500,00');
+  ok('−2.000 und +500 → neuer Stand −1.500, hergeleitet und gemeldet', klaus.saldoStimmt && klaus.saldoStartCent === -200000 && klaus.saldoEndeCent === -150000 && JSON.stringify(klaus.saldoHergeleitet) === '{"start":false,"ende":true}' && !!code(klaus, 'saldo-hergeleitet') && klaus.saldoFrage === null);
+  ok('ein Auszug mit nur einem Umsatz wird als Auszug erkannt', istAuszugText(K + 'alter Kontostand 2.000,00-\n02.04. Zahlung Muster +500,00\nneuer Kontostand 1.500,00') && !istAuszugText(K + '02.04. Zahlung Muster +500,00'));
+  ok('… der gelesene Umsatz bleibt sicher', klaus.umsaetze[0].vorzeichen === 'gelesen' && !klaus.umsaetze[0].unsicher);
+  const beide = l('alter Kontostand 2.000,00\n02.04. Zahlung Muster +500,00\nneuer Kontostand 1.500,00');
+  ok('Minus an beiden Ständen verloren, Umsatz mit Plus: genau eine Lesart', beide.saldoStartCent === -200000 && beide.saldoEndeCent === -150000 && beide.saldoHergeleitet.start && beide.saldoHergeleitet.ende);
+  const ohne = 'alter Kontostand 2.000,00\n02.04. Muster Markt 500,00\nneuer Kontostand 1.500,00', frage = l(ohne);
+  ok('alles ohne Zeichen: zwei Lesarten, gefragt statt gewählt', frage.saldoFrage?.length === 2 && !frage.saldoHergeleitet && !!code(frage, 'saldo-mehrdeutig') && frage.umsaetze[0].unsicher && new Set(frage.saldoFrage.map((x) => x.saldoStartCent + ':' + x.umsaetze[0].richtung)).has('-200000:einnahme'), JSON.stringify(frage.saldoFrage));
+  const minus = l(ohne, { startCent: -200000, endeCent: -150000 }), plus = l(ohne, { startCent: 200000, endeCent: 150000 });
+  ok('Antwort „Minus“ → Einnahme, „Plus“ → Ausgabe, danach keine Frage mehr', minus.umsaetze[0].richtung === 'einnahme' && minus.saldoEndeCent === -150000 && plus.umsaetze[0].richtung === 'ausgabe' && !minus.saldoFrage && !plus.saldoFrage && !minus.saldoHergeleitet);
+  ok('auch das Wort „Gutschrift“ entscheidet nicht allein gegen die Rechnung: gefragt', l(ohne.replace('Muster Markt', 'Gutschrift Muster')).saldoFrage?.length === 2);
+  const wort = l(ohne.replace('Muster Markt', 'Lastschrift Muster'));
+  ok('„Lastschrift“ passt zur Rechnung: gelesen, aber als hergeleitet gekennzeichnet', wort.saldoStimmt && !wort.saldoFrage && wort.umsaetze[0].vorzeichen === 'buchungsart' && wort.umsaetze[0].unsicher && /Buchungsart hergeleitet/.test(wort.umsaetze[0].grund));
+  const verloren = l('alter Kontostand 100,00\n02.04. Telefon A -10,00\n03.04. Strom B 20,00\nneuer Kontostand 70,00');
+  ok('verlorenes Minus an einem Umsatz: ergänzt und gekennzeichnet, die andere Zeile bleibt sicher', verloren.umsaetze[1].richtung === 'ausgabe' && verloren.umsaetze[1].vorzeichen === 'rechnung' && verloren.umsaetze[1].unsicher && /aus der Rechnung hergeleitet/.test(verloren.umsaetze[1].grund) && !verloren.umsaetze[0].unsicher);
+  ok('ausdrückliches Zeichen am Stand wird nie umgedreht', !l('alter Kontostand 2.000,00-\n02.04. Zahlung Muster +500,00\nneuer Kontostand 1.500,00+').saldoStimmt);
+  // Zwischenstände
+  const ueb = l('alter Kontostand 2.000,00\n02.04. Muster Markt 500,00\nÜbertrag auf Blatt 2 1.500,00-\nÜbertrag von Blatt 1 1.500,00-\n03.04. Muster Laden 100,00\nneuer Kontostand 1.600,00');
+  ok('ein Übertrag mit Minus klärt, was sonst zweimal aufgeht', !ueb.saldoFrage && ueb.saldoStartCent === -200000 && ueb.umsaetze.map((u) => u.richtung).join() === 'einnahme,ausgabe');
+  const stueck = l('alter Kontostand 2.000,00 H\n02.04. Lastschrift A 500,00 S\n03.04. Lastschrift B 10,00 S\nÜbertrag auf Blatt 2 1.490,00 H\n04.04. Lastschrift C 100,00 S\n05.04. Lastschrift D 77,00 S\nneuer Kontostand 1.300,00 H');
+  ok('geht es nicht auf, zeigt der Übertrag den falschen Abschnitt; keine Zeile gilt als sicher', !stueck.saldoStimmt && JSON.stringify(code(stueck, 'saldo-differenz').abschnitte) === '[{"von":3,"bis":4,"differenzCent":-1300}]' && stueck.umsaetze.every((u) => u.unsicher) && stueck.umsaetze.map((u) => /diesem Abschnitt/.test(u.grund)).join() === 'false,false,true,true');
+  const spalte = l('Datum Text Betrag Saldo\nalter Kontostand 2.000,00 H\n02.04. Lastschrift A 500,00 S 1.500,00 H\n03.04. Lastschrift B 10,00 S 1.490,00 H\n04.04. Lastschrift C 109,00 S 1.390,00 H\n05.04. Gutschrift D 77,00 H 1.467,00 H\nneuer Kontostand 1.467,00 H');
+  ok('eine Saldo-Spalte zeigt genau die falsche Zeile', JSON.stringify(code(spalte, 'saldo-differenz').abschnitte) === '[{"von":3,"bis":3,"differenzCent":900}]');
+  ok('… und der Betrag steht nicht in der Gegenseite, auch wenn im Saldo der Punkt fehlt', (() => { const u = l('Datum Text Betrag Saldo\nalter Kontostand 1.100,00 H\n02.04. Muster Laden 50,00 S 1 050,00 H\n03.04. Beispiel Markt 1 000,00 S 50,00 H\nneuer Kontostand 50,00 H'); return u.saldoStimmt && u.umsaetze.map((x) => x.gegen + ':' + x.betragCent).join() === 'Muster Laden:5000,Beispiel Markt:100000'; })());
+  ok('Minus und verlorener Punkt zusammen („-1 409,46“, „1 409,46-“)', (() => { const u = l('alter Kontostand 2.000,00+\n02.04. Muster Laden -1 409,46\n03.04. Beispiel Markt 1 000,00-\nneuer Kontostand 409,46-'); return u.saldoStimmt && u.saldoEndeCent === -40946 && u.umsaetze.map((x) => x.richtung + x.betragCent).join() === 'ausgabe140946,ausgabe100000'; })());
+  const luecke = l('alter Kontostand 5.000,00 H\n02.04. Lastschrift A 1 773,46 S\n03.04. Lastschrift B 105,00 S\nneuer Kontostand 3.126,54 H');   // B steht mit 100,00 im Auszug
+  ok('verlorener Punkt: nie ein anderer Betrag errechnet, der den Fehler einer anderen Zeile verdeckt', !luecke.saldoStimmt && luecke.umsaetze.every((u) => u.unsicher), JSON.stringify(luecke.umsaetze));
+  const zweimal = 'alter Kontostand 3 096,34 H\n02.04. Lohn 3 786,48 H\nneuer Kontostand 6 882,82 H', offen = l(zweimal), gross = l(zweimal, { startCent: 309634, endeCent: 688282 });
+  ok('alle Punkte verloren: mit und ohne Tausender geht es auf → gefragt, nach der Antwort nicht noch einmal', offen.saldoFrage?.length === 2 && offen.umsaetze[0].betragCent === 378648 && !gross.saldoFrage && gross.saldoStimmt && gross.umsaetze[0].betragCent === 378648, JSON.stringify(offen.saldoFrage));
+  const viele = l('alter Kontostand 100,00\n02.04. A Laden -1,00\n03.04. B Laden 10,00\n04.04. C Laden 20,00\n05.04. D Laden 5,00\nneuer Kontostand 74,00');
+  ok('zwei Zeichen gegen die Schreibweise umgedreht: keine Zeile gilt als sicher', viele.saldoStimmt && viele.umsaetze.map((u) => u.richtung[0]).join('') === 'aaae' && viele.umsaetze.every((u) => /ganzen Auszug prüfen/.test(u.grund)), JSON.stringify(viele.umsaetze));
+  const folge = l('alter Kontostand 100,00 H\n02.04. Lastschrift A 150,00 S\nneuer Kontostand 50,00\nalter Kontostand 50,00 S\n03.04. Gutschrift B 20,00 H\nneuer Kontostand 30,00');
+  ok('zwei Auszüge hintereinander: neuer Stand = nächster alter Stand', folge.saldoStimmt && folge.saldoEndeCent === -3000 && folge.umsaetze.length === 2);
+  ok('… fehlt ein Auszug dazwischen, steht die Lücke da', code(l('alter Kontostand 100,00 H\n02.04. Lastschrift A 50,00 S\nneuer Kontostand 50,00 H\nalter Kontostand 80,00 H\n03.04. Gutschrift B 20,00 H\nneuer Kontostand 100,00 H'), 'auszug-fehlt')?.differenzCent === 3000);
+  const verlesen = l('alter Kontostand 100,00 H\n02.04. Lastschrift A 50,00 S\nÜbertrag 58,00 H\n03.04. Gutschrift B 20,00 H\nneuer Kontostand 70,00 H');
+  ok('verlesener Übertrag stört nicht, wird aber genannt', verlesen.saldoStimmt && code(verlesen, 'zwischenstand-abweichend')?.zeile === 5);
+  const punkt = l('alter Kontostand 1 409,46 H\n02.04. Lastschrift A 9,46 S\nneuer Kontostand 1 400,00 H');
+  ok('Kontostand mit verlorenem Punkt („1 409,46 H“)', punkt.saldoStimmt && punkt.saldoStartCent === 140946 && punkt.saldoEndeCent === 140000);
+  // CSV
+  const csv = (z2, s2) => leseBankCsv(`Buchungstag;Verwendungszweck;Empfaenger;Betrag;Saldo\n01.04.2026;Miete;A;-100,00;900,00\n02.04.2026;Strom;B;${z2};${s2}\n03.04.2026;Lohn;C;200,00;1050,00\n04.04.2026;Gas;D;-50,00;1000,00`).umsaetze;
+  const c = csv('50,00', '850,00');
+  ok('CSV: Saldo-Spalte passt nur mit Minus → Hinweis an genau dieser Zeile, Betrag und Richtung bleiben', c.map((u) => u.pruefen || '').join() === ',vorzeichen,,' && c[1].richtung === 'einnahme' && c[1].betragCent === 5000);
+  ok('CSV: stimmt alles, kein Hinweis', csv('-50,00', '850,00').every((u) => !u.pruefen));
+});
+
 await section('Schalter: Kontoauszug als Text ab Werk aus, Rechnungsnummer immer an', async () => {
   const { parseBankauszug } = await import('../src/domain/bankimport.js'); const { extractFromText } = await import('../src/ai/extract.js'); const { validiereBankauszug } = await import('../src/domain/bankschema.js');
   const auszug = 'Musterbank eG KONTOAUSZUG Nr. 1/2026\nalter Kontostand vom 31.12.2025 1.000,00 H\n02.01. 02.01. Lastschrift Stadtwerke Muster 50,00 S\nneuer Kontostand vom 31.01.2026 950,00 H';

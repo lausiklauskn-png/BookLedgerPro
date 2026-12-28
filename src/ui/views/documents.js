@@ -9,6 +9,7 @@ import { pickFile, pickFiles, formatBytes, readFileText, readFileBytes } from '.
 import { parseEingangsrechnung, eingangsrechnungExtraktion } from '../../domain/erechnungLesen.js';
 import { extrahiereZugferdXml, kostPflichtfelder } from '../../domain/zugferd.js';
 import { parseBankauszug, umsatzExtraktion, pruefeBankauszug } from '../../domain/bankimport.js';
+import { leseAuszugText } from '../../domain/auszugText.js';
 import { validiereBankauszug } from '../../domain/bankschema.js';
 import { errateCsv, leseBankCsv, passtEinstellung, pruefeZuordnung, textAusBytes, istCsvText, DATUMSFORMEN } from '../../domain/bankCsv.js';
 import { xlsxZeilen } from '../../domain/xlsxZeilen.js';
@@ -599,7 +600,8 @@ function bankSchemaHinweis(val) {
 }
 
 // Zeigt die Umsätze eines gelesenen Auszugs (MT940, CAMT, CSV, Excel) mit Prüfung und Buchungsvorschlägen.
-async function auszugZeigen(out, parsed, schema) {
+// `nochmal(antwort)` liest einen Text-Auszug mit bestätigten Vorzeichen der Kontostände neu.
+async function auszugZeigen(out, parsed, schema, nochmal = null) {
   const { format, konto, umsaetze } = parsed;
   if (schema) out.appendChild(bankSchemaHinweis(schema));
   if (!umsaetze.length) { out.appendChild(el('p', { class: 'form-error', text: t('docs.bankNone') })); return; }
@@ -617,7 +619,29 @@ async function auszugZeigen(out, parsed, schema) {
   const warn = pruef.warnungen.filter((w) => !(format === 'CSV' && w.code === 'format-unbekannt'));
   if (warn.length) out.appendChild(bankPruefHinweis({ ...pruef, warnungen: warn }));
   if (parsed.uebersprungen && parsed.uebersprungen.length) out.appendChild(el('p', { class: 'muted small', text: t('docs.csvUebersprungen').replace('{anzahl}', String(parsed.uebersprungen.length)) }));
+  // Fehlt am Kontostand das Minus, entscheidet die Person: vorher lässt sich keine Zeile buchen (Klaus/HS-WPP 28.12.2026).
+  if (nochmal && (parsed.saldoHergeleitet || parsed.saldoFrage)) {
+    out.appendChild(vorzeichenFrage(parsed, async (antwort) => { out.replaceChildren(); await auszugZeigen(out, nochmal(antwort), schema, nochmal); }));
+    for (const u of umsaetze) out.appendChild(umsatzRow(u, posten, { nurZeigen: true }));
+    return;
+  }
   for (const u of umsaetze) out.appendChild(umsatzRow(u, posten));
+}
+
+// „Am Kontostand fehlt das Minus“: eine Lesart zum Bestätigen oder mehrere zur Wahl. Gebucht oder geändert wird dabei nichts.
+function vorzeichenFrage(parsed, antworten) {
+  const geld = (c) => (c < 0 ? '−' : '+') + formatEuro(Math.abs(c));
+  const lage = (l) => t('docs.vzStand').replace('{alt}', geld(l.saldoStartCent)).replace('{neu}', geld(l.saldoEndeCent))
+    + (l.umsaetze || []).map((u) => ` · ${u.valuta} ${geld(u.richtung === 'einnahme' ? u.betragCent : -u.betragCent)}`).join('');
+  const knopf = (text, antwort, art, haupt) => el('button', { class: 'btn btn-sm' + (haupt ? ' btn-primary' : ''), type: 'button', 'data-vz-antwort': art, text, onClick: () => antworten(antwort) });
+  const f = parsed.saldoFrage;
+  return el('div', { class: 'card hinweis warn', role: 'status', 'data-vz-frage': f ? 'wahl' : 'bestaetigen' }, [
+    el('strong', { class: 'small', text: t(f ? 'docs.vzFrage' : 'docs.vzHergeleitet') }),
+    f ? null : el('p', { class: 'small', text: lage(parsed) }),
+    el('div', { class: 'btn-row' }, f ? f.map((l) => knopf(lage(l), { startCent: l.saldoStartCent, endeCent: l.saldoEndeCent }, l.saldoEndeCent < 0 ? 'minus' : 'plus', false))
+      : [knopf(t('docs.vzStimmt'), { startCent: parsed.saldoStartCent, endeCent: parsed.saldoEndeCent }, 'ja', true),
+        knopf(t('docs.vzNein'), { startCent: parsed.saldoHergeleitet.start ? -parsed.saldoStartCent : parsed.saldoStartCent, endeCent: parsed.saldoHergeleitet.ende ? -parsed.saldoEndeCent : parsed.saldoEndeCent }, 'nein', false)]),
+  ]);
 }
 
 // CSV/Excel: Spalten zuordnen (Klaus 2026-11-18) — geraten, berichtigt, gemerkt (Einstellung `bankCsvZuordnungen`, je Kopfzeile).
@@ -741,7 +765,7 @@ function bankImportKarte() {
         if (!parsed.umsaetze.length && istCsvText(roh)) { csvZuordnungKarte(out, roh); return; }
         // Struktur-/Schema-Validierung (SWIFT-Feldformate / ISO-20022-Nachrichten-Struktur)
         // VOR den Umsätzen anzeigen — auch wenn keine Umsätze geparst wurden.
-        await auszugZeigen(out, parsed, validiereBankauszug(roh));
+        await auszugZeigen(out, parsed, validiereBankauszug(roh), parsed.format === 'text' ? (antwort) => leseAuszugText(roh, antwort) : null);
       } catch (e) { out.appendChild(el('p', { class: 'form-error', text: String(e.message || e) })); }
     },
   });
@@ -820,11 +844,17 @@ function sammelPanel(u, posten, vorschlag, slot) {
   return wrap;
 }
 
-function umsatzRow(u, posten = [], { gegenkonto = null, fach = '' } = {}) {
+function umsatzRow(u, posten = [], { gegenkonto = null, fach = '', nurZeigen = false } = {}) {
   const slot = el('div', {});
   const vz = (u.gegen || u.zweck || '').slice(0, 80);
-  const info = el('span', { class: 'mono small', text: `${u.valuta} · ${fach ? fach + ' · ' : ''}${u.richtung === 'einnahme' ? '+' : '−'}${formatEuro(u.betragCent)} · ${vz}` });
+  const info = el('span', { class: 'mono small', text: `${u.valuta} · ${fach ? fach + ' · ' : ''}${u.richtung === 'einnahme' ? '+' : '−'}${u.betragCent == null ? '?' : formatEuro(u.betragCent)} · ${vz}` });
   const knoepfe = [info];
+  // Was nicht sicher gelesen ist, steht dabei (Text-Auszug: Grund aus dem Leser; CSV: die Saldo-Spalte passt nicht zum Vorzeichen).
+  // Dass der ganze Auszug nicht aufgeht, steht schon oben; an der Zeile steht nur, was zu ihr gehört.
+  const eigen = u.unsicher ? String(u.grund || '').split('; ').filter((x) => !/^(Saldo-Gegenrechnung stimmt nicht|keine Saldo-Gegenrechnung)/.test(x)).join('; ') : '';
+  const zweifel = eigen || !u.pruefen ? eigen : u.pruefen ? t(u.pruefen === 'saldo' ? 'docs.csvSaldoPruefen' : 'docs.csvVorzeichenPruefen') : '';
+  if (zweifel) knoepfe.push(el('span', { class: 'hint-error small', 'data-umsatz-zweifel': '', text: zweifel }));
+  if (nurZeigen || u.betragCent == null) return el('div', { class: 'bank-row' }, [el('div', { class: 'btn-row' }, knoepfe)]);
 
   // Zahlungsabgleich: passt der Umsatz exakt zu einem offenen Posten (Rechnung)?
   const treffer = findeOffenePosten(u, posten);

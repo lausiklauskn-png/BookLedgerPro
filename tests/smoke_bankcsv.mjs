@@ -123,6 +123,47 @@ try {
   await datei('alt.xls', 'application/vnd.ms-excel', Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0, 0, 0, 0]));
   const xls = await page.waitForFunction(() => /\.xls/.test(document.querySelector('[data-werkzeug-fenster="bank"] .form-error')?.textContent || '')).then(() => true).catch(() => false);
   ok('Satz zu .xls steht da', xls);
+
+  console.log('— D. Kontoauszug als Text (Vorschau-Schalter an): fehlendes Minus am Kontostand —');
+  const fenster = '[data-werkzeug-fenster="bank"]', kopf = 'Musterbank Kontoauszug\nZeitraum 01.04.2026 bis 30.04.2026\n';
+  const auszug = (t) => datei('auszug.txt', 'text/plain', Buffer.from(kopf + t));
+  const vorher = await page.evaluate(async () => (await window.__p.store.listBuchungen()).length);
+  await auszug('alter Kontostand 2.000,00-\n02.04. Zahlung Muster +500,00\nneuer Kontostand 1.500,00');
+  await page.waitForFunction(() => /keine Umsätze|Keine Umsätze|nicht erkannt|unbekannt/i.test(document.querySelector('[data-werkzeug-fenster="bank"]').textContent));
+  ok('Schalter aus (ab Werk): der Text wird nicht gelesen, keine Frage', !(await page.$('[data-vz-frage]')));
+  await page.evaluate(() => localStorage.setItem('blpr_vorschau_auszugText', 'an'));
+  await auszug('alter Kontostand 2.000,00-\n02.04. Zahlung Muster +500,00\nneuer Kontostand 1.500,00');
+  await page.waitForSelector('[data-vz-frage="bestaetigen"]');
+  const satz = await page.textContent('[data-vz-frage]');
+  ok('hergeleitet und so benannt: alt −2.000,00, neu −1.500,00', /fehlt das Minus/.test(satz) && /alt −2\.000,00/.test(satz) && /neu −1\.500,00/.test(satz), satz);
+  const zeileD = `${fenster} .vorschlag-slot > .bank-row`;
+  ok('vor der Bestätigung ist die Zeile zu sehen, aber nicht zu buchen', (await page.$$(zeileD)).length === 1 && (await page.$$(zeileD + ' button')).length === 0);
+  await page.click('[data-vz-antwort="ja"]');
+  await page.waitForSelector(zeileD + ' button');
+  ok('nach „Stimmt“: keine Frage mehr, Umsatz +500,00 buchbar', !(await page.$('[data-vz-frage]')) && /\+500,00/.test(await page.textContent(zeileD)));
+  await auszug('alter Kontostand 2.000,00-\n02.04. Zahlung Muster +500,00\nneuer Kontostand 1.500,00');
+  await page.waitForSelector('[data-vz-antwort="nein"]'); await page.click('[data-vz-antwort="nein"]');
+  await page.waitForSelector(zeileD + ' button');
+  ok('nach „Nein“: der Auszug geht nicht auf, das steht da', /weicht um 3\.000,00/.test(await page.textContent(fenster)), (await page.textContent(fenster)).slice(0, 400));
+  await auszug('alter Kontostand 2.000,00\n02.04. Muster Markt 500,00\nneuer Kontostand 1.500,00');
+  await page.waitForSelector('[data-vz-frage="wahl"]');
+  const wahlen = await page.$$eval('[data-vz-antwort]', (k) => k.map((x) => x.textContent));
+  ok('alles ohne Zeichen: gefragt wird mit beiden Lesarten', wahlen.length === 2 && wahlen.some((x) => /\+2\.000,00.*−500,00/.test(x)) && wahlen.some((x) => /−2\.000,00.*\+500,00/.test(x)), wahlen.join(' | '));
+  await page.setViewportSize({ width: 360, height: 800 });
+  const eng = await page.evaluate(() => { const k = document.querySelector('[data-vz-frage]'); return k.scrollWidth <= k.clientWidth + 1 && [...k.querySelectorAll('button')].every((b) => b.getBoundingClientRect().right <= innerWidth + 1); });
+  ok('360 px: Frage und Knöpfe passen ins Bild', eng);
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await page.click('[data-vz-antwort="minus"]'); await page.waitForSelector(zeileD + ' button');
+  const danach = await page.textContent(zeileD);
+  ok('gewählt „im Minus“: Umsatz ist eine Einnahme, das hergeleitete Vorzeichen steht dabei', /\+500,00/.test(danach) && /Vorzeichen aus der Rechnung hergeleitet/.test(danach), danach);
+  ok('nichts davon hat etwas gebucht', await page.evaluate(async () => (await window.__p.store.listBuchungen()).length) === vorher);
+
+  console.log('— E. CSV: Saldo-Spalte passt nur andersherum —');
+  await datei('saldo.csv', 'text/csv', Buffer.from('Buchungstag;Verwendungszweck;Empfaenger;Betrag;Saldo\n01.04.2026;Miete;Muster A;-100,00;900,00\n02.04.2026;Strom;Muster B;50,00;850,00\n03.04.2026;Lohn;Muster C;200,00;1050,00\n04.04.2026;Gas;Muster D;-50,00;1000,00\n'));
+  await page.waitForSelector('[data-csv-einlesen]'); await page.click('[data-csv-einlesen]');
+  await page.waitForSelector('[data-csv-zuordnung] .bank-row');
+  const csvZ = await page.$$eval('[data-csv-zuordnung] .bank-row', (z) => z.map((x) => [x.querySelector('.mono').textContent, x.querySelector('[data-umsatz-zweifel]')?.textContent || '']));
+  ok('nur die falsche Zeile trägt den Hinweis, ihr Betrag bleibt', csvZ.length === 4 && csvZ.filter((x) => x[1]).length === 1 && csvZ.some((x) => /\+50,00/.test(x[0]) && /Vorzeichen bitte prüfen/.test(x[1])), JSON.stringify(csvZ));
   ok('keine Fehler auf der Seite', !fehler.length, fehler.join(' | '));
 } catch (e) { ok('Probe lief durch', false, String(e.message || e)); }
 finally { await browser.close(); server.close(); }
