@@ -21,18 +21,18 @@ notiert. Proben `tests/smoke_arbeitsplatz.mjs` 36 (rein, Quelltext, JUnit `Siche
 Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „Ein Arbeitsplatz“. `sw.js` v313. Keine App-Fassung erhöht, nichts veröffentlicht.
 ⚠ Nicht am Gerät, keine echte USB-SSD, Android-Klassen nur in der CI übersetzt; Auto-Backup einmal am Tag nicht gebaut (braucht das Sicherungs-Passwort).
 
-**0.1.37 in Vorbereitung, nicht veröffentlicht (Zweig `claude/fassung-0.1.37`, auf 0.1.36 @ `f6a9fda`; Android Code 38, Windows gleich, `sw.js` v335):**
+**0.1.37 in Vorbereitung, nicht veröffentlicht (Zweig `claude/fassung-0.1.37`; Android Code 38, Windows gleich, `sw.js` v335):**
 **Sprachmodell nie ungefragt:** wer nebenbei nach Bedeutung sucht (`tresorordner.js`, `tresorFund.js`), nimmt `embedderWennDa()` aus `embed.js`, nie `loadEmbedder`; fehlt das Modell, steht ein Satz da (`bedeutungGrund`), laden bietet nur die Belegsuche an.
 **Mikrofon:** endet die Aufnahme genau zwischen dem Tipp auf Stopp und dem Lesen der Einstellungen, fängt nichts Neues an (hier hörte sonst Google zu). **Tresor:** liegt `fach-bookledgerpro.json` wieder da, nimmt `zustand()` den Hinweis weg, ohne Sperren.
 **Haftung:** Satz zu Vorsatz und grober Fahrlässigkeit im Impressum. ⚠ Nicht am Gerät.
 
-**0.1.36 in Vorbereitung, nicht veröffentlicht (Zweig `claude/fassung-0.1.36`; Android Code 37, Windows gleich, `sw.js` v334):**
+**0.1.36 veröffentlicht 26.12.2026** (ausgelöst von HS-WPP; Android Code 37 `a00f3206…0b13`, Windows `a3b6ebf8…1062`, beide aus `eac9db0`, eigener Server; `sw.js` v334; Inhalt #535); Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.37**. **Inhalt 0.1.36:**
 **Halbes Inhaltsverzeichnis im Tresorordner:** Tresor-Paket aus Workflow PDF Pro @ `1b9049d` (byte-gleich, neu `DokumentAblage`, `StandBefund`, `AppAufruf`; BLPs eigene `AppAufruf` ist weg). Endete eine App beim Schreiben des Verzeichnisses hart, blieb das Fach
 für alle beschädigt; jetzt gilt der Stand davor, **nie still**: `heilenErlauben()` nur zusammen mit `tresorHinweise` in jeder Antwort (Android `antworten(call, …)` statt `call.resolve`, Windows zentral in `DesktopTresor.call`). `native/blp-native.js` umhüllt die ganze Brücke, `src/ui/tresorBefund.js` zeigt Fenster und ruhige Zeile.
 Falsches Passwort = neuer Versuch. Fehlt der Schlüssel des eigenen Fachs, geht der Tresor trotzdem auf und nennt den Grund (`eigenesFach`, `fachProblem`); belegt an `tests/bestand-0.1.35/` (nie ändern). Regeln, Grenzen, Proben: `docs/TRESORORDNER.md` „Halbes Inhaltsverzeichnis“. ⚠ Nicht am Gerät.
 
 **0.1.35 veröffentlicht 26.12.2026** (ausgelöst von HS-WPP; Android Code 36 `8d18d65e…73ac`, Windows `1e815505…a9e3`, beide aus `8c88667`, eigener Server; `sw.js` v333; Inhalt #532, nur die Belegsuche #531, Regeln im Abschnitt „Suche über Belege“; `src/ai` und `src/netz` unverändert);
-Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.36** nur auf Klaus' neues Ja. Nicht am Gerät.
+Nachweis `docs/PULS.md`; nicht erneut auslösen. Nicht am Gerät.
 
 **0.1.34 veröffentlicht 23.12.2026** (ausgelöst von HS-WPP; Android Code 35 `eb1824d5…9dab`, Windows `97fb6775…cbf7`, beide aus `8354a44`, eigener Server; `sw.js` v332; Inhalt #529); Nachweis `docs/PULS.md`; nicht erneut auslösen. Nicht am Gerät. `pro-pdf-rein` Fassung 10 steht noch aus. **Inhalt 0.1.34:**
 **Bausteine aus Workflow PDF Pro @ `561c8ff` (byte-gleich, Pins nachgezogen):** `pro-pdf-rein` Fassung 9 (räumt gründlicher, Originale bleiben öfter Byte für Byte; ⚠ einzelne Reste weggelassener Seiten kann ein geschnittener Beleg weiter tragen) · `TastenStreifen` (Android 15 mit dunklem System: dunkler Streifen hinter den drei Tasten, beim Start und in `onConfigurationChanged`).
