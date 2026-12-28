@@ -335,10 +335,11 @@ export function stapelOeffnen() {
       el('div', { class: 'stapel-felder' }, [
         feld('name', 'Name', inp('name', k.name, 'text', (v) => setz({ name: nameSaeubern(v) }))),
         feld('datum', 'Datum', inp('datum', k.datum || '', 'date', (v) => setz({ datum: v || null }))),
-        feld('betrag', 'Betrag (€)', inp('betrag', centText(k.betragCent), 'text', (v) => setz({ betragCent: textCent(v) }))),
+        feld('betrag', 'Betrag (€)', inp('betrag', centText(k.betragCent), 'text', (v) => setz({ betragCent: textCent(v), betragHinweis: '' }))),
         feld('lieferant', 'Lieferant', inp('lieferant', k.lieferant, 'text', (v) => setz({ lieferant: v }))),
         feld('art', 'Art', sel),
       ]),
+      k.betragHinweis ? el('p', { class: 'hint-error small', 'data-stapel-betrag': '', text: `Betrag bitte prüfen: ${k.betragHinweis}.` }) : null,
       k.konto ? el('p', { class: 'muted small', text: `Konto-Vorschlag: ${k.konto.nr} ${k.konto.name}` }) : null,
       el('div', { class: 'stapel-termine', 'data-stapel-termine': String(k.termine.length) }, k.termine.length ? k.termine.map((tm, ti) => el('div', { class: 'stapel-termin', 'data-stapel-termin': tm.datum }, [
         el('label', { class: 'check-row' }, [el('input', { type: 'checkbox', ...(tm.an ? { checked: true } : {}), onChange: (e) => { tm.an = e.target.checked; k.stimmt = false; maleEinordnen(); } }), el('span', { text: `${tm.titel}: ${deutsch(tm.datum)}` })]),

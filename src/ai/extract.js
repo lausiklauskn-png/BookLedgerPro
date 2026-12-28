@@ -3,38 +3,33 @@
 // Quelle des Textes: eingefügt/abgetippt ODER aus Google Vision EU (ai/vision.js).
 // Dieses Modul kennt keine KI — nur robuste Regex-Heuristik.
 
-import { parseEuroToCents } from '../domain/money.js';
+import { betraegeImText, betraegeInZeile, betragText, nettoUndSteuer, SUMMENWORT } from '../domain/betragLeser.js';
 import { erkenneAbsender, absenderAusGruss } from '../vendor/sortierkern/erkennen.js';
 import { nummerAb } from '../domain/auszugText.js';
 
-const BETRAG_RE = /\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g;
-const SUMMEN_KEYWORDS = /(gesamt|summe|rechnungsbetrag|zu\s*zahlen|zahlbetrag|brutto|endbetrag|total)/i;
-
-/** Findet alle deutschen Geldbeträge mit Zeilenkontext. */
-function findeBetraege(text) {
-  const out = [];
-  for (const zeile of text.split(/\r?\n/)) {
-    let m;
-    BETRAG_RE.lastIndex = 0;
-    while ((m = BETRAG_RE.exec(zeile))) {
-      const cents = parseEuroToCents(m[0]);
-      if (Number.isInteger(cents) && cents > 0) out.push({ cents, zeile });
-    }
-  }
-  return out;
-}
-
-/** Wählt den Bruttobetrag: bevorzugt Summen-Zeilen, sonst größter Betrag. */
+/** Wählt den Bruttobetrag: bevorzugt Summen-Zeilen, sonst größter Betrag. Was nicht sicher zu lesen ist, kommt mit Hinweis zurück (domain/betragLeser.js). */
 function findeBrutto(text) {
-  const alle = findeBetraege(text);
-  if (!alle.length) return { cents: null, viaKeyword: false };
-  const ausSummen = alle.filter((a) => SUMMEN_KEYWORDS.test(a.zeile));
-  if (ausSummen.length) {
-    const max = ausSummen.reduce((a, b) => (b.cents > a.cents ? b : a));
-    return { cents: max.cents, viaKeyword: true };
+  const alle = betraegeImText(text).filter((f) => f.cent !== 0 && (!f.punkt || f.waehrung || f.summe) && (!f.ganzeEuro || SUMMENWORT.test(f.zeilentext)));
+  const probe = nettoUndSteuer(alle), klar = new Set(alle.filter((f) => f.sicher && f.cent != null).map((f) => f.cent));
+  const fertig = (cents, viaKeyword, hinweis = null) => ({ cents, viaKeyword, hinweis });
+  const summen = alle.filter((f) => SUMMENWORT.test(f.zeilentext)), hatBetrag = (f) => f.cent != null, groesster = (l) => l.reduce((a, b) => (b.cent > a.cent ? b : a));
+  let f = null; const viaKeyword = summen.some(hatBetrag);
+  if (viaKeyword) f = groesster(summen.filter(hatBetrag));
+  const ohneKomma = summen.find((x) => x.cent == null);
+  if (ohneKomma && (!f || ohneKomma.moeglich > f.cent)) {            // die Summe hat kein Komma: nicht auf einen kleineren Betrag ausweichen
+    if (probe && probe.brutto === ohneKomma.moeglich) return fertig(ohneKomma.moeglich, true);
+    if (!f || !f.sicher) return fertig(null, false, ohneKomma.grund);
   }
-  const max = alle.reduce((a, b) => (b.cents > a.cents ? b : a));
-  return { cents: max.cents, viaKeyword: false };
+  if (!f) { const rest = alle.filter(hatBetrag); if (!rest.length) return fertig(null, false, (alle[0] && alle[0].grund) || null); f = groesster(rest); }
+  if (!f.sicher) {
+    if (probe && (probe.brutto === f.cent || probe.brutto === f.andere)) return fertig(probe.brutto, viaKeyword);
+    return fertig(f.cent, viaKeyword, f.grund);
+  }
+  if (viaKeyword && probe && probe.brutto !== f.cent && !klar.has(probe.brutto) && probe.netto !== f.cent) {
+    const rest = Math.abs(f.cent - probe.brutto);                    // Versand, Anzahlung …: der Unterschied steht selbst im Beleg
+    if (!klar.has(rest)) return fertig(f.cent, viaKeyword, `Netto ${betragText(probe.netto)} und Steuer ${betragText(probe.steuer)} ergeben ${betragText(probe.brutto)}, gelesen wurde ${betragText(f.cent)}`);
+  }
+  return fertig(f.cent, viaKeyword);
 }
 
 const MONATE = { januar: 1, jan: 1, februar: 2, feb: 2, 'märz': 3, maerz: 3, mrz: 3, 'mär': 3, april: 4, apr: 4, mai: 5, juni: 6, jun: 6, juli: 7, jul: 7, august: 8, aug: 8, september: 9, sept: 9, sep: 9, oktober: 10, okt: 10, november: 11, nov: 11, dezember: 12, dez: 12 };
@@ -84,7 +79,7 @@ function findeDatum(text) {
 }
 
 const SATZ_RE = /(?<![\d,.])(19|7)(?:[.,]0{1,2})?\s?%/g;
-const BETRAG_IN_ZEILE = /\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g;
+const centsIn = (s) => betraegeInZeile(s).filter((f) => f.cent != null && !f.punkt && !f.ganzeEuro).map((f) => f.cent);
 // Prozentangaben, die kein Umsatzsteuersatz sind
 const KEIN_UST_SATZ = /(versicherungs?teuer|skonto|rabatt|nachlass|zins|abzugsfähig|anteil|disagio|provision von|provisionssatz)/i;
 const STEUERFREI = /(umsatzsteuerfrei|steuerfrei|steuerbefreit|nicht\s+(?:umsatz)?steuerbar|unterliegt\s+nicht\s+der\s+umsatzsteuer|keine\s+umsatzsteuer|ohne\s+umsatzsteuer|kein\s+ausweis\s+der\s+umsatzsteuer|kleinunternehmer|§\s*19\s*ustg|§\s*4\s*nr|reverse[\s-]?charge|steuerschuldnerschaft|(?<![\d,.])0\s*%\s*(mwst|ust|umsatzsteuer))/i;
@@ -100,9 +95,9 @@ function findeUstSatz(text) {
       zahl[satz]++;
       const bis = i + 1 < treffer.length ? treffer[i + 1].index : zeile.length;
       const von = i > 0 ? treffer[i - 1].index + treffer[i - 1][0].length : 0;
-      const danach = zeile.slice(m.index + m[0].length, bis).match(BETRAG_IN_ZEILE);
-      const betraege = danach || zeile.slice(von, m.index).match(BETRAG_IN_ZEILE) || [];
-      summe[satz] += betraege.reduce((s, b) => Math.max(s, parseEuroToCents(b) || 0), 0);
+      const danach = centsIn(zeile.slice(m.index + m[0].length, bis));
+      const betraege = danach.length ? danach : centsIn(zeile.slice(von, m.index));
+      summe[satz] += Math.max(0, ...betraege);
     });
   }
   if (zahl[19] || zahl[7]) {
@@ -224,11 +219,12 @@ export function extractFromText(text) {
   const rechnungsnummer = findeRechnungsnummer(safe); // seit 0.1.17 ab Werk an (Vermieter 2, drei Einordner: 2 % falsch)
 
   let confidence = 0;
-  if (brutto.cents != null) confidence += brutto.viaKeyword ? 0.5 : 0.25;
+  if (brutto.cents != null && !brutto.hinweis) confidence += brutto.viaKeyword ? 0.5 : 0.25;
   if (datum) confidence += 0.2;
   if (ustSatz != null) confidence += 0.2;
   if (vendor) confidence += 0.1;
   confidence = Math.min(1, Math.round(confidence * 100) / 100);
 
-  return { betragBrutto: brutto.cents, datum, ustSatz, vendor, rechnungsnummer, confidence };
+  // betragHinweis: gesetzt, wenn der Betrag nicht sicher zu lesen war – dann nie von selbst weiterverarbeiten
+  return { betragBrutto: brutto.cents, betragHinweis: brutto.hinweis, datum, ustSatz, vendor, rechnungsnummer, confidence };
 }

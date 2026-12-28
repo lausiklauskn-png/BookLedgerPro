@@ -9,7 +9,7 @@
 // Buchungs-ENTWURF vorzuschlagen — die Prüfung/Festschreibung bleibt beim Nutzer.
 // ZUGFeRD (CII in PDF/A-3 eingebettet) wird hier NICHT ausgepackt — nur reine XML.
 
-import { parseEuroToCents } from './money.js';
+import { dezimalZuCents } from './money.js';
 
 // Inneren Inhalt des ERSTEN Elements mit lokalem Namen `local` (Namespace-Präfix egal).
 function block(xml, local) {
@@ -30,7 +30,7 @@ function entdecken(s) {
 function betragCent(s) {
   const t = String(s || '').trim();
   if (!t) return null;
-  return parseEuroToCents(t);
+  return dezimalZuCents(t);
 }
 // CII-Datum "20260616" oder ISO "2026-06-16" → "2026-06-16".
 function normDatum(s) {

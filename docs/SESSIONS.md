@@ -1,5 +1,11 @@
 # Sitzungs-Log
 
+## 2026-12-28 — Beträge ab 1.000 falsch gelesen (Bausitzung BLP, Auftrag HS-WPP)
+
+**Was getan:** Ein Leser für alle Beträge (`src/domain/betragLeser.js`), Gegenrechnung mit Hinweis, unsichere Beträge buchen nie von selbst, Karte „Beträge bitte prüfen“ für ältere Belege. Probe und Gegenprobe (19 Fälle).
+**Stand:** in 0.1.37 (`claude/fassung-0.1.37`). Die falschen Werte der Positionsliste liefen nie in eine Buchung; der Buchungsvorschlag las andere Schreibweisen falsch („1 409,46“), solche Werte konnten als Entwurf übernommen werden. **Nächstes:** Ja oder Nein der Leitung zu den Texten (`claude/texte-0.1.37`), dann Ausgabe durch HS-WPP.
+**Offene Grenzen:** nichts am Gerät; Belege ohne gemerkten Text und schon eingelesene Bankdateien sind nicht nachprüfbar; gepinnte Kopien (`apps/calculate`, Sortier-Kern) unverändert, an die Quelle zu melden.
+
 ## 2026-12-26 — 0.1.37 begonnen (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Haftungssatz, Sprachmodell nie ungefragt (`embedderWennDa`), Mikrofon bei Stopp genau am Ende, Tresor-Hinweis nach dem Zurücklegen der Schlüsseldatei; je Probe und Gegenprobe. `smoke_tresorfund` läuft jetzt in der CI mit.

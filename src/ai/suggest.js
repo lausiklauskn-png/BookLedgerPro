@@ -25,7 +25,7 @@ function findeSteuerKonto(accountIndex, rolle, satz) {
 export function buildVorschlag(extracted, kategorie, accountIndex, opts = {}) {
   const brutto = extracted.betragBrutto;
   if (!Number.isInteger(brutto) || brutto <= 0) {
-    return { ok: false, fehler: 'Kein Betrag im Beleg erkannt — bitte manuell ergänzen.' };
+    return { ok: false, fehler: 'Kein Betrag im Beleg erkannt — bitte manuell ergänzen.' + (extracted.betragHinweis ? ` (${extracted.betragHinweis})` : '') };
   }
   const gegenkonto = opts.gegenkonto || '1200';
   const sachkonto = kategorie.konto;
@@ -57,10 +57,12 @@ export function buildVorschlag(extracted, kategorie, accountIndex, opts = {}) {
   // da ist), damit der Nutzer ihn als Entwurf sehen und anpassen kann. Harte
   // Mängel (fehler) und Hinweise (warnungen) werden mitgeliefert — blockiert wird
   // erst beim Festschreiben (store.festschreiben), nicht beim Erfassen.
-  const { fehler, warnungen } = pruefeBuchung(
+  const { fehler, warnungen: hinweise } = pruefeBuchung(
     { datum, beschreibung, zeilen: built.zeilen }, accountIndex,
     { kleinunternehmer: opts.kleinunternehmer },
   );
+
+  const warnungen = extracted.betragHinweis ? [`Betrag bitte prüfen: ${extracted.betragHinweis}.`, ...hinweise] : hinweise;
 
   return {
     ok: true,
@@ -75,6 +77,7 @@ export function buildVorschlag(extracted, kategorie, accountIndex, opts = {}) {
       gegenkonto, sachkonto,
       // Rechnungsnummer aus dem Beleg (extract), nur durchgereicht — für den Zahlungsabgleich, nicht angezeigt.
       rechnungsnummer: extracted.rechnungsnummer || null,
+      betragUnsicher: !!extracted.betragHinweis,   // dann nie von selbst einen Entwurf anlegen
       fehler, warnungen,
       confidence: Math.round(((extracted.confidence + kategorie.confidence) / 2) * 100) / 100,
     },

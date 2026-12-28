@@ -11,7 +11,7 @@
 // CSV-Dateien selten verlässlich; gelesen wird er nur, wenn eine Saldo-Spalte zugeordnet ist (dann
 // Anfang = Saldo vor der ältesten Zeile, Ende = Saldo nach der jüngsten).
 
-import { parseEuroToCents } from './money.js';
+import { dezimalZuCents } from './money.js';
 
 export const CSV_FASSUNG = 1;
 const TRENNER = [';', ',', '\t', '|'];
@@ -106,10 +106,12 @@ export function betragLesen(wert, dezimal = ',') {
   if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
   if (/-$/.test(s)) { neg = !neg; s = s.slice(0, -1); }        // „42,90-“ (manche Banken)
   if (/^[+-]/.test(s)) { if (s[0] === '-') neg = !neg; s = s.slice(1); }
-  if (dezimal === ',') s = s.replace(/[.']/g, '').replace(',', '.');
-  else s = s.replace(/[,']/g, '');
+  s = s.replace(/['’]/g, '');
+  // Das letzte Zeichen vor ein oder zwei Schlussziffern ist das Komma, auch wenn die Datei sonst anders schreibt („1409.46“ sind nie 140.946 €)
+  const letztes = /([.,])\d{1,2}$/.exec(s), komma = letztes ? letztes[1] : dezimal;
+  s = komma === ',' ? s.replace(/\.(?=.*,)|\.(?!.*,)/g, '').replace(/,(?=.*,)/g, '').replace(',', '.') : s.replace(/,/g, '').replace(/\.(?=.*\.)/g, '');
   if (!/^\d+(\.\d+)?$/.test(s)) return null;
-  const cent = parseEuroToCents(s);
+  const cent = dezimalZuCents(s);
   if (!Number.isFinite(cent)) return null;
   return neg ? -cent : cent;
 }

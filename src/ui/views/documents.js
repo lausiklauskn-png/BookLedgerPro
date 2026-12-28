@@ -47,6 +47,7 @@ import { emptyState } from '../empty.js';
 import { icon } from '../icons.js';
 import { gebenKnopf, gebenInApp } from '../proAppGeben.js';
 import { belegVorschau } from '../belegVorschau.js';
+import { betragDurchsicht } from '../betragDurchsicht.js';
 import { belegGruppen, PRUEF_SYMBOL, gruppeZu, gruppeUmschalten, alleZu, alleAuf } from '../../domain/belegListe.js';
 import { testMarke } from '../testmarke.js';
 import { namenVorschlagBox } from '../namensvorschlag.js';
@@ -134,6 +135,7 @@ async function repaint(extra) {
   const ansicht = el('section', { class: 'view belege-ansicht' }, [
     el('h1', { text: t('docs.title') }),
     neuImTresorHinweis(),
+    betragDurchsicht(belege),
     belegWerkzeuge(),
     extra || null,
     belegSuche(belege),
@@ -355,7 +357,8 @@ async function vorschlagKarte(vorschlag, belegId, quelltext) {
     return entwurf;
   }
 
-  if (autonomy === 'suggest') {
+  // Ein unsicher gelesener Betrag legt nie von selbst einen Entwurf an (28.12.2026): erst der Tipp.
+  if (autonomy === 'suggest' || vorschlag.betragUnsicher) {
     card.appendChild(el('div', { class: 'btn-row' }, [
       el('button', { class: 'btn btn-primary btn-sm', text: t('docs.accept'), onClick: async (e) => { e.target.setAttribute('disabled', ''); await uebernehmen(); } }),
     ]));
@@ -518,6 +521,7 @@ function verbindlichkeitErfassenZeile(p, kat) {
 // Feinheiten lassen sich danach in der Verbindlichkeiten-Ansicht nacharbeiten.
 function verbindlichkeitAusExtraktionZeile(ex, kat) {
   const slot = el('div', {});
+  let gesehen = !ex.betragHinweis;   // unsicher gelesener Betrag: der erste Tipp zeigt ihn, erst der zweite legt an
   const aufwand = (kat && /^[34]/.test(String(kat.konto)) && _idx[kat.konto]) ? kat.konto : '4980';
   const btn = el('button', {
     class: 'btn btn-sm', type: 'button', text: t('docs.payableFromOcr'),
@@ -529,6 +533,10 @@ function verbindlichkeitAusExtraktionZeile(ex, kat) {
         if (!rechnung.datum) rechnung.datum = new Date().toISOString().slice(0, 10);
         const fehler = validateEingangsrechnung(rechnung);
         if (fehler.length) { slot.appendChild(el('p', { class: 'form-error', text: fehler.join(' ') })); return; }
+        if (!gesehen) {
+          gesehen = true; btn.textContent = t('betrag.trotzdem').replace('{b}', formatEuro(ex.betragBrutto));
+          slot.appendChild(el('p', { class: 'hinweis small', 'data-betrag-unsicher': '', text: t('betrag.pruefen').replace('{g}', ex.betragHinweis) })); return;
+        }
         const { zeilen } = eingangsrechnungZeilen(rechnung);
         const entwurf = await saveEntwurf({
           datum: rechnung.datum,
@@ -1545,12 +1553,13 @@ function positionenZeile(b) {
       el('table', { class: 'table small', 'data-positionen-tabelle': '' }, [
         el('thead', {}, el('tr', {}, [el('th', { text: t('docs.posBezeichnung') }), el('th', { class: 'num', text: t('docs.posMenge') }), el('th', { class: 'num', text: t('docs.posEinzel') }), el('th', { class: 'num', text: t('docs.posBetrag') }), el('th', { text: t('docs.posUst') })])),
         el('tbody', {}, pos.positionen.map((p) => el('tr', {}, [
-          el('td', { text: p.beschreibung }), el('td', { class: 'num', text: String(p.menge).replace('.', ',') }),
+          el('td', {}, [p.beschreibung, p.hinweis ? el('div', { class: 'hint-error', 'data-position-hinweis': '', text: p.hinweis }) : null]), el('td', { class: 'num', text: String(p.menge).replace('.', ',') }),
           el('td', { class: 'num', text: p.einzelpreisCent != null ? formatEuro(p.einzelpreisCent) : '' }),
           el('td', { class: 'num', text: formatEuro(p.betragCent) }), el('td', { text: p.ustSatz != null ? p.ustSatz + ' %' : (p.kz || '') }),
         ]))),
       ]),
       el('p', { class: 'muted small', text: t('docs.posSumme').replace('{s}', formatEuro(pos.summeCent)).replace('{r}', pos.erkannteSummeCent != null ? formatEuro(pos.erkannteSummeCent) : '—') + ' ' + t('docs.posHinweis') }),
+      ...(pos.hinweise || []).map((h) => el('p', { class: 'hint-error small', 'data-positionen-hinweis': '', text: t('betrag.pruefen').replace('{g}', h) })),
     ]);
     wrap.appendChild(offen);
   });
