@@ -8,14 +8,14 @@ Stand 28.12.2026. Alle Bilder zeigen erfundene Daten.
 | Fassung | 0.1.38 (Code 39) | 0.1.38 |
 | Ab | Android 7.0 (API 24) | Windows 10 oder 11, 64 Bit |
 | Datei | `BookLedgerPro-0.1.38.apk` | `BookLedgerPro-Windows-0.1.38-x64-setup.exe` |
-| Größe | OFFEN Bytes | OFFEN Bytes |
-| SHA-256 | `OFFEN` | `OFFEN` |
+| Größe | 106 189 914 Bytes | 118 455 162 Bytes |
+| SHA-256 | `97eaadd2fc28992045481a4eedc7dc5e0ee219dcfc544f93fd7c9a60d0ed7a5c` | `cda4bfe8e8ade41a61c38181ca5039c53322db00e2139e0336234f12fd908e64` |
 | Laden | https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.38.apk | https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.38-x64-setup.exe |
 | Signatur | eigenes Zertifikat | Setup nicht signiert, Windows warnt beim Start |
 
 - Veröffentlichung bei GitHub (Android): https://github.com/lausiklauskn-png/BookLedgerPro/releases/tag/v0.1.38
 - Paketname Android: `de.familyprojekt.bookledgerpro`
-- Quelltext aus Commit: `OFFEN`
+- Quelltext aus Commit: `90f31888933ecdd26d9667d4b4541ae781db2f12`
 - Impressum: https://lausiklauskn-png.github.io/BookLedgerPro/impressum.html · Datenschutz: https://lausiklauskn-png.github.io/BookLedgerPro/datenschutz.html
 - Kategorie: Finanzen / Büro · Sprachen der App: Deutsch, Englisch (Recht und Konten für Deutschland)
 - Preis: kostenlos, auch geschäftlich; Weitergabe nur mit Zustimmung (siehe `LICENSE`)

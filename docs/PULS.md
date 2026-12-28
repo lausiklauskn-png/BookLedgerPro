@@ -1,9 +1,16 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## Stand: 0.1.38 auf main (`90f3188`, #538), Ausgabe läuft bei der Hauptsitzung Workflow PDF Pro
+## Stand: 0.1.38 veröffentlicht, 28. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
-Android Code 39, Windows gleich, `sw.js` v336. Prüfsummen und Größen folgen nach der Ausgabe. BookLedger Basic: Entwurf #70.
-**Nicht geprüft:** nicht am Gerät, nicht am eigenen Windows-PC, kein echtes Sprachmodell, kein echtes Relais.
+**BookLedgerPro 0.1.38** (Android Code 39, Windows gleich, `sw.js` v336), Inhalt #538, beide aus main `90f3188`.
+- **Android:** Lauf 52365553876, Release `v0.1.38`, `BookLedgerPro-0.1.38.apk`, 106 189 914 B, SHA-256
+  `97eaadd2fc28992045481a4eedc7dc5e0ee219dcfc544f93fd7c9a60d0ed7a5c` (Angabe von GitHub, von der Hauptsitzung geladen und verglichen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.38.apk`.
+- **Windows:** Lauf 52365580237, `BookLedgerPro-Windows-0.1.38-x64-setup.exe`, 118 455 162 B, SHA-256
+  `cda4bfe8e8ade41a61c38181ca5039c53322db00e2139e0336234f12fd908e64` (aus dem Protokoll des Laufs), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.38-x64-setup.exe`.
+- **BookLedger Basic:** Entwurf #70 (`f042fc9`), gemergt wird durch die Hauptsitzung.
+- **Nicht geprüft:** nicht am Gerät, nicht am eigenen Windows-PC, kein echtes Sprachmodell, kein echtes Relais; `family-projekt.de` ist aus der Sitzung gesperrt.
+
+**Nicht erneut auslösen, nächste Fassung 0.1.39.**
 
 **Vorgemerkt für 0.1.39 (nur notiert, von der Hauptsitzung):**
 - `extract.js`: „ausgezahlt“ fehlt in `KOMMT_ZURUECK`; ein ausgezahltes Kartenguthaben gilt sonst nicht als Erstattung.
@@ -32,8 +39,6 @@ Android Code 39, Windows gleich, `sw.js` v336. Prüfsummen und Größen folgen n
   `a3172d19565cc091823b77538d9de323aa1a72378cf4654ca76b6b0763e3d653` (aus dem Lauf, Angabe der Hauptsitzung), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.37-x64-setup.exe`.
 - **BookLedger Basic:** #69 gemergt (main `5e3f4ed`).
 - **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus der Sitzung gesperrt.
-
-**Nicht erneut auslösen, nächste Fassung 0.1.38.**
 
 **Was ist neu in 0.1.37 (Text für Klaus, alles seit 0.1.36):**
 - Beträge ab 1.000 Euro werden jetzt richtig gelesen, auch wenn beim Scan der Punkt fehlt oder verrutscht ist. Vorher wurde aus „1409,46“ in der Liste der Positionen 409,46, und aus „1 409,46“ auch im Buchungsvorschlag.
