@@ -77,6 +77,7 @@ export function buildVorschlag(extracted, kategorie, accountIndex, opts = {}) {
       gegenkonto, sachkonto,
       // Rechnungsnummer aus dem Beleg (extract), nur durchgereicht — für den Zahlungsabgleich, nicht angezeigt.
       rechnungsnummer: extracted.rechnungsnummer || null,
+      kiGesendet: !!kategorie.gesendet,   // ging der (verdeckte) Text wirklich an eine KI? Nur dann sagt die Karte es
       betragUnsicher: !!extracted.betragHinweis,   // dann nie von selbst einen Entwurf anlegen
       fehler, warnungen,
       confidence: Math.round(((extracted.confidence + kategorie.confidence) / 2) * 100) / 100,

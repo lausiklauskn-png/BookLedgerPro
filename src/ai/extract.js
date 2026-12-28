@@ -7,9 +7,15 @@ import { altBrutto, betraegeImText, betraegeInZeile, betragText, nettoUndSteuer,
 import { erkenneAbsender, absenderAusGruss } from '../vendor/sortierkern/erkennen.js';
 import { nummerAb } from '../domain/auszugText.js';
 
+/** Zeilen mit „gesamt“ oder „Summe“, die nicht den Betrag der Rechnung nennen. */
+const KEINE_RECHNUNGSSUMME = /kredit(?:limit|rahmen|linie)|limit|verfügungsrahmen|verfügbar|guthaben|kontostand|(?:alter|neuer|bisheriger|letzter)\s+(?:saldo|stand)|vorjahr|vormonat|ersparnis|gespart|sparen|sie\s+spar|punkte|bonus|warenwert\s+ab|versandkostenfrei|mindest(?:bestell|umsatz)|jahresumsatz|umsatz\s+gesamt/i;
+const OFFENER_REST = /rest(?:zahlung|betrag|schuld|summe|forderung)|nachzahlung|noch\s+(?:offen|zu\s+zahlen)|offener\s+betrag/i;
+const ZUSCHLAG = /versand|porto|fracht|liefer(?:ung|kosten)|pfand|trinkgeld|auslagen|gebühr|steuerfrei|rundung/i;
+const ANGEZAHLT = /abschl[aä]g|anzahlung|vorauszahlung|vorauskasse|bereits\s+(?:gezahlt|bezahlt|geleistet)|teilzahlung/i;
+
 /** Wählt den Bruttobetrag: bevorzugt Summen-Zeilen, sonst größter Betrag. Was nicht sicher zu lesen ist, kommt mit Hinweis zurück (domain/betragLeser.js). */
 function findeBrutto(text) {
-  const alle = betraegeImText(text).filter((f) => f.cent !== 0 || f.stueck), inSumme = (f) => SUMMENWORT.test(f.zeilentext);
+  const alle = betraegeImText(text).filter((f) => f.cent !== 0 || f.stueck), inSumme = (f) => SUMMENWORT.test(f.zeilentext) && !KEINE_RECHNUNGSSUMME.test(f.zeilentext);
   const probe = nettoUndSteuer(alle), klar = alle.filter((f) => f.sicher && f.cent != null), werte = new Set(klar.map((f) => f.cent));
   const fertig = (cents, viaKeyword, hinweis = null) => ({ cents, viaKeyword, hinweis });
   const groesster = (l) => l.reduce((a, b) => ((b.cent ?? b.moeglich) > (a.cent ?? a.moeglich) ? b : a));
@@ -26,10 +32,13 @@ function findeBrutto(text) {
   }
   const alt = altBrutto(text);
   if (!f) return fertig(null, false, alt && alt.stellen.some((a) => !/^\s?[%‰]/.test(a.nach)) ? `im Beleg steht ${betragText(alt.cent)}, vielleicht eine Menge` : null);   // nie stumm leer
-  if (viaKeyword && probe && probe.brutto !== f.cent && !werte.has(probe.brutto) && probe.netto !== f.cent) {
-    const rest = Math.abs(f.cent - probe.brutto);                    // Versand, Anzahlung …: der Unterschied steht selbst im Beleg
-    if (!werte.has(rest)) return fertig(f.cent, viaKeyword, `Netto ${betragText(probe.netto)} und Steuer ${betragText(probe.steuer)} ergeben ${betragText(probe.brutto)}, gelesen wurde ${betragText(f.cent)}`);
-  }
+  if (f && KEINE_RECHNUNGSSUMME.test(f.zeilentext)) return fertig(f.cent, false, `„${f.zeilentext.trim().slice(0, 40)}“ ist vielleicht nicht der Rechnungsbetrag`);
+  // Netto + Steuer ergibt etwas anderes: unsicher. Nur Versand, Pfand und Ähnliches darf den Unterschied erklären, kein alter Saldo und kein Posten (0.1.38).
+  if (probe && probe.brutto !== f.cent && !klar.some((x) => ZUSCHLAG.test(x.zeilentext) && probe.brutto + x.cent === f.cent)) return fertig(f.cent, viaKeyword, `Netto ${betragText(probe.netto)} und Steuer ${betragText(probe.steuer)} ergeben ${betragText(probe.brutto)}, gelesen wurde ${betragText(f.cent)}`);
+  // Abschläge, Anzahlung: Rechnungsbetrag und was noch zu zahlen ist, sind zweierlei. Entscheiden muss die Person.
+  const rest = klar.find((x) => OFFENER_REST.test(x.zeilentext) && x.cent !== f.cent), angezahlt = klar.find((x) => ANGEZAHLT.test(x.zeilentext) && x.cent !== f.cent);
+  if (rest) return fertig(f.cent, viaKeyword, `im Beleg steht auch ein offener Rest von ${betragText(rest.cent)}`);
+  if (angezahlt) return fertig(f.cent, viaKeyword, `im Beleg steht eine Vorauszahlung von ${betragText(angezahlt.cent)}`);
   // Gegenprobe mit dem Leser von 0.1.36: Kam dort ein anderer Betrag heraus, ist nichts sicher, auch wenn der gewählte mehrmals dasteht oder Netto + Steuer ihn
   // ergeben. Einzige Ausnahme: Der alte Leser las nur ein Stück genau der Zahl, die hier ganz gelesen ist (mit Leerraum darin nur, wenn die Lesart belegt ist).
   const stueck = (a) => alle.some((x) => x.zeile === a.zeile && x.start <= a.start && x.ende >= a.ende && (x.start < a.start || x.ende > a.ende) && (x.belegt || !/[ \t\u00a0]/.test(x.text)));

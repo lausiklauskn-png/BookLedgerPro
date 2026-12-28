@@ -7,6 +7,7 @@
 // Alles fail-soft: fehlt ein Modul, sagt die Antwort warum (reason), nichts wirft bis in die Ansicht.
 
 import { netzKorpusEintraege, antwortFilter } from '../domain/ueberall.js';
+import { isUnlocked } from '../core/vault.js';
 
 const W = () => (typeof window !== 'undefined' ? window : {});
 const rdv = () => W().SbkimRendezvous || null;
@@ -36,8 +37,9 @@ export function netzAn() { const n = W().BLP_NETZ; return !!(n && typeof n.an ==
 /** Schaltet das Netz an oder aus; aus beendet auch das Antworten und schließt jede Verbindung. */
 export async function netzSchalten(an) { const n = W().BLP_NETZ; if (!n) return { ok: false }; try { return await n.schalten(!!an); } catch (e) { return { ok: false, reason: String((e && e.message) || e) }; } }
 const marke = () => { const r = rdv(); return (r && r._meta && r._meta.queryTag) || ''; };
-/** Darf jetzt aus Belegen geantwortet werden? Bei jeder Frage neu: Netz an, eigenes Netz, und noch dasselbe wie beim Einschalten. */
-const darfAntworten = () => netzAn() && imEigenenNetz() && _netzMarke !== null && marke() === _netzMarke;
+/** Darf jetzt aus Belegen geantwortet werden? Bei jeder Frage neu (Filter und canAnswer von Modul 23): Tresor offen, Netz an, eigenes Netz, noch dasselbe wie
+ *  beim Einschalten. Modul 05 bekommt nie eine Erlaubnis: es sendet immer unverschlüsselt (Sage docs/BAUREGEL_NETZ_UND_INHALTE.md). */
+const darfAntworten = () => isUnlocked() && netzAn() && imEigenenNetz() && _netzMarke !== null && marke() === _netzMarke;
 
 /** Zustand für die Anzeige: geladen · antwortet · Anzahl beantworteter Fragen · Name im Raum. */
 export function netzStand() {
@@ -140,7 +142,7 @@ export async function antwortenAn({ belege, buchungen, texte = null, laden = nul
   try {
     _filter = antwortFilter(echt, { eigen: darfAntworten, texte: _texteLive });
     _filter.setLocalCorpus(korpus);
-    r.configure({ prepareCorpus: async () => korpus, match: _filter });
+    r.configure({ prepareCorpus: async () => korpus, match: _filter, canAnswer: darfAntworten });
   } catch (e) { antwortenAus(); return { ok: false, reason: String((e && e.message) || e) }; }
   _mitAusschnitt = !!texte;
   if (onStatus) onStatus('anmelden');
@@ -162,7 +164,7 @@ export function antwortenAus() {
   if (_filter) { _filter.setLocalCorpus([]); _filter = null; }
   _laden = null; clearTimeout(_neuUhr); _vecCache = new Map(); _texteLive.clear();
   try { if (r && typeof r.disableAnswering === 'function') r.disableAnswering(); } catch { /* fail-soft */ }
-  try { if (r && typeof r.configure === 'function') r.configure({ prepareCorpus: null, match: null }); } catch { /* fail-soft */ }
+  try { if (r && typeof r.configure === 'function') r.configure({ prepareCorpus: null, match: null, canAnswer: null }); } catch { /* fail-soft */ }
   _mitAusschnitt = false;
   return { ok: true };
 }

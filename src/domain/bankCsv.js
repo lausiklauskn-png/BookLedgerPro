@@ -110,6 +110,8 @@ export function betragLesen(wert, dezimal = ',') {
   // „1409.46“ oder „1.409.46“ in einer Komma-Datei (und umgekehrt): Vor genau zwei Schlussziffern steht das Komma, davor höchstens saubere Dreiergruppen.
   const fremd = /^(\d{1,3}(?:[.,]\d{3})+|\d+)([.,])(\d{2})$/.exec(s);
   if (fremd && (fremd[2] !== dezimal || fremd[1].includes(dezimal))) s = fremd[1].replace(/[.,]/g, '') + '.' + fremd[3];
+  // Ein Tausenderzeichen trennt immer Dreiergruppen. „1409.4“ in einer Komma-Datei ist keins: nicht raten (0.1.37 las 14.094,00).
+  else if (!(dezimal === ',' ? /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?$/ : /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/).test(s)) return null;
   else if (dezimal === ',') s = s.replace(/\./g, '').replace(',', '.');
   else s = s.replace(/,/g, '');
   if (!/^\d+(\.\d+)?$/.test(s)) return null;

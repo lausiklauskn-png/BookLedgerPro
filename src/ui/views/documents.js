@@ -319,7 +319,7 @@ async function vorschlagKarte(vorschlag, belegId, quelltext) {
   // Transparenz: zeigt, welche/wie viele Identifikatoren bei aktivem Datenschutz-Modus
   // an die EU-KI maskiert gesendet wurden (deterministisch dieselbe Maskierung wie der
   // tatsächliche Versand in mistral.categorize). Klartext nur lokal in der Vorschau.
-  const transparenz = await pseudonymBadge(quelltext);
+  const transparenz = vorschlag.kiGesendet ? await pseudonymBadge(quelltext) : null;   // ohne Schlüssel ging nichts hinaus
   if (transparenz) card.appendChild(transparenz);
   // Namen, die im Text stehen, aber noch nicht verdeckt werden — für den nächsten Versand.
   if (quelltext) { const nv = namenVorschlagBox(() => quelltext); card.appendChild(nv.box); await nv.aktualisiere(); }
@@ -2149,7 +2149,7 @@ async function frageAnBelege(frage, ziel) {
   const zahl = (x) => new Set(x.match(/\[\[[A-Z][A-Z0-9_]*_\d+\]\]/g) || []).size;
   belege.forEach((b, i) => { b.kiName = v.daten[1 + 2 * i]; b.kiText = v.daten[2 + 2 * i]; b.verdeckt = zahl(b.kiName + b.kiText); });
   const karten = belege.map((b) => el('details', { class: 'hinweis pseudonym-info', open: b.nummer === 1 ? '' : null }, [
-    el('summary', { class: 'small', text: `[${b.nummer}] ${b.kiName} · ${t('pseudonym.badge').replace('{n}', String(b.verdeckt))}` }),
+    el('summary', { class: 'small', text: `[${b.nummer}] ${b.kiName} · ${t('pseudonym.vorschau').replace('{n}', String(b.verdeckt))}` }),
     el('pre', { class: 'mono small pseudonym-preview', text: b.kiText + (b.text.length > FRAGE_TEXT_MAX ? ' …' : '') }),
   ]));
   const antwortSlot = el('div', { class: 'frage-antwort', 'data-frage-antwort': '' });

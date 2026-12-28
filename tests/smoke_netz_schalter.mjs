@@ -2,7 +2,7 @@
 // das Relais steht hier in der Probe und schreibt jede Sendung mit. Gestellt sind nur das Relais und das Sprachmodell (Wort-Hash, 384 Stellen).
 //   A Öffnen (echte index.html, Angebotsplaner, Bedarfsanalyse): keine Verbindung, auch nicht über die Knöpfe des Mycel-Fensters
 //   B eingeschaltet, öffentlich: nur die Beschreibung der App; Fragen nach einem Beleg bringen auf beiden Fragewegen (Modul 23 und 05) nichts daraus
-//   C eigenes Netz: Antwort mit Zeile und Wert, verschlüsselt, ohne Vektor aus einem Beleg; der offene Frageweg (05) bringt auch dann nichts
+//   C eigenes Netz: Antwort mit Zeile und Wert, verschlüsselt, ohne Vektor aus einem Beleg; der offene Frageweg (05) schweigt auch dann; Tresor gesperrt = keine Antwort
 //   D Netzwechsel, auch mitten in einer Antwort: hört auf, sagt es, nichts geht im Klartext hinaus · Ausschalten schließt und bleibt aus
 //   E Bestand: gespeichertes eigenes Netz bleibt an, sonst aus
 // BLP_WURZEL = andere Kopie (Gegenprobe). Rückgabe: 0 grün · 1 ROT · 2 nicht lauffähig.
@@ -24,7 +24,7 @@ const bis = async (f, ms = 12000) => { const ende = Date.now() + ms; for (;;) { 
 const STAPEL = ['sbkim/01_storage.js', 'sbkim/20_schluessel_safe.js', 'sbkim/02_spore.js', 'sbkim/03_embedding.js', 'sbkim/04_match.js', 'assets/pruefer-mail.js', 'sbkim/05_anastomose.js', 'sbkim/07_apoptose.js', 'sbkim/15_membran.js', 'sbkim/16_siegel.js', 'sbkim/17_floating_widget.js', 'sbkim/05b_nostr_relay.js', 'sbkim/21_spracheingabe.js', 'sbkim/23_rendezvous.js', 'sbkim/23_rendezvous_ui.js', 'sbkim/siegel-inhalt.js', 'sbkim/sbkim-init.js'];
 const SEITE = `<!doctype html><html lang="de"><head><meta charset="utf-8"><link rel="stylesheet" href="./assets/tokens.css"><link rel="stylesheet" href="./assets/app.css"><link rel="stylesheet" href="./assets/sbkim-blp.css"></head><body><div id="app-root"></div>
 <script>window.SBKIM_DB_SUFFIX="bookledgerpro-sbkim";</script><script type="module">
-import { setupVault, unlockVault, vaultExists } from './src/core/vault.js';
+import { setupVault, unlockVault, vaultExists, lockVault } from './src/core/vault.js';
 import { hydrateSettings, updateSettings, navigate } from './src/state.js';
 import { ensureAccountsSeeded } from './src/domain/store.js';
 import { renderShell } from './src/ui/shell.js';
@@ -44,7 +44,7 @@ for (const f of ${JSON.stringify(STAPEL)}) await new Promise((ja, no) => { const
   }); });
 // Was vor dem Verschlüsseln im Umschlag steht (nur mitgelesen)
 window.__umschlag = []; { const s = crypto.subtle, echt = s.encrypt.bind(s); s.encrypt = (a, k, d) => { try { const t = new TextDecoder().decode(d); if (/"kind":"sbkim-/.test(t)) window.__umschlag.push(t); } catch {} return echt(a, k, d); }; }
-window.__p = { navigate, N }; window.__bereit = true;
+window.__p = { navigate, N, lockVault, unlockVault }; window.__bereit = true;
 </script></body></html>`;
 
 const TYP = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.wasm': 'application/wasm' };
@@ -121,8 +121,11 @@ try {
   const idA = await a.evaluate(async () => (await window.SbkimSpore.getOwnSpore()).id);
   const frage23 = (ms = 2500) => b.evaluate(({ id, ms }) => window.SbkimRendezvous.askNode(id, 'Zeltverleih Quarnbek', { timeoutMs: ms }), { id: idA, ms });
   const frage05 = (text = 'Zeltverleih Quarnbek') => b.evaluate(({ id, text }) => window.SbkimAnastomose.queryNostr(id, text, { timeoutMs: 6000 }).catch((e) => ({ fehler: e.message })), { id: idA, text });
-  const o23 = await frage23(), o05 = await frage05();
-  ok('B öffentliche Frage nach dem Beleg: auf beiden Fragewegen keine Zeile daraus', !(o23.results || []).length && o05.outcome === 'answered' && o05.results.length === 0 && !gesendet('A').some((e) => GEHEIM.test(e.content)), JSON.stringify({ o23, o05 }));
+  // Modul 05 antwortet seit Sage 7f84ad6 nur mit ausdrücklicher Erlaubnis, BLP gibt keine: Die Frage kommt an (A hört zu), es bleibt still.
+  const still = (r, seit) => !!r.fehler && log.slice(seit).some((x) => x.wer === 'B' && x.e && x.e.tags.some((t) => t[1] === 'sbkim-query')) && [...offen].some((c) => c.wer === 'A' && [...c.abos.values()].some((f) => (f['#t'] || []).includes('sbkim-query')))
+    && !gesendet('A', seit).some((e) => e.tags.some((t) => t[1] === 'sbkim-query-reply'));
+  ab = log.length; const o23 = await frage23(), o05 = await frage05();
+  ok('B öffentliche Frage nach dem Beleg: auf beiden Fragewegen keine Antwort', !(o23.results || []).length && still(o05, ab) && !gesendet('A').some((e) => GEHEIM.test(e.content)), JSON.stringify({ o23, o05 }));
 
   // C — eigenes Netz (gleicher Code, dasselbe Relais: so käme eine offene Frage auch an)
   const NETZ = { name: 'Probe', relay: 'wss://relay.family-projekt.de', code: 'PROBEPROBE2026AB', auto: true };
@@ -144,8 +147,10 @@ try {
   // Dieser Weg nimmt nur sehr nahe Vektoren: gefragt wird mit genau dem Text, den A eingebettet hat (Selbst-Riegel: im Bestand fände er ihn).
   const nah = await a.evaluate(() => window.__passagen.find((x) => /Quarnbek/.test(x.t)).t);
   const faende = await a.evaluate(async (t) => { const v = window.__passagen.find((x) => x.t === t).v; return (await window.SbkimMatch.queryLocal(t, 5, { corpus: [{ label: 'Probe', text: t, passageVec: v }] })).length; }, nah);
-  const c05 = await frage05(nah);
-  ok('C der offene Frageweg (Modul 05) bringt auch jetzt nichts aus den Belegen', faende === 1 && c05.outcome === 'answered' && c05.results.length === 0, JSON.stringify(c05));
+  ab = log.length; const c05 = await frage05(nah), geteilt = await a.evaluate(() => window.SbkimMatch._meta.localCorpusRegistered);
+  ok('C der offene Frageweg (Modul 05) schweigt auch jetzt, und der Belegbestand liegt nicht im gemeinsamen Bestand von Modul 04', faende === 1 && still(c05, ab) && geteilt === false, JSON.stringify({ c05, geteilt }));
+  await a.evaluate(() => window.__p.lockVault()); const gesperrt = await frage23(2500); await a.evaluate(() => window.__p.unlockVault('probe-passwort-123')); const wieder = await frage23(12000);
+  ok('C Tresor gesperrt: keine Antwort; entsperrt antwortet es wieder', !gesperrt.ok && !(gesperrt.results || []).length && wieder.ok && wieder.results.length === 1, JSON.stringify({ gesperrt, wieder }));
 
   // D — Wechsel mitten in der Antwort (setNetwork allein: der Schalter bleibt an, nur Filter und Tor schützen)
   ab = log.length; await a.evaluate(() => { window.__denk = 700; window.__fragen = 0; });
@@ -157,8 +162,8 @@ try {
   await a.evaluate(() => { const r = window.SbkimRendezvous; r.clearNetwork(); return r.applyNetwork(null); });
   ok('D eigenes Netz entfernt: Netz aus und getrennt, statt still im öffentlichen zu lauschen', await bis(() => ![...offen].some((c) => c.wer === 'A')) && await a.evaluate(() => !window.BLP_NETZ.an()));
   await a.evaluate(() => window.BLP_NETZ.schalten(true)); await bis(() => [...offen].some((c) => c.wer === 'A'));
-  const d05 = await frage05(nah);
-  ok('D nach dem Ausschalten des Antwortens liegt kein Belegbestand mehr offen', d05.outcome === 'answered' && d05.results.length === 0, JSON.stringify(d05));
+  ab = log.length; const d05 = await frage05(nah);
+  ok('D nach dem Ausschalten des Antwortens liegt kein Belegbestand mehr offen', still(d05, ab) && await a.evaluate(() => window.SbkimMatch._meta.localCorpusRegistered === false), JSON.stringify(d05));
   await a.evaluate(() => window.__p.navigate('network')); await bis(() => a.evaluate(() => document.querySelector('[data-net-an]')?.checked)); await a.click('[data-net-an]');
   ok('D ausgeschaltet: getrennt', await bis(() => ![...offen].some((c) => c.wer === 'A')));
   ab = log.length; await laden(a); await warte(3500);

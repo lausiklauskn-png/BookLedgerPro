@@ -6821,7 +6821,7 @@ await section('sbkim/: die kopierten Module sind genagelt', async () => {
     { datei: '03_embedding.js',      sha: '2e31baa09a2959c9', kanon: true },
     { datei: '04_match.js',          sha: '721eecc3c0d6ea4c', kanon: false,
       grund: 'hinterher: RELATEDNESS_CENTER noch v1, Kanon hat v2 (2026-07-23)' },
-    { datei: '05_anastomose.js',     sha: '255ac79aeb3b0203', kanon: true },
+    { datei: '05_anastomose.js',     sha: '865cfd97ce64ec40', kanon: true },
     { datei: '05b_nostr_relay.js',   sha: '37eee5b196b3efad', kanon: true },
     { datei: '07_apoptose.js',       sha: '0acdd6ab2d95e131', kanon: true },
     { datei: '15_membran.js',        sha: '829a5bc01976b59c', kanon: true },
@@ -6830,7 +6830,7 @@ await section('sbkim/: die kopierten Module sind genagelt', async () => {
     { datei: '20_schluessel_safe.js', sha: '38404dc0a16d69cb', kanon: false,
       grund: 'hinterher: 14 Zeilen fehlen, keine eigenen Änderungen' },
     { datei: '21_spracheingabe.js',  sha: '020ca26ff52f2ed7', kanon: true },
-    { datei: '23_rendezvous.js',     sha: '5aa8262638eeaf70', kanon: true },
+    { datei: '23_rendezvous.js',     sha: 'abf84060cfe28908', kanon: true },
     { datei: '23_rendezvous_ui.js',  sha: '66b2c6b95d27e35c', kanon: true },
     { datei: '25_pseudonym.js',      sha: '8c3092babee80b8f', kanon: true },   // Namensvorschläge (2026-10-14)
     { datei: 'noble-secp256k1.js',   sha: '8f3879ca422c4fdf', kanon: true },
@@ -7401,6 +7401,26 @@ await section('Beträge lesen: Einheit vor dem Betrag, wiederholte Beträge (Nac
   ok('Die Durchsicht meldet dazu keine richtige Buchung', gut.every(([x, soll]) => betragBefund({ id: 'x' }, x, { buchungen: [buchung(soll)] }) === null));
 });
 
+await section('Beträge lesen, 0.1.38: Restzahlung, Kreditlimit, andere Währung, verlesene Ziffern, Widerspruch zur Steuer', async () => {
+  const { extractFromText } = await import('../src/ai/extract.js'), { betragLesen } = await import('../src/domain/bankCsv.js'), { satzZuFeldern } = await import('../src/domain/tagesabschluss.js'), { buildVorschlag } = await import('../src/ai/suggest.js');
+  const l = (x) => { const r = extractFromText(x); return [r.betragBrutto, r.betragHinweis || '']; };
+  const pruefe = (name, x, soll, satz) => { const [c, h] = l(x); ok(name, c === soll && satz.test(h), JSON.stringify([c, h])); };
+  pruefe('Stromrechnung mit Abschlägen: nie sicher, die Restzahlung steht dabei', 'Stromrechnung\nRechnungsbetrag gesamt 1.284,50\nabzüglich Abschläge 1.000,00\nRestzahlung 284,50', 128450, /offener Rest von 284,50/);
+  pruefe('Anzahlung ohne genannten Rest: nie sicher', 'Anzahlung 50,00\nGesamt 200,00', 20000, /Vorauszahlung von 50,00/);
+  pruefe('„Kreditlimit gesamt“ ist kein Rechnungsbetrag', 'Gesamtbetrag 119,00\nIhr Kreditlimit gesamt 5.000,00', 11900, /5\.000,00/);
+  pruefe('andere Währung neben Euro: der Euro-Betrag, mit Zweifel', 'Total USD 108,20\nGesamt EUR 100,00', 10000, /anderen Währung/);
+  pruefe('nur andere Währung: nie sicher', 'Total $108,20', 10820, /anderen Währung/);
+  pruefe('„S1,80“ ist verlesen: kein Betrag, nur ein Hinweis', 'Gesamt S1,80', null, /vielleicht 51,80/);
+  pruefe('alter Saldo erklärt den Widerspruch zu Netto + Steuer nicht', 'Alter Saldo 2.000,00\nLampe 409,46\nGesamt 2 409,46\nNetto 344,08\nMwSt 19 % 65,38', 240946, /ergeben 409,46/);
+  ok('gewöhnliche Belege bleiben sicher (Fr. als Anrede, alter Saldo ohne Steuer, Steuerkennzeichen)', ['Fr. Muster\nGesamt 20,00', 'Alter Saldo 5,00\nGesamt 20,00', 'Brot 20,00 B\nGesamt 20,00 B', 'Gesamt EUR12,50'].every((x) => !l(x)[1] && l(x)[0] > 0));
+  ok('CSV: „1409.4“ in einer Komma-Datei wird abgewiesen statt 14.094,00', betragLesen('1409.4', ',') === null && betragLesen('1409,4', '.') === null && betragLesen('1409,4', ',') === 140940 && betragLesen('1.409,46', ',') === 140946 && betragLesen('1409.46', ',') === 140946 && betragLesen('-1.234.567,8', ',') === -123456780);
+  const tag = satzZuFeldern('Bestand 28.12.'), geld = satzZuFeldern('am 28.12. Bestand 412,50, Bank 200');
+  ok('Kasse: „Bestand 28.12.“ ist ein Tag, nachfragen statt 28,12', tag.endCent === null && tag.unklar.join() === 'Bestand 28.12.' && geld.endCent === 41250 && geld.bankCent === 20000 && satzZuFeldern('Bestand 350.50.').endCent === 35050, JSON.stringify([tag, geld]));
+  const kat = { konto: '4980', art: 'aufwand', richtung: 'ausgabe', label: 'x', confidence: 0.5 }, idx = Object.fromEntries([['4980', 'aufwand'], ['1200', 'aktiv'], ['1000', 'aktiv'], ['1576', 'aktiv']].map(([n, art]) => [n, { nummer: n, name: n, art }]));
+  const v = (k) => buildVorschlag(extractFromText('Muster GmbH\nGesamt 20,00'), { ...kat, ...k }, idx, {}).vorschlag?.kiGesendet, dq = _readSpore(new URL('../src/ui/views/documents.js', import.meta.url), 'utf8');
+  ok('Die Karte sagt nur dann „an die KI gesendet“, wenn wirklich gesendet wurde', v({ gesendet: true }) === true && v({}) === false && /vorschlag\.kiGesendet \? await pseudonymBadge/.test(dq));
+});
+
 await section('Beträge lesen: ein Leser für alle Stellen (HS-WPP 28.12.2026, „1409,46“ wurde 409,46)', async () => {
   const L = await import('../src/domain/betragLeser.js'), { extractFromText } = await import('../src/ai/extract.js'), { belegPositionen } = await import('../src/domain/belegPositionen.js');
   const { parseEuroToCents } = await import('../src/domain/money.js'), { betragLesen } = await import('../src/domain/bankCsv.js'), { satzZuFeldern } = await import('../src/domain/tagesabschluss.js'), { belegVorschlag, belegUnsicher } = await import('../src/domain/stapel.js');
@@ -7826,7 +7846,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
   ok('Antwort-Filter ohne Prüfung (eigen fehlt): gar keine Antwort', (await U.antwortFilter(echt, { texte }).queryLocal('Heizung')).length === 0);
   const nz = _readSpore(new URL('../src/sbkim/netz.js', import.meta.url), 'utf8');
   ok('Netz-Korpus mit Float32Array (Modul 04 validateCorpus; 0.1.6 gab Listen, jede Antwort blieb still leer)', /v = roh instanceof Float32Array \? roh : Float32Array\.from\(roh\)/.test(nz) && /passageVec: v \}/.test(nz));
-  ok('antwortenAn immer nur im eigenen Netz (0.1.37), Filter wird immer gesetzt und beim Ausschalten abgemeldet', /if \(nein\(\)\) return \{ ok: false/.test(nz) && /_filter = antwortFilter\(echt, \{ eigen: darfAntworten, texte: _texteLive \}\);/.test(nz) && /match: _filter \}/.test(nz) && !/match: texte \?/.test(nz) && /prepareCorpus: null, match: null/.test(nz));
+  ok('antwortenAn immer nur im eigenen Netz (0.1.37), Filter wird immer gesetzt und beim Ausschalten abgemeldet', /if \(nein\(\)\) return \{ ok: false/.test(nz) && /_filter = antwortFilter\(echt, \{ eigen: darfAntworten, texte: _texteLive \}\);/.test(nz) && /match: _filter, canAnswer: darfAntworten \}/.test(nz) && !/match: texte \?/.test(nz) && /prepareCorpus: null, match: null, canAnswer: null/.test(nz));
   let gesehenerKorpus = null, wechselt = false;
   const g = U.antwortFilter({ queryLocal: async (_f, _k, o) => { gesehenerKorpus = o.corpus; if (wechselt) eigen = false; return [{ label: 'Beleg · Miete', anchorId: 'beleg:b9', score: 0.8, passageVec: new Float32Array(3) }]; }, setLocalCorpus() { throw new Error('gemeinsamer Bestand'); } }, { eigen: () => eigen, texte: new Map() });
   eigen = true; g.setLocalCorpus([{ label: 'x' }]);
