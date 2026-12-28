@@ -177,6 +177,11 @@ for (const [art, b] of [['app', 1280], ['win', 1000], ['app', 400], ['pwa', 400]
     ok(`${art} ${b} px U: nichts läuft quer hinaus`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   }
 
+  await page.evaluate(() => window.__probe.navigate('network')); await page.waitForSelector('[data-net-einfach]'); await page.waitForTimeout(300);
+  ok(`${art} ${b} px N: das eigene Netz ist sichtbar als Test gekennzeichnet (Schalter, Antworten${app ? ', Chefcode' : ''}), Erklärung hinter dem ⓘ am Schalter`, await page.evaluate((app) => {
+    const zu = [...document.querySelectorAll('[data-net-an-erklaerung], [data-net-test-erklaerung]')], sicht = (q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0 && /\(Test\)/.test(e.textContent); };
+    return sicht('.net-schalter') && sicht('[data-net-eigen-test]') && (!app || sicht('[data-net-chefcode-test]')) && zu.length === 2 && zu.every((p) => p.hidden) && !!document.querySelector('.net-schalter .erklaer-knopf'); }, app));
+
   // C — Chefcode und „Mit Ausschnitt antworten“
   await page.evaluate(() => window.__probe.navigate('network')); await page.waitForSelector('[data-net-einfach]');
   const c0 = await page.evaluate(() => ({ kasten: !!document.getElementById('blpChefcode'), aus: document.querySelector('[data-net-ausschnitt]')?.disabled, hinweis: !!document.querySelector('[data-net-ausschnitt-hinweis]'),

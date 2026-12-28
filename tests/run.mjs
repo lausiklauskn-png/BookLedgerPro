@@ -7829,7 +7829,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
-  ok('i18n DE/EN: Ausschnitt-Sätze zweimal (' + keys.length + ')', keys.length >= 2 && ['net.an', 'net.anErklaerung', 'net.erstAn', 'net.nurEigen', 'net.antwortenBeendet', 'ue.netzAus', 'ue.netzEinschalten'].every((x) => i18.split(`'${x}'`).length === 3) && (i18.match(/'net\.ausschnittAnText'/g) || []).length === 2 && keys.every((kk) => (i18.match(new RegExp(`'${kk.replace(/\./g, '\\.')}'`, 'g')) || []).length >= 2));
+  ok('i18n DE/EN: Ausschnitt-Sätze zweimal (' + keys.length + ')', keys.length >= 2 && ['net.an', 'net.anErklaerung', 'net.erstAn', 'net.nurEigen', 'net.antwortenBeendet', 'net.eigenTest', 'net.chefcodeTest', 'net.testErklaerung', 'ue.netzAus', 'ue.netzEinschalten'].every((x) => i18.split(`'${x}'`).length === 3) && (i18.match(/'net\.ausschnittAnText'/g) || []).length === 2 && keys.every((kk) => (i18.match(new RegExp(`'${kk.replace(/\./g, '\\.')}'`, 'g')) || []).length >= 2));
 });
 
 await section('Tresor-Plan 2026-11-03: falscher Ordner, Wo liegt was?, Speichern mit echtem Namen', async () => {

@@ -66,10 +66,11 @@ export async function mountNetwork(host) {
 async function repaint() {
   const exists = await identityExists();
   const ident = exists ? await loadIdentity() : null;
+  const chefcode = chefcodeKasten();
   mount(_host, el('section', { class: 'view' }, [
     el('h1', { text: t('net.title') }),
     einfachCard(ident),
-    chefcodeKasten(),
+    ...(chefcode ? [el('p', { class: 'small', 'data-net-chefcode-test': '', text: t('net.chefcodeTest') }), chefcode] : []),
     programmeCard(),
     el('details', { class: 'card net-entwickler', 'data-net-entwickler': '' }, [
       el('summary', { class: 'card-title', text: t('net.entwickler') }),
@@ -131,12 +132,14 @@ function einfachCard(ident) {
     el('details', { class: 'ue-mehr' }, [el('summary', { text: t('ue.mehrDazu') }), el('p', { class: 'small', text: t('net.mehr1') }), el('p', { class: 'small', text: t('net.mehr2') })]),
     el('label', { class: 'field net-schalter' }, [el('span', { text: t('net.an') }), netz]),   // „field“: hier hängt der ⓘ des Kastens
     el('p', { class: 'muted small', 'data-net-an-erklaerung': '', text: t('net.anErklaerung') }),
+    el('p', { class: 'muted small', 'data-net-test-erklaerung': '', text: t('net.testErklaerung') }),
     el('div', { class: 'btn-row' }, [
       el('button', { class: 'btn btn-primary', type: 'button', 'data-net-verbinden': '', disabled: st.an ? null : '', text: t('net.verbinden'),
         onClick: () => { if (!mycelFensterOeffnen()) { _antwortMeldung = t('net.fensterFehlt'); repaint(); } } }),
       el('button', { class: 'btn', type: 'button', 'data-net-ueberall': '', text: t('ue.titel'), onClick: () => navigate('sbkimsuche') }),
     ]),
     el('label', { class: 'field' }, [el('span', { text: t('net.geraetename') }), gn]),
+    el('p', { class: 'net-kurz', 'data-net-eigen-test': '', text: t('net.eigenTest') }),
     el('label', { class: 'ue-ki-zeile' }, [schalter, el('span', { text: t('net.antworten') })]),
     el('label', { class: 'ue-ki-zeile', 'data-net-ausschnitt-zeile': '' }, [ausschnitt, el('span', { text: t('net.ausschnitt') })]),
     st.an && st.eigen ? null : el('p', { class: 'small', 'data-net-ausschnitt-hinweis': '', text: t(st.an ? 'net.nurEigen' : 'net.erstAn') }),
