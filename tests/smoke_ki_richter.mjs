@@ -46,16 +46,18 @@ await probe('KI-Richter der Netz-Fenster', KOPF, SEITE, async ({ page, ok, start
     ok(`${wo}: Mycel-Fenster offen, KI-Richter-Zeile nicht zu sehen`, zeile.vorhanden > 0 && zeile.sichtbar === 0 && zeile.n > 5, JSON.stringify(zeile));
     const text = await ziel.evaluate(async () => {
       const t = window.SbkimRendezvousUI._test, m = window.SbkimMatch, k = [{ label: 'Miete Lena Kowalzik', text: 'Miete Lena Kowalzik' }]; let aus = '';
+      const vec = new Float32Array(384); vec[0] = 1; window.SbkimEmbedding = { ...window.SbkimEmbedding, embedQuery: async () => vec };   // gestellt, das Modell lädt hier nicht
+      const corpus = [{ label: 'Miete Lena Kowalzik', text: 'Miete Lena Kowalzik', passageVec: vec }]; let finalisten = 0;
       for (const provider of ['', 'anthropic', 'openai', 'mistral', 'gemini', 'openrouter']) {
         t.setKi({ on: true, key: 'alter-schluessel', provider });
         t.renderAnswer({ nodeName: 'Probe' }, { results: [{ label: 'Miete Lena Kowalzik', score: 0.9 }, { label: 'Strom', score: 0.8 }], tookMs: 100, bestaetigt: true }, 'Was zahlt Lena Kowalzik?');
         await new Promise((r) => setTimeout(r, 250)); aus = t.outText();
         const opt = { apiKey: 'x', ...(provider ? { provider } : {}) };
-        await m.hybridMatch('Kowalzik', k, opt).catch(() => {}); await m.queryLocalJudged('Kowalzik', 3, opt).catch(() => {});
+        await m.hybridMatch('Kowalzik', k, opt).catch(() => {}); finalisten += await m.queryLocalJudged('Kowalzik', 3, { ...opt, corpus }).then((r) => r.candidates.length, () => 0);
       }
-      await Promise.resolve().then(() => m.explainMatchLLM({ overall: 1 }, 'x')).catch(() => {}); return aus;
+      await Promise.resolve().then(() => m.explainMatchLLM({ overall: 1 }, 'x')).catch(() => {}); return aus + ' finalisten=' + finalisten;
     });
-    ok(`${wo}: mit Schalter, Schlüssel und jedem Anbieter geht nichts an eine KI, die Antwort bleibt lesbar`, !raus.some((x) => KI.test(x)) && /Miete Lena Kowalzik/.test(text), raus.filter((x) => KI.test(x)).join(' | ').slice(0, 500) + ' · ' + text.slice(0, 80));
+    ok(`${wo}: mit Schalter, Schlüssel und jedem Anbieter geht nichts an eine KI, die Antwort bleibt lesbar`, !raus.some((x) => KI.test(x)) && /Miete Lena Kowalzik/.test(text) && /finalisten=6/.test(text), raus.filter((x) => KI.test(x)).join(' | ').slice(0, 500) + ' · ' + text.slice(-120));
   };
   for (const [app, name] of [['calculate', 'Angebotsplaner'], ['needs', 'Bedarfsanalyse']]) {
     await page.evaluate((src) => { document.querySelectorAll('iframe').forEach((f) => f.remove()); const f = document.createElement('iframe'); f.src = src; f.style.cssText = 'width:1200px;height:700px'; document.body.append(f); }, `./apps/${app}/index.html`);

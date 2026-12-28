@@ -3,9 +3,8 @@
 // Wird VOR der Passworteingabe gezeigt (zum Informieren) und ist im Programm
 // jederzeit über den Menüpunkt „Über" erreichbar.
 //
-// WICHTIG (Ehrlichkeit): Das Konformitäts-Siegel nennt nur NACHPRÜFBARE Aussagen
-// (EU-Endpunkte, lokale Verschlüsselung, GoBD-Mechanik, BYOK/opt-in) und verlinkt
-// die ECHTEN Compliance-Programme der Anbieter. Es behauptet KEIN eigenes Zertifikat.
+// WICHTIG (Klaus 28.12.2026): Der Kasten sagt nur, was die App nachweislich tut. Keine Konformität (GoBD, DSGVO), kein „100 % EU“, kein ISO-Zeichen:
+// Niemand hat die App darauf geprüft, und der Angebotsplaner nutzt einen Anbieter in den USA. tests/run.mjs „Nur Belegbares“ hält das fest.
 
 import { el } from './dom.js';
 import { t } from './i18n.js';
@@ -17,26 +16,21 @@ const SKIP_KEY = 'blpr_intro_skip';
 export function siegel() {
   return el('div', { class: 'siegel' }, [
     el('div', { class: 'siegel-badge' }, [
-      el('span', { class: 'siegel-eu', text: 'EU' }),
-      el('span', { class: 'siegel-badge-text', text: 'DSGVO · GoBD' }),
+      el('span', { class: 'siegel-badge-text', text: 'Daten auf deinem Gerät' }),
     ]),
     el('div', { class: 'siegel-body' }, [
-      el('strong', { text: 'EU-Datenschutz & Konformität — nachprüfbar' }),
+      el('strong', { text: 'So geht die App mit deinen Daten um' }),
       el('ul', { class: 'siegel-liste' }, [
-        el('li', { text: '100 % EU-Datenverarbeitung: Texterkennung über Google Cloud Vision (EU-Endpunkt), Kontierung/Steuer-Assistent über Mistral (EU/Frankreich).' }),
-        el('li', { text: 'Offline-first & lokal Ende-zu-Ende verschlüsselt (AES-GCM-256, Schlüssel aus deinem Passwort) — kein Server, kein Tracking.' }),
-        el('li', { text: 'DSGVO-konform gestaltet: Privacy by Design, externe KI nur opt-in mit deinem eigenen Schlüssel (BYOK), Datenminimierung.' }),
-        el('li', { text: 'GoBD-Architektur: Festschreibung mit Hash-Kette, Storno statt Löschen, lückenlose Nummern.' }),
-      ]),
-      el('div', { class: 'siegel-anbieter' }, [
-        el('img', { class: 'siegel-iso', src: './assets/img/iso-iec.jpg', alt: 'ISO/IEC', loading: 'lazy' }),
-        el('span', { class: 'small', text: 'Anbieter-Zertifizierung: ISO/IEC 27001 / 27701 — Google Cloud (Vision) & Mistral (EU). Gilt für die genutzten EU-Dienste, nicht als Eigen-Zertifikat von BookLedgerPro.' }),
+        el('li', { text: 'KI ist ab Werk aus. Mit deinem eigenen Schlüssel: Texterkennung bei Google (Rechenzentren in der EU), Kontovorschlag und Steuer-Erklärung bei Mistral (Frankreich). Der Angebotsplaner nutzt Anthropic (USA).' }),
+        el('li', { text: 'Deine Buchhaltung liegt verschlüsselt auf deinem Gerät (AES-256, Schlüssel aus deinem Passwort). Kein Konto, kein Tracking.' }),
+        el('li', { text: 'Namen, Anschriften und Kontonummern verdeckt die App, bevor Text an eine KI geht. Sie erkennt nicht jeden Namen.' }),
+        el('li', { text: 'Gebuchtes ändert die App nicht mehr: Korrektur nur als Storno, fortlaufende Nummern, Prüfkette gegen spätere Änderungen. Eine Prüfung nach GoBD gibt es nicht.' }),
       ]),
       el('div', { class: 'siegel-links' }, [
-        el('span', { class: 'muted small', text: 'Belege: ' }),
-        el('a', { href: 'https://cloud.google.com/security/compliance', target: '_blank', rel: 'noopener', text: 'Google Cloud (ISO 27001/27701, C5/BSI, EU Cloud CoC)' }),
+        el('span', { class: 'muted small', text: 'Angaben der Anbieter: ' }),
+        el('a', { href: 'https://cloud.google.com/security/compliance', target: '_blank', rel: 'noopener', text: 'Google Cloud' }),
         el('span', { text: ' · ' }),
-        el('a', { href: 'https://mistral.ai/terms', target: '_blank', rel: 'noopener', text: 'Mistral AI (EU)' }),
+        el('a', { href: 'https://mistral.ai/terms', target: '_blank', rel: 'noopener', text: 'Mistral AI' }),
       ]),
     ]),
   ]);
@@ -54,7 +48,7 @@ function kiDatenblatt() {
       punkt('Automatische Kontierung', 'SKR03-Kontovorschlag über Mistral (EU); On-Device-Heuristik als Fallback.'),
       punkt('Steuer-Assistent', 'Erklärt USt-Voranmeldung & EÜR in einfacher Sprache (Mistral EU) — keine Steuerberatung.'),
       punkt('KI-Begründung mit §-Bezug', 'Begründung/Notiz auf Basis hinterlegter Rechtsregeln (gegroundet), Mistral EU oder on-device.'),
-      punkt('Du behältst die Kontrolle', 'Übertragung nur nach Bestätigung, nur in die EU, mit deinem Schlüssel. Festschreiben bleibt manuell (GoBD).'),
+      punkt('Du behältst die Kontrolle', 'Nur mit deinem Schlüssel. Bilder gehen erst nach deiner Bestätigung hinaus, Text geht verdeckt. Festschreiben machst immer du.'),
       punkt('Funktioniert auch ohne Cloud', 'Ohne KI-Schlüssel laufen On-Device-Heuristiken — die App bleibt voll nutzbar.'),
     ]),
   ]);
@@ -160,7 +154,7 @@ export function aboutContent() {
       heroBild(),
       MycelMark(56),
       el('h1', { class: 'deckblatt-title', text: t('app.name') }),
-      el('p', { class: 'deckblatt-tagline', text: 'Buchhaltung & Steuer — offline, verschlüsselt, EU-KI-gestützt.' }),
+      el('p', { class: 'deckblatt-tagline', text: 'Buchhaltung & Steuer — offline, verschlüsselt, mit KI-Unterstützung.' }),
       el('div', { class: 'deckblatt-zielgruppen' }, [
         // Die vier Modi (Klaus 2026-10-26, Sammlung B8): Privat statt „Laien".
         el('span', { class: 'pill', text: 'Privat' }),

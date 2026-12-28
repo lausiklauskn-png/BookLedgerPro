@@ -46,7 +46,7 @@ export const AUTONOMIE_STUFEN = [
 export const AUTONOMIE_GRENZEN = [
   'Festschreiben ist immer manuell: Keine Stufe schreibt eine Buchung GoBD-wirksam fest. Das bleibt dein bewusster Schritt.',
   'Keine stille Korrektur: Festgeschriebenes wird nie überschrieben oder gelöscht — Korrekturen laufen ausschließlich über Storno (Gegenbuchung).',
-  'Kein Datenabfluss ohne Bestätigung: Externe EU-KI ist opt-in; Klartext verlässt das Gerät erst nach deiner ausdrücklichen Freigabe.',
+  'Ohne deinen Schlüssel geht nichts an eine KI. Bilder erst nach Bestätigung, Text mit verdeckten Namen.',
   'Du bleibst verantwortlich: Die KI ist Assistenz, kein Steuerberater. Die Richtigkeit der Buchführung verantwortest du.',
 ];
 

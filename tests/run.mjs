@@ -8979,6 +8979,19 @@ await section('Stapel prüfen: nichts von weggelassenen Seiten im abgelegten Bel
   ok('der Baustein wird vor dem Zerlegen geladen, ein Rest wird gezeigt und am Beleg vermerkt', /const rein = await pdfReinLaden\(\);\s*return stapelZerlegen\([^;]*, rein\);/.test(lesen) && ui.includes('rest: pdfs[j].grund') && ui.includes('data-stapel-rest'));
 });
 
+await section('Nur Belegbares über Datenschutz, EU und GoBD (Klaus 28.12.2026)', async () => {
+  const lies = (p) => _readSpore(new URL('../' + p, import.meta.url), 'utf8'), { readdirSync } = await import('node:fs'), wurzel = new URL('../', import.meta.url);
+  const js = (o) => readdirSync(new URL(o, wurzel), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? js(o + e.name + '/') : e.name.endsWith('.js') ? [o + e.name] : []));
+  const VERBOTEN = /(?:GoBD|DSGVO|GDPR|rechts?|steuer|gesetzes)[-– ]?(?:sicher|konform|compliant)|100\s?%\s?EU|audit-safe|revisionssicher|Konformität — nachprüfbar|iso-iec/i;
+  const ohneKommentar = (t) => t.split('\n').filter((z) => !/^\s*(?:\/\/|\*|\/\*)/.test(z)).join('\n');
+  const dateien = [...js('src/ui/'), 'src/domain/aufklaerung.js', 'index.html', 'impressum.html', 'datenschutz.html', 'sicherheit.html', 'docs/TRANSPARENZ_ZWISCHENSTAND.html', 'docs/legal/Datenschutz.md', 'docs/legal/Verfahrensdokumentation.md', 'sw.js'];
+  const funde = dateien.flatMap((d) => { const m = VERBOTEN.exec(ohneKommentar(lies(d))); return m ? [d + ': ' + m[0]] : []; });
+  ok('keine Zusage zu GoBD, DSGVO oder „100 % EU“ in Oberfläche, Rechtstexten und Bericht', dateien.length > 40 && !funde.length, funde.join(' · '));
+  const ds = lies('datenschutz.html'), planer = lies('apps/calculate/assets/kern/ki-anfrage.js').includes('api.anthropic.com');
+  ok('Der Anbieter des Angebotsplaners in den USA wird genannt (Deckblatt, Datenschutz, Recht & Doku)', planer && ['src/ui/intro.js', 'datenschutz.html', 'src/ui/views/legal.js'].every((d) => /Anthropic[^<]*(?:<code>[^<]*<\/code>)?[^<]*USA/.test(lies(d))));
+  ok('Datenschutz nennt die Update-Frage und keine Anbieter, die es hier nicht gibt', /fragt die App nur nach Updates/.test(ds) && !/generativelanguage/.test(ds) && !js('src/ai/').some((d) => /generativelanguage|api\.anthropic\.com/.test(lies(d))));
+});
+
 await section('Rechtliches in den Einstellungen, keine Fußzeile (Klaus 23.12.2026)', async () => {
   const lies = (p) => _readSpore(new URL('../' + p, import.meta.url), 'utf8');
   const { RECHTSSEITEN } = await import('../src/ui/rechtliches.js');

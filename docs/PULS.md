@@ -2,15 +2,17 @@
 
 ## In Vorbereitung: 0.1.37 (nicht veröffentlicht)
 
-Zweig `claude/fassung-0.1.37`, Android Code 38, Windows gleich, `sw.js` v335. **Offen:** Ja oder Nein der Hauptsitzung zu den Texten über GoBD, Datenschutz und EU (Klaus hat am 28.12. zugestimmt; Zweig `claude/texte-0.1.37`), Bedeutungssuche nach der Bauregel, Kartendaten 0.1.36/0.1.37.
+Zweig `claude/fassung-0.1.37`, Android Code 38, Windows gleich, `sw.js` v335. **Offen:** unabhängige Prüfung und Ausgabe durch die Hauptsitzung, danach BookLedger Basic auf 0.1.37 und Kartendaten. Nicht in 0.1.37: Bedeutungssuche nach der Bauregel (noch Entwurf), Vorzeichen der Kontostände im Kontoauszug-Text.
 **Was ist neu in 0.1.37 (Text für Klaus, alles seit 0.1.36):**
 - Beträge ab 1.000 Euro werden jetzt richtig gelesen, auch wenn beim Scan der Punkt fehlt oder verrutscht ist. Vorher wurde aus „1409,46“ in der Liste der Positionen 409,46, und aus „1 409,46“ auch im Buchungsvorschlag.
 - Ist ein Betrag nicht sicher zu lesen oder geht die Rechnung nicht auf, steht das dabei. Dann wird nie von selbst eine Buchung angelegt.
 - Unter „Belege“ siehst du einmal, welche älteren Belege davon betroffen sind. Die App ändert dort nichts: Du siehst alten und neuen Betrag und entscheidest selbst.
 - Tippst du „1.409“ in ein Betragsfeld, sind das jetzt 1.409 Euro und nicht mehr 1,41 Euro.
 - Das Sprachmodell (118 MB) lädt auch bei „Überall suchen“ und im Tresorordner nie ungefragt. Fehlt es, sagt die App, dass nur nach Wörtern gesucht wurde.
+- Angebotsplaner und Bedarfsanalyse: Im Netz-Fenster ließ sich noch eine KI einschalten, die Frage und Treffer unverdeckt bekam. Das ist jetzt auch dort abgeschaltet.
 - Mikrofon: Tippst du genau in dem Augenblick auf Stopp, in dem die Aufnahme von selbst endet, fängt keine neue an.
 - Pro-Tresor: Liegt eine verlorene Schlüsseldatei wieder da, verschwindet der Hinweis von selbst.
+- Die App sagt über Datenschutz, EU und GoBD nur noch, was belegt ist. Neu genannt: Der Angebotsplaner nutzt einen KI-Anbieter in den USA.
 - Das Impressum nennt jetzt ausdrücklich, dass die Haftung für Vorsatz, grobe Fahrlässigkeit und Schäden an Leben, Körper und Gesundheit bleibt.
 
 ## Stand: 0.1.36 veröffentlicht, 26. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)

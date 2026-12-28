@@ -7,7 +7,7 @@
 
 **BookLedgerPro ist die prüfungssichere Buchhaltungsschicht für die Lohnabrechnung, NICHT die
 Abrechnung selbst.** Du gibst die **bereits berechneten** Beträge ein (aus der Entgeltabrechnung
-des Lohnbüros/Steuerberaters/Lohnprogramms); BLP **bucht** sie GoBD-sicher (Brutto-Methode),
+des Lohnbüros/Steuerberaters/Lohnprogramms); BLP **bucht** sie nach der Brutto-Methode,
 führt ein **Lohnkonto** je Mitarbeiter, bündelt die **Lohnsteuer-Anmeldung** je Monat und zeigt
 die **noch abzuführenden** Lohnabgaben.
 

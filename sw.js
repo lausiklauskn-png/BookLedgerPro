@@ -81,7 +81,6 @@ const CORE_ASSETS = [
   './assets/img/hero-lock.png',
   './assets/img/cover.webp',
   './assets/img/cover-640.webp',
-  './assets/img/iso-iec.jpg',
   './assets/img/empty-journal.png',
   './assets/img/empty-documents.png',
   './assets/img/empty-customers.png',
