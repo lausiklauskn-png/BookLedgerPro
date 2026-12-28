@@ -95,12 +95,18 @@
   // damit ein Name, der in einem Text erkannt wird, auch in jedem anderen verdeckt ist. Gleicher Wert = gleicher Platzhalter, auch beim nächsten Bauauftrag.
   function bauauftragMitMaske(BA) {
     var vorher = BA.erzeuge;
-    function stopp(satz) { return { ok: false, grund: "sicherung", fund: satz, zeile: null }; }
+    // Die App rahmt den Grund mit „Letzte Sicherung: … Fundstelle“. Hier steht stattdessen, warum und was zu tun ist.
+    var satzJetzt = "";
+    function stopp(satz) {
+      satzJetzt = satz;
+      setTimeout(function () { var m = document.querySelector("[data-meldung]"); if (m && m.textContent.indexOf(satzJetzt) >= 0) m.textContent = "Es ist kein Bauauftrag entstanden. " + satzJetzt; }, 0);
+      return { ok: false, grund: "sicherung", fund: satz, zeile: null };
+    }
     BA.erzeuge = function (v, alt, neu, opts, P, tabellen) {
       if (!v || v.eigenesVorhaben || !P || typeof P.pseudonymize !== "function") return vorher.apply(this, arguments);   // eigenes Vorhaben: die App sagt „verdeckt: nein“
-      if (window.parent === window) return stopp("Im eigenen Fenster fehlen die Stammdaten von BookLedgerPro. Bitte dort unter Verkauf → Bedarfsanalyse öffnen.");
+      if (window.parent === window) return stopp("Im eigenen Fenster fehlen die Stammdaten von BookLedgerPro, Namen könnten lesbar bleiben. Bitte in BookLedgerPro unter Verkauf → Bedarfsanalyse öffnen.");
       var maske = null; try { maske = window.parent.BLP_APP_MASKE; } catch (_e) { maske = null; }
-      if (typeof maske !== "function") return stopp("Die Maske von BookLedgerPro ist nicht geladen.");
+      if (typeof maske !== "function") return stopp("Das Verdecken von BookLedgerPro ist noch nicht bereit. Bitte in BookLedgerPro eine andere Seite öffnen und dann wieder Verkauf → Bedarfsanalyse.");
       var WN = window.WN || {}, waren = JSON.stringify([WN.BAUSTEINE, WN.FAKTOREN, WN.BEREICHE]).match(/[A-Za-zÄÖÜäöüß]{3,}/g) || [];
       var namen = BA.bekannte(v).values.map(function (x) { return x.value; }), eigene = {}, blp = {}, nachWert = {}, hoechste = {}, texte = [], fertig = {}, sammeln = true, app = this;
       Object.keys(v.zuordnung || {}).forEach(function (k) { (/^⟦B_/.test(k) ? blp : eigene)[k] = v.zuordnung[k]; });
@@ -129,7 +135,7 @@
         sammeln = false;
         var alles = texte.join("\n\n"), m = maske(alles, namen, waren);
         if (!m || m.fehler) return stopp((m && m.fehler) || "Der Text ließ sich nicht sicher verdecken.");
-        if (m.fremd && !fragenVorher.call(window, "Die Texte sind überwiegend nicht deutsch. Namen und Anschriften werden darin oft nicht erkannt und stehen dann lesbar im Bauauftrag. Trotzdem erzeugen?")) return stopp("Der Text ist überwiegend nicht deutsch.");
+        if (m.fremd && !fragenVorher.call(window, "Die Texte sind überwiegend nicht deutsch. Namen und Anschriften werden darin oft nicht erkannt und stehen dann lesbar im Bauauftrag. Trotzdem erzeugen?")) return stopp("Der Text ist überwiegend nicht deutsch, und du hast „Abbrechen“ gewählt.");
         Object.keys(m.map || {}).forEach(function (k) { if (/(?:PERSON|NAME|FIRMA|KUNDE|MITARBEITER)-/.test(k)) namen.push(m.map[k]); });
         var r = vorher.call(app, ohneBlp, alt, neu, opts, Q, tabellen);
         if (r.ok) r.zuordnung = Object.assign({}, r.zuordnung, blp);

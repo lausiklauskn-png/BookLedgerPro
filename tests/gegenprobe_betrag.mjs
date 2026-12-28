@@ -41,6 +41,7 @@ const FAELLE = [
   ['Auszug: Plus ohne Zeichen gilt als sicher', A, "if (angenommen) sicherR = 'niedrig';", '', 'run', 'Plus nur angenommen', [[A, 'zweifel: angenommen,', 'zweifel: false,']]],
   ['Auszug: Buchungsart widerspricht, niemand sagt es', A, "(plusGedruckt || artR === 'ausgabe')", 'plusGedruckt', 'run', 'auch wenn die Buchungsart widerspricht'],
   ['Auszug: Kontostand mit zwei Lesarten beweist einen errechneten Betrag', A, 'if (fraglich || standOffen)', 'if (fraglich)', 'run', 'beweisen nichts'],
+  ['Auszug: fehlende Zeichen stützen sich gegenseitig', A, '(g.z.s.ohne || g.z.e.ohne) && ohneZeichen > 1', 'false', 'run', 'am Kontostand und an mehreren Zeilen'],
   ['Restzahlung wird übergangen', 'src/ai/extract.js', 'if (rest) return', 'if (false) return', 'run', 'Stromrechnung mit Abschlägen'],
   ['Kreditlimit gilt als Rechnungsbetrag', 'src/ai/extract.js', 'const KEINE_RECHNUNGSSUMME = /', 'const KEINE_RECHNUNGSSUMME = /(?!)', 'run', 'Kreditlimit gesamt', [['src/ai/extract.js', 'alt.cent !== f.cent && !alt.stellen', 'false && !alt.stellen']]],
   ['Akonto und Abschlagsrechnung gelten als bezahlt', 'src/ai/extract.js', 'abgezogen = (x) => ANGEZAHLT.test(x.zeilentext) || ABSCHLAGSRECHNUNG.test(x.zeilentext)', 'abgezogen = (x) => false', 'run', 'Sicherheitseinbehalt'],

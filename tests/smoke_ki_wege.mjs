@@ -76,10 +76,16 @@ try {
   ok('… derselbe Mensch hat überall denselben Platzhalter, auch beim nächsten Mal', b.gleich && Object.values(b.map || {}).filter((x) => x === 'Zoraya Quendelin').length === 1, b.fund || JSON.stringify(b.map));
   ok('… auf dem Gerät kommt alles zurück, aus der Datei und aus der Antwort', !!b.auf && b.auf.includes('klärt Frau Zoraya Quendelin') && b.auf.includes('Lindenweg 5, 24103 Kiel') && b.auf.includes('12 Belege am 03.12.2026 für 450,00 €') && !b.unbekannt.length && /Swantje Achterkirch/.test(b.stand || ''), JSON.stringify(b.unbekannt));
   await page.evaluate(() => { window.__maske = window.BLP_APP_MASKE; delete window.BLP_APP_MASKE; });
-  const ohne = await bauen(f); ok('ohne die Maske entsteht kein Bauauftrag', !ohne.md && /nicht geladen/.test(ohne.fehler || ''), JSON.stringify(ohne).slice(0, 200));
+  const ohne = await bauen(f); ok('ohne die Maske entsteht kein Bauauftrag', !ohne.md && /noch nicht bereit/.test(ohne.fehler || ''), JSON.stringify(ohne).slice(0, 200));
   await page.evaluate(() => { window.BLP_APP_MASKE = window.__maske; });
   const eigen = await browser.newPage(); await eigen.goto(basis + '/apps/needs/index.html'); await eigen.waitForFunction(() => window.WN && WN.bauauftrag);
-  const ei = await bauen(eigen.mainFrame()); ok('im eigenen Fenster (ohne Stammdaten) entsteht keiner, mit Satz', !ei.md && /eigenen Fenster/.test(ei.fehler || ''), JSON.stringify(ei).slice(0, 200)); await eigen.close();
+  const ei = await bauen(eigen.mainFrame()); ok('im eigenen Fenster (ohne Stammdaten) entsteht keiner, mit Satz', !ei.md && /eigenen Fenster/.test(ei.fehler || ''), JSON.stringify(ei).slice(0, 200));
+  // … und beim Tipp auf den echten Knopf steht da, warum und was zu tun ist
+  await eigen.setViewportSize({ width: 360, height: 780 });
+  await eigen.evaluate(() => { const k = [...document.querySelectorAll('button')].find((x) => /Neuer Vorgang|Vorgang anlegen/i.test(x.textContent)); k && k.click(); }); await eigen.waitForTimeout(400);
+  await eigen.evaluate(() => { const k = [...document.querySelectorAll('nav button, button[data-reiter]')].find((x) => /Fassungen/i.test(x.textContent)); k && k.click(); }); await eigen.waitForTimeout(400);
+  const saetze = []; for (const id of ['#md-speichern', '#md-kopieren', '#md-teilen']) { await eigen.click(id, { timeout: 5000 }).catch((e) => saetze.push('KEIN KNOPF ' + e.message.slice(0, 80))); await eigen.waitForTimeout(200); saetze.push(await eigen.evaluate(() => document.querySelector('[data-meldung]')?.innerText ?? '')); }
+  ok('… jeder der drei Knöpfe sagt, warum und was zu tun ist', saetze.every((x) => /^Es ist kein Bauauftrag entstanden\. Im eigenen Fenster .*Bitte in BookLedgerPro unter Verkauf → Bedarfsanalyse öffnen\.$/.test(x)), JSON.stringify(saetze)); await eigen.close();
   // B · Pseudonymisieren
   await page.evaluate(() => window.__p.navigate('settings')); const feld = page.locator('.setting textarea.mono').first(); await feld.waitFor({ state: 'attached', timeout: 15000 });
   const auf = async () => { await page.evaluate(() => { for (let x = document.querySelector('.setting textarea.mono'); x; x = x.parentElement) if (x.tagName === 'DETAILS') x.open = true; }); await feld.waitFor({ timeout: 5000 }); };
