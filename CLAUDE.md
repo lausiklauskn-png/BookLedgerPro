@@ -24,7 +24,8 @@ Gegenprobe `tests/gegenprobe_arbeitsplatz.mjs` 11/11 · `run.mjs` Abschnitt „E
 **0.1.37 in Vorbereitung, nicht veröffentlicht (Zweig `claude/fassung-0.1.37`; Android Code 38, Windows gleich, `sw.js` v335):**
 **Sprachmodell nie ungefragt:** wer nebenbei nach Bedeutung sucht (`tresorordner.js`, `tresorFund.js`), nimmt `embedderWennDa()` aus `embed.js`, nie `loadEmbedder`; fehlt das Modell, steht ein Satz da (`bedeutungGrund`), laden bietet nur die Belegsuche an.
 **Mikrofon:** endet die Aufnahme genau zwischen dem Tipp auf Stopp und dem Lesen der Einstellungen, fängt nichts Neues an (hier hörte sonst Google zu). **Tresor:** liegt `fach-bookledgerpro.json` wieder da, nimmt `zustand()` den Hinweis weg, ohne Sperren.
-**Haftung:** Satz zu Vorsatz und grober Fahrlässigkeit im Impressum. ⚠ Nicht am Gerät.
+**Haftung:** Satz zu Vorsatz und grober Fahrlässigkeit im Impressum.
+**Nur Belegbares (Klaus 28.12.2026: „Ja, Texte so einbauen“):** kein „GoBD-sicher/-konform“, „DSGVO-konform“, „100 % EU“, „rechtssicher“, kein ISO-Zeichen in App, Hilfe, Rechtstexten und Marktplatz-Karten; Angebotsplaner = Anthropic (USA) wird genannt. Liste `docs/design/TEXTVORSCHLAG-2026-12-28.md`, `run.mjs` „Nur Belegbares“ hält es fest. ⚠ Nicht am Gerät.
 
 **0.1.36 veröffentlicht 26.12.2026** (ausgelöst von HS-WPP; Android Code 37 `a00f3206…0b13`, Windows `a3b6ebf8…1062`, beide aus `eac9db0`, eigener Server; `sw.js` v334; Inhalt #535); Nachweis `docs/PULS.md`; **nicht erneut auslösen, nächste Fassung 0.1.37**. **Inhalt 0.1.36:**
 **Halbes Inhaltsverzeichnis im Tresorordner:** Tresor-Paket aus Workflow PDF Pro @ `1b9049d` (byte-gleich, neu `DokumentAblage`, `StandBefund`, `AppAufruf`; BLPs eigene `AppAufruf` ist weg). Endete eine App beim Schreiben des Verzeichnisses hart, blieb das Fach

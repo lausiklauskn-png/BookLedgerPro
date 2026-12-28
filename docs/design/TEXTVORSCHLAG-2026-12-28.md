@@ -1,6 +1,6 @@
 # Textvorschlag: nur sagen, was belegt ist (28.12.2026)
 
-Noch **nicht eingebaut**, wartet auf Klaus' Ja. Anlass: Hinweis von Klaus zu Haftung und Recht (26.12.2026), „nichts zusagen, was nicht geprüft ist“.
+**Fertig auf Zweig `claude/texte-0.1.37`** (Klaus 28.12.2026: „Ja, Texte so einbauen“, danach: „Aber immer absprechen mit der Hauptsitzung. Die sagt erst Ja oder Nein.“). Mitgezogen, weil derselbe Fehler: Deckblatt-Zeile „EU-KI-gestützt“, Hinweis zur Anbieterwahl, Mikrofon in `datenschutz.html`. Anlass: Hinweis von Klaus zu Haftung und Recht (26.12.2026), „nichts zusagen, was nicht geprüft ist“.
 
 **Was der Quelltext wirklich zeigt**
 - BookLedgerPro selbst spricht nur mit Google (EU-Adressen `eu-vision`, `eu-speech`) und Mistral. Google ist aber eine US-Firma.

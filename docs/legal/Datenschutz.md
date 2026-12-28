@@ -17,8 +17,9 @@ erhält keine Daten.
   Speicherverlust.
 
 ## Externe KI (optional, opt-in)
-- Standardmäßig **deaktiviert**. Nur mit eigenem Anthropic-API-Schlüssel (BYOK) nutzbar.
-- Eine Übertragung an Anthropic erfolgt **ausschließlich nach ausdrücklicher Bestätigung**.
+- Standardmäßig **deaktiviert**. Nur mit eigenem Schlüssel nutzbar: Google (Texterkennung, EU-Adresse),
+  Mistral (Kontierung, Steuer-Assistent, Frankreich); der Angebotsplaner nutzt Anthropic (USA).
+- Bilder gehen **erst nach Bestätigung** hinaus, Text mit **verdeckten Namen**, sobald ein Schlüssel eingetragen ist.
 - **Datenminimierung**: Der Steuer-Assistent sendet nur **aggregierte Kennzahlen** (keine
   Einzelbelege, keine Personendaten). Die Belegerkennung sendet das jeweils ausgewählte
   Beleg-Bild — nur auf Ihre Bestätigung hin.

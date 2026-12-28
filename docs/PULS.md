@@ -2,11 +2,12 @@
 
 ## In Vorbereitung: 0.1.37 (nicht veröffentlicht)
 
-Zweig `claude/fassung-0.1.37`, Android Code 38, Windows gleich, `sw.js` v335. **Offen:** Klaus' Ja zu den Texten über GoBD, Datenschutz und EU (`docs/design/TEXTVORSCHLAG-2026-12-28.md`), Bedeutungssuche nach der Bauregel, Kartendaten 0.1.36/0.1.37.
+Zweig `claude/fassung-0.1.37`, Android Code 38, Windows gleich, `sw.js` v335. **Offen:** Bedeutungssuche nach der Bauregel, Kartendaten 0.1.36/0.1.37.
 **Was ist neu in 0.1.37 (Text für Klaus, alles seit 0.1.36):**
 - Das Sprachmodell (118 MB) lädt auch bei „Überall suchen“ und im Tresorordner nie ungefragt. Fehlt es, sagt die App, dass nur nach Wörtern gesucht wurde.
 - Mikrofon: Tippst du genau in dem Augenblick auf Stopp, in dem die Aufnahme von selbst endet, fängt keine neue an.
 - Pro-Tresor: Liegt eine verlorene Schlüsseldatei wieder da, verschwindet der Hinweis von selbst.
+- Die App sagt über Datenschutz, EU und GoBD nur noch, was belegt ist. Neu genannt: Der Angebotsplaner nutzt einen KI-Anbieter in den USA.
 - Das Impressum nennt jetzt ausdrücklich, dass die Haftung für Vorsatz, grobe Fahrlässigkeit und Schäden an Leben, Körper und Gesundheit bleibt.
 
 ## Stand: 0.1.36 veröffentlicht, 26. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)

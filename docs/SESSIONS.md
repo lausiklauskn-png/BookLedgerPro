@@ -3,7 +3,8 @@
 ## 2026-12-26 — 0.1.37 begonnen (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Haftungssatz, Sprachmodell nie ungefragt (`embedderWennDa`), Mikrofon bei Stopp genau am Ende, Tresor-Hinweis nach dem Zurücklegen der Schlüsseldatei; je Probe und Gegenprobe. `smoke_tresorfund` läuft jetzt in der CI mit.
-**Nächstes:** Klaus' Ja zu den Texten (`docs/design/TEXTVORSCHLAG-2026-12-28.md`); Bedeutungssuche mit der Bauregel; Kartendaten. Seit 26.12. sparsam: nur eine Sitzung arbeitet. **Offene Grenzen:** nichts am Gerät, Android-Teil nur im Quelltext geprüft (CI steht aus).
+Texte zu GoBD, Datenschutz und EU auf Belegbares zurückgenommen (Klaus' Ja 28.12., `docs/design/TEXTVORSCHLAG-2026-12-28.md`).
+**Nächstes:** Bedeutungssuche mit der Bauregel; Kartendaten. Seit 26.12. sparsam: nur eine Sitzung arbeitet. **Offene Grenzen:** nichts am Gerät, Android-Teil nur im Quelltext geprüft (CI steht aus).
 
 ## 2026-12-26 — 0.1.36 begonnen: halbes Inhaltsverzeichnis im Tresorordner (Bausitzung BLP, geleitet von HS-WPP)
 
