@@ -39,7 +39,8 @@ for (const f of ${JSON.stringify(STAPEL)}) await new Promise((ja, no) => { const
     const vec = (t) => { const v = new Float32Array(384); for (const w of String(t).toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').match(/[a-z0-9]{3,}/g) || ['leer']) { let h = 7; for (const c of w) h = (h * 31 + c.charCodeAt(0)) >>> 0; v[h % 384] += 1; } const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
     window.__passagen = []; window.__denk = 0;
     const passage = async (t) => { const v = vec(t); window.__passagen.push({ t: String(t), v }); return v; };
-    window.SbkimEmbedding = { init: async () => {}, isReady: () => true, embedPassage: passage, embedQuery: async (t) => { window.__fragen = (window.__fragen || 0) + 1; await new Promise((r) => setTimeout(r, window.__denk)); return vec(t); },
+    window.__init = []; window.__ohneModell = false;
+    window.SbkimEmbedding = { init: async (o) => { window.__init.push(o && o.nurVomGeraet); if (o && o.nurVomGeraet === false) window.__ohneModell = false; if (window.__ohneModell) throw Object.assign(new Error('Modell fehlt'), { code: 'modell_nicht_auf_dem_geraet' }); }, isReady: () => true, embedPassage: passage, embedQuery: async (t) => { window.__fragen = (window.__fragen || 0) + 1; await new Promise((r) => setTimeout(r, window.__denk)); return vec(t); },
       embedPassageBatch: (l) => Promise.all(l.map(passage)), embedQueryBatch: async (l) => l.map(vec), embedContentVector: async (l) => { const v = await passage(l.join(' ')); return { vector: v, count: l.length, source: 'content' }; } };
   }); });
 // Was vor dem Verschlüsseln im Umschlag steht (nur mitgelesen)
@@ -117,6 +118,13 @@ try {
   const oeff = await a.evaluate(async () => { const r = await window.__p.N.antwortenAn({ belege: [{ id: 'x', name: 'Zeltverleih-Quarnbek.pdf' }] }), direkt = await window.SbkimRendezvous.enableAnswering({}); return { gesperrt: document.querySelector('[data-net-antworten]').disabled, app: r.ok, direkt: direkt.ok, satz: direkt.reason }; });
   ok('B öffentlich lässt sich „Anderen antworten“ nicht einschalten, weder in der App noch über das Mycel-Fenster', oeff.gesperrt && !oeff.app && !oeff.direkt && /eigenen Netz/.test(oeff.satz), JSON.stringify(oeff));
 
+  // Sprachmodell noch nicht auf dem Gerät: das erste Verbinden fragt, bevor es 118 MB lädt
+  const f = await kontext('F', () => { try { localStorage.setItem('blpr_netz', 'an'); } catch {} }); await laden(f);
+  const frag = await f.evaluate(async () => { const r = window.SbkimRendezvous, aus = {}; window.__ohneModell = true; window.__fragte = []; let ja = false; window.confirm = (t) => { window.__fragte.push(t); return ja; };
+    aus.nein = (await r.connectAndAnnounce({})).ok; aus.geladenNein = window.__init.includes(false); aus.satz = window.__fragte.join(); ja = true; aus.ja = (await r.connectAndAnnounce({})).ok; aus.geladenJa = window.__init.includes(false); aus.danach = window.__init.at(-1); return aus; });
+  ok('B erstes Verbinden ohne Sprachmodell: fragt mit Größe, ein Nein lädt nichts, ein Ja verbindet', !frag.nein && !frag.geladenNein && /118 MB/.test(frag.satz) && frag.ja && frag.geladenJa && frag.danach === true, JSON.stringify(frag));
+  await f.context().close();
+
   const b = await kontext('B', () => { try { localStorage.setItem('blpr_netz', 'an'); } catch {} }); await laden(b); await b.evaluate(() => window.SbkimRendezvous.connectAndAnnounce({}));
   const idA = await a.evaluate(async () => (await window.SbkimSpore.getOwnSpore()).id);
   const frage23 = (ms = 2500) => b.evaluate(({ id, ms }) => window.SbkimRendezvous.askNode(id, 'Zeltverleih Quarnbek', { timeoutMs: ms }), { id: idA, ms });
@@ -133,6 +141,8 @@ try {
   await a.evaluate(() => window.__p.navigate('network')); await bis(() => a.evaluate(() => { const s = document.querySelector('[data-net-ausschnitt]'); return s && !s.disabled; }));
   await a.click('[data-net-ausschnitt]'); await warte(300); await a.click('[data-net-antworten]');
   ok('C eigenes Netz: „Anderen antworten“ läuft', await bis(() => a.evaluate(() => window.__p.N.netzStand().antwortet)));
+  const init = await a.evaluate(async () => { const n = window.__init.length; await window.__p.N.korpusNeuBauen(); return { vorher: window.__init.slice(0, n), neubau: window.__init.slice(n) }; });
+  ok('C geladen werden darf nur beim Einschalten; Neubau und Fragen rechnen nur mit dem Modell auf dem Gerät', init.vorher.includes(false) && init.vorher.at(-1) === true && init.neubau.length > 0 && init.neubau.every((x) => x === true), JSON.stringify(init));
   await b.evaluate(() => window.SbkimRendezvous.connectAndAnnounce({}));
   ab = log.length; const e23 = await frage23(12000);
   ok('C Frage im eigenen Netz: Titel, Datum und Ausschnitt kommen an, bestätigt', e23.ok && e23.bestaetigt && e23.results.length === 1 && /^Beleg · Zeltverleih-Quarnbek · .* — .*Quarnbek/.test(e23.results[0].label), JSON.stringify(e23));

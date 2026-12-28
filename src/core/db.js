@@ -205,7 +205,9 @@ export async function fileAendern(id, fn, expectedDb = getActiveDbName()) {
   });
 }
 
-/** Exportiert den kompletten Datenbestand (für Backup). */
+/** Exportiert den Datenbestand (für Backup). Die Vektoren der Bedeutungssuche bleiben weg: Sie sind groß und hängen am Sprachmodell; jedes Gerät rechnet sie selbst
+ *  aus dem Belegtext (Bauregel Sage docs/BAUREGEL_BEDEUTUNGSSUCHE.md § 2). */
+const ohneVektoren = ({ vektorDaten, vektorAnzahl, vektorZerlegung, vektorModell, ...rest }) => rest;
 export async function dumpAll() {
   const db = await openDb();
   const out = { kv: {}, records: [], files: [] };
@@ -219,7 +221,7 @@ export async function dumpAll() {
       };
     }),
     tx(STORES.RECORDS, 'readonly').then((s) => wrap(s.getAll())).then((r) => (out.records = r)),
-    tx(STORES.FILES, 'readonly').then((s) => wrap(s.getAll())).then((f) => (out.files = f)),
+    tx(STORES.FILES, 'readonly').then((s) => wrap(s.getAll())).then((f) => (out.files = f.map(ohneVektoren))),
   ]);
   return out;
 }

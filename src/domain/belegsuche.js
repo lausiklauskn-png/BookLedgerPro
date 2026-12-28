@@ -17,6 +17,10 @@
 import { ki, fest, daten } from '../ai/maske.js';
 import { alltagsFrage, alltagsImText, papierArten } from '../vendor/alltagswoerter/alltagswoerter.js';
 
+/** Womit die Vektoren gerechnet sind (Bauregel Sage docs/BAUREGEL_BEDEUTUNGSSUCHE.md § 4): Modell, fester Stand, Prüfsumme der Datei, Länge, Stufe, Vorspann, Bibliothek.
+ *  Ändert sich etwas davon, hier mitziehen: Vektoren mit anderer Kennung werden nie verglichen und einmal neu gerechnet. Bestand ohne Kennung ist dieses Modell. */
+export const MODELL_KENNUNG = 'Xenova/multilingual-e5-small@761b726dd34f#f80102d3f2a1229f|dim384|q8|praefix-e5-1|transformers-2.17.2';
+export const gleichesModell = (meta) => ((meta && meta.vektorModell) || MODELL_KENNUNG) === MODELL_KENNUNG;
 export const ZERLEGUNG = 'z1';          // steigt, wenn zerlegen() sich ändert → alte Vektoren werden neu gerechnet
 export const STUECK_ZIEL = 120;
 export const STUECK_MAX = 260;
@@ -194,9 +198,9 @@ export function kombiniere(wort, bedeutung, { schwach = false } = {}) {
   return reihe.filter((x) => { const k = (x.typ || 'beleg') + ':' + x.id; if (da.has(k)) return false; da.add(k); return true; });
 }
 
-/** Welche Belege brauchen (neue) Vektoren? Text da, Vektoren fehlen oder stammen aus einer anderen Zerlegung. */
+/** Welche Belege brauchen (neue) Vektoren? Text da, Vektoren fehlen oder stammen aus einer anderen Zerlegung oder einem anderen Modell. */
 export function brauchtVektoren(meta) {
-  return !!(meta && (meta.textZeichen || 0) > 0 && (!meta.vektorAnzahl || meta.vektorZerlegung !== ZERLEGUNG));
+  return !!(meta && (meta.textZeichen || 0) > 0 && (!meta.vektorAnzahl || meta.vektorZerlegung !== ZERLEGUNG || !gleichesModell(meta)));
 }
 
 /** Text einer Buchung / eines Kunden / eines Auftrags für die Wortsuche (A2). */

@@ -18,7 +18,7 @@ const NAEHE_MIN = 0.8, HOECHSTENS = 12;
 
 function cosinus(a, b) { let s = 0, na = 0, nb = 0; for (let i = 0; i < a.length; i++) { s += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; } return na && nb ? s / Math.sqrt(na * nb) : 0; }
 /** Warum nicht nach Bedeutung gesucht wurde, als Satz (Code von embedderWennDa). */
-export const bedeutungGrund = (e) => t(e?.code === 'ABLAGE_ZU' ? 'tresor.bedeutungAblageZu' : e?.code === 'MODELL_FEHLT' ? 'tresor.bedeutungOhneModell' : 'tresor.bedeutungFehlt');
+export const bedeutungGrund = (e) => t(e?.code === 'ABLAGE_ZU' ? 'tresor.bedeutungAblageZu' : e?.code === 'MODELL_FEHLT' ? 'tresor.bedeutungOhneModell' : e?.code === 'zeitueberschreitung' ? 'tresor.bedeutungStumm' : 'tresor.bedeutungFehlt');
 export function appVonFach(fach) { const f = FAECHER.find((x) => x.fach === fach); return f ? (f.app || f.ordner) : fach; }
 
 /**

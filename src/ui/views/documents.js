@@ -39,9 +39,9 @@ import { parseEml, mailAlsText, mailBelegName, absenderName, istMailDatei, MAIL_
 import { belegPositionen } from '../../domain/belegPositionen.js';
 import { angebotMarkeLesen } from '../../domain/workflowPdfRundlauf.js';
 import { listAngebote, setzeAngebotVerweise } from '../../domain/angebote-store.js';
-import { suchFrage, frageTreffer, vorbereitet, brauchtBedeutung, ausschnitt, zerlegen, besteNaehe, bedeutungsRang, kombiniere, brauchtVektoren, eintragText, ZERLEGUNG, belegeFuerFrage, frageNachrichten, antwortTeile, FRAGE_TEXT_MAX } from '../../domain/belegsuche.js';
+import { suchFrage, frageTreffer, vorbereitet, brauchtBedeutung, ausschnitt, zerlegen, besteNaehe, bedeutungsRang, kombiniere, brauchtVektoren, gleichesModell, eintragText, ZERLEGUNG, belegeFuerFrage, frageNachrichten, antwortTeile, FRAGE_TEXT_MAX } from '../../domain/belegsuche.js';
 import { listBuchungen } from '../../domain/store.js';
-import { loadEmbedder, modellStand } from '../../sbkim/embed.js';
+import { loadEmbedder, modellStand, mitFristen, mitWachfrist, FRISTEN, ZEIT } from '../../sbkim/embed.js';
 import { getSettings, navigate, updateSettings } from '../../state.js';
 import { zeigeFeature, FEATURE } from '../../domain/nutzungsmodus.js';
 import { emptyState } from '../empty.js';
@@ -160,18 +160,16 @@ let _neu = new Set(), _neuRollen = false;   // eben eingelesene Belege: markiert
 
 // „Selbst einordnen“: die Zeile nennt, was noch fehlt, und bietet „Einordnen“ an.
 function einordnenAnbieten(belege) {
-  const offen = belege.filter(brauchtVektoren).length;
   const ziel = document.querySelector('[data-einordnen-platz]');
   if (!ziel || _ordnet) return;
   ziel.replaceChildren();
-  if (!offen) { if (_bedeutungZustand.stand !== 'bereit') zustandSetzen('wartet', t('docs.suche.bedeutungBereitKurz')); return; }
-  zustandSetzen('wartet', t('docs.suche.nochNicht').replace('{n}', String(offen)));
-  einordnenKnopf(t('docs.suche.einordnen'));
+  lageSagen(belege);
 }
-function einordnenKnopf(text) {
+/** laden: true = der Knopf nennt selbst die 118 MB; sonst rechnet er nur mit dem Modell, das schon da ist, und fragt, wenn es fehlt. */
+function einordnenKnopf(text, { laden = false } = {}) {
   const ziel = document.querySelector('[data-einordnen-platz]'); if (!ziel) return;
   ziel.replaceChildren(el('button', { class: 'btn btn-sm btn-primary', type: 'button', 'data-einordnen': '', text, onClick: () => {
-    ziel.replaceChildren(); bedeutungStarten().then(() => neuSuchen()).catch(() => {});
+    ziel.replaceChildren(); bedeutungStarten(undefined, { laden }).then(() => neuSuchen()).catch(() => {});
   } }));
 }
 
@@ -1771,7 +1769,9 @@ async function textZuVorschlag(b, text, hinweis) {
 // Abschnitt verschlüsselt am Beleg (setBelegVektoren). Nichts verlässt das Gerät; keine KI.
 let _frage = '';
 let _texte = new Map();      // id → { stand, text }
-let _vektoren = new Map();   // id → { zerlegung, anzahl, stuecke }
+let _vektoren = new Map();   // id → { stand, zerlegung, anzahl, stuecke }
+const _nurRam = new Map();   // id → textStand: eingeordnet, aber der Speicher des Geräts ist voll – gilt, solange die App offen ist
+const _kaputt = new Set();   // Belege, deren gespeicherte Vektoren unbrauchbar waren: nie benutzt, werden neu gerechnet
 let _embedder = null;
 let _bedeutungZustand = { stand: 'aus', text: '' };   // aus | laedt | ordnet | bereit | fehler
 let _ordnetLauf = 0;
@@ -1786,7 +1786,7 @@ const neuSuchen = () => { if (_neuSuchen && _frage.trim()) _neuSuchen(); };
 const takt = () => { let seit = performance.now(); return async () => { if (performance.now() - seit > 24) { await new Promise((r) => setTimeout(r, 0)); seit = performance.now(); } }; };
 
 async function textMerken(id, text, proKontext) {
-  try { const m = await setBelegText(id, text, proKontext); _texte.set(id, { stand: m.textStand, text: String(text || '') }); _vektoren.delete(id); }
+  try { const m = await setBelegText(id, text, proKontext); _texte.set(id, { stand: m.textStand, text: String(text || '') }); _vektoren.delete(id); _ohneErfolg.delete(id); }
   catch { /* Tresor zu oder Beleg weg: Suche bleibt ohne diesen Text */ }
   if (proKontext && (proKontext.db !== getActiveDbName() || proKontext.key !== getSessionKey())) return;
   if (vonSelbst()) stillEinordnen().catch(() => {});
@@ -1802,18 +1802,36 @@ async function textVon(b) {
 
 async function vektorenVon(b) {
   const z = _vektoren.get(b.id);
-  if (z && z.zerlegung === b.vektorZerlegung && z.anzahl === b.vektorAnzahl) return z.stuecke;
+  if (nurImRam(b)) return z ? z.stuecke : [];
+  if (!gleichesModell(b)) return [];   // nie zwei Modelle vergleichen
+  if (z && z.stand === b.textStand && z.zerlegung === b.vektorZerlegung && z.anzahl === b.vektorAnzahl) return z.stuecke;
   const stuecke = (b.vektorAnzahl || 0) > 0 ? await getBelegVektoren(b.id).catch(() => []) : [];
-  _vektoren.set(b.id, { zerlegung: b.vektorZerlegung, anzahl: b.vektorAnzahl, stuecke });
+  if ((b.vektorAnzahl || 0) > 0 && !stuecke.length && getSessionKey()) _kaputt.add(b.id);
+  _vektoren.set(b.id, { stand: b.textStand, zerlegung: b.vektorZerlegung, anzahl: b.vektorAnzahl, stuecke });
   return stuecke;
+}
+
+const nurImRam = (b) => _nurRam.has(b.id) && _nurRam.get(b.id) === b.textStand;
+/** Muss dieser Beleg (noch einmal) eingeordnet werden? */
+const mussRechnen = (b) => (brauchtVektoren(b) && !nurImRam(b)) || (_kaputt.has(b.id) && (b.textZeichen || 0) > 0);
+const zeitAus = (e) => !!e && e.code === ZEIT;
+/** Ein Rechenschritt mit dem Modell. Antwortet es nicht (Frist in embed.js), wird es EINMAL frisch vom Gerät geladen und der Schritt wiederholt, nie aus dem Netz. */
+async function mitModell(rechnen) {
+  try { return await rechnen(_embedder); } catch (e) {
+    if (!zeitAus(e)) throw e;
+    _embedder = null;
+    if (await modellWo() !== 'da') throw e;
+    await embedderHolen(() => {}, undefined);
+    try { return await rechnen(_embedder); } catch (e2) { if (zeitAus(e2)) _embedder = null; throw e2; }
+  }
 }
 
 async function embedderHolen(setStatus, onProgress, neu = false) {
   if (_embedder) return _embedder;
   // Probe-Haken (nur Tests): ein gestellter Embedder statt des 118-MB-Modells aus dem Netz. Ein gestellter Lader
   // (window.__blpLadeStub) spielt den Fortschritt vor, wie transformers.js ihn meldet.
-  if (typeof window !== 'undefined' && window.__blpLadeStub) { _embedder = await window.__blpLadeStub({ onStatus: setStatus, onProgress }); return _embedder; }
-  if (typeof window !== 'undefined' && window.__blpEmbedderStub) { _embedder = window.__blpEmbedderStub; return _embedder; }
+  if (typeof window !== 'undefined' && window.__blpLadeStub) { _embedder = mitFristen(await window.__blpLadeStub({ onStatus: setStatus, onProgress })); return _embedder; }
+  if (typeof window !== 'undefined' && window.__blpEmbedderStub) { _embedder = mitFristen(window.__blpEmbedderStub); return _embedder; }
   _embedder = await loadEmbedder({ onStatus: setStatus, onProgress, neu });
   return _embedder;
 }
@@ -1821,18 +1839,25 @@ async function embedderHolen(setStatus, onProgress, neu = false) {
 /** Ordnet einen Beleg ein. true = fertig. Zwischen den Abschnitten kommt die Oberfläche dran; `warten` hält das stille Einordnen beim Bedienen an. */
 async function belegEinordnen(b, { warten = null, gilt = () => true } = {}) {
   const id = b.id;
-  if (!b || !_embedder || !brauchtVektoren(b)) return false;
+  if (!b || !_embedder || !mussRechnen(b)) return false;
   const text = await textVon(b);
   const stuecke = [], atmen = takt();
   for (const s of zerlegen(text)) {
     if (warten) await warten(); else await atmen();
     if (!gilt()) return false;
-    stuecke.push({ text: s, vec: await _embedder.embedPassage(s) });
+    stuecke.push({ text: s, vec: await mitModell((m) => m.embedPassage(s)) });
   }
   if (!stuecke.length) { _ohneErfolg.add(id); return false; }   // Text nicht lesbar (z. B. Tresor gesperrt): nichts Leeres speichern
   if (!gilt()) return false;
-  const m = await setBelegVektoren(id, stuecke, ZERLEGUNG, b.textStand);
-  _vektoren.set(id, { zerlegung: m.vektorZerlegung, anzahl: m.vektorAnzahl, stuecke });
+  let m;
+  try { m = await setBelegVektoren(id, stuecke, ZERLEGUNG, b.textStand); }
+  catch (e) {
+    if (!/quota/i.test(`${e && e.name} ${e && e.message}`)) throw e;
+    _nurRam.set(id, b.textStand); _vektoren.set(id, { stuecke }); _kaputt.delete(id); _ohneErfolg.delete(id);   // Speicher voll: diese Sitzung geht es aus dem Arbeitsspeicher
+    return true;
+  }
+  _nurRam.delete(id); _kaputt.delete(id); _ohneErfolg.delete(id);
+  _vektoren.set(id, { stand: b.textStand, zerlegung: m.vektorZerlegung, anzahl: m.vektorAnzahl, stuecke });
   return true;
 }
 
@@ -1852,10 +1877,10 @@ let _ablageZu = false;
 /** Kein Modell greifbar: fehlt es, „Modell laden“; liegt es in der gerade nicht erreichbaren Ablage, „Nachsehen“ (lädt nichts) und daneben „Modell neu laden“. */
 function modellAnbieten(wo, noch = false) {
   _ablageZu = wo === 'zu';
-  if (wo !== 'zu') { zustandSetzen('wartet', t('docs.suche.modellFehlt')); einordnenKnopf(t('docs.suche.modellLaden')); return; }
+  if (wo !== 'zu') { zustandSetzen('wartet', t('docs.suche.modellFehlt')); einordnenKnopf(t('docs.suche.modellLaden'), { laden: true }); return; }
   zustandSetzen('wartet', t(noch ? 'docs.suche.ablageZuNoch' : 'docs.suche.ablageZu'));
   const ziel = document.querySelector('[data-einordnen-platz]'); if (!ziel) return;
-  const los = (neu) => { ziel.replaceChildren(); bedeutungStarten(undefined, { neu, noch: true }).then(() => { if (_embedder) neuSuchen(); }).catch(() => {}); };
+  const los = (neu) => { ziel.replaceChildren(); bedeutungStarten(undefined, { neu, noch: true, laden: neu }).then(() => { if (_embedder) neuSuchen(); }).catch(() => {}); };
   ziel.replaceChildren(el('button', { class: 'btn btn-sm btn-primary', type: 'button', 'data-ablage-nachsehen': '', text: t('docs.suche.nachsehen'), onClick: () => los(false) }), ' ',
     el('button', { class: 'btn btn-sm', type: 'button', 'data-modell-neu': '', text: t('docs.suche.modellNeu'), onClick: () => los(true) }));
 }
@@ -1869,7 +1894,7 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
 /** „Automatisch einordnen“: neue Belege still nachholen. Kein Balken, keine Mitteilung; fehlt das Modell, wird nichts ungefragt geladen. */
 async function stillEinordnen() {
   if (_ordnet || !vonSelbst()) return;
-  const offen = async () => (await listBelege()).filter((b) => brauchtVektoren(b) && !_ohneErfolg.has(b.id));
+  const offen = async () => (await listBelege()).filter((b) => mussRechnen(b) && !_ohneErfolg.has(b.id));
   _ordnet = true; const lauf = ++_ordnetLauf, schluessel = getSessionKey(), db = getActiveDbName();
   const gilt = () => lauf === _ordnetLauf && vonSelbst() && getSessionKey() === schluessel && getActiveDbName() === db;
   let fertig = 0;
@@ -1883,18 +1908,36 @@ async function stillEinordnen() {
       for (let i = 0; i < liste.length && gilt(); i++) {
         zustandSetzen('still', t('docs.suche.nochStill').replace('{n}', String(liste.length - i)));
         try { if (await belegEinordnen(liste[i], { warten: ruhigWarten, gilt })) fertig++; else if (gilt()) _ohneErfolg.add(liste[i].id); }
-        catch (e) { if (!/inzwischen geändert/.test(String(e && e.message))) _ohneErfolg.add(liste[i].id); }
+        catch (e) { if (zeitAus(e) || !_embedder) throw e; if (!/inzwischen geändert/.test(String(e && e.message))) _ohneErfolg.add(liste[i].id); }
       }
     }
     if (gilt()) await bereitMelden();
-  } catch (e) { zustandSetzen('fehler', t('docs.suche.bedeutungFehler').replace('{e}', String((e && e.message) || e))); }
+  } catch (e) { fehlerSagen(e); }
   finally { _ordnet = false; }
   if (fertig && gilt()) neuSuchen();
 }
 async function bereitMelden() {
-  const alle = await listBelege(), ohneText = alle.filter((b) => !(b.textZeichen > 0)).length, offen = alle.filter(brauchtVektoren).length;
-  if (offen) { zustandSetzen('wartet', t('docs.suche.nochNicht').replace('{n}', String(offen))); return; }
-  zustandSetzen('bereit', t('docs.suche.bedeutungBereit').replace('{n}', String(alle.length - ohneText)) + (ohneText ? ' · ' + t('docs.suche.ohneText').replace('{n}', String(ohneText)) : ''));
+  lageSagen(await listBelege());
+}
+/** Sagt, wie weit das Einordnen ist, und bietet an, was fehlt. „Bereit“ steht nur mit einer Zahl da und nie, wenn etwas fehlt oder gar nichts eingeordnet ist. */
+function lageSagen(belege) {
+  const mitText = belege.filter((b) => b.textZeichen > 0), offen = mitText.filter(mussRechnen), fehl = offen.filter((b) => _ohneErfolg.has(b.id)).length, satz = (k, n) => t('docs.suche.' + k).replace('{n}', String(n));
+  if (!mitText.length) { zustandSetzen('wartet', t('docs.suche.keinText')); return; }
+  if (fehl) {
+    zustandSetzen(fehl === mitText.length ? 'fehler' : 'wartet', satz('nichtGelesen', mitText.length).replace('{f}', String(fehl)) + (offen.length > fehl ? ' ' + satz('nochNicht', offen.length - fehl) : ''));
+    einordnenKnopf(t('docs.suche.erneut')); return;
+  }
+  if (offen.length) {
+    zustandSetzen('wartet', satz(offen.some((b) => b.vektorAnzahl > 0 && !gleichesModell(b)) ? 'neuesModell' : 'nochNicht', offen.length));
+    einordnenKnopf(t('docs.suche.einordnen')); return;
+  }
+  const ohneText = belege.length - mitText.length, ram = mitText.filter(nurImRam).length;
+  zustandSetzen('bereit', satz('bedeutungBereit', mitText.length) + (ohneText ? ' · ' + satz('ohneText', ohneText) : '') + (ram ? ' · ' + satz('speicherVoll', ram) : ''));
+}
+/** Das Modell ließ sich nicht laden oder antwortet nicht: sagen und „Erneut versuchen“ anbieten (lädt nichts aus dem Netz, was schon da ist). */
+function fehlerSagen(e) {
+  zustandSetzen('fehler', zeitAus(e) ? t('docs.suche.modellStumm') : t('docs.suche.bedeutungFehler').replace('{e}', String((e && e.message) || e)));
+  einordnenKnopf(t('docs.suche.erneut'));
 }
 
 // Ladefortschritt des Modells (Befund Tablet 2026-10-28): Balken + Prozent + MB, solange die Größe bekannt ist, sonst Drehkreis.
@@ -1922,13 +1965,14 @@ const laedtMit = () => { let text = t('docs.suche.bedeutungLaedt'), p = null;
     fortschritt: (f) => { p = f; zustandSetzen('laedt', text, p); } }; };
 
 /** Modell laden (einmalig, opt-in) und alle Belege mit Text im Hintergrund einordnen. */
-async function bedeutungStarten(belege, { neu = false, noch = false } = {}) {
+async function bedeutungStarten(belege, { neu = false, noch = false, laden = false } = {}) {
   const lauf = ++_ordnetLauf;
-  _ordnet = true;
+  _ordnet = true; _ohneErfolg.clear();   // ausdrücklich verlangt: auch die gescheiterten noch einmal
   try {
+    if (!_embedder && !laden) { const wo = await modellWo(); if (wo !== 'da') { modellAnbieten(wo, noch); return; } }   // nie ungefragt 118 MB
     if (!_embedder) { zustandSetzen('laedt', t('docs.suche.bedeutungLaedt')); const l = laedtMit(); await embedderHolen(l.status, l.fortschritt, neu); }
     _ablageZu = false;
-    const offen = (belege || await listBelege()).filter(brauchtVektoren);
+    const offen = (belege || await listBelege()).filter(mussRechnen);
     // Pro-Umbau 4 (Leitfaden § 3): in der Android-App als Hintergrundaufgabe — läuft weiter, wenn die App nicht zu sehen
     // ist; „Abbrechen“ in der Mitteilung hält nach dem laufenden Beleg an. PWA/Basic: kein ProHintergrund, Lauf wie bisher.
     const aufgabe = offen.length && typeof window !== 'undefined' && window.ProHintergrund
@@ -1944,15 +1988,16 @@ async function bedeutungStarten(belege, { neu = false, noch = false } = {}) {
         const satz = t('docs.suche.bedeutungOrdnet').replace('{i}', String(i + 1)).replace('{n}', String(offen.length));
         zustandSetzen('ordnet', satz);
         aufgabe?.stand(satz, i, offen.length);
-        await belegEinordnen(offen[i]);
+        try { await belegEinordnen(offen[i]); }
+        catch (e) { if (zeitAus(e) || !_embedder) throw e; if (!/inzwischen geändert/.test(String(e && e.message))) _ohneErfolg.add(offen[i].id); }
       }
     } finally { aufgabe?.ende(); }
     if (lauf !== _ordnetLauf) return;
-    await bereitMelden();
-    _ordnet = false; if (!vonSelbst()) einordnenAnbieten(await listBelege());   // was währenddessen dazukam
+    _ordnet = false; await bereitMelden();   // nennt auch, was währenddessen dazukam
+    if (vonSelbst() && _bedeutungZustand.stand !== 'bereit') setTimeout(() => stillEinordnen().catch(() => {}), 0);
   } catch (e) {
     if (e && e.code === 'ABLAGE_ZU') modellAnbieten('zu', noch);
-    else zustandSetzen('fehler', t('docs.suche.bedeutungFehler').replace('{e}', String((e && e.message) || e)));
+    else fehlerSagen(e);
   } finally { if (lauf === _ordnetLauf) _ordnet = false; }
 }
 
@@ -1995,18 +2040,20 @@ async function sucheAusfuehren(frage, ziel) {
         else modellAnbieten(wo);
       }
       if (_embedder && gilt()) {
-        const q = await _embedder.embedQuery(frage.trim());
+        const q = await mitWachfrist(FRISTEN.suche, () => mitModell((m) => m.embedQuery(frage.trim())));
         const kand = [];
         for (const b of belege) {
-          if (!(b.vektorAnzahl > 0)) continue;
+          if (!(b.vektorAnzahl > 0) && !nurImRam(b)) continue;
           const best = besteNaehe(q, await vektorenVon(b));
           if (best) kand.push({ id: b.id, typ: 'beleg', name: b.name, naehe: best.naehe, stelle: best.stueck.slice(0, 160) });
           await atmen(); if (!gilt()) return;
         }
         const r = bedeutungsRang(kand);
         bedeutung = r.treffer; schwach = r.schwach;
+        if (_bedeutungZustand.stand === 'fehler' && !_ordnet) einordnenAnbieten(belege);   // es geht wieder: die Zeile stimmt nicht mehr
+        if (_kaputt.size && !_ordnet) { if (vonSelbst()) setTimeout(() => stillEinordnen().catch(() => {}), 0); else einordnenAnbieten(belege); }
       }
-    } catch (e) { bedeutung = []; zustandSetzen('fehler', t('docs.suche.bedeutungFehler').replace('{e}', String((e && e.message) || e))); }
+    } catch (e) { bedeutung = []; if (zeitAus(e)) _embedder = null; if (!_ordnet && _bedeutungZustand.stand !== 'fehler') fehlerSagen(e); }
   }
   if (!gilt()) return;
   const alle = kombiniere(treffer, bedeutung, { schwach });
@@ -2075,7 +2122,7 @@ function belegSuche(_belege) {
     if (!an) {
       if (!confirm(t('docs.suche.bedeutungFrage'))) return;
       await updateSettings({ bedeutungssuche: 'an' }, { still: true });
-      const lauf = bedeutungStarten();   // Einschalten ist der Tipp: die vorhandenen Belege kommen gleich dran
+      const lauf = bedeutungStarten(undefined, { laden: true });   // Einschalten ist der Tipp: die vorhandenen Belege kommen gleich dran
       await repaint();
       lauf.then(() => neuSuchen()).catch(() => {});
     } else { _ordnetLauf++; await updateSettings({ bedeutungssuche: 'aus' }, { still: true }); _ordnet = false; zustandSetzen('aus', ''); await repaint(); }

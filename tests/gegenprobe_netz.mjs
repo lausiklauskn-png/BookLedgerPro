@@ -24,6 +24,8 @@ const FAELLE = [
     { datei: K23, alt: 'if (net !== netzBeimStart) return;          // vor dem Verpacken', neu: '' }, { datei: K23, alt: 'if (net !== netzBeimStart) return;          // unmittelbar vor dem Senden', neu: '' }] },
   { name: 'Netzwechsel lässt das Antworten stehen und sagt nichts', datei: NETZ, erwartet: /D das Antworten hat aufgehört/, alt: '  const lief = _an; antwortenAus();\n  if (lief)', neu: '  if (false)' },
   { name: 'eigenes Netz entfernt: lauscht öffentlich weiter', datei: INIT, erwartet: /D eigenes Netz entfernt/, alt: 'if (s == null && (r._meta || {}).network !== "oeffentlich") netzSchalten(false);', neu: '' },
+  { name: 'erstes Verbinden lädt das Sprachmodell ungefragt', datei: INIT, erwartet: /B erstes Verbinden/, alt: 'if (!window.confirm("Zum ersten Verbinden', neu: 'if (false && !window.confirm("Zum ersten Verbinden' },
+  { name: 'Neubau des Belegbestands darf herunterladen', datei: NETZ, erwartet: /C geladen werden darf nur/, alt: 'await emb.init({ nurVomGeraet: !laden });', neu: 'await emb.init({ nurVomGeraet: false });' },
   { name: 'Ausschalten trennt nicht', datei: INIT, erwartet: /D ausgeschaltet: getrennt/, alt: 'try { if (window.SbkimNostrRelay) SbkimNostrRelay.close(); } catch (e) {}\n    netzMerken(false);', neu: 'netzMerken(false);' },
   { name: 'Bestand mit eigenem Netz geht aus', datei: INIT, erwartet: /E Bestand/, alt: '=== null && eigenesNetzGespeichert()) window', neu: '=== null && false) window' },
 ];

@@ -24,7 +24,7 @@ const PROBE = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta 
 <link rel="stylesheet" href="./assets/tokens.css"><link rel="stylesheet" href="./assets/app.css"></head>
 <body><div id="app"></div><script>
 window.__einbett = 0;
-window.__blpEmbedderStub = { embedQuery: async () => new Array(8).fill(0.35), embedPassage: async () => { window.__einbett++; return new Array(8).fill(0.35); } };
+window.__blpEmbedderStub = { embedQuery: async () => new Array(384).fill(0.35), embedPassage: async () => { window.__einbett++; return new Array(384).fill(0.35); } };
 </script><script type="module">
 import { setupVault } from './src/core/vault.js';
 import { hydrateSettings, getSettings, updateSettings, navigate } from './src/state.js';

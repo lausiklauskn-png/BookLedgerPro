@@ -58,12 +58,14 @@ export function mycelFensterOeffnen() {
 
 /**
  * Baut den Netz-Korpus (nur Titel · Datum · Betrag) mit Vektoren aus Modul 03.
- * @param {{belege:object[], buchungen?:Map|object, onStatus?:(s:string,i?:number,n?:number)=>void}} p
+ * `laden`: die Person hat dem Laden des Sprachmodells zugestimmt (Einschalten nennt die 118 MB). Alles, was danach von selbst läuft – Neubau, Fragen anderer –,
+ * rechnet nur mit der Kopie auf dem Gerät und lädt nie etwas herunter (Modul 03, nurVomGeraet).
+ * @param {{belege:object[], buchungen?:Map|object, laden?:boolean, onStatus?:(s:string,i?:number,n?:number)=>void}} p
  */
-export async function netzKorpusBauen({ belege, buchungen, texte = null, onStatus } = {}) {
+export async function netzKorpusBauen({ belege, buchungen, texte = null, laden = false, onStatus } = {}) {
   const emb = W().SbkimEmbedding;
   if (!emb || typeof emb.embedPassage !== 'function') throw new Error('Modul 03 (Sprachmodell) ist nicht geladen.');
-  if (typeof emb.init === 'function') await emb.init();
+  if (typeof emb.init === 'function') { await emb.init({ nurVomGeraet: !laden }); if (laden) await emb.init({ nurVomGeraet: true }); }
   const eintraege = netzKorpusEintraege(belege, buchungen, { texte });
   const aus = [];
   const neu = new Map();
@@ -131,7 +133,7 @@ export async function antwortenAn({ belege, buchungen, texte = null, laden = nul
   // Läuft das Antworten schon, erst sauber aus: der neue Korpus (mit oder ohne Ausschnitt) soll die alte Fassung ersetzen.
   if (_an || (r._meta && r._meta.answering)) antwortenAus();
   let korpus;
-  try { korpus = await netzKorpusBauen({ belege, buchungen, texte, onStatus }); }
+  try { korpus = await netzKorpusBauen({ belege, buchungen, texte, laden: true, onStatus }); }
   catch (e) { return { ok: false, reason: String((e && e.message) || e) }; }
   const echt = W().SbkimMatch;
   if (!echt || typeof echt.queryLocal !== 'function') return { ok: false, reason: 'Modul 04 (Treffer) ist nicht geladen.' };

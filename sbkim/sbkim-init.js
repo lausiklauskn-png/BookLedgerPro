@@ -371,7 +371,13 @@
     if (!window.SbkimEmbedding || !window.SbkimSpore) {
       return Promise.reject(new Error("Module 02/03 nicht geladen."));
     }
-    return window.SbkimEmbedding.init()
+    // Erst nur vom Gerät. Fehlt das Sprachmodell, wird gefragt; ohne Ja wird nichts geladen (Bauregel Bedeutungssuche: nie ungefragt).
+    return window.SbkimEmbedding.init({ nurVomGeraet: true })
+      .catch(function (e) {
+        if (!e || e.code !== "modell_nicht_auf_dem_geraet") throw e;
+        if (!window.confirm("Zum ersten Verbinden lädt die App einmal das Sprachmodell (etwa 118 MB, von jsDelivr und Hugging Face). Jetzt laden?")) throw new Error("Das Sprachmodell wurde nicht geladen.");
+        return window.SbkimEmbedding.init({ nurVomGeraet: false }).then(function () { return window.SbkimEmbedding.init({ nurVomGeraet: true }); });
+      })
       .then(function () {
         // Inhalts-Vektor bevorzugen (Domänen-Labels), fail-soft auf Beschreibung.
         if (typeof window.SbkimEmbedding.embedContentVector === "function") {

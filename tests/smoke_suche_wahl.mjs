@@ -132,6 +132,8 @@ await probe('Belegsuche mit Wahl', KOPF, SEITE, async ({ page, ok, start }) => {
     await an('auto'); await oeffnen(); await page.waitForTimeout(900); const l = await suchen('Krankschreibung');
     ok('weder Öffnen noch Suchen holt etwas aus dem Netz', netz.length === 0, netz.join(' | '));
     ok('die Wort-Treffer stehen trotzdem da, die Zeile sagt es und bietet das Laden an', l[0] === AU && /nicht mehr auf dem Gerät/.test(await zustand()) && /118 MB/.test(await page.textContent('[data-einordnen]')), await zustand());
+    await an('selbst'); await oeffnen(); await page.click('[data-einordnen]'); await page.waitForTimeout(700);
+    ok('„Einordnen“ ohne Modell lädt nicht, sondern bietet erst „Modell laden (118 MB)“ an', netz.length === 0 && /118 MB/.test(await page.textContent('[data-einordnen]')), netz.length + ' · ' + await zustand());
     await page.click('[data-einordnen]'); await page.waitForTimeout(500); ok('erst der Tipp lädt', netz.length > 0);
   }
   if (da('E')) {

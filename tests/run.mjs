@@ -6818,7 +6818,7 @@ await section('sbkim/: die kopierten Module sind genagelt', async () => {
   const KOPIEN = [
     { datei: '01_storage.js',        sha: '5a5a4bf64dfcc107', kanon: true },
     { datei: '02_spore.js',          sha: '0cbf0664e2a79f13', kanon: true },
-    { datei: '03_embedding.js',      sha: '2e31baa09a2959c9', kanon: true },
+    { datei: '03_embedding.js',      sha: 'f5d632a551c3563c', kanon: true },
     { datei: '04_match.js',          sha: '721eecc3c0d6ea4c', kanon: false,
       grund: 'hinterher: RELATEDNESS_CENTER noch v1, Kanon hat v2 (2026-07-23)' },
     { datei: '05_anastomose.js',     sha: '865cfd97ce64ec40', kanon: true },
@@ -7742,7 +7742,7 @@ await section('Pro-Umbau 3 (Klaus 2026-10-28): Belegliste für Hunderte, Strichg
   const sw = _readSpore(new URL('../sw.js', import.meta.url), 'utf8');
   ok('Vorrat: strich.js und belegListe.js, Cache ≥ v274', ["'./src/ui/strich.js'", "'./src/domain/belegListe.js'"].every((f) => sw.includes(f)) && Number(sw.match(/CACHE_VERSION = 'v(\d+)'/)[1]) >= 274);
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
-  const keys = [...new Set([...doc.matchAll(/t\('((?:docs\.liste|docs\.suche\.(?:bedeutung|nochNicht|einordnen|bedeutungBereitKurz)|docs\.verknuepft)[A-Za-z.]*)'\)/g)].map((x) => x[1]))];
+  const keys = [...new Set([...doc.matchAll(/t\('((?:docs\.liste|docs\.suche\.(?:bedeutung|nochNicht|einordnen|keinText|nichtGelesen|erneut|neuesModell|speicherVoll|modellStumm)|docs\.verknuepft)[A-Za-z.]*)'\)/g)].map((x) => x[1]))];
   ok('i18n DE/EN: neue Listen-Schlüssel zweimal (' + keys.length + ')', keys.length >= 8 && keys.every((k) => (i18.match(new RegExp(`'${k.replace(/\./g, '\\.')}'`, 'g')) || []).length >= 2), keys.join(','));
 });
 
@@ -7864,7 +7864,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.37 · Code 38 (Android), Windows gleich', /versionCode 38\b/.test(gr) && /versionName "0\.1\.37"/.test(gr) && tc.version === '0.1.37');
+    ok('Version 0.1.38 · Code 39 (Android), Windows gleich', /versionCode 39\b/.test(gr) && /versionName "0\.1\.38"/.test(gr) && tc.version === '0.1.38');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
@@ -8387,6 +8387,8 @@ await section('Sprach-Kern (Whisper, gemeinsame Ablage) byte-gleich mit Pin, Nac
   const M = readFileSync(u('src/ui/mikro.js'), 'utf8');
   ok('Mikrofon: „Auf dem Gerät“ vor Google, fail-soft (null → wie bisher)', /geraet = await geraetErkenner\(code, status\)/.test(M) && /const rec = geraet \|\| makeBrowserRecognizer/.test(M));
   const E = readFileSync(u('src/sbkim/embed.js'), 'utf8');
+  const { MODELL_KENNUNG } = await import('../src/domain/belegsuche.js'), { BEDEUTUNG } = await import('../src/vendor/sprachkern/modellablage.mjs'), { TRANSFORMERS_URL } = await import('../src/sbkim/embed.js');
+  ok('Kennung der Vektoren = Modell, Stand, Prüfsumme aus dem Pin, Länge und Bibliothek des Laders', MODELL_KENNUNG === `${BEDEUTUNG.modell}@${BEDEUTUNG.revision.slice(0, 12)}#${BEDEUTUNG.dateien['onnx/model_quantized.onnx'][0].slice(0, 16)}|dim${EMBED_DIM}|q8|praefix-e5-1|transformers-${TRANSFORMERS_URL.split('@').pop()}`, MODELL_KENNUNG);
   ok('Bedeutungsmodell: embed.js fragt die Ablage, liest ohne Browser-Zwischenspeicher', /BEDEUTUNG_ABLAGE\.bereit/.test(E) && /env\.useBrowserCache = false; env\.remoteHost = wurzel; env\.remotePathTemplate = '\{model\}\/'/.test(E));
   const sw = readFileSync(u('sw.js'), 'utf8');
   ok('sw.js hält Sprach-Kern und Gruppe vor', ['sprache.mjs', 'spracherkennung.mjs', 'modellablage.mjs'].every((f) => sw.includes("'./src/vendor/sprachkern/" + f + "'")) && sw.includes("'./src/ui/spracherkennung.js'"));

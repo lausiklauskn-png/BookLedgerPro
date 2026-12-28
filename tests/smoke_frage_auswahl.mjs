@@ -5,7 +5,7 @@ import { probe } from './hilfe_browser.mjs';
 const KLAR = ['Lehmann', 'Quarnbek', 'Tönning', 'DE89370400440532013000', 'Lindenweg', 'Petersen', 'Hansen', 'levke@'];
 const VERDECKT = { 'Scan_0042.pdf': 3, 'Attest Sport.pdf': 3, 'Gehaltsabrechnung.pdf': 4, 'Befund A.pdf': 3, 'Befund B.pdf': 3, 'Befund C.pdf': 3, 'Befund D.pdf': 4, 'Lohnzettel Aushilfe.pdf': 3 };
 const KOPF = `<script>window.__ms = 0; (function () { const B = [/krank(?!enkasse)|arbeitsunf|attest/i, /gehalt|lohn/i, /arzt|praxis|befund/i];
-  const vec = (s) => { const v = new Array(16).fill(0); v[15] = 2.2; B.forEach((b, i) => { if (b.test(s)) v[i] = 1; }); let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; v[6 + h % 9] = .1; const n = Math.hypot(...v); return v.map((x) => x / n); };
+  const vec = (s) => { const v = new Array(384).fill(0); v[15] = 2.2; B.forEach((b, i) => { if (b.test(s)) v[i] = 1; }); let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; v[6 + h % 9] = .1; const n = Math.hypot(...v); return v.map((x) => x / n); };
   window.__blpEmbedderStub = { embedQuery: async (s) => { if (__ms) await new Promise((r) => setTimeout(r, __ms)); return vec(s); }, embedPassage: async (s) => vec(s) }; })();</script>`;
 const SEITE = `
 import { setupVault } from './src/core/vault.js';
