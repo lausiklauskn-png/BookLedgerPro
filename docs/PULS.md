@@ -1,8 +1,24 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## In Vorbereitung: 0.1.38 (nicht veröffentlicht)
+## Stand: 0.1.38 veröffentlicht, 28. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
-Zweig `claude/auszug-vorzeichen` (#538), Android Code 39, Windows gleich, `sw.js` v336. **Offen:** unabhängige Prüfung und Ausgabe durch die Hauptsitzung (nicht sofort nach 0.1.37), danach BookLedger Basic und Kartendaten.
+**BookLedgerPro 0.1.38** (Android Code 39, Windows gleich, `sw.js` v336), Inhalt #538, beide aus main `90f3188`.
+- **Android:** Lauf 52365553876, Release `v0.1.38`, `BookLedgerPro-0.1.38.apk`, 106 189 914 B, SHA-256
+  `97eaadd2fc28992045481a4eedc7dc5e0ee219dcfc544f93fd7c9a60d0ed7a5c` (Angabe von GitHub, von der Hauptsitzung geladen und verglichen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.38.apk`.
+- **Windows:** Lauf 52365580237, `BookLedgerPro-Windows-0.1.38-x64-setup.exe`, 118 455 162 B, SHA-256
+  `cda4bfe8e8ade41a61c38181ca5039c53322db00e2139e0336234f12fd908e64` (aus dem Protokoll des Laufs), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.38-x64-setup.exe`.
+- **BookLedger Basic:** Entwurf #70 (`f042fc9`), gemergt wird durch die Hauptsitzung.
+- **Nicht geprüft:** nicht am Gerät, nicht am eigenen Windows-PC, kein echtes Sprachmodell, kein echtes Relais; `family-projekt.de` ist aus der Sitzung gesperrt.
+
+**Nicht erneut auslösen, nächste Fassung 0.1.39.**
+
+**Vorgemerkt für 0.1.39 (nur notiert, von der Hauptsitzung):**
+- `extract.js`: „ausgezahlt“ fehlt in `KOMMT_ZURUECK`; ein ausgezahltes Kartenguthaben gilt sonst nicht als Erstattung.
+- `kennungHeilen()` in `sbkim/sbkim-init.js` meldet „neu geschrieben“, bevor es geschehen ist.
+- Angebotsplaner und Bedarfsanalyse: liegt die Kopie des Sprachmodells von family-projekt.de auf dem Gerät und der Server antwortet nicht, halten sie es für nicht vorhanden.
+- Danach die berichtigten Module 01 und 02 aus Sage nachziehen, auch in den beiden eingebetteten Apps (dort kann beim ersten Verbinden noch eine fehlerhafte Kennung entstehen).
+- Weiter offen: `pro-pdf-rein` Fassung 10, `FASSUNG_JAHR` 2027 bei der ersten Fassung im neuen Jahr.
+
 **Was ist neu in 0.1.38 (Text für Klaus, alles seit 0.1.37):**
 - Fehlt im Kontoauszug das Minus am Kontostand, merkt die App das an der Rechnung und fragt dich. Vorher ist keine Zeile buchbar. (Der Leser für Text-Auszüge bleibt ab Werk aus.)
 - Steht im Beleg eine Restzahlung, ein Abschlag oder eine andere Währung, gilt der Betrag nie als sicher.
@@ -10,6 +26,8 @@ Zweig `claude/auszug-vorzeichen` (#538), Android Code 39, Windows gleich, `sw.js
 - Die Suche nach Bedeutung sagt jetzt, wenn Belege nicht eingeordnet werden konnten oder das Sprachmodell nicht antwortet, und bietet „Erneut versuchen“ an.
 - Bevor die App das Sprachmodell (118 MB) lädt, fragt sie jetzt überall: auch bei „Antwort holen“ im Netz, bei „Passendes Konto finden“, beim ersten Verbinden, bei „Einordnen“ und im Angebotsplaner.
 - Akonto, Teilbetrag, Einbehalt, Erstattung oder Guthaben im Beleg: Der Betrag gilt dann nie als sicher.
+- Wer während des Ladens noch einmal tippt, bricht den Download nicht mehr ab.
+- Eigenes Netz (Test): Beim ersten Verbinden konnte ein Gerät eine fehlerhafte Kennung bekommen, dann kam nie eine Antwort. Das ist behoben; betroffene Geräte richtet die App beim nächsten Öffnen.
 - Die Sicherung wird kleiner: Was die Suche nach Bedeutung berechnet hat, liegt nicht mehr darin. Nach dem Einspielen tippst du einmal auf „Einordnen“.
 
 ## Stand: 0.1.37 veröffentlicht, 28. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
@@ -21,8 +39,6 @@ Zweig `claude/auszug-vorzeichen` (#538), Android Code 39, Windows gleich, `sw.js
   `a3172d19565cc091823b77538d9de323aa1a72378cf4654ca76b6b0763e3d653` (aus dem Lauf, Angabe der Hauptsitzung), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.37-x64-setup.exe`.
 - **BookLedger Basic:** #69 gemergt (main `5e3f4ed`).
 - **Nicht geprüft:** nicht am Gerät und nicht am eigenen Windows-PC; `family-projekt.de` ist aus der Sitzung gesperrt.
-
-**Nicht erneut auslösen, nächste Fassung 0.1.38.**
 
 **Was ist neu in 0.1.37 (Text für Klaus, alles seit 0.1.36):**
 - Beträge ab 1.000 Euro werden jetzt richtig gelesen, auch wenn beim Scan der Punkt fehlt oder verrutscht ist. Vorher wurde aus „1409,46“ in der Liste der Positionen 409,46, und aus „1 409,46“ auch im Buchungsvorschlag.

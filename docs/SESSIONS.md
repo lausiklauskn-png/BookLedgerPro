@@ -1,5 +1,11 @@
 # Sitzungs-Log
 
+## 2026-12-28 — 0.1.38 geprüft, nachgebessert und veröffentlicht (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Modell-Download nur nach einem Ja, auch in den eingebetteten Apps; ein bestätigtes Laden wird nicht mehr verworfen. Zwei Wettläufe in den Modulen 01 und 02 gefunden (Anlass: gelegentlich rote Probe `smoke_netz_schalter`) und in `sbkim/sbkim-init.js` abgefangen. Beträge strenger.
+**Stand:** veröffentlicht aus `90f3188`, Nachweis in `docs/PULS.md`; BookLedger Basic #70. **Nächstes:** 0.1.39 mit den Vormerkungen in `docs/PULS.md`, zuerst die berichtigten Module aus Sage.
+**Offene Grenzen:** nichts am Gerät, kein echtes Sprachmodell, kein echtes Relais; Angebotsplaner und Bedarfsanalyse haben die beiden Wettläufe noch.
+
 ## 2026-12-28 — Fehlendes Minus am Kontostand (Bausitzung BLP, Auftrag HS-WPP nach Klaus' Hinweis; für 0.1.38)
 
 **Was getan:** Gegenrechnung mit den Vorzeichen der Kontostände, hergeleitete Vorzeichen gekennzeichnet, Rückfrage in der Oberfläche, Zwischenstände als Prüfpunkte, Hinweis bei CSV mit Saldo-Spalte. Neue Messung mit erfundenen Auszügen als Probe.
