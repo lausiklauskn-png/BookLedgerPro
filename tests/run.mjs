@@ -7424,9 +7424,29 @@ await section('Beträge lesen: ein Leser für alle Stellen (HS-WPP 28.12.2026, �
   ok('Ein unsicherer Betrag legt nie von selbst einen Entwurf an', /autonomy === 'suggest' \|\| vorschlag\.betragUnsicher/.test(d));
 });
 
+await section('Beträge: im Zweifel unsicher (unabhängige Prüfung von 44070bf, 28.12.2026)', async () => {
+  const { extractFromText } = await import('../src/ai/extract.js'), { belegPositionen } = await import('../src/domain/belegPositionen.js'), { parseEuroToCents } = await import('../src/domain/money.js'), { betragLesen } = await import('../src/domain/bankCsv.js');
+  const lies = (t) => { const x = extractFromText(t); return x.betragHinweis ? 'unsicher' : x.betragBrutto; }, pruef = (name, faelle) => { const x = faelle.filter(([t, soll]) => ![].concat(soll).includes(lies(t))).map(([t]) => JSON.stringify(t) + ' → ' + lies(t)); ok(name, !x.length, x.join(' | ')); };
+  pruef('ganze Zahl mit Tausenderpunkt hinter einem Summenwort verdrängt keinen Betrag', [['Gesamtverbrauch kWh 2.350\nGesamtbetrag 688,50 €', 68850], ['Zählerstand gesamt 45.321\nRechnungsbetrag 88,50 EUR', 8850], ['Gesamtgewicht 1.250\nGesamt 88,50', 8850], ['Gesamtbetrag 119,00 Kd-Nr. 12.345', 11900], ['Rechnungsbetrag 119,00 € Vertragskonto 200.123.456', 11900], ['Gesamtverbrauch kWh 2.350,50\nGesamtbetrag 688,50 €', [68850, 'unsicher']]]);
+  pruef('Tag.Monat und Zahl mit Einheit sind kein Betrag', [['Rechnungsbetrag zahlbar bis 28.12.\nReinigung 19,46', 1946], ['Zu zahlen bis 28.12. 19,46', 1946], ['Zu zahlen bis 15.01. ohne Abzug\nMaler 409,46', 40946], ['Gesamt 12.50 kg\nBetrag 8,50', 850], ['Gesamt 12,50 kg\nBetrag 8,50', [850, 'unsicher']], ['Gesamt 12.50', 'unsicher']]);
+  pruef('„n 409,46“ hinter einem Summenwort: nur mit Beleg dafür sicher', [['Lampe 409,46\nGesamt 1 409,46\nEC-Karte 409,46', 40946], ['Lampe 204,73\nLampe 204,73\nGesamt 2 409,46', 40946], ['Zu zahlen bis 15. 409,46', 40946], ['fällig 28/12/26 409,46', 40946], ['Laptop\nGesamt 1 409,46', 'unsicher'], ['Laptop 1.400,00\nKabel 9,46\nGesamt 1 409,46', 140946], ['Laptop\nGesamt 8 82,79', 'unsicher'], ['Gesamt........8 82,79', 'unsicher'], ['Gesamt 15 000,00', 1500000], ['Kabel 378,11 €\nLaptop 6 x 2 500,00 15 000,00 €\nGesamt EUR 15 378,11', 1537811]]);
+  pruef('abgeschnittene und verlesene Zahlen sind nie sicher', [['Gesamt 1.4O9,46', 'unsicher'], ['Gesamt 14 09,46', 'unsicher'], ['Gesamt 1..409,46', 'unsicher'], ['Gesamt 1·409,46', 'unsicher'], ['Gesamt 4.492,O5', 'unsicher']]);
+  ok('„1409 €“: beide Möglichkeiten, die wahrscheinliche zuerst', /vielleicht 1\.409,00 oder 14,09/.test(extractFromText('Rechnungsbetrag 1409 €').betragHinweis));
+  ok('steht ein anderer Betrag klar da, den 0.1.36 las, ist keiner von beiden sicher', /steht auch 9,90/.test(extractFromText('Versand 9,90\nGesamtbetrag 1.409 €').betragHinweis));
+  const p = (t) => { const x = belegPositionen(t).positionen[0]; return x.betragCent + (x.hinweis ? '?' : ''); };
+  ok('Vorzeichen bei Positionen: klebendes Minus zählt, ein Strich mit Leerraum ist nur ein Zweifel', p('Storno 1 -49,00') === '-4900' && p('Leergut 2 x 0,25 -0,50') === '-50' && p('Rabatt 100,00 -10,00') === '-1000' && p('Rabatt 10,00-') === '-1000' && p('Lampe LED – 10,00') === '1000?' && p('Lampe LED - 10,00') === '1000?' && p('Schrauben M8 182,61') === '18261');
+  const rabatt = belegPositionen('Laptop 1 409,46\nRabatt -10,00\nGesamt 1.399,46');
+  ok('mit einem Abzug dazwischen entscheidet die Summe samt Vorzeichen', rabatt.positionen[0].betragCent === 140946 && !rabatt.positionen[0].hinweis && rabatt.stimmt === true, JSON.stringify(rabatt.positionen));
+  ok('Eingabe „0.500“ sind 0,50; CSV mit mehreren Dezimalzeichen wird abgewiesen statt geraten', parseEuroToCents('0.500') === 50 && parseEuroToCents('1.409') === 140900 && betragLesen('1.234.567', '.') === null && betragLesen('1,234,567', ',') === null && betragLesen('1.409.46', ',') === 140946);
+  const { spawnSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url'), v = spawnSync(process.execPath, [fileURLToPath(new URL('./vergleich_betrag.mjs', import.meta.url)), '4000', '1'], { encoding: 'utf8', timeout: 60000 });
+  ok('Vergleich mit 0.1.36 an 4000 erfundenen Belegen: kein richtiger Betrag wird zu einem anderen sicheren', v.status === 0, (v.stdout || v.stderr || '').slice(0, 600));
+  const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
+  ok('die Durchsicht rät nicht zum Storno, sondern zum Vergleich mit dem Original', !/'betrag\.fest': '[^']*[Ss]torno/.test(i18) && /'betrag\.satz': '[^']*mit dem Original vergleichen/.test(i18) && /'betrag\.festWie': 'Stimmt die Buchung, ist nichts zu tun/.test(i18));
+});
+
 await section('Früher falsch gelesene Beträge finden (nur zur Durchsicht)', async () => {
-  const { altBrutto, betragBefund, buchungsBetrag } = await import('../src/domain/betragPruefung.js'), { belegPositionen } = await import('../src/domain/belegPositionen.js');
-  ok('altBrutto liest wie bis 0.1.36', altBrutto('Gesamt 1 409,46') === 40946 && altBrutto('Gesamt 1409,46') === 140946 && altBrutto('Gesamt 1,409,46') === 946 && altBrutto('nichts') === null);
+  const { altBrutto } = await import('../src/domain/betragLeser.js'), { betragBefund, buchungsBetrag } = await import('../src/domain/betragPruefung.js'), { belegPositionen } = await import('../src/domain/belegPositionen.js');
+  ok('altBrutto liest wie bis 0.1.36', altBrutto('Gesamt 1 409,46').cent === 40946 && altBrutto('Gesamt 1409,46').cent === 140946 && altBrutto('Gesamt 1,409,46').cent === 946 && altBrutto('nichts') === null);
   const text = 'Muster GmbH\nRechnungsnummer: RE-2026-77\nDatum 02.03.2026\nLaptop 1 409,46\nGesamtbetrag 1 409,46 EUR';
   const buchung = (betrag, mehr = {}) => ({ id: 'b1', belegRef: 'x', status: 'entwurf', datum: '2026-03-02', zeilen: [{ konto: '4980', seite: 'S', betrag: betrag - 100 }, { konto: '1576', seite: 'S', betrag: 100 }, { konto: '1200', seite: 'H', betrag }], ...mehr });
   ok('buchungsBetrag = Summe der Soll-Seite', buchungsBetrag(buchung(40946)) === 40946);
@@ -8989,7 +9009,7 @@ await section('Nur Belegbares über Datenschutz, EU und GoBD (Klaus 28.12.2026)'
   ok('keine Zusage zu GoBD, DSGVO oder „100 % EU“ in Oberfläche, Rechtstexten und Bericht', dateien.length > 40 && !funde.length, funde.join(' · '));
   const ds = lies('datenschutz.html'), planer = lies('apps/calculate/assets/kern/ki-anfrage.js').includes('api.anthropic.com');
   ok('Der Anbieter des Angebotsplaners in den USA wird genannt (Deckblatt, Datenschutz, Recht & Doku)', planer && ['src/ui/intro.js', 'datenschutz.html', 'src/ui/views/legal.js'].every((d) => /Anthropic[^<]*(?:<code>[^<]*<\/code>)?[^<]*USA/.test(lies(d))));
-  ok('Datenschutz nennt die Update-Frage und keine Anbieter, die es hier nicht gibt', /fragt die App nur nach Updates/.test(ds) && !/generativelanguage/.test(ds) && !js('src/ai/').some((d) => /generativelanguage|api\.anthropic\.com/.test(lies(d))));
+  ok('Datenschutz nennt, was von allein geschieht: Update-Frage und Verbindung mit dem Relais beim Öffnen; keine Anbieter, die es hier nicht gibt', /Von allein<\/strong> tut die App zwei Dinge/.test(ds) && /Beim Öffnen verbindet sich die App von\s+selbst mit dem Relais/.test(ds) && !/nur auf deine Aktion/.test(ds) && /listenNostr\(\)/.test(lies('sbkim/sbkim-init.js')) && !/generativelanguage/.test(ds) && !js('src/ai/').some((d) => /generativelanguage|api\.anthropic\.com/.test(lies(d))));
 });
 
 await section('Rechtliches in den Einstellungen, keine Fußzeile (Klaus 23.12.2026)', async () => {

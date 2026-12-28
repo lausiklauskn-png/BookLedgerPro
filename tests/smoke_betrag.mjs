@@ -94,7 +94,8 @@ try {
   ok('Entwurf, festgeschriebene Buchung, Verbindlichkeit und Positionen sind benannt', a['Entwurf.png']?.arten[0] === 'entwurf' && a['Fest.png']?.arten[0] === 'fest' && a['Schuld.png']?.arten[0] === 'verbindlichkeit' && a['Liste.png']?.arten[0] === 'positionen', JSON.stringify(a));
   ok('die Verbindlichkeit steht nur bei ihrem eigenen Beleg', ['Entwurf.png', 'Fest.png', 'Liste.png'].every((n) => !a[n]?.arten.includes('verbindlichkeit')), JSON.stringify(a));
   ok('alter und neuer Betrag stehen dabei', Object.values(a).every((x) => /409,46/.test(x.text) && /1\.409,46/.test(x.text)));
-  ok('die festgeschriebene Buchung nennt den Weg über Storno', /Storno/.test(a['Fest.png']?.text || ''));
+  const karte = await page.evaluate(() => document.querySelector('[data-betrag-karte]').textContent);
+  ok('die Karte rät zum Vergleich mit dem Original; Storno steht nur als Weg da, falls die Buchung falsch ist', /mit dem Original vergleichen/.test(karte) && !/Storno/.test(a['Fest.png']?.text || '') && /Stimmt die Buchung, ist nichts zu tun/.test(karte) && /Storno/.test(karte));
   ok('Buchungen und Verbindlichkeiten sind unverändert', await gleich());
   const posVon = (id) => page.evaluate((i) => window.__probe.D.getBelegPositionen(i), id);
   ok('die gespeicherten Positionen sind unverändert, bis jemand tippt', (await posVon(ids.liste.b)).positionen[0].betragCent === 40946);

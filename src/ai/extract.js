@@ -3,32 +3,36 @@
 // Quelle des Textes: eingefügt/abgetippt ODER aus Google Vision EU (ai/vision.js).
 // Dieses Modul kennt keine KI — nur robuste Regex-Heuristik.
 
-import { betraegeImText, betraegeInZeile, betragText, nettoUndSteuer, SUMMENWORT } from '../domain/betragLeser.js';
+import { altBrutto, betraegeImText, betraegeInZeile, betragText, nettoUndSteuer, SUMMENWORT, vorgeschlagen } from '../domain/betragLeser.js';
 import { erkenneAbsender, absenderAusGruss } from '../vendor/sortierkern/erkennen.js';
 import { nummerAb } from '../domain/auszugText.js';
 
 /** Wählt den Bruttobetrag: bevorzugt Summen-Zeilen, sonst größter Betrag. Was nicht sicher zu lesen ist, kommt mit Hinweis zurück (domain/betragLeser.js). */
 function findeBrutto(text) {
-  const alle = betraegeImText(text).filter((f) => f.cent !== 0 && (!f.punkt || f.waehrung || f.summe) && (!f.ganzeEuro || SUMMENWORT.test(f.zeilentext)));
-  const probe = nettoUndSteuer(alle), klar = new Set(alle.filter((f) => f.sicher && f.cent != null).map((f) => f.cent));
+  const alle = betraegeImText(text).filter((f) => f.cent !== 0 || f.stueck), inSumme = (f) => SUMMENWORT.test(f.zeilentext);
+  const probe = nettoUndSteuer(alle), klar = alle.filter((f) => f.sicher && f.cent != null), werte = new Set(klar.map((f) => f.cent));
   const fertig = (cents, viaKeyword, hinweis = null) => ({ cents, viaKeyword, hinweis });
-  const summen = alle.filter((f) => SUMMENWORT.test(f.zeilentext)), hatBetrag = (f) => f.cent != null, groesster = (l) => l.reduce((a, b) => (b.cent > a.cent ? b : a));
-  let f = null; const viaKeyword = summen.some(hatBetrag);
-  if (viaKeyword) f = groesster(summen.filter(hatBetrag));
-  const ohneKomma = summen.find((x) => x.cent == null);
-  if (ohneKomma && (!f || ohneKomma.moeglich > f.cent)) {            // die Summe hat kein Komma: nicht auf einen kleineren Betrag ausweichen
-    if (probe && probe.brutto === ohneKomma.moeglich) return fertig(ohneKomma.moeglich, true);
-    if (!f || !f.sicher) return fertig(null, false, ohneKomma.grund);
+  const groesster = (l) => l.reduce((a, b) => ((b.cent ?? b.moeglich) > (a.cent ?? a.moeglich) ? b : a));
+  // Reihenfolge: klarer Betrag mit Cent in einer Summenzeile, dann ganze Euro, dann der größte klare Betrag. Unsicheres verdrängt nie etwas Klares.
+  const wahl = [klar.filter((f) => inSumme(f) && !f.ganzeEuro), klar.filter((f) => inSumme(f)), klar.filter((f) => !f.ganzeEuro), klar].find((l) => l.length);
+  const f = wahl ? groesster(wahl) : null, viaKeyword = !!f && inSumme(f), offen = alle.filter((x) => !x.sicher);
+  // Eine unsichere Zahl in einer Summenzeile, wo keine klare steht, oder eine größere als die gewählte: nicht darüber hinweggehen.
+  const stoert = offen.filter((x) => !((x.schwach || (x.cent == null && !x.waehrung && !/,/.test(x.text))) && viaKeyword)).filter((x) => (inSumme(x) && !viaKeyword) || ((x.cent ?? x.moeglich) > (f ? f.cent : 0) && (inSumme(x) || !viaKeyword)));
+  if (stoert.length) {
+    const x = groesster(stoert.some(inSumme) ? stoert.filter(inSumme) : stoert);
+    if (probe && [x.cent, x.andere, x.moeglich].includes(probe.brutto)) return fertig(probe.brutto, true);
+    if (x.cent == null || x.punkt || x.stueck) return fertig(viaKeyword ? f.cent : null, viaKeyword, x.grund);
+    return fertig(viaKeyword ? f.cent : vorgeschlagen(x), viaKeyword || inSumme(x), x.grund);
   }
-  if (!f) { const rest = alle.filter(hatBetrag); if (!rest.length) return fertig(null, false, (alle[0] && alle[0].grund) || null); f = groesster(rest); }
-  if (!f.sicher) {
-    if (probe && (probe.brutto === f.cent || probe.brutto === f.andere)) return fertig(probe.brutto, viaKeyword);
-    return fertig(f.cent, viaKeyword, f.grund);
-  }
-  if (viaKeyword && probe && probe.brutto !== f.cent && !klar.has(probe.brutto) && probe.netto !== f.cent) {
+  if (!f) return fertig(null, false);
+  if (viaKeyword && probe && probe.brutto !== f.cent && !werte.has(probe.brutto) && probe.netto !== f.cent) {
     const rest = Math.abs(f.cent - probe.brutto);                    // Versand, Anzahlung …: der Unterschied steht selbst im Beleg
-    if (!klar.has(rest)) return fertig(f.cent, viaKeyword, `Netto ${betragText(probe.netto)} und Steuer ${betragText(probe.steuer)} ergeben ${betragText(probe.brutto)}, gelesen wurde ${betragText(f.cent)}`);
+    if (!werte.has(rest)) return fertig(f.cent, viaKeyword, `Netto ${betragText(probe.netto)} und Steuer ${betragText(probe.steuer)} ergeben ${betragText(probe.brutto)}, gelesen wurde ${betragText(f.cent)}`);
   }
+  // Gegenprobe mit dem Leser von 0.1.36: Kam dort ein anderer Betrag heraus und war er kein abgeschnittenes Stück einer Zahl, ist einer von beiden falsch.
+  const alt = altBrutto(text), belegt = f.belegt || (probe && probe.brutto === f.cent) || klar.filter((x) => x.cent === f.cent).length > 1;
+  const stueck = (a) => alle.some((x) => x.zeile === a.zeile && x.start <= a.start && x.ende >= a.ende && (x.start < a.start || x.ende > a.ende) && !/[ \t\u00a0]/.test(x.text));
+  if (alt && alt.cent !== f.cent && !belegt && !alt.stellen.every(stueck)) return fertig(f.cent, viaKeyword, `im Beleg steht auch ${betragText(alt.cent)}`);
   return fertig(f.cent, viaKeyword);
 }
 
@@ -79,7 +83,7 @@ function findeDatum(text) {
 }
 
 const SATZ_RE = /(?<![\d,.])(19|7)(?:[.,]0{1,2})?\s?%/g;
-const centsIn = (s) => betraegeInZeile(s).filter((f) => f.cent != null && !f.punkt && !f.ganzeEuro).map((f) => f.cent);
+const centsIn = (s) => betraegeInZeile(s).filter((f) => f.cent != null && f.sicher && !f.ganzeEuro).map((f) => f.cent);
 // Prozentangaben, die kein Umsatzsteuersatz sind
 const KEIN_UST_SATZ = /(versicherungs?teuer|skonto|rabatt|nachlass|zins|abzugsfähig|anteil|disagio|provision von|provisionssatz)/i;
 const STEUERFREI = /(umsatzsteuerfrei|steuerfrei|steuerbefreit|nicht\s+(?:umsatz)?steuerbar|unterliegt\s+nicht\s+der\s+umsatzsteuer|keine\s+umsatzsteuer|ohne\s+umsatzsteuer|kein\s+ausweis\s+der\s+umsatzsteuer|kleinunternehmer|§\s*19\s*ustg|§\s*4\s*nr|reverse[\s-]?charge|steuerschuldnerschaft|(?<![\d,.])0\s*%\s*(mwst|ust|umsatzsteuer))/i;

@@ -16,8 +16,8 @@ export function dezimalZuCents(input) {
 export function parseEuroToCents(input) {
   if (typeof input === 'number') return Math.round(input * 100);
   let s = String(input).trim().replace(/[€\s'’]/g, '');
-  if (/^[-+]?\d{1,3}(?:\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');            // nur Tausenderpunkte
-  else if (/^[-+]?\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(s)) s = s.replace(/,/g, '');  // englisch
+  if (/^[-+]?[1-9]\d{0,2}(?:\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');       // nur Tausenderpunkte; „0.500“ sind 0,50
+  else if (/^[-+]?[1-9]\d{0,2}(?:,\d{3})+\.\d{1,2}$/.test(s)) s = s.replace(/,/g, '');  // englisch
   else if (/,.*\./.test(s)) return NaN;                                             // „1,40.9“: nicht raten
   return dezimalZuCents(s);
 }
