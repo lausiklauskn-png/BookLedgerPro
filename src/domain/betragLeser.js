@@ -16,7 +16,7 @@ const MUSTER = new RegExp(START + '(?:' + [
   '(?<b>\\d{1,3}(?:,\\d{3})+)\\.(?<bc>\\d{2})',                    // 1,409.46 (englisch)
   '(?<c>\\d{1,3}(?:[.,]\\d{3})+)[.,](?<cc>\\d{2})',                // 1,409,46 · 1.409.46 (Punkt und Komma verwechselt)
   `(?<d>\\d{1,3}(?:['’]\\d{3})+|\\d+)\\.(?<dc>\\d{2})`,            // 1409.46
-  `(?:(?<![A-Za-zÄÖÜäöüß])|(?<=EUR))(?<e>\\d{1,3})(?<s>\\.?${L}|${L}\\.)(?<f>\\d{3}(?:(?:${T}|${L})\\d{3})*)(?:${L}?,${L}?)(?<fc>\\d{2})`, // 1 409,46 · 1. 409,46
+  `(?:(?<![A-Za-zÄÖÜäöüß])|(?<=EUR))(?<e>\\d{1,3})(?<s>\\.?${L}|${L}\\.)(?<f>\\d{3}(?:(?:${T}|${L})\\d{3})*)(?:${L}?,${L}?|\\.)(?<fc>\\d{2})`, // 1 409,46 · 1. 409,46 · 1 409.46
   `(?<h>${GANZ})(?<hs>${L},${L}?|,${L})(?<hc>\\d{2})`,             // 1409 ,46 · 1409, 46
 ].join('|') + ')' + ENDE, 'g');
 const OHNE_KOMMA = new RegExp(`${START}(?:(?<g>\\d{1,3}(?:\\.\\d{3})+)|(?<z>\\d{4,9}))(?<strich>,[-–—]{1,2})?(?!\\d|[.,'’]\\d)`, 'g');
@@ -28,6 +28,10 @@ const WAEHRUNG_NACH = /^\s?(?:€|eur(?:o)?(?!\p{L}))/iu, WAEHRUNG_VOR = /(?:€
 /** Wörter, hinter denen eine Summe steht (keine Menge davor). */
 export const SUMMENWORT = /(gesamt|summe|rechnungsbetrag|zu\s*zahlen|zahlbetrag|brutto|endbetrag|total)/i;
 const BEZAHLT = /(?<!\p{L})(?:ec|bar|gegeben|bezahlt|zahlung|visa|mastercard|girocard|lastschrift|betrag)|karte(?!\p{L})/iu;
+// Summenzeile, in der das Komma verlesen ist: „5.077 39“, „5077 39“, „5.077,,39“, „5.077:39“, „5.07739“. Nie ein Betrag, nur ein Hinweis (28.12.2026: sonst galt der größte Posten als sicher).
+const KOMMA_VERLESEN = new RegExp(`${START}(?:(?<v>\\d{1,3}(?:[.,'’‘´]\\d{3})+|\\d{1,6})(?:${L}{1,2}|${L}?[.,:;·•*_'’´\`-]{1,3}${L}?)|(?<k>\\d{1,3}(?:\\.\\d{3})+))(?<vc>\\d{2})(?!\\d|[.,/-]\\s?\\d)`, 'g');
+/** Bar gegeben und Rückgeld: das Gegebene ist nie der Rechnungsbetrag. */
+export const GEGEBEN = /(?<!\p{L})(?:bar(?:geld|zahlung)?|gegeben|erhalten|cash)(?!\p{L})/iu, RUECKGELD = /rückgeld|rueckgeld|wechselgeld|herausgeld|(?<!\p{L})(?:zurück|change)(?!\p{L})/iu;
 const NUMMERNWORT = /(?:(?<!\p{L})(?:pos|nr|no|art|artikel(?:nummer|-?nr)?|seite)\.?|#)\s*$/iu;
 
 // Mengen, keine Beträge: „12,50 kg“, „2.350 kWh“
@@ -46,6 +50,7 @@ export const betragText = (c) => `${c < 0 ? '-' : ''}${String(Math.floor(Math.ab
  * Alle Beträge einer Zeile, von links nach rechts.
  * @returns {Array<{cent:number|null, start:number, ende:number, text:string, sicher:boolean, grund:string, andere?:number, moeglich?:number,
  *   menge?:number, punkt?:true, ganzeEuro?:true, waehrung:boolean, summe:boolean}>}
+ *   lose = davor steht mit zwei Leerzeichen noch eine Zahl; verlesen = das Komma ist nicht zu lesen (cent null);
  *   punkt = „12.50“, kann auch Datum oder Uhrzeit sein; ganzeEuro = ohne Cent; schwach = Zahl mit Tausenderpunkt ohne Euro-Zeichen; stueck = nur der Rest einer verlesenen Zahl; moeglich = so viel wäre es mit Komma (cent ist dann null).
  */
 export function betraegeInZeile(zeile) {
@@ -86,9 +91,16 @@ export function betraegeInZeile(zeile) {
       f.andere = f.cent; f.cent = cents(kopf[1] + g.a, g.ac); f.zahlDavor = Number(kopf[1]); f.kleinAb = start; f.start = kopf.index; f.text = z.slice(kopf.index, ende); f.kurz = true;
       zweifel(f, `„${f.text}“ kann ${betragText(f.andere)} oder ${betragText(f.cent)} sein`);
     }
+    // „Total 1274 3,48“: In einer Summenzeile gehört die lange Zahl davor vielleicht dazu.
+    const lang = o.summe && f.start === start && (/(?<![\p{L}\d.,\/'’−–-])(\d{4,}|\d{1,3}(?:\.\d{3})+)[ \u00a0]{1,2}$/u.exec(o.vor) || (/^\d{3}(?!\d)/.test(m[0]) && /(?<![\p{L}\d.,\/'’−–-])(\d{1,3}(?:[ \u00a0]{1,2}\d{3})*)[ \u00a0]{1,2}$/u.exec(o.vor)));
+    // „Montage 829  350,23“: meist Menge und Preis, selten eine Zahl mit verlorenem Punkt. Gilt weiter, taugt aber nicht als Beweis für eine Lesart der Summe.
+    if (!o.summe && f.start === start && /^\d{3}(?!\d)/.test(m[0]) && /(?<![\p{L}\d.,\/'’−–-])[1-9]\d{0,2}[ \u00a0]{2,3}$/u.test(o.vor)) f.lose = true;
+    if (lang && !NUMMERNWORT.test(o.vor.slice(0, lang.index))) zweifel(f, `vor „${m[0]}“ steht noch „${lang[1]}“, vielleicht gehört beides zusammen`);
     // Hängt vorn oder hinten noch ein Stück Zahl („1.4O9,46“, „1..409,46“, „14 09,46“), ist der Betrag abgeschnitten.
     const klebt = /\S*$/.exec(z.slice(0, f.start))[0], text = z.slice(f.start, ende);
-    if ((/\d/.test(klebt) && !/[x×*=:(+@]$/i.test(klebt) && !/\d[-−–]$/.test(klebt.replace(/^.*?(?=\d[-−–]$)/, '')) && !/^\S*,[-−–]+$/.test(klebt)) || (/^0\d/.test(text) && /\d\s$/.test(z.slice(0, f.start))) || /^[OolI]/.test(o.nach)) {
+    // „5:927,62“, „715-649,79“: Vor einer Dreiergruppe ist das wohl der verlesene Punkt.
+    const gruppe = /^\d{3}(?!\d)/.test(text) && (/(?<![\p{L}\d])\d{1,3}(?:[.,'’:;·*_-]\d{3})*[:;·*_−–-]$/u.test(klebt) || /(?<![\p{L}\d.,])\d{1,3}(?:\s?[.,:;·]\s?\d{3})+\s?[.,:;·]\s?$/u.test(z.slice(0, f.start)));   // „1 .008 .958,20“
+    if (gruppe || (/\d/.test(klebt) && !/[x×*=:(+@]$/i.test(klebt) && !/\d[-−–]$/.test(klebt.replace(/^.*?(?=\d[-−–]$)/, '')) && !/^\S*,[-−–]+$/.test(klebt)) || (/^0\d/.test(text) && /\d\s$/.test(z.slice(0, f.start))) || /^[OolI]/.test(o.nach)) {
       f.stueck = true; zweifel(f, `der Betrag „${(klebt + text).slice(-20)}“ ist nicht sauber zu lesen`);
     }
     aus.push(f);
@@ -98,6 +110,12 @@ export function betraegeInZeile(zeile) {
     const start = m.index, ende = start + m[0].length, zahl = Number(ziffern(m[0].replace(/[OolISBZG]/g, (b) => ALS_ZIFFER[b])));
     for (let k = aus.length - 1; k >= 0; k--) if (aus[k].start < ende && aus[k].ende > start) aus.splice(k, 1);
     aus.push({ cent: null, moeglich: zahl, start, ende, text: m[0], sicher: false, grund: `im Text steht „${m[0]}“, vielleicht ${betragText(zahl)}`, waehrung: false, summe: SUMMENWORT.test(z.slice(0, start)) });
+  }
+  for (const m of SUMMENWORT.test(z) ? z.matchAll(KOMMA_VERLESEN) : []) {
+    const g = m.groups, start = m.index, ende = start + m[0].length, nach = z.slice(ende), vor = z.slice(0, start), geld = WAEHRUNG_NACH.test(nach) || WAEHRUNG_VOR.test(vor);
+    if (aus.some((f) => start < f.ende && ende > f.start) || !SUMMENWORT.test(vor) || !(geld || /^\s*[-*|)]?\s*$/.test(nach)) || NUMMERNWORT.test(vor) || FRIST.test(vor) || EINHEIT.test(nach)) continue;
+    const zahl = cents(g.v || g.k, g.vc); if (/^(?:19|20)\d{2}$/.test(g.v || '') && !geld) continue;
+    aus.push({ cent: null, moeglich: zahl, start, ende, text: m[0], sicher: false, verlesen: true, grund: `im Text steht „${m[0]}“, vielleicht ${betragText(zahl)}`, waehrung: geld, summe: true });
   }
   for (const m of z.matchAll(OHNE_KOMMA)) {
     const g = m.groups, start = m.index, ende = start + m[0].length;
@@ -120,6 +138,18 @@ export function betraegeInZeile(zeile) {
 function kleiner(f, mitMenge) { f.belegt = true; f.cent = f.andere; f.start = f.kleinAb; f.sicher = true; f.grund = ''; if (mitMenge) f.menge = f.zahlDavor; delete f.andere; }
 function groesser(f) { f.belegt = true; f.sicher = true; f.grund = ''; delete f.andere; }
 
+/** Zahlen einer Zeile, die weder ein gelesener Betrag noch Datum, Jahr, Uhrzeit, Prozentsatz, Menge oder Nummer sind: vielleicht ein verlesener Betrag. */
+export function restZahlen(zeile) {
+  const z = String(zeile || ''), funde = betraegeInZeile(z), aus = [];
+  for (const m of z.matchAll(/(?<![\p{L}\d.,-])\d(?:[\d.,:;'’‘´·OolISB]|[ \u00a0](?=\d))*/gu)) {
+    const start = m.index, text = m[0].replace(/[.,:;\s]+$/, ''), ende = start + text.length, vor = z.slice(0, start), nach = z.slice(ende);
+    if (ziffern(text).length < 3 || funde.some((f) => start < f.ende && ende > f.start) || EINHEIT.test(nach) || einheitDavor(vor) || NUMMERNWORT.test(vor) || /(?:nummer|konto|telefon|tel\.?)\s*:?\s*$/i.test(vor)) continue;
+    if (/^(?:19|20)\d{2}$/.test(text) || /^\d{1,2}[.:]\d{1,2}(?:[.:]\d{2,4})?$/.test(text) && !WAEHRUNG_NACH.test(nach) || /^\s?[-–/]\s?\d/.test(nach)) continue;
+    aus.push(text);
+  }
+  return aus;
+}
+
 /** Was bei einer unentschiedenen Lesart gezeigt wird: „1 409,46“ → 1.409,46, aber „8 82,79“ → 82,79 wie bisher. */
 export const vorgeschlagen = (f) => (f.kurz && f.andere != null ? f.andere : f.cent);
 
@@ -131,7 +161,8 @@ export function betraegeImText(text) {
   const funde = String(text || '').split(/\r?\n/).flatMap((zeile, nr) => betraegeInZeile(zeile).map((f) => ({ ...f, zeile: nr, zeilentext: zeile })));
   // Als Beweis zählt nur eine Summen- oder Zahlungszeile, in der derselbe Betrag klar steht. Zwei gleiche Posten können Zufall sein.
   const inSumme = (f) => SUMMENWORT.test(f.zeilentext), fest = funde.filter((f) => f.sicher && f.cent != null && (!f.punkt || f.waehrung));
-  const klar = new Set(fest.filter((f) => inSumme(f) || BEZAHLT.test(f.zeilentext)).map((f) => f.cent));
+  const mitRueckgeld = RUECKGELD.test(String(text || '')), gegeben = (f) => mitRueckgeld && (GEGEBEN.test(f.zeilentext) || RUECKGELD.test(f.zeilentext));   // gegebenes Geld ist kein Beweis für die Summe
+  const klar = new Set(fest.filter((f) => !gegeben(f) && (inSumme(f) || BEZAHLT.test(f.zeilentext))).map((f) => f.cent));
   for (const f of funde) {
     if (f.sicher || f.stueck || f.fremd) continue;      // der Rest einer verlesenen Zahl und eine andere Währung werden nie bestätigt
     if (f.cent == null) { if (klar.has(f.moeglich)) { f.cent = f.moeglich; f.sicher = true; f.grund = ''; } continue; }
@@ -144,14 +175,14 @@ export function betraegeImText(text) {
   if (summe && funde.some((f) => f.andere != null && f.zeile < summe.zeile)) {
     const je = new Map(); for (const f of funde) if (f.zeile < summe.zeile && f.cent != null && !f.ganzeEuro && !SUMMENWORT.test(f.zeilentext)) je.set(f.zeile, f);
     const zusammen = (klein) => [...je.values()].reduce((s, f) => s + (klein && f.andere != null ? f.andere : f.cent), 0), k = zusammen(true) === summe.cent && ![...je.values()].some((f) => f.andere === 0), g = zusammen(false) === summe.cent;
-    if (k !== g && ![...je.values()].some(mitMinus)) for (const f of je.values()) if (f.andere != null) lesartFestlegen(f, k);
+    if (k !== g && ![...je.values()].some((x) => x.lose || mitMinus(x))) for (const f of je.values()) if (f.andere != null) lesartFestlegen(f, k);
   }
   // Summenzeile: die Beträge der Zeilen davor (je Zeile der letzte) ergeben genau eine der beiden Lesarten
   for (const f of funde) {
     if (f.sicher || f.andere == null || !SUMMENWORT.test(f.zeilentext)) continue;
     const je = new Map(); for (const x of funde) if (x.zeile < f.zeile && x.sicher && x.cent != null && !x.ganzeEuro && !SUMMENWORT.test(x.zeilentext)) je.set(x.zeile, x.cent);
     const summe = [...je.values()].reduce((a, b) => a + b, 0);
-    if (je.size && !funde.some((x) => x.zeile < f.zeile && mitMinus(x)) && (summe === f.cent || summe === f.andere)) lesartFestlegen(f, summe === f.andere);
+    if (je.size && !funde.some((x) => x.zeile < f.zeile && (x.lose || mitMinus(x))) && (summe === f.cent || summe === f.andere)) lesartFestlegen(f, summe === f.andere);
   }
   return funde;
 }

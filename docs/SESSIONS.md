@@ -4,8 +4,9 @@
 
 **Was getan:** Die zwei Wettläufe in den Modulen 01 und 02 sind an der Quelle behoben (Sage-Protokol #1240); neun Module an drei Stellen byte-gleich nachgezogen (`tools/sage-nachziehen.mjs`, Pin `sbkim/HERKUNFT.json`), die Umwege in `sbkim/sbkim-init.js` entfallen.
 Namen in Listen mit einer Personenspalte: `listeMitTrenner` aus der Familienakte mit eigenem Pin (`src/vendor/maskenliste/`). „ausgezahlt“, „gutgeschrieben“ als Erstattung. Je Probe und Gegenprobe.
+Fünf Betragsfehler aus der wiederholten Prüfung von 0.1.38 behoben (verlesene Summe, Komma als Tausender im Auszug, Abbruch bei „Haben“/„Soll“/„CR“/„DR“, fehlendes Zeichen, Bargeld). Neue Reihen mit lauter verschiedenen Fällen: `tests/messung_verlesen.mjs`, `tests/messung_listen.mjs`.
 **Stand:** Zweig `claude/fassung-0.1.39`, Entwurf. **Nächstes:** unabhängige Prüfung und Ausgabe durch HS-WPP, danach BookLedger Basic, danach PseudoDoc.
-**Offene Grenzen:** Liste „Nachname, Vorname“ mit Kommas oder zwei Leerzeichen zwischen den Spalten bleibt lesbar (gemeldet); der ganze Maskenkern der Familienakte lässt sich nicht tauschen (das Netz mit 0.1.32 nutzt denselben Kern); nichts am Gerät, kein echtes Relais.
+**Offene Grenzen:** Listen mit „Vorname Nachname“ vor mehreren Leerzeichen und Kommas neben Komma-Beträgen (gemeldet); der ganze Maskenkern der Familienakte lässt sich nicht tauschen (das Netz mit 0.1.32 nutzt denselben Kern); nichts am Gerät, kein echtes Relais.
 
 ## 2026-12-28 — 0.1.38 geprüft, nachgebessert und veröffentlicht (Bausitzung BLP, geleitet von HS-WPP)
 

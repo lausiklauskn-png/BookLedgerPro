@@ -4,12 +4,16 @@
 
 Android Code 40, Windows gleich, `sw.js` v337. Geprüft und ausgegeben wird durch die Hauptsitzung Workflow PDF Pro.
 **Was ist neu in 0.1.39 (Text für Klaus):**
+- Ist die Summe auf einem Beleg schlecht zu lesen („5.077 39“), nimmt die App nicht mehr still den größten Posten. Sie sagt, was sie nicht lesen kann.
+- Bar gegeben und Rückgeld: Das gegebene Geld gilt nie mehr als Rechnungsbetrag. Die App rechnet gegeben minus Rückgeld nach.
+- Kontoauszug als Text (Leser ab Werk aus): „1,200.00“ wird als 1.200,00 gelesen und nicht mehr als 200,00. Das Einlesen bricht bei „1 409,46 Haben“ nicht mehr ab. Fehlt an einer Zahl das Zeichen, gilt das Plus nur als angenommen.
+- „Beträge bitte prüfen“ sieht jeden Beleg noch einmal durch, auch die schon geprüften. Geändert wird dabei nichts.
 - Namen in Listen werden jetzt auch dann verdeckt, wenn nur eine Spalte Personen nennt, zum Beispiel „Nachname, Vorname – Klasse“ oder „Name – Beitrag“. Vorher konnte ein unbekannter Name dort lesbar an die KI gehen.
 - Eigenes Netz (Test): Der Fehler mit der falschen Kennung beim ersten Verbinden ist jetzt an der Quelle behoben, auch im Angebotsplaner und in der Bedarfsanalyse.
 - Liegt das Sprachmodell schon auf dem Gerät, finden Angebotsplaner und Bedarfsanalyse es jetzt auch ohne Internet.
 - „Anderen antworten“ sagt jetzt, wenn dafür noch das Sprachmodell fehlt.
 - „Ausgezahlt“ und „gutgeschrieben“ im Beleg zählen als Erstattung: Der Betrag gilt dann nicht als sicher.
-**Benannte Grenzen:** Steht „Nachname, Vorname“ in der Überschrift und trennen Kommas oder nur zwei Leerzeichen die Spalten, bleiben die Namen lesbar (an die Quelle der Maske gemeldet). Nicht am Gerät, kein echtes Sprachmodell, kein echtes Relais.
+**Benannte Grenzen:** In Listen bleibt der Vorname oder Name lesbar bei der Überschrift „Vorname Nachname“ vor mehreren Leerzeichen und bei Kommas als Trennzeichen neben Beträgen mit Komma (an die Quelle der Maske gemeldet). Eine falsch gelesene Ziffer („5“ statt „6“) kann niemand erkennen. Nicht am Gerät, kein echtes Sprachmodell, kein echtes Relais.
 **Weiter offen:** `pro-pdf-rein` Fassung 10; `FASSUNG_JAHR` 2027 bei der ersten Fassung, die im neuen Jahr gebaut wird (bis dahin zählt die Geräteuhr).
 
 ## Stand: 0.1.38 veröffentlicht, 28. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)

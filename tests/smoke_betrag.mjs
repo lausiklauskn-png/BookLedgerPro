@@ -117,9 +117,9 @@ try {
   const b2 = Object.keys(await lage()).sort().join(',');
   ok('Übernommenes und Gesehenes kommt nicht wieder, der Rest bleibt', b2 === 'Entwurf.png,Schuld.png', b2);
   ok('auch danach: Buchungen und Verbindlichkeiten unverändert', await gleich());
-  const merker = await page.evaluate(() => window.__probe.B.kvGet('betragDurchsicht'));
+  const merker = await page.evaluate(() => window.__probe.B.kvGet('betragDurchsicht-0.1.39'));
   ok('Durchgesehenes ist gemerkt und wird nicht noch einmal gelesen', [ids.gut.b, ids.richtig.b, ids.liste.b, ids.fest.b].every((x) => merker.includes(x)) && !merker.includes(ids.entwurf.b), JSON.stringify(merker));
-  await page.evaluate(async (l) => { for (const i of l) await window.__probe.B.kvSet('betragDurchsicht', [...(await window.__probe.B.kvGet('betragDurchsicht')), i]); }, [ids.entwurf.b, ids.schuld.b]);
+  await page.evaluate(async (l) => { for (const i of l) await window.__probe.B.kvSet('betragDurchsicht-0.1.39', [...(await window.__probe.B.kvGet('betragDurchsicht-0.1.39')), i]); }, [ids.entwurf.b, ids.schuld.b]);
   await oeffnen();
   ok('alles durchgesehen: keine Karte', !(await page.$('[data-betrag-karte]')));
 

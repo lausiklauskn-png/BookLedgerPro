@@ -3,7 +3,7 @@
 // Quelle des Textes: eingefügt/abgetippt ODER aus Google Vision EU (ai/vision.js).
 // Dieses Modul kennt keine KI — nur robuste Regex-Heuristik.
 
-import { altBrutto, betraegeImText, betraegeInZeile, betragText, nettoUndSteuer, SUMMENWORT, vorgeschlagen } from '../domain/betragLeser.js';
+import { altBrutto, betraegeImText, betraegeInZeile, betragText, GEGEBEN, nettoUndSteuer, restZahlen, RUECKGELD, SUMMENWORT, vorgeschlagen } from '../domain/betragLeser.js';
 import { erkenneAbsender, absenderAusGruss } from '../vendor/sortierkern/erkennen.js';
 import { nummerAb } from '../domain/auszugText.js';
 
@@ -21,7 +21,15 @@ const FREMDE_ZEILE = /^[ \t(]*(?:(?:alle[ \t]+)?(?:beträge|preise|angaben|währ
 
 /** Wählt den Bruttobetrag: bevorzugt Summen-Zeilen, sonst größter Betrag. Was nicht sicher zu lesen ist, kommt mit Hinweis zurück (domain/betragLeser.js). */
 function findeBrutto(text) {
-  const alle = betraegeImText(text).filter((f) => f.cent !== 0 || f.stueck), inSumme = (f) => SUMMENWORT.test(f.zeilentext) && !KEINE_RECHNUNGSSUMME.test(f.zeilentext);
+  const zeilen = text.split(/\r?\n/), gelesen = betraegeImText(text).filter((f) => f.cent !== 0 || f.stueck);
+  // Steht die Bezeichnung allein („Summe:“) und die Zahl in der nächsten Zeile?
+  const nurWort = (nr) => zeilen[nr] != null && !/\d/.test(zeilen[nr]) && /^[^\p{L}]*\p{L}[\p{L}.\- ]{0,40}[^\p{L}]*$/u.test(zeilen[nr]), nurZahl = (nr) => /\d/.test(zeilen[nr]) && !/\p{L}{2,}/u.test(zeilen[nr].replace(/eur(?:o)?(?!\p{L})/giu, ''));
+  const wortDavor = (nr) => { if (!nurZahl(nr)) return ''; let k = nr - 1; while (k >= 0 && !zeilen[k].trim()) k--; return nurWort(k) ? zeilen[k] : ''; };
+  // Bar gegeben mit Rückgeld: nie der Rechnungsbetrag (28.12.2026)
+  const mitRueckgeld = RUECKGELD.test(text), istBar = (s) => GEGEBEN.test(s) && (!SUMMENWORT.test(s) || /gegeben|erhalten/i.test(s)), beiBar = (f) => istBar(f.zeilentext) || istBar(wortDavor(f.zeile)), beiRueck = (f) => RUECKGELD.test(f.zeilentext) || RUECKGELD.test(wortDavor(f.zeile));
+  const werteVon = (p) => [...new Set(gelesen.filter((f) => f.sicher && f.cent != null && p(f)).map((f) => f.cent))], gegeben = mitRueckgeld ? werteVon((f) => beiBar(f) && !beiRueck(f)) : [], zurueckGeld = mitRueckgeld ? werteVon(beiRueck) : [];
+  const nachRueckgeld = gegeben.length === 1 && zurueckGeld.length === 1 ? gegeben[0] - zurueckGeld[0] : null;
+  const alle = gelesen.filter((f) => !mitRueckgeld || !(beiBar(f) || beiRueck(f))), inSumme = (f) => SUMMENWORT.test(f.zeilentext) && !KEINE_RECHNUNGSSUMME.test(f.zeilentext);
   const probe = nettoUndSteuer(alle), klar = alle.filter((f) => f.sicher && f.cent != null), werte = new Set(klar.map((f) => f.cent));
   const fertig = (cents, viaKeyword, hinweis = null) => ({ cents, viaKeyword, hinweis });
   const groesster = (l) => l.reduce((a, b) => ((b.cent ?? b.moeglich) > (a.cent ?? a.moeglich) ? b : a));
@@ -36,9 +44,23 @@ function findeBrutto(text) {
     if (x.cent == null || x.punkt || x.stueck) return fertig(viaKeyword ? f.cent : null, viaKeyword, x.grund);
     return fertig(viaKeyword ? f.cent : vorgeschlagen(x), viaKeyword || inSumme(x), x.grund);
   }
-  const alt = altBrutto(text);
-  if (!f) return fertig(null, false, alt && alt.stellen.some((a) => !/^\s?[%‰]/.test(a.nach)) ? `im Beleg steht ${betragText(alt.cent)}, vielleicht eine Menge` : null);   // nie stumm leer
+  const alt = altBrutto(text), unlesbar = () => { const nr = zeilen.findIndex((s, i) => (/\d/.test(s) && SUMMENWORT.test(wortDavor(i))) || restZahlen(s).length && (SUMMENWORT.test(s) || /€|(?<!\p{L})eur/iu.test(s))); return nr < 0 ? null : `„${zeilen[nr].trim().slice(0, 40)}“ ist nicht sauber zu lesen`; };
+  if (!f && mitRueckgeld && gegeben.length) return nachRueckgeld > 0 ? fertig(nachRueckgeld, false, `gegeben ${betragText(gegeben[0])}, Rückgeld ${betragText(zurueckGeld[0])}: das ergibt ${betragText(nachRueckgeld)}`) : fertig(null, false, `im Beleg steht nur, was bar gegeben wurde (${betragText(Math.max(...gegeben))})`);
+  if (!f) return fertig(null, false, alt && alt.stellen.some((a) => !/^\s?[%‰]/.test(a.nach)) ? `im Beleg steht ${betragText(alt.cent)}, vielleicht eine Menge` : unlesbar());   // nie stumm leer
   if (f && KEINE_RECHNUNGSSUMME.test(f.zeilentext)) return fertig(f.cent, false, `„${f.zeilentext.trim().slice(0, 40)}“ ist vielleicht nicht der Rechnungsbetrag`);
+  if (f && !viaKeyword) {
+    // In einer Summenzeile steht eine Zahl, die niemand lesen kann, und keine andere nennt einen klaren Betrag: der größte Posten ist dann nicht die Summe.
+    const summenzeile = (nr) => { const w = SUMMENWORT.test(zeilen[nr]) ? zeilen[nr] : wortDavor(nr); return SUMMENWORT.test(w) && !KEINE_RECHNUNGSSUMME.test(w) && !KEINE_RECHNUNGSSUMME.test(zeilen[nr]); };
+    for (let nr = 0; nr < zeilen.length; nr++) {
+      if (!/\d/.test(zeilen[nr]) || !summenzeile(nr)) continue;
+      const rest = restZahlen(zeilen[nr]), hier = klar.filter((x) => x.zeile === nr);
+      if (rest.length) return fertig(f.cent, false, `in der Summenzeile steht „${rest[0]}“, das ist nicht sauber zu lesen`);
+      if (!SUMMENWORT.test(zeilen[nr]) && (hier.length ? !hier.some((x) => x.cent === f.cent) : /\d{3}/.test(zeilen[nr].replace(/\D/g, '')))) return fertig(f.cent, false, `unter „${wortDavor(nr).trim().slice(0, 30)}“ steht „${zeilen[nr].trim().slice(0, 30)}“`);
+    }
+    if (beiBar(f) && klar.some((x) => x.cent !== f.cent) && klar.filter((x) => x.cent === f.cent).length < 2) return fertig(f.cent, false, `„${f.zeilentext.trim().slice(0, 40)}“ ist vielleicht nur, was bar gegeben wurde`);
+  }
+  if (f.lose && !klar.some((x) => x.cent === f.cent && !x.lose)) return fertig(f.cent, viaKeyword, `vor „${f.text}“ steht noch eine Zahl, vielleicht gehört beides zusammen`);
+  if (nachRueckgeld != null && nachRueckgeld !== f.cent) return fertig(f.cent, viaKeyword, `gegeben ${betragText(gegeben[0])}, Rückgeld ${betragText(zurueckGeld[0])}: das ergibt ${betragText(nachRueckgeld)}, gelesen wurde ${betragText(f.cent)}`);
   // Netto + Steuer ergibt etwas anderes: unsicher. Nur Versand, Pfand und Ähnliches darf den Unterschied erklären, kein alter Saldo und kein Posten (0.1.38).
   if (probe && probe.brutto !== f.cent && !klar.some((x) => ZUSCHLAG.test(x.zeilentext) && probe.brutto + x.cent === f.cent)) return fertig(f.cent, viaKeyword, `Netto ${betragText(probe.netto)} und Steuer ${betragText(probe.steuer)} ergeben ${betragText(probe.brutto)}, gelesen wurde ${betragText(f.cent)}`);
   if (!f.waehrung && FREMDE_ZEILE.test(text)) return fertig(f.cent, viaKeyword, 'die Beträge sind vielleicht nicht in Euro');
@@ -54,7 +76,8 @@ function findeBrutto(text) {
   // Gegenprobe mit dem Leser von 0.1.36: Kam dort ein anderer Betrag heraus, ist nichts sicher, auch wenn der gewählte mehrmals dasteht oder Netto + Steuer ihn
   // ergeben. Einzige Ausnahme: Der alte Leser las nur ein Stück genau der Zahl, die hier ganz gelesen ist (mit Leerraum darin nur, wenn die Lesart belegt ist).
   const stueck = (a) => alle.some((x) => x.zeile === a.zeile && x.start <= a.start && x.ende >= a.ende && (x.start < a.start || x.ende > a.ende) && (x.belegt || !/[ \t\u00a0]/.test(x.text)));
-  if (alt && alt.cent !== f.cent && !alt.stellen.every(stueck)) return fertig(f.cent, viaKeyword, `im Beleg steht auch ${betragText(alt.cent)}`);
+  const nurGegeben = nachRueckgeld === f.cent && gegeben.includes(alt?.cent);   // der alte Leser nahm das gegebene Bargeld, und die Rechnung mit dem Rückgeld geht auf
+  if (alt && !nurGegeben && alt.cent !== f.cent && !alt.stellen.every(stueck)) return fertig(f.cent, viaKeyword, `im Beleg steht auch ${betragText(alt.cent)}`);
   return fertig(f.cent, viaKeyword);
 }
 

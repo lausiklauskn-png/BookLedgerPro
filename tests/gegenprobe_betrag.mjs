@@ -5,7 +5,7 @@ import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..'), L = 'src/domain/betragLeser.js', P = 'src/domain/betragPruefung.js', D = 'src/ui/views/documents.js', K = 'src/ui/betragDurchsicht.js';
+const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..'), L = 'src/domain/betragLeser.js', A = 'src/domain/auszugText.js', P = 'src/domain/betragPruefung.js', D = 'src/ui/views/documents.js', K = 'src/ui/betragDurchsicht.js';
 // [Name, Datei, Anker, Ersatz, 'run' oder 'seite', Stück der erwarteten roten Zeile]
 const FAELLE = [
   ['alter Stand: Zahl ohne Anker, 1409,46 wird 409,46', L, "`(?<a>${GANZ}),(?<ac>\\\\d{2})`", "`(?<a>\\\\d{1,3}),(?<ac>\\\\d{2})`", 'run', 'Position: alle', [[L, "const START = `(?<!\\\\d)(?<!\\\\d[.,'’‘´/])`", 'const START = ``']]],
@@ -29,6 +29,18 @@ const FAELLE = [
   ['passende Steuer schaltet die Gegenprobe ab', 'src/ai/extract.js', 'alt.cent !== f.cent && !alt.stellen', 'alt.cent !== f.cent && !(probe && probe.brutto === f.cent) && !alt.stellen', 'run', 'auch nicht bei wiederholten'],
   ['Einheit vor dem Betrag löscht ihn (Stand b2c2ff7)', L, "if (!m) return ''; const davor = vor.slice(0, m.index);", "if (!m) return ''; return 'kWh'; const davor = '';", 'run', 'Menge mit Einheit vor dem Betrag'],
   ['Einheit ohne Zahl davor fällt nicht auf', L, 'if (einheit) zweifel(f,', 'if (false) zweifel(f,', 'run', 'Einheit ohne eigene Zahl'],
+  ['Verlesene Summe: ein Posten rückt still nach', L, 'for (const m of SUMMENWORT.test(z) ? z.matchAll(KOMMA_VERLESEN) : []) {', 'for (const m of []) {', 'run', 'kein Posten rückt still nach', [['src/ai/extract.js', 'if (rest.length) return fertig(', 'if (false) return fertig(']]],
+  ['Verlesene Zahl unter „Gesamtbetrag“ fällt nicht auf', 'src/ai/extract.js', '  if (f && !viaKeyword) {', '  if (false) {', 'run', 'auch wenn die Zahl unter'],
+  ['„Total 1274 3,48“ gilt als 3,48', L, 'if (lang && !NUMMERNWORT', 'if (false && !NUMMERNWORT', 'run', 'ist nicht sicher 3,48'],
+  ['Bargeld gilt als Rechnungsbetrag', 'src/ai/extract.js', 'const mitRueckgeld = RUECKGELD.test(text)', 'const mitRueckgeld = false', 'run', 'gegebenes Bargeld mit Rückgeld'],
+  ['Gegeben minus Rückgeld wird nicht gerechnet', 'src/ai/extract.js', 'if (nachRueckgeld != null && nachRueckgeld !== f.cent)', 'if (false)', 'run', 'ergibt etwas anderes: unsicher'],
+  ['Summe mit loser Zahl davor beweist die kleine Lesart', L, "$/u.test(o.vor)) f.lose = true;", "$/u.test(o.vor)) f.lose = false;", 'run', 'mit einer losen Zahl davor'],
+  ['Auszug: Betrag beginnt mitten in der Zahl', A, "String.raw`(?<!\\d)(?<!\\d[.,':;·’])(?:\\d{1,3}(?:[.']\\d{3})+|\\d{1,3}(?:,\\d{3})+(?=\\.)|\\d+)", "String.raw`(?:\\d{1,3}(?:[.']\\d{3})+|\\d+)", 'run', '1.200,00'],
+  ['Auszug: verlesener Tausenderpunkt schneidet ab', A, "|-|\\s\\s)(?=\\d{3}", "|-|\\s\\s)(?=x\\d{3}", 'run', 'beginnt nie mitten in einer Zahl'],
+  ['Auszug: „Haben“ bricht ab', A, "${/^[sd]/i.test(w) ? 'S' : 'H'}", '${w}', 'run', 'bricht nicht ab', [[A, 'if (!optionen.length) for', 'if (false) for']]],
+  ['Auszug: Plus ohne Zeichen gilt als sicher', A, "if (angenommen) sicherR = 'niedrig';", '', 'run', 'Plus nur angenommen', [[A, 'zweifel: angenommen,', 'zweifel: false,']]],
+  ['Auszug: Buchungsart widerspricht, niemand sagt es', A, "(plusGedruckt || artR === 'ausgabe')", 'plusGedruckt', 'run', 'auch wenn die Buchungsart widerspricht'],
+  ['Auszug: Kontostand mit zwei Lesarten beweist einen errechneten Betrag', A, 'if (fraglich || standOffen)', 'if (fraglich)', 'run', 'beweisen nichts'],
   ['Restzahlung wird übergangen', 'src/ai/extract.js', 'if (rest) return', 'if (false) return', 'run', 'Stromrechnung mit Abschlägen'],
   ['Kreditlimit gilt als Rechnungsbetrag', 'src/ai/extract.js', 'const KEINE_RECHNUNGSSUMME = /', 'const KEINE_RECHNUNGSSUMME = /(?!)', 'run', 'Kreditlimit gesamt', [['src/ai/extract.js', 'alt.cent !== f.cent && !alt.stellen', 'false && !alt.stellen']]],
   ['Akonto und Abschlagsrechnung gelten als bezahlt', 'src/ai/extract.js', 'abgezogen = (x) => ANGEZAHLT.test(x.zeilentext) || ABSCHLAGSRECHNUNG.test(x.zeilentext)', 'abgezogen = (x) => false', 'run', 'Sicherheitseinbehalt'],

@@ -7505,6 +7505,47 @@ await section('Beträge: im Zweifel unsicher (unabhängige Prüfung von 44070bf,
   ok('die Durchsicht rät nicht zum Storno, sondern zum Vergleich mit dem Original', !/'betrag\.fest': '[^']*[Ss]torno/.test(i18) && /'betrag\.satz': '[^']*mit dem Original vergleichen/.test(i18) && /'betrag\.festWie': 'Stimmt die Buchung, ist nichts zu tun/.test(i18));
 });
 
+await section('Beträge lesen, 0.1.39: verlesene Summe, Bargeld, Komma als Tausender, fehlendes Zeichen', async () => {
+  const { extractFromText } = await import('../src/ai/extract.js'), { buildVorschlag } = await import('../src/ai/suggest.js'), { leseAuszugText } = await import('../src/domain/auszugText.js'), { betragBefund } = await import('../src/domain/betragPruefung.js');
+  const lies = (t) => { const r = extractFromText(t); return { c: r.betragBrutto, h: r.betragHinweis, sicher: r.betragBrutto != null && !r.betragHinweis }; };
+  // 1 · verlesene Summe: nie still ein Posten
+  const summen = ['5.077 39 €', '5077 39', '5.077,,39', '5.07739', '5.077.,39 €', '5.077:39', '5:077,39', '5-077,39', '5 .077,39', '5. 077.39 €', '5  077,39'];
+  const still = summen.filter((s) => { const r = lies(`Montage 4.890,90\nTeile 186,49\nGesamtbetrag ${s}`); return !r.h && r.c !== 507739 || (r.c == null && !r.h); });
+  ok('verlesene Summe: kein Posten rückt still nach, nie stumm leer', still.length === 0, still.join(' | '));
+  ok('… auch wenn die Zahl unter „Gesamtbetrag“ steht', ['5.077 39 €', '5  077,39', '9-55', '5.077:39'].every((s) => !!lies(`Montage 4.890,90\nGesamtbetrag\n${s}`).h));
+  ok('„Total 1274 3,48“ ist nicht sicher 3,48', !!lies('Kabel 3,48\nTotal 1274 3,48 EUR').h && !!lies('Total 1.274 3,48 EUR').h && lies('Kabel 3,48\nTotal 3,48 EUR').sicher);
+  ok('steht die Summe in einer anderen Zeile klar da, gilt sie', lies('Montage 4.890,90\nTeile 186,49\nGesamtbetrag 5.077 39\nZu zahlen 5.077,39 EUR').c === 507739 && lies('Montage 4.890,90\nTeile 186,49\nGesamtbetrag 5.077 39\nZu zahlen 5.077,39 EUR').sicher);
+  ok('Datum, Jahr, Verbrauch und Nummern in einer Summenzeile stören nicht', ['Gesamt 2026', 'Gesamtverbrauch 2.350 kWh', 'Rechnungsbetrag fällig am 03.12.2026', 'Zeitraum gesamt 01.12.-31.12.2026'].every((s) => lies(`Strom 45,00 EUR\n${s}`).sicher), JSON.stringify(['Gesamt 2026', 'Gesamtverbrauch 2.350 kWh', 'Rechnungsbetrag fällig am 03.12.2026', 'Zeitraum gesamt 01.12.-31.12.2026'].map((s) => lies(`Strom 45,00 EUR\n${s}`).h)));
+  const v = buildVorschlag({ ...extractFromText('Kabel 3,48\nTotal 1274 3,48 EUR'), datum: '2026-12-03' }, categorize('Kabel'), indexFromSeed());
+  ok('aus so einer Zeile entsteht nie von selbst ein Entwurf', v.ok && v.vorschlag.betragUnsicher === true, JSON.stringify(v).slice(0, 300));
+  // 5 · Bargeld
+  const bar = lies('Kabel 15,73\nSumme:\n15,73\nBar 20,73\nRückgeld 5,00'), untereinander = lies('Kabel 15,73\nBar\n20,73\nRückgeld\n5,00');
+  ok('gegebenes Bargeld mit Rückgeld ist nie der Rechnungsbetrag', bar.c === 1573 && untereinander.c === 1573 && lies('Gegeben 20,00\nWechselgeld 4,27').c === 1573 && !!lies('Gegeben 20,00\nWechselgeld 4,27').h, JSON.stringify([bar, untereinander]));
+  ok('gegeben minus Rückgeld ergibt etwas anderes: unsicher, und der Grund steht dabei', /ergibt 17,73, gelesen wurde 15,73/.test(lies('Kabel 15,73\nPapier 2,00\nBar 20,00\nRückgeld 2,27').h || ''), JSON.stringify(lies('Kabel 15,73\nPapier 2,00\nBar 20,00\nRückgeld 2,27')));
+  ok('ein Posten mit einer losen Zahl davor beweist die kleine Summe nicht', !lies('Bohrer 313,36 EUR\nMontage 829  350,23 EUR\nTeile 46,91 EUR\nTotal 829 710,50 EUR').sicher && !lies('Bohrer 3  026,81\nGesamtbetrag\n3  026,81').sicher);
+  ok('eine Barzahlung ohne Rückgeld bleibt, wie sie ist', lies('Taxi\nBar 20,00').sicher && lies('Gesamt 20,00\nBar 20,00').sicher && !!lies('Kabel 15,73\nBar 20,73').h);
+  // Schon gebucht? Die Durchsicht findet es.
+  ok('eine Buchung mit dem Posten statt der Summe kommt in die Durchsicht', betragBefund({ id: 'x' }, 'Montage 4.890,90\nTeile 186,49\nGesamtbetrag 5.077 39 €', { buchungen: [{ id: 'b', belegRef: 'x', status: 'entwurf', zeilen: [{ seite: 'S', betrag: 489090 }, { seite: 'H', betrag: 489090 }] }] })?.buchungen.length === 1);
+  // 2 · Komma als Tausenderzeichen im Auszug
+  const l = (t) => leseAuszugText(t), kurz = (r) => r.umsaetze.map((u) => `${u.richtung === 'ausgabe' ? '-' : '+'}${u.betragCent}${u.unsicher ? '?' : ''}`).join(' ');
+  const engl = l('Alter Kontostand 500.00+\n02.12.2026 02.12.2026 Gutschrift Muster 1,200.00+\nNeuer Kontostand 1,700.00+');
+  ok('Auszug: „1,200.00“ sind 1.200,00, auch am Kontostand', kurz(engl) === '+120000' && engl.saldoEndeCent === 170000 && engl.saldoStimmt, kurz(engl) + ' ' + engl.saldoEndeCent);
+  const verlesen = ['19,194,48', '19:194,48', '19-194,48', '19 .194,48', '19  194,48', '19. 194,48'].map((s) => [s, l(`Alter Kontostand 20.000,00 H\n02.12.2026 02.12.2026 Lastschrift Muster ${s} S\nNeuer Kontostand 805,52 H`)]);
+  ok('Auszug: ein Betrag beginnt nie mitten in einer Zahl', verlesen.every(([, r]) => r.umsaetze.length === 1 && r.umsaetze[0].betragCent === 1919448 && r.umsaetze[0].unsicher), verlesen.map(([s, r]) => s + ' → ' + kurz(r)).join(' | '));
+  // 3 · Absturz
+  const woerter = [['Haben', 'Soll'], ['CR', 'DR'], ['haben', 'soll'], ['H', 'S']].map(([h, s]) => { try { const a = l(`Alter Kontostand 500,00 ${h}\n02.12.2026 02.12.2026 Muster 1 409,46 ${h}\nNeuer Kontostand 1.909,46 ${h}`), b = l(`Alter Kontostand 5.000,00 ${h}\n02.12.2026 02.12.2026 Muster 1 409,46 ${s}\nNeuer Kontostand 3.590,54 ${h}`); return kurz(a) + ' ' + kurz(b); } catch (e) { return 'ABSTURZ ' + e.message; } });
+  ok('Auszug: verlorener Punkt vor „Haben“, „Soll“, „CR“, „DR“ bricht nicht ab', woerter.every((x) => x === '+140946? -140946?'), woerter.join(' | '));
+  // 4 · fehlendes Zeichen
+  const minus = l('Alter Kontostand 100,00+\n02.12.2026 02.12.2026 Lastschrift Muster 100,00\n03.12.2026 03.12.2026 Lastschrift Probe 100,00-\nNeuer Kontostand 100,00');
+  ok('Auszug: ohne Zeichen neben gedruckten Zeichen ist Plus nur angenommen, und es wird gefragt', minus.umsaetze[0].unsicher && /Plus nur angenommen/.test(minus.umsaetze[0].grund) && minus.saldoFrage?.length > 1, JSON.stringify(minus.umsaetze[0]));
+  const buchart = l('Alter Kontostand 200,00\n02.12.2026 02.12.2026 Lastschrift Muster 100,00\n03.12.2026 03.12.2026 Lastschrift Probe 100,00-\nNeuer Kontostand 200,00'), ruhig = l('Alter Kontostand 200,00\n02.12.2026 02.12.2026 Gutschrift Muster 100,00\n03.12.2026 03.12.2026 Lastschrift Probe 50,00-\nNeuer Kontostand 250,00');
+  ok('… auch wenn die Buchungsart widerspricht; ein Auszug, der Plus nie druckt, bleibt sicher', buchart.umsaetze[0].unsicher && ruhig.umsaetze.every((u) => !u.unsicher), JSON.stringify([buchart.umsaetze[0].grund, ruhig.umsaetze.map((u) => u.grund)]));
+  const offen = l('Alter Kontostand 644,58 H\n05.12.2026 05.12.2026 Quandel 85.57 S\n12.12.2026 12.12.2026 Dauerauftrag Kornfeld 53 .80960 S\n26.12.2026 26.12.2026 Gutschrift Probe AG 250,68 H\nNeuer Kontostand 52 .999,91 S');
+  ok('ein Kontostand mit zwei Lesarten und ein errechneter Betrag beweisen nichts: keine Zeile sicher', offen.umsaetze.length === 3 && offen.umsaetze.every((u) => u.unsicher), kurz(offen) + ' ' + offen.saldoEndeCent);
+  const { spawnSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url'), m = spawnSync(process.execPath, [fileURLToPath(new URL('./messung_verlesen.mjs', import.meta.url)), '20000', '39'], { encoding: 'utf8', timeout: 60000 });
+  ok('20 000 verschiedene verlesene Belege und Auszüge: nichts Falsches gilt als sicher', m.status === 0, (m.stdout || m.stderr || '').slice(0, 900));
+});
+
 await section('Früher falsch gelesene Beträge finden (nur zur Durchsicht)', async () => {
   const { altBrutto } = await import('../src/domain/betragLeser.js'), { betragBefund, buchungsBetrag } = await import('../src/domain/betragPruefung.js'), { belegPositionen } = await import('../src/domain/belegPositionen.js');
   ok('altBrutto liest wie bis 0.1.36', altBrutto('Gesamt 1 409,46').cent === 40946 && altBrutto('Gesamt 1409,46').cent === 140946 && altBrutto('Gesamt 1,409,46').cent === 946 && altBrutto('nichts') === null);
@@ -7522,7 +7563,7 @@ await section('Früher falsch gelesene Beträge finden (nur zur Durchsicht)', as
   const t2 = 'Laptop 1409,46\nMaus 20,00\nGesamt 1429,46', alt = { positionen: [{ zeile: 1, beschreibung: 'Laptop 1', menge: 1, einzelpreisCent: null, betragCent: 40946 }, { zeile: 2, beschreibung: 'Maus', menge: 1, einzelpreisCent: null, betragCent: 2000 }], summeCent: 42946, erkannteSummeCent: 42946, stimmt: true };
   const p = betragBefund({ id: 'x' }, t2, { positionen: alt }), { leser, ...ohneLeser } = belegPositionen('Maus 20,00\nGesamt 20,00');
   ok('gespeicherte Positionen weichen ab: Befund mit alter und neuer Summe', p && p.positionen.alt === 42946 && p.positionen.neu === 142946 && !p.buchungen.length);
-  ok('gleiche Zahlen oder schon mit dem neuen Leser gelesen: nichts', leser === 2 && !betragBefund({ id: 'x' }, 'Maus 20,00\nGesamt 20,00', { positionen: ohneLeser }) && !betragBefund({ id: 'x' }, t2, { positionen: { ...alt, leser: 2 } }));
+  ok('gleiche Zahlen oder schon mit dem neuen Leser gelesen: nichts', leser === 3 && !betragBefund({ id: 'x' }, 'Maus 20,00\nGesamt 20,00', { positionen: ohneLeser }) && !betragBefund({ id: 'x' }, t2, { positionen: { ...alt, leser: 3 } }));
   const u = _readSpore(new URL('../src/ui/betragDurchsicht.js', import.meta.url), 'utf8'), i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8'), sw = _readSpore(new URL('../sw.js', import.meta.url), 'utf8');
   ok('Die Karte schreibt keine Buchung und keine Verbindlichkeit', !/saveEntwurf|festschreiben|storno\(|deleteEntwurf|saveEingangsrechnung|zahlungHinzufuegen/.test(u));
   ok('i18n DE/EN vollständig, Dateien in der Schale', [...new Set([...u.matchAll(/'(betrag\.[a-zA-Z]+)'/g)].map((m) => m[1]))].every((k) => i18.split(`'${k}':`).length === 3) && ['src/domain/betragLeser.js', 'src/domain/betragPruefung.js', 'src/ui/betragDurchsicht.js'].every((d) => sw.includes(`'./${d}'`)));
@@ -9028,11 +9069,10 @@ await section('KI-Maske: Listen mit einer Personenspalte (0.1.39)', async () => 
   const namen = ['Mara Testfeld', 'Henrik Osterloh', 'Zoraya Quendelin', 'Ayşe Demirkök', 'Jolande van Bracht'], offen = [], zuviel = [], gesperrt = []; let n = 0;
   const kopf = [['Name', 'Klasse', '3a'], ['Name', 'Alter', '9'], ['Schüler', 'Klasse', '4b'], ['Teilnehmer', 'Kurs', 'Schwimmen'], ['Kind', 'Gruppe', 'Igel'], ['Nachname, Vorname', 'Klasse', '3a'], ['Name', 'Betrag', '12,00'], ['Nachname', 'Beitrag', '12,00']];
   for (const [k, [a, b, w]] of kopf.entries()) for (const t of [' – ', ' - ', ' / ', ' | ', '\t', ' — ', ' : ', '; ', ' · ', ', ', '  ']) for (const fuge of ['\n', '\n\n']) for (const mehr of [1, 3]) {
-    if (a.includes(',') && (t === ', ' || t === '  ')) continue;   // benannte Grenze: „Nachname, Vorname“ und danach Komma oder zwei Leerzeichen liest die Quelle nicht (gemeldet)
     const l = Array.from({ length: mehr }, (_, i) => namen[(i + k) % 5]), z = (x) => (a.includes(',') ? `${x.split(' ').pop()}, ${x.split(' ')[0]}` : a === 'Nachname' ? x.split(' ').pop() : x), text = `Liste zum Ausflug\n\n${a}${t}${b}${fuge}${l.map((x) => z(x) + t + w).join(fuge)}\n\nBitte bis Freitag zurück.`;
     for (const weg of [app, frage]) { n++; let r; try { r = weg(text); } catch (e) { r = 'SPERRE ' + e.message; } if (/^SPERRE/.test(r)) gesperrt.push(text); else if (l.flatMap((x) => z(x).split(/,? /)).some((x) => x.length > 3 && r.includes(x)) ) offen.push(r); else if (!r.includes(w) && ohneListe(text).includes(w)) zuviel.push(r); }
   }
-  ok(`${n} Listen, jedes Trennzeichen, beide Wege zur KI: kein Name lesbar`, n > 600 && offen.length === 0, offen.length + ' · ' + (offen[0] || ''));
+  ok(`${n} Listen, jedes Trennzeichen, beide Wege zur KI: kein Name lesbar`, n > 700 && offen.length === 0, offen.length + ' · ' + (offen[0] || ''));
   ok('die Spalte daneben bleibt lesbar wie bisher', zuviel.length === 0, zuviel.length + ' · ' + (zuviel[0] || ''));
   ok('keine dieser Listen wird angehalten', gesperrt.length === 0, gesperrt.length + ' · ' + (gesperrt[0] || ''));
   const bleibt = [['Name – Verbrauch\nStrom – 1200\nWasser – 45', ['Strom – 1200', 'Wasser – 45']], ['Gruppe / Zeit\nIgel / 9 Uhr', ['Igel / 9 Uhr']], ['Artikel | Preis\nSchrauben | 4,50', ['Schrauben | 4,50']], ['Konto – Betrag\nMiete – 500,00\nPorto – 4,20', ['Miete – 500,00', 'Porto – 4,20']]];

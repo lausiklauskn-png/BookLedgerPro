@@ -104,7 +104,7 @@ export function gegenrechnen(zeilen, { start, ende, mitte = [], ausgabe = null, 
   if (bekannt) {
     // Alles wie gelesen? Dann gibt es nichts zu wählen.
     const erste = zeilen.map((u) => ({ _optionen: [u._optionen[0]] }));
-    if (zeilen.every((u) => !u._optionen[0].frei && !u.ohneRichtung)) {
+    if (zeilen.every((u) => !u._optionen[0].frei && !u.ohneRichtung && !u.zweifel)) {
       const r = lesartenDieAufgehen(erste, { netto: netto.slice(0, 1), ausgabe, einnahme });
       if (r.length) return { ...nichts, stimmt: true, rein: true, w: r[0].w, z: r[0].z, verfehlt: start ? verfehlt(r[0].z ? r[0].z.s.v : start.opts[0].v, r[0].w, mitte) : [] };
     }
