@@ -24,15 +24,16 @@ function findeBrutto(text) {
     if (x.cent == null || x.punkt || x.stueck) return fertig(viaKeyword ? f.cent : null, viaKeyword, x.grund);
     return fertig(viaKeyword ? f.cent : vorgeschlagen(x), viaKeyword || inSumme(x), x.grund);
   }
-  if (!f) return fertig(null, false);
+  const alt = altBrutto(text);
+  if (!f) return fertig(null, false, alt && alt.stellen.some((a) => !/^\s?[%‰]/.test(a.nach)) ? `im Beleg steht ${betragText(alt.cent)}, vielleicht eine Menge` : null);   // nie stumm leer
   if (viaKeyword && probe && probe.brutto !== f.cent && !werte.has(probe.brutto) && probe.netto !== f.cent) {
     const rest = Math.abs(f.cent - probe.brutto);                    // Versand, Anzahlung …: der Unterschied steht selbst im Beleg
     if (!werte.has(rest)) return fertig(f.cent, viaKeyword, `Netto ${betragText(probe.netto)} und Steuer ${betragText(probe.steuer)} ergeben ${betragText(probe.brutto)}, gelesen wurde ${betragText(f.cent)}`);
   }
-  // Gegenprobe mit dem Leser von 0.1.36: Kam dort ein anderer Betrag heraus und war er kein abgeschnittenes Stück einer Zahl, ist einer von beiden falsch.
-  const alt = altBrutto(text), belegt = f.belegt || (probe && probe.brutto === f.cent) || klar.filter((x) => x.cent === f.cent).length > 1;
-  const stueck = (a) => alle.some((x) => x.zeile === a.zeile && x.start <= a.start && x.ende >= a.ende && (x.start < a.start || x.ende > a.ende) && !/[ \t\u00a0]/.test(x.text));
-  if (alt && alt.cent !== f.cent && !belegt && !alt.stellen.every(stueck)) return fertig(f.cent, viaKeyword, `im Beleg steht auch ${betragText(alt.cent)}`);
+  // Gegenprobe mit dem Leser von 0.1.36: Kam dort ein anderer Betrag heraus, ist nichts sicher, auch wenn der gewählte mehrmals dasteht oder Netto + Steuer ihn
+  // ergeben. Einzige Ausnahme: Der alte Leser las nur ein Stück genau der Zahl, die hier ganz gelesen ist (mit Leerraum darin nur, wenn die Lesart belegt ist).
+  const stueck = (a) => alle.some((x) => x.zeile === a.zeile && x.start <= a.start && x.ende >= a.ende && (x.start < a.start || x.ende > a.ende) && (x.belegt || !/[ \t\u00a0]/.test(x.text)));
+  if (alt && alt.cent !== f.cent && !alt.stellen.every(stueck)) return fertig(f.cent, viaKeyword, `im Beleg steht auch ${betragText(alt.cent)}`);
   return fertig(f.cent, viaKeyword);
 }
 
