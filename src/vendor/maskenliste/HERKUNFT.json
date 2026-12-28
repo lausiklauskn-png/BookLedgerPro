@@ -1,0 +1,24 @@
+{
+ "regel": "Nie von Hand ändern. Fehler an die Quelle melden (Familienakte lib/maske.ts).",
+ "quelle": "lausiklauskn-png/Meine-Familienakte",
+ "werkzeug": "tools/maskenliste-nachziehen.mjs",
+ "benutzt": "listeMitTrenner",
+ "commit": "a2f79170b1d517d0928718bf5cc4e9b34bad102e",
+ "dateien": {
+  "maske.mjs": {
+   "pfad": "lib/maske.ts",
+   "quelleSha256": "eaad42bfe0a3aa1b70c72b25a9b681c843ae8446f5faef89c0c011a1a3fe894e",
+   "ergebnisSha256": "0b61205bfc125d686852f831412dd4d11df7b9516fa06654a0ab768cfaa62718"
+  },
+  "ki-auftrag.mjs": {
+   "pfad": "lib/ki-auftrag.ts",
+   "quelleSha256": "451687e54dabb1a82a2e8eb5328571bb9dd490317244b8db37b3b42e9757462c",
+   "ergebnisSha256": "b416ca5d25e53364c7c61f9198c78f8c3eeeed68310ed89e152bed294e507bdd"
+  },
+  "namensmuster.mjs": {
+   "pfad": "lib/namensmuster.ts",
+   "quelleSha256": "5c7e41e9542e890f85c0d36b750bb5d0a43013359a9a926daf9fc27b5ea67479",
+   "ergebnisSha256": "d345c7dd14da9c4fa2007aa42be10aa7015c93a5a2d365f5fd22142c0c609457"
+  }
+ }
+}

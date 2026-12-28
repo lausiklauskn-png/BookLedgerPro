@@ -61,10 +61,10 @@ export async function appMaskeLaden() {
     return kurz.get(k);
   };
   try {
-    const [{ stammAnker, textAnkerMit }, { getSettings }, ner, muster] = await Promise.all([import('./anker.js'), import('../state.js'), import('./ner.js'), import('./namensmuster.js'), import('../../sbkim/25_pseudonym.js')]);
+    const [{ stammAnker, textAnkerMit }, { getSettings }, ner, muster, , { listeMitTrenner }] = await Promise.all([import('./anker.js'), import('../state.js'), import('./ner.js'), import('./namensmuster.js'), import('../../sbkim/25_pseudonym.js'), import('../vendor/maskenliste/maske.mjs')]);
     const settings = getSettings() || {};
     if (settings.datenschutzModus === 'aus') { _stand = { aus: true }; return; }
     if (!globalThis.SbkimPseudonym) throw new Error('Modul 25 fehlt');
-    _stand = { P: globalThis.SbkimPseudonym, stamm: await stammAnker(), settings, textAnker: (exakt, text, s) => textAnkerMit(exakt, text, s, { ...ner, ...muster }) };
+    _stand = { P: globalThis.SbkimPseudonym, stamm: await stammAnker(), settings, textAnker: (exakt, text, s) => textAnkerMit(exakt, text, s, { ...ner, ...muster, listeMitTrenner }) };
   } catch { _stand = { fehler: true }; }
 }

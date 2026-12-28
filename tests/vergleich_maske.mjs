@@ -12,12 +12,14 @@ const alt = mkdtempSync(join(tmpdir(), 'blp-maske-alt-'));
 cpSync(join(WURZEL, 'src'), join(alt, 'src'), { recursive: true });
 cpSync(join(HIER, 'maske-0.1.31'), join(alt, 'src/ai'), { recursive: true });
 await import(pathToFileURL(join(WURZEL, 'sbkim/25_pseudonym.js')).href);
+// Listen mit einer Personenspalte (0.1.39): nur der heutige Stand hat diese Quelle, die Vergleichsstände nicht
+const { listeMitTrenner } = await import(pathToFileURL(join(WURZEL, 'src/vendor/maskenliste/maske.mjs')).href), listen = (w, t) => (w === WURZEL ? listeMitTrenner(t).map((wert) => ({ wert, typ: 'PERSON', grund: 'liste' })) : []);
 async function maske(w, mehr = []) {
   const von = (d) => import(pathToFileURL(join(w, 'src/ai', d)).href), { nachrichtenVerdecken, ki, daten } = await von('maske.js'), { kombiniereAnker } = await von('ner.js'), { musterAnker } = await von('namensmuster.js'), { baueAnker } = await von('anker.js');
   const stamm = baueAnker({ kunden: [{ name: 'Mara Achterkirch', telefon: '04321 987654' }, ...mehr], mitarbeiter: [{ name: 'Tore Sandmoor' }], firma: { name: 'Werkstatt Beispiel' } });
-  const voll = (texte) => { const t = texte.join('\n'), a = kombiniereAnker(stamm, t, {}), anker = [...a, ...musterAnker(t, { bekannt: a.map((x) => x.wert) })];
+  const voll = (texte) => { const t = texte.join('\n'), a = kombiniereAnker(stamm, t, {}), anker = [...a, ...musterAnker(t, { bekannt: a.map((x) => x.wert) }), ...listen(w, t)];
     try { return nachrichtenVerdecken(texte.map((x) => ({ role: 'user', ...ki`${daten(x)}` })), { P: globalThis.SbkimPseudonym, anker }); } catch (e) { if (e.name === 'KiSperre') return null; throw e; } };
-  const eins = (t) => { const a = kombiniereAnker(stamm, t, {}), anker = [...a, ...musterAnker(t, { bekannt: a.map((x) => x.wert) })];
+  const eins = (t) => { const a = kombiniereAnker(stamm, t, {}), anker = [...a, ...musterAnker(t, { bekannt: a.map((x) => x.wert) }), ...listen(w, t)];
     try { return nachrichtenVerdecken([{ role: 'user', ...ki`${daten(t)}` }], { P: globalThis.SbkimPseudonym, anker }).nachrichten[0].content; } catch (e) { return e.name === 'KiSperre' ? '' : 'FEHLER ' + e.message; } };   // Sperre = nichts geht hinaus
   return Object.assign(eins, { voll });
 }

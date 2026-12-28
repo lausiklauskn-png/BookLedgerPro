@@ -8944,7 +8944,7 @@ await section('KI-Maske: jeder Text an die KI wird verdeckt (src/ai/maske.js, er
   ok('0.1.33: „Datum:“ hinter einem Namen, der auch ein Belegwort ist, nimmt das Datum nicht mit', geht('Kontoinhaber: H. Berater Datum: 03.12.2026').endsWith(': 03.12.2026'), geht('Kontoinhaber: H. Berater Datum: 03.12.2026'));
   ok('0.1.33: Postleitzahl und Kundennummer sind keine Bestellmenge', !/24103/.test(geht('24103 Kiel')) && !/10000/.test(geht('Kundennummer 10000 Aufkleber')), geht('Kundennummer 10000 Aufkleber'));
   { const ab = performance.now(); geht('a_b.'.repeat(20000) + 'pdf'); geht(('LEVKE QUARNBEK      ' + 'X '.repeat(40) + '\n').repeat(400)); geht('Kontoinhaber: ' + 'LEVKE QUARNBEK / '.repeat(300)); const ms = Math.round(performance.now() - ab); ok('0.1.33: lange Ketten aus Dateinamen, Großbuchstaben und Schrägstrichen halten nicht an', ms < 8000, ms + ' ms'); }
-  { const { appTextVerdecken } = await import('../src/ai/appMaske.js'), { textAnkerMit } = await import('../src/ai/anker.js'), bausteine = { kombiniereAnker, musterAnker, EXTERN_SCOPE: 'EXTERN' };
+  { const { appTextVerdecken } = await import('../src/ai/appMaske.js'), { textAnkerMit } = await import('../src/ai/anker.js'), { listeMitTrenner } = await import('../src/vendor/maskenliste/maske.mjs'), bausteine = { kombiniereAnker, musterAnker, listeMitTrenner, EXTERN_SCOPE: 'EXTERN' };
     const stand = { P, stamm, settings: {}, textAnker: (e, t, s) => textAnkerMit(e, t, s, bausteine) }, app = (t, namen, waren, st = stand) => appTextVerdecken(st, t, namen, waren);
     for (const [x, bleibt] of [['Schild Mooskamp 2 Stück', /^(?:⟦B_\w+-1⟧ ?)+ 2 Stück$/], ['10000 Aufkleber', /^10000 Aufkleber$/], ['Bitte 12000 Etiketten an 24103 Kiel', /^Bitte 12000 Etiketten an ⟦B_ORT-1⟧$/]]) ok('Angebotsplaner: die Menge bleibt lesbar, der Kunde nicht: ' + x, bleibt.test(app(x, [], []).text), app(x, [], []).text);
     const a = app('Betreff: Anfrage Aufkleber\n500 Aufkleber für Mara Mustermann, Frau Mooskamp', [], ['Aufkleber']);
@@ -9013,6 +9013,30 @@ await section('Ältere WebViews: jede dvh-Höhe hat davor eine vh-Höhe, keine B
     ok(f + ': kein dvh/svh ohne Rückfall', !ohne.length, ohne.join(' | '));
     ok(f + ': keine Bereichs-Abfrage in @media', !/@media[^{]*[<>]/.test(css));
   }
+});
+
+await section('KI-Maske: Listen mit einer Personenspalte (0.1.39)', async () => {
+  // Bis 0.1.38 blieb unter „Nachname, Vorname – Klasse“ und „Name – Beitrag“ ein unbekannter Name lesbar. Alle Namen sind erfunden.
+  const { pruefen, DATEIEN } = await import('../tools/maskenliste-nachziehen.mjs'), pin = JSON.parse(_readSpore(new URL('../src/vendor/maskenliste/HERKUNFT.json', import.meta.url), 'utf8')), sw = _readSpore(new URL('../sw.js', import.meta.url), 'utf8');
+  ok('Pin: Listen-Erkennung wie in der Familienakte, im Vorrat', pruefen().length === 0 && pin.quelle === 'lausiklauskn-png/Meine-Familienakte' && /^[0-9a-f]{40}$/.test(pin.commit) && DATEIEN.every((n) => sw.includes(`'./src/vendor/maskenliste/${n}.mjs'`)), pruefen().join());
+  await import('../sbkim/25_pseudonym.js');
+  const { appTextVerdecken } = await import('../src/ai/appMaske.js'), { textAnkerMit } = await import('../src/ai/anker.js'), ner = await import('../src/ai/ner.js'), muster = await import('../src/ai/namensmuster.js'), { listeMitTrenner } = await import('../src/vendor/maskenliste/maske.mjs');
+  const { nachrichtenVerdecken, ki, daten } = await import('../src/ai/maske.js'), P = globalThis.SbkimPseudonym, bausteine = { ...ner, ...muster, listeMitTrenner };
+  const app = (t, settings = {}) => { const r = appTextVerdecken({ P, stamm: [], settings, textAnker: (e, x, s) => textAnkerMit(e, x, s, bausteine) }, t); return r.text ?? 'SPERRE ' + r.fehler; };
+  const frage = (t) => nachrichtenVerdecken([{ role: 'user', ...ki`${daten(t)}` }], { P, anker: textAnkerMit([], t, {}, bausteine) }).nachrichten[0].content;
+  const namen = ['Mara Testfeld', 'Henrik Osterloh', 'Zoraya Quendelin', 'Ayşe Demirkök', 'Jolande van Bracht'], offen = [], gesperrt = []; let n = 0;
+  const kopf = [['Name', 'Klasse', '3a'], ['Name', 'Alter', '9'], ['Schüler', 'Klasse', '4b'], ['Teilnehmer', 'Kurs', 'Schwimmen'], ['Kind', 'Gruppe', 'Igel'], ['Nachname, Vorname', 'Klasse', '3a'], ['Name', 'Betrag', '12,00'], ['Nachname', 'Beitrag', '12,00']];
+  for (const [k, [a, b, w]] of kopf.entries()) for (const t of [' – ', ' - ', ' / ', ' | ', '\t', ' — ', ' : ', '; ', ' · ', ', ', '  ']) for (const fuge of ['\n', '\n\n']) for (const mehr of [1, 3]) {
+    if (a.includes(',') && t === ', ') continue;   // benannte Grenze: „Nachname, Vorname, Klasse“ nur mit Kommas liest die Quelle nicht (gemeldet)
+    const l = Array.from({ length: mehr }, (_, i) => namen[(i + k) % 5]), z = (x) => (a.includes(',') ? `${x.split(' ').pop()}, ${x.split(' ')[0]}` : a === 'Nachname' ? x.split(' ').pop() : x), text = `Liste zum Ausflug\n\n${a}${t}${b}${fuge}${l.map((x) => z(x) + t + w).join(fuge)}\n\nBitte bis Freitag zurück.`;
+    for (const weg of [app, frage]) { n++; let r; try { r = weg(text); } catch (e) { r = 'SPERRE ' + e.message; } if (/^SPERRE/.test(r)) gesperrt.push(text); else if (l.flatMap((x) => z(x).split(/,? /)).some((x) => x.length > 3 && r.includes(x)) || !r.includes(w)) offen.push(r); }
+  }
+  ok(`${n} Listen, jedes Trennzeichen, beide Wege zur KI: kein Name lesbar, die Spalte daneben schon`, n > 600 && offen.length === 0, offen.length + ' · ' + (offen[0] || ''));
+  ok('keine dieser Listen wird angehalten', gesperrt.length === 0, gesperrt.length + ' · ' + (gesperrt[0] || ''));
+  const bleibt = [['Name – Verbrauch\nStrom – 1200\nWasser – 45', ['Strom – 1200', 'Wasser – 45']], ['Gruppe / Zeit\nIgel / 9 Uhr', ['Igel / 9 Uhr']], ['Artikel | Preis\nSchrauben | 4,50', ['Schrauben | 4,50']], ['Konto – Betrag\nMiete – 500,00\nPorto – 4,20', ['Miete – 500,00', 'Porto – 4,20']]];
+  for (const [t, l] of bleibt) ok('keine Personenliste, bleibt lesbar: ' + t.split('\n')[0], l.every((x) => app(t).includes(x)), app(t));
+  ok('„Nie verdecken“ gilt auch in der Liste', app('Name – Beitrag\nQuendelin – 12,00', { kiNieVerdecken: 'Quendelin' }).includes('Quendelin – 12,00') && !app('Name – Beitrag\nQuendelin – 12,00').includes('Quendelin'));
+  { const lang = 'Name – Klasse\n' + 'Quendelin – 3a\n'.repeat(3000), ab = performance.now(); listeMitTrenner(lang); listeMitTrenner('Name – Klasse\n'.repeat(3000)); listeMitTrenner('Name | '.repeat(20000)); const ms = Math.round(performance.now() - ab); ok('lange Listen halten nicht auf', ms < 3000, ms + ' ms'); }
 });
 
 await section('KI-Maske: eine Tür für alle Textwege, Maskenkern gepinnt', async () => {
