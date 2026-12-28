@@ -104,6 +104,23 @@ try {
   await warte(500);
   ok('A ausgeschaltet: kein Weg der Netz-Bausteine verbindet, jeder nennt den Grund', sockets('A', ab) === 0 && Object.keys(zu).length === 8 && Object.values(zu).every((x) => /Netz ist aus/.test(x)), JSON.stringify(zu));
 
+  // Legt ein Baustein eine Ablage an, scheiterte wer genau dann las (Modul 01, „Re-Open mit Version“); beim ersten Verbinden entstand so manchmal keine Kennung.
+  const lesen = await a.evaluate(async () => { const S = window.SbkimStorage, aus = [];
+    for (let i = 0; i < 4; i++) { const anlage = S.ensureStore('sbkim_probe_' + i), lese = [1, 15, 35, 55].map((ms) => new Promise((r) => setTimeout(r, ms)).then(() => S.get('sbkim_keys', 'x')).then(() => 'gelesen', (e) => e.message.slice(0, 70))); aus.push(await anlage.then(() => 'angelegt', (e) => e.message.slice(0, 70)), ...await Promise.all(lese)); }
+    await S.put('sbkim_probe_3', 'k', 7); aus.push(await S.get('sbkim_probe_3', 'k')); return aus; });
+  ok('A Speicher des Netzes: Lesen, während eine Ablage angelegt wird, wartet, statt zu scheitern', lesen.length === 21 && lesen.at(-1) === 7 && lesen.slice(0, 20).every((x) => x === 'gelesen' || x === 'angelegt'), JSON.stringify([...new Set(lesen)]));
+
+  // Zwei Bausteine legten gleichzeitig je einen Schlüssel an: Visitenkarte und Schlüssel passten nicht zusammen, jede Unterschrift war falsch.
+  const k = await kontext('K'); await laden(k);
+  const paare = await k.evaluate(async () => { const S = window.SbkimSpore, meta = { domain: 'probe', endpoint: 'https://probe.example.invalid/', nodeType: 'hybrid', nodeName: 'Probe' }, aus = [];
+    for (let i = 0; i < 4; i++) { const slot = 'probe' + i, [x, karte, y] = await Promise.all([S.getOrCreateIdentity(slot), S.generateOwnSpore(meta, slot), S.getOrCreateIdentity(slot)]), o = { frage: i };
+      aus.push(x.nodeId === karte.id && y.nodeId === karte.id && await S.verifyDetached(o, await S.signDetached(o, slot), karte.publicKey)); } return aus; });
+  ok('A Kennung gleichzeitig angelegt: ein Schlüssel, und die Unterschrift passt zur Visitenkarte', paare.length === 4 && paare.every((x) => x === true), JSON.stringify(paare));
+  const kaputt = await k.evaluate(async () => { const S = window.SbkimSpore, St = window.SbkimStorage; await S.generateOwnSpore({ domain: 'probe', endpoint: 'https://probe.example.invalid/', nodeType: 'hybrid', nodeName: 'Probe' }); await St.put('sbkim_keys', 'main', { ...await St.get('sbkim_keys', 'probe0'), keyId: 'main' }); S.resetIdentityCache(); return (await S.getOwnSpore()).id !== await S.getNodeId(); });
+  await laden(k);
+  const heil = await bis(() => k.evaluate(async () => { const S = window.SbkimSpore, karte = await S.getOwnSpore(), o = { frage: 1 }; return karte && karte.nodeName === 'Probe' && karte.id === await S.getNodeId() && await S.verifyDetached(o, await S.signDetached(o), karte.publicKey); }));
+  ok('A schon zerrissene Kennung: beim nächsten Öffnen passen Visitenkarte und Schlüssel wieder zusammen', kaputt === true && heil === true, JSON.stringify({ kaputt, heil })); await k.context().close();
+
   // B — öffentlich
   await a.evaluate(() => window.__p.navigate('network')); await a.waitForSelector('[data-net-an]'); await a.click('[data-net-an]');
   ok('B Schalter an: jetzt verbunden, mit dem Relais ab Werk', await bis(() => [...offen].some((c) => c.wer === 'A')) && log.some((x) => x.wer === 'A' && x.art === 'auf' && x.url.startsWith('wss://relay.family-projekt.de')));
@@ -125,7 +142,8 @@ try {
   ok('B erstes Verbinden ohne Sprachmodell: fragt mit Größe, ein Nein lädt nichts, ein Ja verbindet', !frag.nein && !frag.geladenNein && /118 MB/.test(frag.satz) && frag.ja && frag.geladenJa && frag.danach === true, JSON.stringify(frag));
   await f.context().close();
 
-  const b = await kontext('B', () => { try { localStorage.setItem('blpr_netz', 'an'); } catch {} }); await laden(b); await b.evaluate(() => window.SbkimRendezvous.connectAndAnnounce({}));
+  const b = await kontext('B', () => { try { localStorage.setItem('blpr_netz', 'an'); } catch {} }); await laden(b); const bDa = await b.evaluate(() => window.SbkimRendezvous.connectAndAnnounce({}));
+  ok('B zweites Gerät angemeldet', bDa.ok === true, JSON.stringify(bDa).slice(0, 400));
   const idA = await a.evaluate(async () => (await window.SbkimSpore.getOwnSpore()).id);
   const frage23 = (ms = 2500) => b.evaluate(({ id, ms }) => window.SbkimRendezvous.askNode(id, 'Zeltverleih Quarnbek', { timeoutMs: ms }), { id: idA, ms });
   const frage05 = (text = 'Zeltverleih Quarnbek') => b.evaluate(({ id, text }) => window.SbkimAnastomose.queryNostr(id, text, { timeoutMs: 6000 }).catch((e) => ({ fehler: e.message })), { id: idA, text });

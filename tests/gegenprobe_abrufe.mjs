@@ -7,13 +7,17 @@ const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..'), INIT = 's
 const FAELLE = [
   ['„Antwort holen“ lädt das Modell (Stand c264b4f)', INIT, 'if (!E || E.__blpTor || typeof E.init !== "function") return;', 'return;', 'B', /B Netz aus: /],
   ['Netz aus, Modell da: das Programm kommt trotzdem', INIT, 'if (/^embedQuery/.test(name) && !netzAn())', 'if (false)', 'B', /B Netz aus, Modell auf dem Gerät/],
-  ['Einbetten nebenbei darf herunterladen', INIT, 'return (gestellt ? Promise.resolve() : vomGeraet()).then(', 'return Promise.resolve().then(', 'B', /B Netz an, „Antwort holen“ als Erstes/],
+  ['Einbetten nebenbei darf herunterladen', INIT, 'return (laeuft || (gestellt ? Promise.resolve() : vomGeraet())).then(', 'return Promise.resolve().then(', 'B', /B Netz an, „Antwort holen“ als Erstes/],
   ['Knopf der Netz-Fenster lädt ohne Frage', INIT, 'if (!window.confirm(MODELL_FRAGE)) throw', 'if (false) throw', 'B', /B Netz a/],
   ['„Passendes Konto finden“ lädt ohne Frage', 'src/ui/modellFrage.js', "if (wo !== 'da' && !window.confirm(", "if (false && !window.confirm(", 'D', /D „Passendes Konto finden“/],
   ['„Konto vorschlagen“ sagt nach dem Nein nichts', 'src/ui/views/documents.js', "if (!embedder) { setStatus(t('modell.nicht')); return; }", "if (!embedder) return;", 'D', /D „Konto vorschlagen“/],
   ['„Jetzt prüfen“ fragt GitHub bei ausgeschaltetem Netz', 'src/ui/views/network.js', "if (!netzAn()) { out.replaceChildren();", "if (false) { out.replaceChildren();", 'A', /A Netz aus/],
   ['Apps: „Antwort holen“ lädt das Modell', B, 'set: function (E) { einbetten = modellTor(E); }', 'set: function (E) { einbetten = E; }', 'C', /im Mycel-Fenster/],
   ['Apps: vorhandenes Modell kommt noch einmal vom eigenen Server', B, 'window.SBKIM_MODEL_ROOT = "-"; return true;', 'return true;', 'D', /D Modell aus der Belegsuche ist da/],
+  ['Zweiter Tipp verwirft das laufende Laden (Stand 921c02f)', INIT, 'if (laeuft) return laeuft;\n      if (o && o.nurVomGeraet === false) return laden(o);', 'if (o && o.nurVomGeraet === false) return laden(o);', 'F', /F BookLedgerPro: zweiter Tipp/],
+  ['Suche nebenbei wartet nicht auf das laufende Laden', INIT, 'return (laeuft || (gestellt', 'return ((gestellt', 'F', /„Anderen antworten“ lädt: zweiter Tipp/],
+  ['Zwei Tipps auf einmal fragen zweimal', INIT, 'if (laeuft) return laeuft;   // zwei Tipps', '// zwei Tipps', 'F', /F zwei Tipps auf einmal/],
+  ['Apps: zweiter Tipp fragt noch einmal', B, 'return zugestimmt || (typeof', 'return (typeof', 'F', /F Angebotsplaner: zweiter Tipp/],
   ['Angebotsplaner fragt zweimal', B, "zugestimmt = true; return ja;", 'return ja;', 'D', /fragt genau einmal/],
 ];
 let tot = 0; for (const [n, d, a] of FAELLE) if (readFileSync(join(WURZEL, d), 'utf8').split(a).length !== 2) { tot++; console.log('  ✗ toter Anker: ' + n); }

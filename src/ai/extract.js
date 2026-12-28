@@ -11,9 +11,11 @@ import { nummerAb } from '../domain/auszugText.js';
 const KEINE_RECHNUNGSSUMME = /kredit(?:limit|rahmen|linie)|limit|verfügungsrahmen|verfügbar|guthaben|(?:gesamt|jahres|monats)umsatz|kontostand|(?:alter|neuer|bisheriger|letzter)\s+(?:saldo|stand)|vorjahr|vormonat|ersparnis|gespart|sparen|sie\s+spar|punkte|bonus|warenwert\s+ab|versandkostenfrei|mindest(?:bestell|umsatz)|jahresumsatz|umsatz\s+gesamt/i;
 const OFFENER_REST = /rest(?:zahlung|betrag|schuld|summe|forderung)|nachzahlung|noch\s+(?:offen|zu\s+zahlen)|offener\s+betrag|verbleib(?:en|t)|zahlbetrag|zu\s+überweisen/i;
 const ZUSCHLAG = /versand|porto|fracht|liefer(?:ung|kosten)|pfand|trinkgeld|auslagen|gebühr|steuerfrei|rundung/i;
-const ANGEZAHLT = /abschl[aä]g|anzahlung|vorauszahlung|vorauskasse|bereits\s+(?:gezahlt|bezahlt|geleistet)|teilzahlung|teilrechnung|teilbetrag|(?<!\p{L})(?:akonto|[aà]\s?conto)|(?:sicherheits)?einbehalt/iu, ABSCHLAGSRECHNUNG = /(?<!\p{L})A\.?R\.?\s*(?:Nr\.?\s*)?\d/u;   // „abzgl. AR 1 vom 01.03.“
+const ANGEZAHLT = /abschl[aä]g|anzahlung|vorauszahlung|vorauskasse|bereits\s+(?:gezahlt|bezahlt|geleistet)|teilzahlung|teilrechnung|teilbetrag|(?<!\p{L})(?:akonto|[aà]\s?conto)|(?:sicherheits)?einbehalt/iu, ABSCHLAGSRECHNUNG = /(?<!\p{L}|(?:Artikel|Art\.|Modell|Typ)(?:[-. ]?Nr\.?)?[ \t:]*)A\.?R\.?\s*(?:Nr\.?\s*)?\d/u;   // „abzgl. AR 1 vom 01.03.“, nicht „Artikel AR 2“
 /** Hier kommt vielleicht Geld zurück: kein Betrag, der zu zahlen ist. */
 const ERSTATTUNG = /erstattung|(?:wir|werden)\s+(?:\S+\s+)?überw(?:eisen|iesen)|guthaben/i, ERSTATTUNG_KOPF = /^[ \t]*(?:ihre?[ \t]+)?(?:rück)?erstattung(?:sbetrag)?[ \t]*:?[ \t]*$/im;
+/** Guthaben auf einer Karte, die hier verkauft, aufgeladen oder benutzt wurde: keine Erstattung. */
+const KARTENGUTHABEN = /(?:geschenk|gutschein|prepaid|guthaben)[- ]?karte|prepaid/i, KOMMT_ZURUECK = /erstatt|überw|auszahl|gutschr|rückzahl/i;
 /** Die Währung steht für sich allein („Beträge in CHF“, eine Zeile „USD“), nicht am Betrag. */
 const FREMDE_ZEILE = /^[ \t(]*(?:(?:alle[ \t]+)?(?:beträge|preise|angaben|währung|currency)[ \t]*(?:in|:)?[ \t]*)?(?:usd|chf|gbp|pln|czk|dkk|sek|nok|huf|ron|us[- ]?dollar|dollar|schweizer[ \t]+franken|britische[ \t]+pfund|z[lł]oty)[ \t).:]*$/im;
 
@@ -40,12 +42,15 @@ function findeBrutto(text) {
   // Netto + Steuer ergibt etwas anderes: unsicher. Nur Versand, Pfand und Ähnliches darf den Unterschied erklären, kein alter Saldo und kein Posten (0.1.38).
   if (probe && probe.brutto !== f.cent && !klar.some((x) => ZUSCHLAG.test(x.zeilentext) && probe.brutto + x.cent === f.cent)) return fertig(f.cent, viaKeyword, `Netto ${betragText(probe.netto)} und Steuer ${betragText(probe.steuer)} ergeben ${betragText(probe.brutto)}, gelesen wurde ${betragText(f.cent)}`);
   if (!f.waehrung && FREMDE_ZEILE.test(text)) return fertig(f.cent, viaKeyword, 'die Beträge sind vielleicht nicht in Euro');
-  const zurueck = klar.find((x) => ERSTATTUNG.test(x.zeilentext)), abgezogen = (x) => ANGEZAHLT.test(x.zeilentext) || ABSCHLAGSRECHNUNG.test(x.zeilentext);
+  // Auch ein mehrdeutiger Betrag zählt hier („abzgl. AR 2 2.975,00“ kann 2 × 2.975,00 heißen): Die Zeile sagt, dass etwas abgeht.
+  const wert = (x) => x.cent ?? x.moeglich, finde = (p) => klar.find(p) || alle.find((x) => wert(x) != null && p(x)),
+    nennen = (x) => (klar.includes(x) ? `von ${betragText(x.cent)}` : `(„${x.zeilentext.trim().slice(0, 40)}“)`);
+  const zurueck = finde((x) => ERSTATTUNG.test(x.zeilentext) && !(KARTENGUTHABEN.test(x.zeilentext) && !KOMMT_ZURUECK.test(x.zeilentext))), abgezogen = (x) => ANGEZAHLT.test(x.zeilentext) || ABSCHLAGSRECHNUNG.test(x.zeilentext);
   if (zurueck || ERSTATTUNG_KOPF.test(text)) return fertig(f.cent, viaKeyword, `„${zurueck ? zurueck.zeilentext.trim().slice(0, 40) : 'Erstattung'}“: vielleicht bekommst du Geld zurück`);
   // Abschläge, Anzahlung: Rechnungsbetrag und was noch zu zahlen ist, sind zweierlei. Entscheiden muss die Person.
-  const rest = klar.find((x) => OFFENER_REST.test(x.zeilentext) && x.cent !== f.cent), angezahlt = klar.find((x) => abgezogen(x) && x.cent !== f.cent) || (abgezogen(f) ? f : null);
-  if (rest) return fertig(f.cent, viaKeyword, `im Beleg steht auch ein offener Rest von ${betragText(rest.cent)}`);
-  if (angezahlt) return fertig(f.cent, viaKeyword, `im Beleg steht ${/einbehalt/i.test(angezahlt.zeilentext) ? 'ein Einbehalt' : /teilbetrag|teilrechnung/i.test(angezahlt.zeilentext) ? 'ein Teilbetrag' : 'eine Vorauszahlung'} von ${betragText(angezahlt.cent)}`);
+  const rest = finde((x) => OFFENER_REST.test(x.zeilentext) && wert(x) !== f.cent), angezahlt = finde((x) => abgezogen(x) && wert(x) !== f.cent) || (abgezogen(f) ? f : null);
+  if (rest) return fertig(f.cent, viaKeyword, `im Beleg steht auch ein offener Rest ${nennen(rest)}`);
+  if (angezahlt) return fertig(f.cent, viaKeyword, `im Beleg steht ${/einbehalt/i.test(angezahlt.zeilentext) ? 'ein Einbehalt' : /teilbetrag|teilrechnung/i.test(angezahlt.zeilentext) ? 'ein Teilbetrag' : 'eine Vorauszahlung'} ${nennen(angezahlt)}`);
   // Gegenprobe mit dem Leser von 0.1.36: Kam dort ein anderer Betrag heraus, ist nichts sicher, auch wenn der gewählte mehrmals dasteht oder Netto + Steuer ihn
   // ergeben. Einzige Ausnahme: Der alte Leser las nur ein Stück genau der Zahl, die hier ganz gelesen ist (mit Leerraum darin nur, wenn die Lesart belegt ist).
   const stueck = (a) => alle.some((x) => x.zeile === a.zeile && x.start <= a.start && x.ende >= a.ende && (x.start < a.start || x.ende > a.ende) && (x.belegt || !/[ \t\u00a0]/.test(x.text)));

@@ -5,10 +5,11 @@
 //   C  Angebotsplaner und Bedarfsanalyse: jeder Reiter, jeder Knopf, jedes Netz-Fenster → nichts ohne Ja (Relais nur dort, wo verbunden wird)
 //   E  die übrigen Seiten, die BookLedgerPro mitbringt: Öffnen holt nichts
 //   D  die Wege nach Bedeutung einzeln: Nein lädt nichts, erst ein Ja mit Größenangabe lädt
-// TEIL=ABCD einzelne Teile · BLP_WURZEL = andere Kopie (Gegenprobe) · Rückgabe 0 grün · 1 ROT · 2 nicht lauffähig. ⚠ Kein echtes Gerät, kein echtes Relais.
+//   F  das bestätigte Laden dauert: ein zweiter Tipp, „Anderen antworten“ und eine Suche dazwischen warten darauf, statt es zu verwerfen (langsames, gestelltes Modell)
+// TEIL=ABCDEF einzelne Teile · BLP_WURZEL = andere Kopie (Gegenprobe) · Rückgabe 0 grün · 1 ROT · 2 nicht lauffähig. ⚠ Kein echtes Gerät, kein echtes Relais.
 import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { existsSync, readdirSync } from 'node:fs';
 import { join, extname, resolve, dirname } from 'node:path'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
-const HIER = join(dirname(fileURLToPath(import.meta.url)), '..'), W = resolve(process.env.BLP_WURZEL || HIER), require = createRequire(import.meta.url), da = (t) => (process.env.TEIL || 'ABCDE').includes(t);
+const HIER = join(dirname(fileURLToPath(import.meta.url)), '..'), W = resolve(process.env.BLP_WURZEL || HIER), require = createRequire(import.meta.url), da = (t) => (process.env.TEIL || 'ABCDEF').includes(t);
 let pw; try { pw = require('playwright-core'); } catch { try { pw = require('playwright'); } catch { console.log('nicht lauffähig: playwright(-core) fehlt'); process.exit(2); } }
 let gruen = 0, rot = 0; const ok = (n, w, i) => { if (w) { gruen++; console.log('  ✓ ' + n); } else { rot++; console.log('  ✗ ROT: ' + n + '  — ' + String(i ?? '').slice(0, 900)); } };
 const TYP = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
@@ -139,6 +140,26 @@ try {
     const c = await geraet(); await c.page.goto(url + 'apps/calculate/index.html'); await c.page.waitForFunction(() => window.WC_KNOTEN_BEREIT, null, { timeout: 40000 });
     await c.page.fill('#inhalt input', 'Schild').catch(() => {}); c.ja = true; c.knopf = 'Angebotsplaner nach Bedeutung'; await c.page.click('#bed-an', { timeout: 8000 }); await warte(1500);
     ok('D Angebotsplaner „nach Bedeutung“: fragt genau einmal, das Ja gilt', c.fragen.length === 1 && c.draussen.some((x) => MODELL.test(x)), eindeutig([...c.fragen, ...c.draussen])); await c.ctx.close(); await g.ctx.close();
+  }
+  if (da('F')) for (const [name, pfad, bereit, ja] of [['BookLedgerPro', '', null], ['BookLedgerPro, „Anderen antworten“ lädt', '', null, true], ['Angebotsplaner', 'apps/calculate/index.html', () => window.WC_KNOTEN_BEREIT], ['Bedarfsanalyse', 'apps/needs/index.html', () => window.WN_KNOTEN_BEREIT]]) {
+    const g = await geraet(), modell = []; g.ja = true;
+    const PROGRAMM = `export const env = {}; export async function pipeline(a, m) { const r = await fetch('https://huggingface.co/' + m + '/resolve/main/onnx/model_quantized.onnx'); if (!r.ok) throw new Error('kein Modell');
+      return async (t) => ({ data: new Float32Array(384 * (Array.isArray(t) ? t.length : 1)).fill(1 / Math.sqrt(384)) }); }`, frei = { 'access-control-allow-origin': '*' };
+    await g.ctx.route(/jsdelivr/, (x) => x.fulfill({ status: 200, contentType: 'text/javascript', headers: frei, body: PROGRAMM }));
+    await g.ctx.route(/model_quantized\.onnx/, async (x) => { modell.push(x.request().url()); await warte(2500); await x.fulfill({ status: 200, headers: frei, body: 'x' }).catch(() => {}); });
+    if (pfad) { await g.page.goto(url + pfad); await g.page.waitForFunction(bereit, null, { timeout: 40000 }); } else await app(g);
+    const erster = g.page.evaluate((ja) => window.SbkimEmbedding.init(ja ? { nurVomGeraet: false } : undefined).then(() => 'ging', (e) => 'nein: ' + e.message), ja);   // ja: Die Zustimmung kam schon in der App
+    for (let i = 0; i < 80 && !modell.length; i++) await warte(50);
+    const laeuft = modell.length === 1, danach = await g.page.evaluate(async () => { const E = window.SbkimEmbedding, f = (p) => p.then((x) => (x && x.length === 384 ? 'Vektor' : 'ging'), (e) => 'nein: ' + e.message);
+      return Promise.all([f(E.init()), f(E.init({ nurVomGeraet: false })), f(E.init({ nurVomGeraet: true })), f(E.embedPassage('Probe'))]); }), aus = [await erster, ...danach];
+    ok(`F ${name}: zweiter Tipp während des Ladens: ${ja ? 'keine' : 'eine'} Frage, ein Abruf, alle warten auf dasselbe Laden`, laeuft && aus.join() === 'ging,ging,ging,ging,Vektor' && g.fragen.length === (ja ? 0 : 1) && modell.length === 1, JSON.stringify({ laeuft, aus, fragen: g.fragen.length, abrufe: modell.length }));
+    if (!pfad && !ja) {   // zwei Tipps, bevor die Rückfrage da ist; danach gilt wieder „nur vom Gerät“
+      const h = await geraet(); h.ja = true; let n = 0; await h.ctx.route(/jsdelivr/, (x) => x.fulfill({ status: 200, contentType: 'text/javascript', headers: frei, body: PROGRAMM })); await h.ctx.route(/model_quantized\.onnx/, async (x) => { n++; await warte(800); await x.fulfill({ status: 503, headers: frei, body: '' }).catch(() => {}); }); await app(h);
+      const zwei = await h.page.evaluate(() => Promise.all([0, 1].map(() => window.SbkimEmbedding.init().then(() => 'ging', () => 'nein')))), vorher = n, fragen = h.fragen.length;
+      const still = await h.page.evaluate(() => window.SbkimEmbedding.embedPassage('Probe').then(() => 'ging', () => 'nein')); await warte(400);
+      ok('F zwei Tipps auf einmal: eine Frage; scheitert das Laden, lädt danach nichts von selbst', fragen === 1 && zwei.join() === 'nein,nein' && vorher > 0 && still === 'nein' && n === vorher && h.fragen.length === 1, JSON.stringify({ zwei, fragen, vorher, n, still })); await h.ctx.close();
+    }
+    await g.ctx.close();
   }
 } catch (e) { ok('Probe läuft durch', false, (e && e.stack) || e); }
 await browser.close(); server.close(); console.log(`\n— Abrufe nach draußen: ${gruen} grün, ${rot} ROT —`); process.exit(rot ? 1 : 0);

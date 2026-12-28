@@ -27,6 +27,9 @@ const FAELLE = [
   { name: 'erstes Verbinden lädt das Sprachmodell ungefragt', datei: INIT, erwartet: /B erstes Verbinden/, alt: 'if (!window.confirm(MODELL_FRAGE)) throw', neu: 'if (false) throw' },
   { name: 'Neubau des Belegbestands darf herunterladen', datei: NETZ, erwartet: /C geladen werden darf nur/, alt: 'await emb.init({ nurVomGeraet: !laden });', neu: 'await emb.init({ nurVomGeraet: false });' },
   { name: 'Ausschalten trennt nicht', datei: INIT, erwartet: /D ausgeschaltet: getrennt/, alt: 'try { if (window.SbkimNostrRelay) SbkimNostrRelay.close(); } catch (e) {}\n    netzMerken(false);', neu: 'netzMerken(false);' },
+  { name: 'Lesen wartet nicht auf die Anlage einer Ablage (Stand 921c02f)', datei: INIT, erwartet: /A Speicher des Netzes/, alt: '  speicherTor();\n\n', neu: '\n' },
+  { name: 'zwei Bausteine legen je einen Schlüssel an (Stand 921c02f)', datei: INIT, erwartet: /A Kennung gleichzeitig/, alt: '  kennungTor();\n', neu: '' },
+  { name: 'zerrissene Kennung bleibt', datei: INIT, erwartet: /A schon zerrissene/, alt: '        await kennungHeilen();\n', neu: '' },
   { name: 'Bestand mit eigenem Netz geht aus', datei: INIT, erwartet: /E Bestand/, alt: '=== null && eigenesNetzGespeichert()) window', neu: '=== null && false) window' },
 ];
 const teile = (f) => [...(f.teile || [{ datei: f.datei, alt: f.alt, neu: f.neu }]), ...(f.zusatz ? [f.zusatz] : [])];
