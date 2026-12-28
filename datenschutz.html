@@ -47,10 +47,10 @@ Betreiber. Einzelheiten stehen auf der Seite <a href="sicherheit.html">Sicherhei
 ist sie aus. Bilder gehen erst nach deiner Bestätigung hinaus. Text für
 Kontovorschlag und Erklärungen geht hinaus, sobald du einen Schlüssel eingetragen
 hast, mit verdeckten Namen, solange der Datenschutz-Modus an ist (ab Werk an).</p>
-<p><strong>Von allein</strong> tut die App zwei Dinge. Sie fragt nach Updates: die
-installierte App bei <code>family-projekt.de</code>, die Web-Fassung bei GitHub Pages.
-Und sie verbindet sich beim Öffnen mit dem Relais (siehe „Netz-Verbindung“ unten).
-Die Server sehen dabei deine IP-Adresse und den Zeitpunkt, keine Buchungsdaten.</p>
+<p><strong>Von allein</strong> fragt die App nur nach Updates: die installierte App bei
+<code>family-projekt.de</code>, die Web-Fassung bei GitHub Pages. Der Server sieht dabei
+deine IP-Adresse und den Zeitpunkt, keine Buchungsdaten. Mit dem Netz verbindet sie
+sich nur, wenn du es einschaltest (siehe „Netz-Verbindung“ unten).</p>
 <p><strong>Beleg-Texterkennung und Sprache:</strong> Google Cloud, EU-Endpunkte
 (<code>eu-vision.googleapis.com</code>, <code>eu-speech.googleapis.com</code>).
 Hinaus geht dabei nicht die Originaldatei: ein PDF wird als gezeichnete
@@ -66,14 +66,18 @@ Beleg oder die Frage, die du gerade bearbeitest.</p>
 <p><strong>Mikrofon:</strong> ab Werk die Spracherkennung deines Geräts, meist
 Google; der Ton kann dabei die EU verlassen. „Auf dem Gerät“ in den Einstellungen
 rechnet ohne Netz.</p>
-<p><strong>Netz-Verbindung (SBKIM):</strong> Beim Öffnen verbindet sich die App von
-selbst mit dem Relais des Betreibers <code>relay.family-projekt.de</code> (Hetzner
-Online GmbH, Deutschland) und wartet dort auf Anfragen anderer Geräte. Das Relais
-sieht deine IP-Adresse, den Zeitpunkt und, falls du eine angelegt hast, die Kennung
-deines Geräts. Auf eine Verbindungsanfrage antwortet die App mit ihrer Visitenkarte
-(Name, Kennung, Adresse der App). Titel, Datum und Betrag von Belegen gibt sie nur
-heraus, wenn du „Anderen antworten“ einschaltest. Im Raum sichtbar wirst du erst,
-wenn du dich selbst verbindest.</p>
+<p><strong>Netz-Verbindung (SBKIM):</strong> Mit dem Netz verbindet sich die App nur,
+wenn du es einschaltest (Netz → Mycel → „Netz verwenden“, ab Werk aus) oder ein eigenes
+Netz einrichtest. Dann verbindet sie sich auch beim Öffnen mit dem Relais, ab Werk
+<code>relay.family-projekt.de</code> (Hetzner Online GmbH, Deutschland). Das Relais sieht
+deine IP-Adresse, den Zeitpunkt und die Kennung deines Geräts. Im öffentlichen Netz gibt
+die App nur ihre Beschreibung heraus: Name, Kennung, Adresse, Stichworte und den
+Gerätenamen, wenn du einen eingetragen hast. Titel, Datum und Betrag von Belegen, auf
+Wunsch mit kurzem Ausschnitt, gibt sie nur im eigenen Netz heraus, verschlüsselt und nur,
+wenn du „Anderen antworten“ einschaltest. Stellst du selbst eine Frage ans Netz, geht
+deren Text hinaus: im öffentlichen Netz lesbar, im eigenen verschlüsselt. Angebotsplaner
+und Bedarfsanalyse haben ein eigenes Netz-Fenster; sie verbinden sich, wenn du dort auf
+„Verbinden“ tippst oder ein eigenes Netz gespeichert hast.</p>
 <p>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</p>
 <h2>Deine Rechte</h2>
 <p>Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und

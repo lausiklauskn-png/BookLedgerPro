@@ -1033,6 +1033,9 @@ input[type="password"], input[type="text"], input[type="number"], input[type="da
 .ue-quellen { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .55rem; font-size: .88rem; }
 .ue-quelle, .ue-ki-zeile { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
 .ue-ki-zeile { margin-top: .6rem; font-size: .88rem; }
+.field.net-schalter { display: flex; flex-direction: row; align-items: center; gap: .4rem; margin: .6rem 0; cursor: pointer; }
+.field.net-schalter > input { order: -1; flex: none; width: auto; margin: 0; }
+.field.net-schalter > span { font-size: .95rem; font-weight: 600; color: var(--text); }
 .ue-gruppe + .ue-gruppe { margin-top: .8rem; }
 .ue-gruppe-titel { margin: 0 0 .3rem; font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 .ue-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }

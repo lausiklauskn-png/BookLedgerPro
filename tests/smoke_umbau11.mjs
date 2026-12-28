@@ -105,7 +105,8 @@ const schluss = async () => { try { await browser.close(); } catch { /* egal */ 
 process.on('unhandledRejection', async (e) => { rot++; console.log('  ✗ ROT: Probe stürzte ab — ' + ((e && e.message) || e)); await schluss(); process.exit(1); });
 
 
-const oeffnen = async (art, breite, hoehe = 900) => { const ctx = await browser.newContext({ viewport: { width: breite, height: hoehe } }); const page = await ctx.newPage(); const fehler = [];
+const oeffnen = async (art, breite, hoehe = 900) => { const ctx = await browser.newContext({ viewport: { width: breite, height: hoehe } }); await ctx.routeWebSocket(/.*/, () => {});   // nie an ein echtes Relais
+  const page = await ctx.newPage(); const fehler = [];
   page.on('pageerror', (e) => fehler.push(e.message)); page.on('dialog', (d) => d.accept());
   await page.goto(BASIS + '/__' + art + '.html'); await page.waitForFunction(() => window.__probeBereit === true, null, { timeout: 30000 });
   await page.evaluate(() => window.__probe.navigate('documents')); await page.waitForSelector('[data-zeilen-menue]', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
@@ -131,6 +132,9 @@ const NATIV = existsSync(join(WURZEL, 'native/blp-native.js'));
 for (const [art, b] of [['pwa', 1280], ['app', 1280], ['win', 1000], ['pwa', 400], ['app', 400]].filter(([a]) => NATIV || a === 'pwa')) {
   const { ctx, page, fehler } = await oeffnen(art, b);
   await warteStapel(page); await page.evaluate(NETZ_STUB);
+  await page.evaluate(() => window.__probe.navigate('network')); await page.waitForSelector('[data-net-an]');
+  ok(`${art} ${b} px N: Netz ab Werk aus; „Verbinden …“ und „Anderen antworten“ gesperrt, mit Satz`, await page.evaluate(() => !document.querySelector('[data-net-an]').checked && document.querySelector('[data-net-verbinden]').disabled
+    && document.querySelector('[data-net-antworten]').disabled && /Netz ist aus/.test(document.querySelector('[data-net-ausschnitt-hinweis]')?.textContent || '')));
   const breit = b > 640;
 
   // A — Menü
@@ -160,6 +164,10 @@ for (const [art, b] of [['pwa', 1280], ['app', 1280], ['win', 1000], ['pwa', 400
     ok(`${art} ${b} px B: gesperrter Tresorordner wird genannt, nicht still übergangen`, await page.evaluate(() => /gesperrt/.test(document.querySelector('[data-ue-status]')?.textContent || '')));
   }
   await page.check('[data-ue-quelle="netz"]'); await page.fill('[data-ue-frage]', 'Miete'); await page.click('[data-ue-suchen]');
+  await page.waitForFunction(() => /Netz ist aus/.test(document.querySelector('[data-ue-netzinfo]')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
+  ok(`${art} ${b} px B: Netz aus → niemand wird gefragt, der Knopf führt zum Schalter`, await page.evaluate(() => window.__netz.fragen.length === 0 && /Netz ist aus/.test(document.querySelector('[data-ue-netzinfo]')?.textContent || '') && /Netz-Schalter/.test(document.querySelector('[data-ue-netzinfo] button')?.textContent || '')));
+  await page.evaluate(() => window.BLP_NETZ.schalten(true));
+  await page.fill('[data-ue-frage]', 'Miete'); await page.click('[data-ue-suchen]');
   await page.waitForSelector('[data-ue-gruppe="netz"]', { timeout: 8000 }).catch(() => {});
   const netz = await page.evaluate(() => ({ zeile: document.querySelector('[data-ue-gruppe="netz"]')?.textContent || '', gefragt: window.__netz.fragen }));
   ok(`${art} ${b} px B: Netz an → Knoten im Raum gefragt, Zeile mit Herkunft „von BookLedgerPro · Büro-PC“`, netz.gefragt.includes('Miete') && /Miete Büro/.test(netz.zeile) && /Büro-PC/.test(netz.zeile), JSON.stringify(netz));
@@ -188,6 +196,9 @@ for (const [art, b] of [['pwa', 1280], ['app', 1280], ['win', 1000], ['pwa', 400
     fach: /Korpus|Spore|Richter/.test([...document.querySelectorAll('[data-net-einfach], [data-net-programme]')].map((x) => x.textContent).join(' ')) }));
   ok(`${art} ${b} px E: einfacher Kasten — kurze Zeile, „Läuft mit SBKIM“, Siegel, Fachliches hinter „Für Entwickler“ (zu)`, /Programme/.test(net.kurz) && /SBKIM/.test(net.sbkim) && net.siegel && net.entw && !net.fach, JSON.stringify(net));
   ok(`${art} ${b} px E: verbundene Programme — Angebotsplaner, Bedarfsanalyse, Workflow PDF Pro, Private Brain Pro, andere Arbeitsplätze`, net.programme.length === 5 && net.programme.includes('Workflow PDF Pro') && net.programme.includes('Private Brain Pro'));
+  ok(`${art} ${b} px E: im öffentlichen Netz lässt sich „Anderen antworten“ nicht einschalten`, await page.evaluate(() => document.querySelector('[data-net-an]').checked && document.querySelector('[data-net-antworten]').disabled));
+  await page.evaluate(async () => { const r = window.SbkimRendezvous, s = r.saveNetwork({ name: 'Probe', relay: 'wss://relay.example.invalid', code: 'PROBEPROBE2026AB', auto: true }); await r.applyNetwork(s.setting); window.__probe.navigate('dashboard'); window.__probe.navigate('network'); });
+  await page.waitForFunction(() => document.querySelector('[data-net-antworten]') && !document.querySelector('[data-net-antworten]').disabled, null, { timeout: 8000 }).catch(() => {});
   await page.click('[data-net-antworten]');
   await page.waitForFunction(() => window.__netz.an > 0, null, { timeout: 8000 }).catch(() => {});
   const korp = await page.evaluate(() => window.__netz.korpus);

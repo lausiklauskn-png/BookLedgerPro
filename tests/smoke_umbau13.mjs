@@ -107,7 +107,8 @@ const schluss = async () => { try { await browser.close(); } catch { /* egal */ 
 process.on('unhandledRejection', async (e) => { rot++; console.log('  ✗ ROT: Probe stürzte ab — ' + ((e && e.message) || e)); await schluss(); process.exit(1); });
 
 
-const oeffnen = async (art, breite, hoehe = 900) => { const ctx = await browser.newContext({ viewport: { width: breite, height: hoehe } }); const page = await ctx.newPage(); const fehler = [];
+const oeffnen = async (art, breite, hoehe = 900) => { const ctx = await browser.newContext({ viewport: { width: breite, height: hoehe } }); await ctx.routeWebSocket(/.*/, () => {});   // nie an ein echtes Relais
+  const page = await ctx.newPage(); const fehler = [];
   page.on('pageerror', (e) => fehler.push(e.message)); page.on('dialog', (d) => d.accept());
   await page.goto(BASIS + '/__' + art + '.html'); await page.waitForFunction(() => window.__probeBereit === true, null, { timeout: 30000 });
   await page.evaluate(() => window.__probe.navigate('documents')); await page.waitForSelector('[data-zeilen-menue]', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
@@ -134,6 +135,9 @@ if (!NATIV) { console.log('nicht lauffähig: native/ fehlt (BookLedger Basic) �
 for (const [art, b] of [['app', 1280], ['win', 1000], ['app', 400], ['pwa', 400]]) {
   const { ctx, page, fehler } = await oeffnen(art, b);
   await warteStapel(page); await page.evaluate(NETZ_STUB);
+  await page.evaluate(() => window.__probe.navigate('network')); await page.waitForSelector('[data-net-an]');
+  ok(`${art} ${b} px N: Netz ab Werk aus; „Verbinden …“ und „Anderen antworten“ gesperrt, mit Satz`, await page.evaluate(() => !document.querySelector('[data-net-an]').checked && document.querySelector('[data-net-verbinden]').disabled
+    && document.querySelector('[data-net-antworten]').disabled && /Netz ist aus/.test(document.querySelector('[data-net-ausschnitt-hinweis]')?.textContent || '')));
   const app = art !== 'pwa';
 
   // U — Überall suchen
@@ -165,6 +169,7 @@ for (const [art, b] of [['app', 1280], ['win', 1000], ['app', 400], ['pwa', 400]
       await page.evaluate(() => { window.__z.offen = false; }); await suche('Rechnung Strom');
       ok(`${art} ${b} px U: gesperrt → ruhiger Satz statt Fehler`, await page.evaluate(() => /gesperrt/.test(document.querySelector('#blpUeberall [data-pro-ue-status]').textContent)));
     }
+    await page.evaluate(() => window.BLP_NETZ.schalten(true));
     await page.check('#blpUeberall [data-pro-ue-quelle="netz"]'); await suche('Miete');
     await page.waitForSelector('#blpUeberall [data-pro-ue-gruppe="netz"]', { timeout: 8000 }).catch(() => {});
     ok(`${art} ${b} px U: Netz an → Knoten gefragt, Zeile „von BookLedgerPro · Büro-PC“`, await page.evaluate(() => window.__netz.fragen.includes('Miete') && /von BookLedgerPro · Büro-PC/.test(document.querySelector('[data-pro-ue-gruppe="netz"]')?.textContent || '')));
@@ -197,14 +202,14 @@ for (const [art, b] of [['app', 1280], ['win', 1000], ['app', 400], ['pwa', 400]
     ok(`${art} ${b} px C: mit Ausschnitt → Belegtext zählt beim Vergleichen mit, Titelzeile bleibt Titel · Datum · Betrag`,
       k1.length === 4 && k1.filter((e) => /Büromiete/.test(e.t)).length === 3 && k1.every((e) => /^Beleg · /.test(e.l) && !/Büromiete/.test(e.l)), JSON.stringify(k1.map((e) => e.l)));
     await page.evaluate(() => { window.__filter = window.__netz.match; });   // derselbe Filter, den Modul 23 bei jeder Frage benutzt
-    const antwort = () => page.evaluate(async () => { window.SbkimMatch.setLocalCorpus(window.__netz.korpus); const h = await window.__filter.queryLocal('Büromiete Oktober', 5, { hybrid: true }); return h.map((x) => x.label); });
+    const antwort = () => page.evaluate(async () => { const h = await window.__filter.queryLocal('Büromiete Oktober', 5, { hybrid: true }); return h.map((x) => x.label); });
     const imEigenen = await antwort();
     ok(`${art} ${b} px C: im eigenen Netz hängt jede Belegantwort einen Ausschnitt an (≤ 200 Zeichen, nie die Datei)`, imEigenen.length > 0 && imEigenen.every((l) => / — .*Büromiete/.test(l) && l.length <= 200), JSON.stringify(imEigenen));
     await page.click('#blpChefcode [data-pro-knopf="chefcode-entfernen"]');
     await page.waitForFunction(() => window.SbkimRendezvous._meta.network === 'oeffentlich', null, { timeout: 10000 }).catch(() => {});
     await page.waitForSelector('[data-net-antwort-status]'); await page.waitForTimeout(200);
     ok(`${art} ${b} px C: Chefcode entfernt → öffentlich, Antworten mit Ausschnitt aus (mit Satz), Filter abgemeldet`, await page.evaluate(() => window.SbkimRendezvous._meta.network === 'oeffentlich' && window.__netz.aus > 0 && window.__netz.match === null
-      && /Ausschnitt sind aus/.test(document.querySelector('[data-net-antwort-status]')?.textContent || '') && document.querySelector('[data-net-ausschnitt]').disabled));
+      && /„Anderen antworten“ ist jetzt aus/.test(document.querySelector('[data-net-antwort-status]')?.textContent || '') && document.querySelector('[data-net-ausschnitt]').disabled && !window.BLP_NETZ.an()));
     const oeffentlich = await antwort();
     ok(`${art} ${b} px C: außerhalb eines eigenen Netzes antwortet der Ausschnitt-Filter gar nicht (auch nicht bei jeder späteren Frage)`, oeffentlich.length === 0, JSON.stringify(oeffentlich));
   }

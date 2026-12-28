@@ -15,14 +15,21 @@ import { NODE_PROFILE, KEYWORDS, CANONICAL_NODE_ID } from '../../sbkim/nodeProfi
 import { getGeraetename, setGeraetename, displayNodeName, shortKennung } from '../geraetename.js';
 import { PEERS, checkAllPeers } from '../../sbkim/peers.js';
 import { buildPassageText, buildCapText, buildNeedsText, embedTexts, EMBED_MODEL } from '../../sbkim/embed.js';
-import { netzStand, mycelFensterOeffnen, antwortenAn, antwortenAus, imEigenenNetz } from '../../sbkim/netz.js';
+import { netzStand, netzSchalten, mycelFensterOeffnen, antwortenAn, antwortenAus, imEigenenNetz, ANTWORT_BEENDET } from '../../sbkim/netz.js';
 import { listBelege, getBelegText } from '../../domain/documents.js';
 import { listBuchungen } from '../../domain/store.js';
 import { SiegelWappenGross } from '../mycel.js';
+import { toast } from '../scanner.js';
 
 let _host = null;
 let _antwortMeldung = '';
 let _ausschnittWunsch = false;   // „Mit Ausschnitt antworten“ (Pro-Umbau 13), nur für diese Sitzung
+// Netz gewechselt oder ausgeschaltet (auch im Mycel-Fenster): das Antworten hat aufgehört, die Seite sagt es.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener(ANTWORT_BEENDET, () => { _ausschnittWunsch = false; _antwortMeldung = t('net.antwortenBeendet'); toast(_antwortMeldung); neuWennDa(); });
+  window.addEventListener('blp-netz-schalter', () => neuWennDa());
+}
+function neuWennDa() { setTimeout(() => { if (_host && _host.isConnected && _host.querySelector('[data-net-einfach]')) repaint(); }, 0); }
 
 /** Erkannter Text je Beleg (verschlüsselt am Beleg, hier nur im Speicher) — für Antworten mit Ausschnitt. */
 async function belegTexte(belege) {
@@ -46,10 +53,7 @@ async function antwortenStarten(meldung, mitAusschnitt) {
 function chefcodeKasten() {
   const C = typeof window !== 'undefined' ? window.ProChefcode : null;
   if (!C || !window.ProBedienung) return null;
-  const k = C.kasten({ beiWechsel: (lage) => {
-    if (lage !== 'eigen' && netzStand().mitAusschnitt) { antwortenAus(); _ausschnittWunsch = false; _antwortMeldung = t('net.ausschnittRuht'); }
-    repaint();
-  } });
+  const k = C.kasten({ beiWechsel: () => { repaint(); } });
   k.element.id = 'blpChefcode'; k.element.classList.add('card');
   return k.element;
 }
@@ -87,8 +91,13 @@ function einfachCard(ident) {
     placeholder: t('net.geraetenamePlaceholder'), 'aria-label': t('net.geraetename'),
     onInput: (e) => { setGeraetename(e.target.value.slice(0, 40)); try { window.dispatchEvent(new CustomEvent('sbkim:geraetename-changed')); } catch { /* fail-soft */ } } });
   const meldung = el('p', { class: 'muted small', role: 'status', 'data-net-antwort-status': '', text: _antwortMeldung });
+  // Netz-Schalter (0.1.37, ab Werk aus): ohne ihn verbindet sich nichts, auch nicht beim Öffnen.
+  const netz = el('input', { type: 'checkbox', role: 'switch', 'data-net-an': '' });
+  netz.checked = st.an;
+  netz.addEventListener('change', async () => { netz.disabled = true; await netzSchalten(netz.checked); repaint(); });
   const schalter = el('input', { type: 'checkbox', role: 'switch', 'data-net-antworten': '' });
   schalter.checked = st.antwortet;
+  if (!st.antwortet && !(st.an && st.eigen)) schalter.disabled = true;   // geantwortet wird nur im eigenen Netz
   schalter.addEventListener('change', async () => {
     if (!schalter.checked) { antwortenAus(); _antwortMeldung = t('net.antwortenAusText'); return repaint(); }
     if (!window.confirm(t('net.antwortenFrage'))) { schalter.checked = false; return; }
@@ -99,7 +108,7 @@ function einfachCard(ident) {
   // Pro-Umbau 13 (Klaus' Plan Schritt 2): Antworten mit Ausschnitt — nur im eigenen Netz (Chefcode), ab Werk aus.
   const ausschnitt = el('input', { type: 'checkbox', role: 'switch', 'data-net-ausschnitt': '' });
   ausschnitt.checked = st.mitAusschnitt || (_ausschnittWunsch && st.eigen);
-  if (!st.eigen) ausschnitt.disabled = true;
+  if (!(st.an && st.eigen)) ausschnitt.disabled = true;
   ausschnitt.addEventListener('change', async () => {
     if (ausschnitt.checked && !window.confirm(t('net.ausschnittFrage'))) { ausschnitt.checked = false; return; }
     _ausschnittWunsch = ausschnitt.checked;
@@ -120,15 +129,17 @@ function einfachCard(ident) {
       ]),
     ]),
     el('details', { class: 'ue-mehr' }, [el('summary', { text: t('ue.mehrDazu') }), el('p', { class: 'small', text: t('net.mehr1') }), el('p', { class: 'small', text: t('net.mehr2') })]),
+    el('label', { class: 'field net-schalter' }, [el('span', { text: t('net.an') }), netz]),   // „field“: hier hängt der ⓘ des Kastens
+    el('p', { class: 'muted small', 'data-net-an-erklaerung': '', text: t('net.anErklaerung') }),
     el('div', { class: 'btn-row' }, [
-      el('button', { class: 'btn btn-primary', type: 'button', 'data-net-verbinden': '', text: t('net.verbinden'),
+      el('button', { class: 'btn btn-primary', type: 'button', 'data-net-verbinden': '', disabled: st.an ? null : '', text: t('net.verbinden'),
         onClick: () => { if (!mycelFensterOeffnen()) { _antwortMeldung = t('net.fensterFehlt'); repaint(); } } }),
       el('button', { class: 'btn', type: 'button', 'data-net-ueberall': '', text: t('ue.titel'), onClick: () => navigate('sbkimsuche') }),
     ]),
     el('label', { class: 'field' }, [el('span', { text: t('net.geraetename') }), gn]),
     el('label', { class: 'ue-ki-zeile' }, [schalter, el('span', { text: t('net.antworten') })]),
     el('label', { class: 'ue-ki-zeile', 'data-net-ausschnitt-zeile': '' }, [ausschnitt, el('span', { text: t('net.ausschnitt') })]),
-    st.eigen ? null : el('p', { class: 'muted small', 'data-net-ausschnitt-hinweis': '', text: t('net.ausschnittNurEigen') }),
+    st.an && st.eigen ? null : el('p', { class: 'small', 'data-net-ausschnitt-hinweis': '', text: t(st.an ? 'net.nurEigen' : 'net.erstAn') }),
     meldung,
   ]);
 }

@@ -7784,7 +7784,7 @@ await section('Pro-Umbau 14 A2 (Klaus 2026-10-31): Netz liest den ganzen Brief, 
   ok('Neubau bei Beleg-Änderung: Ereignis aus documents.js, entprellt, setLocalCorpus ohne Aus/An, Vektoren wiederverwendet',
     /BELEGE_GEAENDERT = 'blp-belege-geaendert'/.test(doc) && (doc.match(/geaendert\((rec\.id|id|belegId)\)/g) || []).length >= 4
     && /addEventListener\(BELEGE_GEAENDERT, _beiAenderung\)/.test(nz) && /setTimeout\(\(\) => \{ korpusNeuBauen\(\); \}, KORPUS_NEU_MS\)/.test(nz)
-    && /m\.setLocalCorpus\(korpus\)/.test(nz) && /_vecCache\.get\(e\.text\)/.test(nz));
+    && /_filter\.setLocalCorpus\(korpus\)/.test(nz) && !/SbkimMatch[^\n]*setLocalCorpus|m\.setLocalCorpus/.test(nz) && /_vecCache\.get\(e\.text\)/.test(nz));
 });
 
 await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigenen Netz, gemeinsamer Kasten Überall suchen', async () => {
@@ -7807,11 +7807,18 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
   ok('Antwort-Filter ohne Prüfung (eigen fehlt): gar keine Antwort', (await U.antwortFilter(echt, { texte }).queryLocal('Heizung')).length === 0);
   const nz = _readSpore(new URL('../src/sbkim/netz.js', import.meta.url), 'utf8');
   ok('Netz-Korpus mit Float32Array (Modul 04 validateCorpus; 0.1.6 gab Listen, jede Antwort blieb still leer)', /v = roh instanceof Float32Array \? roh : Float32Array\.from\(roh\)/.test(nz) && /passageVec: v \}/.test(nz));
-  ok('antwortenAn mit texte nur im eigenen Netz, Filter wird gesetzt und beim Ausschalten abgemeldet', /if \(texte && !imEigenenNetz\(\)\) return \{ ok: false/.test(nz) && /match: texte \? antwortFilter\(echt, \{ eigen: imEigenenNetz, texte: _texteLive \}\) : null/.test(nz) && /prepareCorpus: null, match: null/.test(nz));
+  ok('antwortenAn immer nur im eigenen Netz (0.1.37), Filter wird immer gesetzt und beim Ausschalten abgemeldet', /if \(nein\(\)\) return \{ ok: false/.test(nz) && /_filter = antwortFilter\(echt, \{ eigen: darfAntworten, texte: _texteLive \}\);/.test(nz) && /match: _filter \}/.test(nz) && !/match: texte \?/.test(nz) && /prepareCorpus: null, match: null/.test(nz));
+  let gesehenerKorpus = null, wechselt = false;
+  const g = U.antwortFilter({ queryLocal: async (_f, _k, o) => { gesehenerKorpus = o.corpus; if (wechselt) eigen = false; return [{ label: 'Beleg · Miete', anchorId: 'beleg:b9', score: 0.8, passageVec: new Float32Array(3) }]; }, setLocalCorpus() { throw new Error('gemeinsamer Bestand'); } }, { eigen: () => eigen, texte: new Map() });
+  eigen = true; g.setLocalCorpus([{ label: 'x' }]);
+  const nur = await g.queryLocal('Miete', 5, {});
+  ok('Antwort-Filter hält den Bestand selbst (nie in Modul 04) und gibt nur Zeile und Wert heraus', gesehenerKorpus.length === 1 && JSON.stringify(nur) === '[{"label":"Beleg · Miete","score":0.8}]', JSON.stringify(nur));
+  wechselt = true;
+  ok('Wechselt das Netz während des Suchens, gibt es keine Antwort', (await g.queryLocal('Miete', 5, {})).length === 0);
   const sb = _readSpore(new URL('../src/ui/views/sbkimsuche.js', import.meta.url), 'utf8');
   ok('Überall suchen: in der App der gemeinsame Kasten (ProUeberall Fassung ≥ 2), PWA behält die eigene Fassung', /U\.FASSUNG >= 2/.test(sb) && /if \(gemeinsamerKasten\(\)\) return;/.test(sb) && /tresorOhne: \['bookledgerpro'\]/.test(sb));
   const nw = _readSpore(new URL('../src/ui/views/network.js', import.meta.url), 'utf8');
-  ok('Mycel-Seite: Chefcode-Kasten (gemeinsamer Baustein), Ausschnitt-Schalter nur im eigenen Netz', /window\.ProChefcode/.test(nw) && /if \(!st\.eigen\) ausschnitt\.disabled = true;/.test(nw));
+  ok('Mycel-Seite: Chefcode-Kasten (gemeinsamer Baustein), Ausschnitt-Schalter nur im eigenen Netz', /window\.ProChefcode/.test(nw) && /if \(!\(st\.an && st\.eigen\)\) ausschnitt\.disabled = true;/.test(nw) && /!\(st\.an && st\.eigen\)\) schalter\.disabled = true;/.test(nw));
   const { existsSync: _app } = await import('node:fs');
   if (_app(new URL('../tools/native/prepare-web.mjs', import.meta.url))) {   // BookLedger Basic hat keine App-Teile (android/, windows/, native/)
     const pw = _readSpore(new URL('../tools/native/prepare-web.mjs', import.meta.url), 'utf8');
@@ -7822,7 +7829,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
-  ok('i18n DE/EN: Ausschnitt-Sätze zweimal (' + keys.length + ')', keys.length >= 4 && (i18.match(/'net\.ausschnittAnText'/g) || []).length === 2 && keys.every((kk) => (i18.match(new RegExp(`'${kk.replace(/\./g, '\\.')}'`, 'g')) || []).length >= 2));
+  ok('i18n DE/EN: Ausschnitt-Sätze zweimal (' + keys.length + ')', keys.length >= 2 && ['net.an', 'net.anErklaerung', 'net.erstAn', 'net.nurEigen', 'net.antwortenBeendet', 'ue.netzAus', 'ue.netzEinschalten'].every((x) => i18.split(`'${x}'`).length === 3) && (i18.match(/'net\.ausschnittAnText'/g) || []).length === 2 && keys.every((kk) => (i18.match(new RegExp(`'${kk.replace(/\./g, '\\.')}'`, 'g')) || []).length >= 2));
 });
 
 await section('Tresor-Plan 2026-11-03: falscher Ordner, Wo liegt was?, Speichern mit echtem Namen', async () => {
@@ -9057,7 +9064,10 @@ await section('Nur Belegbares über Datenschutz, EU und GoBD (Klaus 28.12.2026)'
   ok('keine Zusage zu GoBD, DSGVO oder „100 % EU“ in Oberfläche, Rechtstexten und Bericht', dateien.length > 40 && !funde.length, funde.join(' · '));
   const ds = lies('datenschutz.html'), planer = lies('apps/calculate/assets/kern/ki-anfrage.js').includes('api.anthropic.com');
   ok('Der Anbieter des Angebotsplaners in den USA wird genannt (Deckblatt, Datenschutz, Recht & Doku)', planer && ['src/ui/intro.js', 'datenschutz.html', 'src/ui/views/legal.js'].every((d) => /Anthropic[^<]*(?:<code>[^<]*<\/code>)?[^<]*USA/.test(lies(d))));
-  ok('Datenschutz nennt, was von allein geschieht: Update-Frage und Verbindung mit dem Relais beim Öffnen; keine Anbieter, die es hier nicht gibt', /Von allein<\/strong> tut die App zwei Dinge/.test(ds) && /Beim Öffnen verbindet sich die App von\s+selbst mit dem Relais/.test(ds) && !/nur auf deine Aktion/.test(ds) && /listenNostr\(\)/.test(lies('sbkim/sbkim-init.js')) && !/generativelanguage/.test(ds) && !js('src/ai/').some((d) => /generativelanguage|api\.anthropic\.com/.test(lies(d))));
+  const init = lies('sbkim/sbkim-init.js');
+  ok('Datenschutz nennt, was von allein geschieht: nur die Update-Frage; mit dem Netz erst nach dem Einschalten (0.1.37), und so ist es gebaut; keine Anbieter, die es hier nicht gibt',
+    /Von allein<\/strong> fragt die App nur nach Updates/.test(ds) && /Mit dem Netz verbindet sich die App nur,\s+wenn du es einschaltest/.test(ds) && !/Beim Öffnen verbindet sich die App von\s+selbst/.test(ds + lies('docs/legal/Datenschutz.md'))
+    && (init.match(/listenNostr\(\)/g) || []).length === 1 && /function lauschen\(\) \{\n    if \(!netzAn\(\)/.test(init) && !/generativelanguage/.test(ds) && !js('src/ai/').some((d) => /generativelanguage|api\.anthropic\.com/.test(lies(d))));
 });
 
 await section('Rechtliches in den Einstellungen, keine Fußzeile (Klaus 23.12.2026)', async () => {

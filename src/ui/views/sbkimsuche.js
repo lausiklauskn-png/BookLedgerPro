@@ -22,7 +22,7 @@ import { listAuftraege, listKunden } from '../../domain/crm-store.js';
 import { suchFrage, frageTreffer, vorbereitet, ausschnitt, eintragText } from '../../domain/belegsuche.js';
 import { appsSuchen, gruppieren, netzZeilen, kiKandidaten } from '../../domain/ueberall.js';
 import { FAECHER, eintraegeSuchen } from '../../domain/tresorordner.js';
-import { netzFragen, mycelFensterOeffnen } from '../../sbkim/netz.js';
+import { netzFragen, netzAn, mycelFensterOeffnen } from '../../sbkim/netz.js';
 import { getAiConfig } from '../../ai/aiConfig.js';
 import { hybridMatch } from '../../sbkim/match.js';
 import { belegVorschau } from '../belegVorschau.js';
@@ -38,6 +38,9 @@ function quellenLesen() {
   return v;
 }
 function quellenMerken(q) { try { localStorage.setItem(MERK, JSON.stringify(q)); } catch { /* egal */ } }
+
+/** Ist das Netz aus, führt der Weg zum Schalter (Mycel-Seite), sonst ins Mycel-Fenster. */
+const mycelOeffnen = () => (netzAn() ? mycelFensterOeffnen() : navigate('network'));
 
 export async function mountSbkimSuche(host) {
   _kiHost = null;
@@ -64,7 +67,7 @@ function gemeinsamerKasten() {
     tresor: b && typeof b.verzeichnis === 'function' ? () => ({ zustand: () => b.zustand(), fach: (fach) => b.verzeichnis(fach) }) : null,
     tresorOhne: ['bookledgerpro'],
     netz: () => window.SbkimRendezvous || null,
-    mycelOeffnen: () => mycelFensterOeffnen(),
+    mycelOeffnen: mycelOeffnen,
     // Tresor-Funde im gemeinsamen Format (fpt1) lassen sich nur zum Lesen öffnen (src/ui/tresorFund.js).
     kannOeffnen: (z) => (z.herkunft === 'app' && (z.quelle !== 'tresor' || z.oeffenbar)) || (z.herkunft === 'tresor' && (z.oeffenbar || z.typ === 'eingang-bookledgerpro')),
     oeffnen: (z) => ((z.herkunft === 'tresor' || z.quelle === 'tresor') && z.daten && b ? tresorFundZeigen(b, z.typ, z.daten)
@@ -176,7 +179,7 @@ async function suchen() {
     if (q.netz) {
       zeichnen(t('ue.fragtNetz'));
       const n = await netzFragen(frage);
-      if (!n.ok) { _netzZu = n.reason !== 'nicht-geladen'; _netzInfo = _netzZu ? t('ue.netzZu') : t('ue.netzFehlt'); }
+      if (!n.ok) { _netzZu = n.reason !== 'nicht-geladen'; _netzInfo = n.reason === 'netz-aus' ? t('ue.netzAus') : _netzZu ? t('ue.netzZu') : t('ue.netzFehlt'); }
       else if (!n.knoten) _netzInfo = t('ue.netzLeer');
       else { const z = netzZeilen(n.antworten); _treffer.push(...z); _netzInfo = t('ue.netzAntworten').replace('{n}', String(n.knoten)).replace('{z}', String(z.length)); }
     }
@@ -261,7 +264,7 @@ function zeichnen(status) {
       ].filter(Boolean)),
       status ? el('p', { class: 'muted small', 'data-ue-status': '', role: 'status', text: status }) : null,
       _netzInfo ? el('p', { class: 'muted small', 'data-ue-netzinfo': '' }, [el('span', { text: _netzInfo + ' ' }),
-        _netzZu ? el('button', { class: 'btn btn-sm', type: 'button', text: t('ue.mycelOeffnen'), onClick: () => mycelFensterOeffnen() }) : null].filter(Boolean)) : null,
+        _netzZu ? el('button', { class: 'btn btn-sm', type: 'button', text: netzAn() ? t('ue.mycelOeffnen') : t('ue.netzEinschalten'), onClick: mycelOeffnen }) : null].filter(Boolean)) : null,
     ].filter(Boolean)),
     _frage.trim() && !_laeuft && _treffer.length === 0 && fertig ? el('p', { class: 'muted', 'data-ue-leer': '', text: t('ue.nichts') }) : null,
     _treffer.length ? el('div', { class: 'card' }, [
