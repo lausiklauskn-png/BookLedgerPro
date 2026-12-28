@@ -7382,6 +7382,25 @@ await section('Positionen aus dem Belegtext (Steuer-Plan S1, Klaus 2026-10-26)',
   ok('USt-Satz hinter dem Betrag („19 %") wird gelesen', belegPositionen('Beratung 100,00 € 19 %').positionen[0].ustSatz === 19);
 });
 
+await section('Beträge lesen: Einheit vor dem Betrag, wiederholte Beträge (Nachprüfung 28.12.2026)', async () => {
+  const { extractFromText } = await import('../src/ai/extract.js'), { belegPositionen } = await import('../src/domain/belegPositionen.js'), { betragBefund } = await import('../src/domain/betragPruefung.js');
+  const FLAECHE = 'Fläche gesamt 80 qm 640,00\nNebenkosten 60,00\nMüll 60,00';
+  const gut = [['Tisch 1 x 24,16 24,16\nNetto 24,16\nzzgl. 19% USt 4,59\nGesamt 1 Stk 28,75', 2875], ['Heizöl 1.500 Liter 1.425,00\nLieferung 20,00\nTankreinigung 20,00', 142500], ['Stuhl 83,33\nStuhl 83,33\nStuhl 83,33\nGesamt 3 Stk 249,99', 24999],
+    [FLAECHE, 64000], ['Montage 20,00\nFahrt 20,00\nGesamt 100 km 40,00', 4000], ['Gesamt 3 Stk 249,99', 24999], ['Reinigung 2 Stück 30,00', 3000], ['Paket 2 kg 7,49', 749]];
+  const f1 = gut.filter(([x, soll]) => { const r = extractFromText(x); return r.betragBrutto !== soll || r.betragHinweis; });
+  ok('Menge mit Einheit vor dem Betrag („3 Stk 249,99“): der Betrag bleibt, wie 0.1.36 ihn las', !f1.length, JSON.stringify(f1));
+  const p = belegPositionen('Lampe 1 Stk 99,99\nPaket 2 kg 7,49\nReinigung 2 Stück 30,00').positionen.map((x) => [x.betragCent, x.hinweis || '']);
+  ok('Positionen mit Einheit verschwinden nicht', JSON.stringify(p) === '[[9999,""],[749,""],[3000,""]]', JSON.stringify(p));
+  const unsicher = ['Preis je kg 12,50', 'Bananen kg 1,99', 'Verbrauch 2026 qm 45,10'].map((x) => extractFromText(x));
+  ok('Einheit ohne eigene Zahl davor: nicht verworfen, aber mit Zweifel; Strom („kWh 2.350,50“) ist eine Menge und nie stumm leer', unsicher.map((r) => r.betragBrutto).join() === '1250,199,4510' && unsicher.every((r) => r.betragHinweis)
+    && ((r) => r.betragBrutto === null && /2\.350,50/.test(r.betragHinweis))(extractFromText('Verbrauch kWh 2.350,50')), JSON.stringify(unsicher.map((r) => [r.betragBrutto, r.betragHinweis])));
+  // Weicht der Leser von 0.1.36 ab, ist nichts sicher: auch nicht, wenn der gewählte Betrag mehrmals dasteht oder Netto + Steuer ihn ergeben
+  const oft = ['Gesamtgewicht 12,50 kg\nGesamt 8,00\nBar 8,00\nZahlung 8,00', 'Gesamtgewicht 812,50 kg\nNetto 100,00\nMwSt 19 % 19,00\nGesamt 119,00'].map((x) => extractFromText(x));
+  ok('Weicht 0.1.36 ab, ist nichts sicher, auch nicht bei wiederholten Beträgen oder passender Steuer', oft[0].betragBrutto === 800 && oft[1].betragBrutto === 11900 && oft.every((r) => /steht auch/.test(r.betragHinweis || '')), JSON.stringify(oft.map((r) => [r.betragBrutto, r.betragHinweis])));
+  const buchung = (c) => ({ id: 'b', belegRef: 'x', status: 'festgeschrieben', zeilen: [{ seite: 'S', betrag: c }, { seite: 'H', betrag: c }] });
+  ok('Die Durchsicht meldet dazu keine richtige Buchung', gut.every(([x, soll]) => betragBefund({ id: 'x' }, x, { buchungen: [buchung(soll)] }) === null));
+});
+
 await section('Beträge lesen: ein Leser für alle Stellen (HS-WPP 28.12.2026, „1409,46“ wurde 409,46)', async () => {
   const L = await import('../src/domain/betragLeser.js'), { extractFromText } = await import('../src/ai/extract.js'), { belegPositionen } = await import('../src/domain/belegPositionen.js');
   const { parseEuroToCents } = await import('../src/domain/money.js'), { betragLesen } = await import('../src/domain/bankCsv.js'), { satzZuFeldern } = await import('../src/domain/tagesabschluss.js'), { belegVorschlag, belegUnsicher } = await import('../src/domain/stapel.js');

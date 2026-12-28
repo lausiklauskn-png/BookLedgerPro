@@ -29,7 +29,10 @@ const NUMMERNWORT = /(?:(?<!\p{L})(?:pos|nr|no|art|artikel(?:nummer|-?nr)?|seite
 
 // Mengen, keine Beträge: „12,50 kg“, „2.350 kWh“
 const EINHEIT = /^\s?(?:%|‰|(?:kg|km|kwh|mwh|wh|kw|kwp|m²|m³|m2|m3|qm|cbm|cm|mm|ml|cl|dl|liter|ltr\.?|stunden?|std\.?|min\.?|tage?|stk\.?|stück|mb|gb|tb|ps|punkte?|uhr)(?![\p{L}\d])|[glhmt](?=\s|$|[.,;)]))/iu;
-const EINHEIT_VOR = /(?<!\p{L})(?:kwh|mwh|kg|km|m²|m³|m2|m3|qm|cbm|liter|ltr\.?|stück|stk\.?)\s*:?\s*$/iu;   // davor: „kWh 2.350,50“
+// Einheit VOR der Zahl: „kWh 2.350,50“ ist eine Menge. Steht davor eine eigene Zahl („3 Stk 249,99“), gehört die Einheit dorthin und dies ist der Betrag.
+// Verworfen wird nur Strom, alles andere bleibt mit Zweifel stehen, auch ein Preis „je kg“ (Nachprüfung 28.12.2026: „Gesamt 1 Stk 28,75“ verschwand, ein anderer Betrag galt als sicher).
+const EINHEIT_VOR = /(?<!\p{L})(kwh|mwh|kg|km|m²|m³|m2|m3|qm|cbm|liter|ltr\.?|stück|stk\.?)\s*:?\s*$/iu, EIGENE_ZAHL = /\d[\s.]*$/, JE = /(?:(?<!\p{L})(?:je|pro|per|à)|\/)\s*$/iu, JAHR = /(?<!\d)(?:19|20)\d{2}\s*$/;
+const einheitDavor = (vor) => { const m = EINHEIT_VOR.exec(vor); if (!m) return ''; const davor = vor.slice(0, m.index); return JE.test(davor) ? 'je ' + m[1] : !EIGENE_ZAHL.test(davor) || JAHR.test(davor) ? m[1] : ''; };
 const FRIST = /(?<!\p{L})(?:bis|am|vom|zum|ab|seit|fällig|datum)\s*:?\s*$/iu;         // davor: der Tag eines Datums
 const ziffern = (s) => String(s).replace(/\D/g, '');
 const cents = (ganz, c) => Number(ziffern(ganz)) * 100 + Number(c);
@@ -52,8 +55,10 @@ export function betraegeInZeile(zeile) {
   const zweifel = (f, grund) => { f.sicher = false; f.grund ||= grund; };
   for (const m of z.matchAll(MUSTER)) {
     const g = m.groups, start = m.index, ende = start + m[0].length, o = lage(start, ende);
-    if (EINHEIT.test(o.nach) && !/^\s?[HT](?:\s|$)/.test(o.nach) || (EINHEIT_VOR.test(o.vor) && !o.waehrung)) continue;      // Prozentsatz, Menge mit Einheit („H“ ist Haben)
+    const einheit = o.waehrung ? '' : einheitDavor(o.vor);
+    if (EINHEIT.test(o.nach) && !/^\s?[HT](?:\s|$)/.test(o.nach) || /^[km]wh$/i.test(einheit)) continue;      // Prozentsatz, Menge mit Einheit („H“ ist Haben)
     const f = { cent: 0, start, ende, text: m[0], sicher: true, grund: '', waehrung: o.waehrung, summe: o.summe };
+    if (einheit) zweifel(f, `vor „${m[0]}“ steht „${einheit}“, das ist vielleicht nicht der Endbetrag`);
     if (g.a) f.cent = cents(g.a, g.ac);
     else if (g.b) f.cent = cents(g.b, g.bc);
     else if (g.c) { f.cent = cents(g.c, g.cc); zweifel(f, `im Text steht „${m[0]}“, wohl Punkt und Komma verwechselt`); }
@@ -94,7 +99,7 @@ export function betraegeInZeile(zeile) {
     const g = m.groups, start = m.index, ende = start + m[0].length;
     if (aus.some((f) => start < f.ende && ende > f.start)) continue;
     const vor = z.slice(0, start), nach = z.slice(ende), geld = WAEHRUNG_NACH.test(nach) || WAEHRUNG_VOR.test(vor), summe = SUMMENWORT.test(vor), schluss = /^\s*$/.test(nach);
-    if (EINHEIT.test(nach) || (EINHEIT_VOR.test(vor) && !geld) || (/\S$/.test(vor) && !/(?:€|eur|[:=(])$/i.test(vor))) continue;
+    if (EINHEIT.test(nach) || (!geld && einheitDavor(vor)) || (/\S$/.test(vor) && !/(?:€|eur|[:=(])$/i.test(vor))) continue;
     if (!g.strich && !geld && !(summe && schluss && !/^(?:19|20)\d{2}$/.test(m[0]))) continue;
     const f = { cent: null, start, ende, text: m[0], sicher: false, grund: '', waehrung: geld, summe }, zahl = Number(ziffern(g.g || g.z));
     // Ganze Euro sind nur mit Währung oder „,-“ ein Betrag. „Gesamtverbrauch 2.350“ ist keiner, „Gesamt 2.350“ nur ein Hinweis.
@@ -151,7 +156,7 @@ export function betraegeImText(text) {
 export function altBrutto(text) {
   const alle = [];
   String(text || '').split(/\r?\n/).forEach((zeile, nr) => {
-    for (const m of zeile.matchAll(/\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g)) { const cent = Number(ziffern(m[0])); if (cent > 0) alle.push({ cent, zeile: nr, start: m.index, ende: m.index + m[0].length, summe: SUMMENWORT.test(zeile) }); }
+    for (const m of zeile.matchAll(/\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g)) { const cent = Number(ziffern(m[0])); if (cent > 0) alle.push({ cent, zeile: nr, start: m.index, ende: m.index + m[0].length, nach: zeile.slice(m.index + m[0].length), summe: SUMMENWORT.test(zeile) }); }
   });
   const summen = alle.filter((a) => a.summe), wahl = summen.length ? summen : alle;
   if (!wahl.length) return null;
