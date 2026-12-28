@@ -1,5 +1,5 @@
 // tests/gegenprobe_betrag.mjs — jeder eingebaute Fehler beim Lesen von Beträgen muss seine EIGENE rote Zeile werfen (run.mjs, smoke_betrag.mjs).
-//   node tests/gegenprobe_betrag.mjs        vier nebeneinander in Wegwerf-Kopien · NUR_FALL="Punkt" · NUR_ANKER=1
+//   node tests/gegenprobe_betrag.mjs        vier nebeneinander in Wegwerf-Kopien · NUR_FALL="Punkt" · NUR_ANKER=1 · HAELFTE=1/2 (jeder zweite Fall, CI)
 import { cp, readFile, writeFile, rm, mkdtemp, symlink, readdir } from 'node:fs/promises';
 import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -94,7 +94,7 @@ async function kopie(f) {
   return ziel;
 }
 const laufen = (args, env) => new Promise((r) => { let aus = ''; const p = spawn(process.execPath, args, { env: { ...process.env, FOTOS: '', ...env }, timeout: 240000 }); p.stdout.on('data', (d) => aus += d); p.stderr.on('data', (d) => aus += d); p.on('close', () => r(aus)); });
-const nur = process.env.NUR_FALL || '', liste = FAELLE.filter((f) => !nur || f[0].includes(nur)); let gut = 0, schlecht = 0;
+const nur = process.env.NUR_FALL || '', [teil, von] = (process.env.HAELFTE || "1/1").split('/').map(Number), liste = FAELLE.filter((f) => !nur || f[0].includes(nur)).filter((f, i) => i % von === teil - 1); let gut = 0, schlecht = 0;
 async function reihe() {
   for (let f; (f = liste.shift());) {
     let ziel; try { ziel = await kopie(f); } catch (e) { schlecht++; console.log('TOTER ANKER     ' + f[0] + ' — ' + e.message); continue; }
