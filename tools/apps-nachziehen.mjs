@@ -25,6 +25,9 @@ export const APPS = {
 const AUSGENOMMEN_ORDNER = new Set(['.git', 'node_modules', 'tests', 'tools', 'docs', '.github', 'android', 'windows', 'native', 'signing', 'www']);
 const AUSGENOMMEN_DATEI = new Set(['package.json', 'package-lock.json', 'README.md', 'CLAUDE.md', 'AGENTS.md', 'sw.js', '.gitignore', '.gitattributes', 'capacitor.config.json']);
 
+// Modul 04 kommt aus sbkim/ (Sage), solange die App selbst noch eine ältere Fassung hat (28.12.2026): sonst nähme ein Nachziehen den Schutz wieder weg.
+const WIE_HAUPTFENSTER = { calculate: { 'vendor/sbkim/04_match.js': 'sbkim/04_match.js' }, needs: { 'modules/04_match.js': 'sbkim/04_match.js' } };
+
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 function dateien(dir, basis = dir) {
   const out = [];
@@ -53,6 +56,8 @@ export function nachziehen(app, quelle) {
       out = Buffer.from(html, 'utf8');
       eintrag.abweichungen[rel] = { quelle: sha(roh), aenderungen };
     }
+    const eigene = (WIE_HAUPTFENSTER[app] || {})[rel];
+    if (eigene) { out = readFileSync(join(WURZEL, eigene)); if (sha(out) !== sha(roh)) eintrag.abweichungen[rel] = { quelle: sha(roh), aenderungen: ['Modul 04 wie in sbkim/ (byte-gleich aus Sage): verdeckt vor dem Senden'] }; }
     mkdirSync(join(ziel, dirname(rel)), { recursive: true });
     writeFileSync(join(ziel, rel), out);
     eintrag.dateien[rel] = sha(out);

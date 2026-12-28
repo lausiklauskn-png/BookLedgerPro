@@ -29,6 +29,21 @@ const FAELLE = [
   ['passende Steuer schaltet die Gegenprobe ab', 'src/ai/extract.js', 'alt.cent !== f.cent && !alt.stellen', 'alt.cent !== f.cent && !(probe && probe.brutto === f.cent) && !alt.stellen', 'run', 'auch nicht bei wiederholten'],
   ['Einheit vor dem Betrag löscht ihn (Stand b2c2ff7)', L, "if (!m) return ''; const davor = vor.slice(0, m.index);", "if (!m) return ''; return 'kWh'; const davor = '';", 'run', 'Menge mit Einheit vor dem Betrag'],
   ['Einheit ohne Zahl davor fällt nicht auf', L, 'if (einheit) zweifel(f,', 'if (false) zweifel(f,', 'run', 'Einheit ohne eigene Zahl'],
+  ['Restzahlung wird übergangen', 'src/ai/extract.js', 'if (rest) return', 'if (false) return', 'run', 'Stromrechnung mit Abschlägen'],
+  ['Kreditlimit gilt als Rechnungsbetrag', 'src/ai/extract.js', 'const KEINE_RECHNUNGSSUMME = /', 'const KEINE_RECHNUNGSSUMME = /(?!)', 'run', 'Kreditlimit gesamt', [['src/ai/extract.js', 'alt.cent !== f.cent && !alt.stellen', 'false && !alt.stellen']]],
+  ['Akonto und Abschlagsrechnung gelten als bezahlt', 'src/ai/extract.js', 'abgezogen = (x) => ANGEZAHLT.test(x.zeilentext) || ABSCHLAGSRECHNUNG.test(x.zeilentext)', 'abgezogen = (x) => false', 'run', 'Sicherheitseinbehalt'],
+  ['„zu überweisen“ und „verbleibend“ fallen nicht auf', 'src/ai/extract.js', '|verbleib(?:en|t)|zahlbetrag|zu\\s+überweisen/i', '/i', 'run', 'Akonto und „zu überweisen“'],
+  ['Ausgezahltes Kartenguthaben gilt als sicher', 'src/ai/extract.js', ' && !KOMMT_ZURUECK.test(x.zeilentext)', '', 'run', 'ausgezahltes Prepaid-Guthaben'],
+  ['Kartenguthaben gilt als Erstattung (Stand 921c02f)', 'src/ai/extract.js', ' && !(KARTENGUTHABEN.test(x.zeilentext)', ' && !(false', 'run', 'Guthaben auf einer Karte'],
+  ['Mehrdeutiger Abzug wird übergangen (Stand 921c02f)', 'src/ai/extract.js', 'klar.find(p) || alle.find((x) => wert(x) != null && p(x))', 'klar.find(p)', 'run', 'ausgezahltes Prepaid-Guthaben'],
+  ['Erstattung gilt als Ausgabe', 'src/ai/extract.js', 'if (zurueck || ERSTATTUNG_KOPF.test(text))', 'if (false)', 'run', 'Wir überweisen Ihnen'],
+  ['Währung in eigener Zeile fällt nicht auf', 'src/ai/extract.js', 'if (!f.waehrung && FREMDE_ZEILE.test(text))', 'if (false)', 'run', 'Währung in einer Zeile für sich'],
+  ['andere Währung gilt als Euro', L, 'if (!o.waehrung && (FREMD_NACH', 'if (false && (FREMD_NACH', 'run', 'nur andere Währung'],
+  ['verlesene Ziffer S fällt nicht auf', L, "(?=[\\d.,]*[OolISBZG])", "(?=[\\d.,]*[OolI])", 'run', 'ist verlesen'],
+  ['alter Saldo erklärt die Steuer', 'src/ai/extract.js', 'ZUSCHLAG.test(x.zeilentext) && probe', 'probe', 'run', 'alter Saldo erklärt den Widerspruch'],
+  ['CSV: falsches Tausenderzeichen wird geraten', 'src/domain/bankCsv.js', ".test(s)) return null;\n  else if (dezimal", ".test(s) && false) return null;\n  else if (dezimal", 'run', 'in einer Komma-Datei wird abgewiesen'],
+  ['Kasse liest einen Tag als Geld', 'src/domain/tagesabschluss.js', "if (teil.includes('\\u0001'))", 'if (false)', 'run', 'ist ein Tag, nachfragen'],
+  ['Karte behauptet, es sei gesendet', 'src/ai/suggest.js', 'kiGesendet: !!kategorie.gesendet', 'kiGesendet: true', 'run', 'wenn wirklich gesendet'],
   ['Feld bleibt stumm leer', 'src/ai/extract.js', "if (!f) return fertig(null, false, alt &&", "if (!f) return fertig(null, false, false &&", 'run', 'nie stumm leer'],
   ['Strich gilt als Minus', 'src/domain/belegPositionen.js', "(?:^|[\\s(€])[-−–](?:€\\s?)?$/", "(?:^|[\\s(€])[-−–]\\s?$/", 'run', 'Vorzeichen bei Positionen'],
   ['klebendes Minus fällt weg', 'src/domain/belegPositionen.js', "/^[-−–](?!\\d)/.test(dahinter) ? -1 : 1", "false ? -1 : 1", 'run', 'Vorzeichen bei Positionen'],
@@ -41,6 +56,18 @@ const FAELLE = [
   ['„Gesehen“ wird vergessen', K, 'm.add(id); await kvSet', 'await kvSet', 'seite', 'kommt nicht wieder'],
   ['unsicherer Betrag legt von selbst einen Entwurf an', D, "autonomy === 'suggest' || vorschlag.betragUnsicher", "autonomy === 'suggest'", 'seite', 'noch keine Buchung'],
   ['Verbindlichkeit ohne Rückfrage', D, 'let gesehen = !ex.betragHinweis;', 'let gesehen = true;', 'seite', 'der erste Tipp zeigt'],
+  // Vorzeichen der Kontostände (saldoRechnung.js, auszugText.js, bankCsv.js)
+  ['alter Stand: Kontostand ohne Zeichen ist immer Plus', 'src/domain/auszugText.js', '{ v: c, kosten: i, ohne: true }, { v: -c, kosten: i + 1, ohne: true }', '{ v: c, kosten: i, ohne: true }', 'run', 'neuer Stand −1.500'],
+  ['hergeleitetes Minus wird nicht gemeldet', 'src/domain/auszugText.js', 'hergeleitet && (hergeleitet.start || hergeleitet.ende) ? hergeleitet : null', 'null', 'run', 'hergeleitet und gemeldet'],
+  ['zwei Lesarten: eine wird still gewählt', 'src/domain/saldoRechnung.js', 'return je.size > 1 ? [...je.values()] : null;', 'return null;', 'run', 'gefragt statt gewählt'],
+  ['Vorzeichen aus der Buchungsart gilt als gelesen', 'src/domain/auszugText.js', "if (u.vorzeichen === 'buchungsart') gruende.push(", "if (false) gruende.push(", 'run', 'als hergeleitet gekennzeichnet'],
+  ['Übertrag zählt nicht mit', 'src/domain/auszugText.js', 'if (o && roheUmsaetze.length) staende.push(', 'if (false) staende.push(', 'run', 'ein Übertrag mit Minus klärt'],
+  ['Saldo-Spalte zählt nicht mit', 'src/domain/auszugText.js', 'if (standDanach) staende.push(', 'if (false) staende.push(', 'run', 'genau die falsche Zeile'],
+  ['Abschnitt, der aufgeht, gilt als sicher', 'src/domain/auszugText.js', 'if (!saldoStimmt) {      // solange', 'if (!geht) {      // solange', 'run', 'keine Zeile gilt als sicher'],
+  ['verlorener Punkt: anderer Betrag errechnet', 'src/domain/auszugText.js', 'if (!b.luecke) for (const r of rs)', 'for (const r of rs)', 'run', 'nie ein anderer Betrag errechnet'],
+  ['CSV-Hinweis fehlt', 'src/domain/bankCsv.js', '    vorzeichenPruefen(umsaetze, salden);\n', '', 'run', 'CSV: Saldo-Spalte'],
+  ['vor der Bestätigung schon buchbar', D, 'umsatzRow(u, posten, { nurZeigen: true })', 'umsatzRow(u, posten)', 'bank', 'aber nicht zu buchen'],
+  ['Antwort „Stimmt“ geht verloren', D, "(antwort) => leseAuszugText(roh, antwort)", "() => leseAuszugText(roh)", 'bank', 'Probe lief durch'],
   ['Positionsliste verschweigt den Zweifel', D, "p.hinweis ? el('div'", "false ? el('div'", 'seite', 'zeigt, was nicht aufgeht'],
 ];
 async function kopie(f) {
@@ -59,7 +86,7 @@ async function reihe() {
   for (let f; (f = liste.shift());) {
     let ziel; try { ziel = await kopie(f); } catch (e) { schlecht++; console.log('TOTER ANKER     ' + f[0] + ' — ' + e.message); continue; }
     if (process.env.NUR_ANKER) { gut++; await rm(ziel, { recursive: true, force: true }); continue; }
-    const aus = await laufen([join(ziel, f[4] === 'run' ? 'tests/run.mjs' : 'tests/smoke_betrag.mjs')], { BLP_WURZEL: ziel });
+    const aus = await laufen([join(ziel, f[4] === 'run' ? 'tests/run.mjs' : f[4] === 'bank' ? 'tests/smoke_bankcsv.mjs' : 'tests/smoke_betrag.mjs')], { BLP_WURZEL: ziel, BH_WURZEL: ziel });
     await rm(ziel, { recursive: true, force: true });
     const rote = aus.split('\n').filter((z) => /✗/.test(z)), da = rote.some((z) => z.includes(f[5]));
     if (da) gut++; else schlecht++;

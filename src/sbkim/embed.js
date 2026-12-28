@@ -108,6 +108,42 @@ export const EMBED_PASSAGE_PREFIX = 'passage: ';
 
 let _embedderPromise = null;
 
+/** Fristen in WACHZEIT (Bauregel Sage docs/BAUREGEL_BEDEUTUNGSSUCHE.md § 10): ein Wächter gegen Hängen, keine Grenze für die Dauer. `laden` zählt nur die Zeit ohne Fortschritt. */
+export const FRISTEN = { text: 20000, suche: 30000, laden: 600000 };
+export const ZEIT = 'zeitueberschreitung';
+/** Wartet auf start(bump); bump() setzt die Frist neu. Ist die Seite verborgen (Standby, andere App), ruht die Uhr; nach langem Rechnen am Stück zählt nur ein Schritt. */
+export function mitWachfrist(ms, start) {
+  return new Promise((resolve, reject) => {
+    let rest = ms, uhr = null, fertig = false;
+    const ende = (fn, v) => { if (fertig) return; fertig = true; clearTimeout(uhr); fn(v); };
+    const schritt = () => {
+      const teil = Math.max(1, Math.min(rest, 1000, Math.ceil(ms / 10)));
+      uhr = setTimeout(() => {
+        if (typeof document === 'undefined' || document.visibilityState !== 'hidden') rest -= teil;
+        if (rest > 0) schritt(); else ende(reject, Object.assign(new Error('Das Sprachmodell antwortet nicht.'), { code: ZEIT }));
+      }, teil);
+    };
+    schritt();
+    Promise.resolve().then(() => start(() => { rest = ms; })).then((v) => ende(resolve, v), (e) => ende(reject, e));
+  });
+}
+/** Ist das ein brauchbarer Vektor des heutigen Modells? Falsche Länge, NaN oder etwas anderes wird nie gespeichert und nie benutzt. */
+export const vektorGut = (v) => !!v && v.length === EMBED_DIM && Array.prototype.every.call(v, Number.isFinite);
+/** Legt um jede Einbettung eine Frist und prüft, was herauskommt. */
+export function mitFristen(e, ausfall = () => {}) {
+  const f = (fn) => async (s) => {
+    let v;
+    try { v = await mitWachfrist(FRISTEN.text, () => fn(s)); } catch (x) { if (x && x.code === ZEIT) ausfall(); throw x; }
+    if (!vektorGut(v)) throw new Error('Das Sprachmodell hat keinen brauchbaren Vektor geliefert.');
+    return v;
+  };
+  return { ...e, embedQuery: f(e.embedQuery), embedPassage: f(e.embedPassage) };
+}
+// Hing das Modell einmal, rechnet es beim nächsten Laden mit einem einzigen Rechenfaden (langsamer, aber ohne die Stelle, an der es hängen kann).
+const EINZELN = 'blpr_modell_einzeln';
+const einzeln = () => { try { return localStorage.getItem(EINZELN) === '1'; } catch { return false; } };
+const einzelnMerken = () => { try { localStorage.setItem(EINZELN, '1'); } catch { /* privat */ } };
+
 /** Gemeinsame Ablage der KI-Modelle (Nachtsitzung 01.12.2026, Bauregel Sage docs/BAUREGEL_WHISPER_ABLAGE.md): in der Android-APK setzt
  *  src/ui/spracherkennung.js hier `bereit` ein. Ist ein Ordner „KI-Modelle“ gewählt, liegt e5-small (fester Stand, SHA-256 im Sprach-Kern)
  *  in KI-Modelle/Bedeutungsmodelle/ — übernommen, aus dem App-Speicher umgezogen oder dorthin geladen —, und transformers.js liest es von
@@ -152,7 +188,7 @@ export async function loadEmbedder(opts = {}) {
   if (_embedderPromise) return _embedderPromise;
   const url = opts.transformersUrl || TRANSFORMERS_URL;
   const say = typeof opts.onStatus === 'function' ? opts.onStatus : () => {};
-  const p = (async () => {
+  const p = mitWachfrist(FRISTEN.laden, async (bump) => {
     // Das Modell liegt in der Ablage, die gerade nicht zu sehen ist: nicht still noch einmal aus dem Netz holen. opts.neu = ausdrücklich neu laden.
     if (!opts.neu && typeof BEDEUTUNG_ABLAGE.stand === 'function' && await BEDEUTUNG_ABLAGE.stand().catch(() => 'zu') === 'zu' && !await imAppSpeicher()) {
       throw Object.assign(new Error('Die Ablage „KI-Modelle“ ist gerade nicht erreichbar.'), { code: 'ABLAGE_ZU' });
@@ -163,37 +199,38 @@ export async function loadEmbedder(opts = {}) {
     if (typeof pipeline !== 'function') throw new Error('transformers.js: pipeline() nicht gefunden');
     if (typeof BEDEUTUNG_ABLAGE.bereit === 'function') {
       try {
-        const wurzel = await BEDEUTUNG_ABLAGE.bereit({ onProgress: opts.onProgress });
+        const wurzel = await BEDEUTUNG_ABLAGE.bereit({ onProgress: (f) => { bump(); opts.onProgress?.(f); } });
         const env = tf.env || (tf.default && tf.default.env);
         if (wurzel && env) { env.allowLocalModels = false; env.useBrowserCache = false; env.remoteHost = wurzel; env.remotePathTemplate = '{model}/'; say('Modell aus der gemeinsamen Ablage …'); }
       } catch { say('Ablage nicht nutzbar, lädt wie bisher …'); }
     }
+    if (einzeln()) { const w = (tf.env || (tf.default && tf.default.env) || {}).backends?.onnx?.wasm; if (w) w.numThreads = 1; }
     say('lädt Modell (einmalig) …');
     // Fortschritt (Befund Tablet 2026-10-28: „steht nur ‚Modell lädt‘, nichts bewegt sich“): transformers.js meldet je Datei
     // {status:'progress', file, loaded, total}. Summiert über alle Dateien → onProgress({geladen, gesamt}) in Bytes;
     // gesamt 0 = Größe unbekannt (dann Drehkreis statt Balken).
     const dateien = new Map();
-    const fortschritt = typeof opts.onProgress === 'function' ? (ev) => {
-      if (!ev || !ev.file) return;
+    const fortschritt = (ev) => {
+      bump(); if (!ev || !ev.file || typeof opts.onProgress !== 'function') return;
       const alt = dateien.get(ev.file) || { geladen: 0, gesamt: 0 };
       if (ev.status === 'progress') dateien.set(ev.file, { geladen: Number(ev.loaded) || 0, gesamt: Number(ev.total) || alt.gesamt });
       else if (ev.status === 'done') dateien.set(ev.file, { geladen: alt.gesamt || alt.geladen, gesamt: alt.gesamt || alt.geladen });
       else return;
       let geladen = 0, gesamt = 0; for (const x of dateien.values()) { geladen += x.geladen; gesamt += x.gesamt; }
       try { opts.onProgress({ geladen, gesamt }); } catch { /* nur Anzeige */ }
-    } : undefined;
-    const extractor = await pipeline('feature-extraction', EMBED_MODEL, { quantized: true, ...(fortschritt ? { progress_callback: fortschritt } : {}) });
+    };
+    const extractor = await pipeline('feature-extraction', EMBED_MODEL, { quantized: true, progress_callback: fortschritt });
     const embed = async (text) => {
       const out = await extractor(String(text || ''), { pooling: 'mean', normalize: true });
       const v = Array.from(out.data || out);
       if (v.length !== EMBED_DIM) throw new Error('Unerwartete Vektor-Länge: ' + v.length);
       return v;
     };
-    return {
+    return mitFristen({
       embedQuery: (t) => embed(EMBED_QUERY_PREFIX + String(t || '')),
       embedPassage: (t) => embed(EMBED_PASSAGE_PREFIX + String(t || '')),
-    };
-  })();
+    }, () => { einzelnMerken(); if (_embedderPromise === p) _embedderPromise = null; });   // antwortet nicht: der Nächste lädt frisch
+  });
   _embedderPromise = p;
-  try { return await p; } catch (e) { _embedderPromise = null; throw e; }
+  try { return await p; } catch (e) { if (e && e.code === ZEIT) einzelnMerken(); if (_embedderPromise === p) _embedderPromise = null; throw e; }
 }

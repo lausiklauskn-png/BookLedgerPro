@@ -110,6 +110,8 @@ export function betragLesen(wert, dezimal = ',') {
   // „1409.46“ oder „1.409.46“ in einer Komma-Datei (und umgekehrt): Vor genau zwei Schlussziffern steht das Komma, davor höchstens saubere Dreiergruppen.
   const fremd = /^(\d{1,3}(?:[.,]\d{3})+|\d+)([.,])(\d{2})$/.exec(s);
   if (fremd && (fremd[2] !== dezimal || fremd[1].includes(dezimal))) s = fremd[1].replace(/[.,]/g, '') + '.' + fremd[3];
+  // Ein Tausenderzeichen trennt immer Dreiergruppen. „1409.4“ in einer Komma-Datei ist keins: nicht raten (0.1.37 las 14.094,00).
+  else if (!(dezimal === ',' ? /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?$/ : /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/).test(s)) return null;
   else if (dezimal === ',') s = s.replace(/\./g, '').replace(',', '.');
   else s = s.replace(/,/g, '');
   if (!/^\d+(\.\d+)?$/.test(s)) return null;
@@ -267,7 +269,7 @@ function shAusgabe(x) {
 /**
  * Liest eine CSV-Datei (Text) oder Excel-Zeilen mit einer Zuordnung ein.
  * @returns {{format:'CSV', konto:string, saldoStartCent:number|null, saldoEndeCent:number|null,
- *   umsaetze:Array<{valuta:string, buchung:string, betragCent:number, richtung:'einnahme'|'ausgabe', zweck:string, gegen:string}>,
+ *   umsaetze:Array<{valuta:string, buchung:string, betragCent:number, richtung:'einnahme'|'ausgabe', zweck:string, gegen:string, pruefen?:'vorzeichen'|'saldo'}>,
  *   uebersprungen:Array<{zeile:number, grund:string}>, fehler:string[]}}
  */
 export function leseBankCsv(eingabe, einstellung) {
@@ -307,10 +309,29 @@ export function leseBankCsv(eingabe, einstellung) {
   if (absteigend) { umsaetze.reverse(); salden.reverse(); }
   let saldoStartCent = null, saldoEndeCent = null;
   if (salden.length && salden.length === umsaetze.length) {
+    vorzeichenPruefen(umsaetze, salden);
     saldoStartCent = salden[0].saldo - salden[0].cent;
     saldoEndeCent = salden[salden.length - 1].saldo;
   }
   return { format: 'CSV', konto, saldoStartCent, saldoEndeCent, umsaetze, uebersprungen, fehler: [] };
+}
+
+/**
+ * Saldo-Spalte gegen das Vorzeichen (28.12.2026): Der Stand nach einer Zeile minus der Stand davor muss der Umsatz sein. Geht das nur mit dem anderen
+ * Vorzeichen auf, steht es dabei; geändert wird nichts. Mehrere Zeilen eines Tages können in umgekehrter Folge stehen: ohne klaren Befund kein Hinweis.
+ */
+function vorzeichenPruefen(umsaetze, salden) {
+  const falsch = [];
+  let gut = 0;
+  for (let i = 1; i < salden.length; i++) {
+    const d = salden[i].saldo - salden[i - 1].saldo;
+    if (d === salden[i].cent) gut++;
+    else if (d === -salden[i].cent) falsch.push(i);
+    // Dem Kontostand selbst fehlt das Minus: 100,00 → −150,00 → „50,00“
+    else if (Math.abs(salden[i].saldo) === Math.abs(salden[i - 1].saldo + salden[i].cent) || Math.abs(salden[i].saldo) === Math.abs(-salden[i - 1].saldo + salden[i].cent)) umsaetze[i].pruefen = 'saldo';
+  }
+  // Nur ein Fingerzeig, wenn die Spalte sonst zu den Umsätzen passt
+  if (falsch.length && gut > falsch.length) for (const i of falsch) umsaetze[i].pruefen = 'vorzeichen';
 }
 
 /** Schlüssel für doppelte Umsätze: Konto, Buchungsdatum, Betrag mit Richtung, Zweck (gekürzt, ohne Leerraum). */

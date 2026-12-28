@@ -291,7 +291,7 @@ export function validiereBankauszug(text) {
     // Text eines Auszugs hat kein Schema: statt Feldprüfung die Saldo-Gegenrechnung des Lesers als Hinweis.
     const r = leseAuszugText(text);
     const unsicher = r.umsaetze.filter((u) => u.unsicher).length;
-    const warnungen = [{ code: 'text-auszug', detail: r.saldoStimmt ? 'aus Text gelesen, Saldo gegengerechnet' : 'aus Text gelesen, Saldo-Gegenrechnung stimmt nicht' }];
+    const warnungen = [{ code: 'text-auszug', detail: r.saldoFrage ? 'aus Text gelesen, Vorzeichen der Kontostände nicht eindeutig' : r.saldoStimmt ? 'aus Text gelesen, Saldo gegengerechnet' : 'aus Text gelesen, Saldo-Gegenrechnung stimmt nicht' }];
     if (unsicher) warnungen.push({ code: 'unsichere-umsaetze', detail: `${unsicher} von ${r.umsaetze.length} Umsätzen unsicher gelesen – bitte prüfen` });
     return { ok: true, format: 'text', fehler: [], warnungen, anzahlUmsaetze: r.umsaetze.length };
   }

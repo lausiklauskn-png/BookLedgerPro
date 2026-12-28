@@ -6818,10 +6818,9 @@ await section('sbkim/: die kopierten Module sind genagelt', async () => {
   const KOPIEN = [
     { datei: '01_storage.js',        sha: '5a5a4bf64dfcc107', kanon: true },
     { datei: '02_spore.js',          sha: '0cbf0664e2a79f13', kanon: true },
-    { datei: '03_embedding.js',      sha: '2e31baa09a2959c9', kanon: true },
-    { datei: '04_match.js',          sha: '721eecc3c0d6ea4c', kanon: false,
-      grund: 'hinterher: RELATEDNESS_CENTER noch v1, Kanon hat v2 (2026-07-23)' },
-    { datei: '05_anastomose.js',     sha: '255ac79aeb3b0203', kanon: true },
+    { datei: '03_embedding.js',      sha: 'f5d632a551c3563c', kanon: true },
+    { datei: '04_match.js',          sha: '8238b702d0a40755', kanon: true },   // Sage f3947f0, 28.12.2026
+    { datei: '05_anastomose.js',     sha: '865cfd97ce64ec40', kanon: true },
     { datei: '05b_nostr_relay.js',   sha: '37eee5b196b3efad', kanon: true },
     { datei: '07_apoptose.js',       sha: '0acdd6ab2d95e131', kanon: true },
     { datei: '15_membran.js',        sha: '829a5bc01976b59c', kanon: true },
@@ -6830,7 +6829,7 @@ await section('sbkim/: die kopierten Module sind genagelt', async () => {
     { datei: '20_schluessel_safe.js', sha: '38404dc0a16d69cb', kanon: false,
       grund: 'hinterher: 14 Zeilen fehlen, keine eigenen Änderungen' },
     { datei: '21_spracheingabe.js',  sha: '020ca26ff52f2ed7', kanon: true },
-    { datei: '23_rendezvous.js',     sha: '5aa8262638eeaf70', kanon: true },
+    { datei: '23_rendezvous.js',     sha: 'abf84060cfe28908', kanon: true },
     { datei: '23_rendezvous_ui.js',  sha: '66b2c6b95d27e35c', kanon: true },
     { datei: '25_pseudonym.js',      sha: '8c3092babee80b8f', kanon: true },   // Namensvorschläge (2026-10-14)
     { datei: 'noble-secp256k1.js',   sha: '8f3879ca422c4fdf', kanon: true },
@@ -7298,7 +7297,8 @@ await section('Eingebettete Apps (Klaus 2026-10-26): Patch, Pins, Helfer, Verdra
     const shaOk = gelistet.every((f) => createHash('sha256').update(_readSpore(wurzel + '/' + f)).digest('hex') === e.dateien[f]);
     ok(`${e.name}: ${gelistet.length} Dateien byte-1:1 gepinnt (SHA-256 je Datei, Commit ${e.commit.slice(0, 7)}), keine Datei ohne Pin`, gleich && shaOk && /^[0-9a-f]{40}$/.test(e.commit));
     ok(`${e.name}: kein sw.js, keine tests/tools/docs in der Kopie`, !gelistet.includes('sw.js') && !gelistet.some((f) => /^(tests|tools|docs)\//.test(f)));
-    ok(`${e.name}: index.html trägt genau die kontrollierte Abweichung (Quelle-SHA vermerkt)`, istGepatcht(_readSpore(wurzel + '/index.html', 'utf8')) && e.abweichungen['index.html'] && /^[0-9a-f]{64}$/.test(e.abweichungen['index.html'].quelle) && e.abweichungen['index.html'].aenderungen.length === 3 && Object.keys(e.abweichungen).length === 1);
+    ok(`${e.name}: Modul 04 ist dieselbe Datei wie im Hauptfenster, sonst keine Abweichung außer index.html`, Object.keys(e.abweichungen).sort().join() === ['index.html', app === 'calculate' ? 'vendor/sbkim/04_match.js' : 'modules/04_match.js'].sort().join() && _readSpore(`${wurzel}/${app === 'calculate' ? 'vendor/sbkim' : 'modules'}/04_match.js`, 'utf8') === _readSpore(new URL('../sbkim/04_match.js', import.meta.url), 'utf8'));
+    ok(`${e.name}: index.html trägt genau die kontrollierte Abweichung (Quelle-SHA vermerkt)`, istGepatcht(_readSpore(wurzel + '/index.html', 'utf8')) && e.abweichungen['index.html'] && /^[0-9a-f]{64}$/.test(e.abweichungen['index.html'].quelle) && e.abweichungen['index.html'].aenderungen.length === 3);   // welche Abweichungen es geben darf, steht in der Zeile darüber
     ok(`${e.name}: Schublade der App unverändert (eigener SBKIM-Knoten bleibt)`, _readSpore(wurzel + '/index.html', 'utf8').includes('window.SBKIM_DB_SUFFIX = "workflow' + (app === 'needs' ? 'needs' : 'calculate') + '"'));
   }
   ok('appDateien: Adressen relativ zur BLP-Wurzel; unbekannte App → []', appDateien(herkunft, 'calculate').includes('./apps/calculate/index.html') && appDateien(herkunft, 'nix').length === 0 && appDateien(null, 'calculate').length === 0);
@@ -7399,6 +7399,41 @@ await section('Beträge lesen: Einheit vor dem Betrag, wiederholte Beträge (Nac
   ok('Weicht 0.1.36 ab, ist nichts sicher, auch nicht bei wiederholten Beträgen oder passender Steuer', oft[0].betragBrutto === 800 && oft[1].betragBrutto === 11900 && oft.every((r) => /steht auch/.test(r.betragHinweis || '')), JSON.stringify(oft.map((r) => [r.betragBrutto, r.betragHinweis])));
   const buchung = (c) => ({ id: 'b', belegRef: 'x', status: 'festgeschrieben', zeilen: [{ seite: 'S', betrag: c }, { seite: 'H', betrag: c }] });
   ok('Die Durchsicht meldet dazu keine richtige Buchung', gut.every(([x, soll]) => betragBefund({ id: 'x' }, x, { buchungen: [buchung(soll)] }) === null));
+});
+
+await section('Beträge lesen, 0.1.38: Restzahlung, Kreditlimit, andere Währung, verlesene Ziffern, Widerspruch zur Steuer', async () => {
+  const { extractFromText } = await import('../src/ai/extract.js'), { betragLesen } = await import('../src/domain/bankCsv.js'), { satzZuFeldern } = await import('../src/domain/tagesabschluss.js'), { buildVorschlag } = await import('../src/ai/suggest.js');
+  const l = (x) => { const r = extractFromText(x); return [r.betragBrutto, r.betragHinweis || '']; };
+  const pruefe = (name, x, soll, satz) => { const [c, h] = l(x); ok(name, c === soll && satz.test(h), JSON.stringify([c, h])); };
+  pruefe('Stromrechnung mit Abschlägen: nie sicher, die Restzahlung steht dabei', 'Stromrechnung\nRechnungsbetrag gesamt 1.284,50\nabzüglich Abschläge 1.000,00\nRestzahlung 284,50', 128450, /offener Rest von 284,50/);
+  pruefe('Akonto und „zu überweisen“: nie sicher', 'abzüglich Akonto 1.000,00\nzu überweisen 284,50', 100000, /offener Rest von 284,50/);
+  pruefe('Abschlagsrechnung „AR 1“ und verbleibender Betrag: nie sicher', 'abzgl. AR 1 vom 01.03. 2.975,00\nVerbleibender Betrag 5.950,00', 595000, /2\.975,00/);
+  pruefe('Erstattung: vielleicht kommt Geld zurück', 'Erstattung 115,50', 11550, /Geld zurück/);
+  pruefe('Erstattung als Überschrift', 'Erstattung\nGesamt 115,50 EUR', 11550, /Geld zurück/);
+  pruefe('Wir überweisen Ihnen: vielleicht kommt Geld zurück', 'Wir überweisen Ihnen 80,00 EUR', 8000, /Geld zurück/);
+  pruefe('Abschläge gesamt und Guthaben: nie sicher', 'Abschläge gesamt 1.000,00\nIhr Guthaben 115,50', 100000, /Geld zurück/);
+  pruefe('Teilbetrag neben der Summe: nie sicher', 'Gesamt 1.000,00\nTeilbetrag 500,00', 100000, /Teilbetrag von 500,00/);
+  pruefe('Sicherheitseinbehalt: nie sicher', 'Gesamt 500,00\nSicherheitseinbehalt 5% 25,00', 50000, /Einbehalt von 25,00/);
+  pruefe('Zahlbetrag weicht von der Summe ab: nie sicher', 'Gesamt 500,00\nZahlbetrag 450,00', 50000, /450,00/);
+  pruefe('„Gesamtumsatz“ ist kein Rechnungsbetrag', 'Gesamtumsatz 12.000,00\nRechnungsbetrag 119,00', 11900, /12\.000,00/);
+  pruefe('US-Dollar ausgeschrieben: nie sicher', 'Total 100,00 US-Dollar', 10000, /anderen Währung/);
+  pruefe('Währung in einer Zeile für sich: nie sicher', 'Beträge in CHF\nSumme 250,00', 25000, /nicht in Euro/);
+  ok('gewöhnliche Belege bleiben sicher: Zahlbetrag gleich der Summe, „Bitte überweisen Sie“, Rechnungsnummer AR, Freitag', ['Gesamt 49,90 EUR\nZahlbetrag 49,90 EUR', 'Rechnungsbetrag 119,00 EUR\nBitte überweisen Sie den Betrag von 119,00 EUR', 'Rechnung AR 2026-17\nGesamt 119,00 EUR', 'Gesamt 119,00 EUR\nLiefertag Fr.'].every((t) => { const e = extractFromText(t); return !e.betragUnsicher && !e.betragHinweis; }));
+  ok('Guthaben auf einer Karte und „Artikel AR 2“ machen die Summe nicht unsicher (0.1.38)', ['Gesamt 49,90 EUR\nGeschenkkarte Restguthaben 12,50', 'Prepaid Guthaben aufladen 20,00\nGesamt 20,00 EUR', 'Artikel AR 2 49,00\nVersand 5,00\nGesamt 54,00 EUR', 'Art.-Nr. AR 2 49,00\nGesamt 49,00 EUR'].every((x) => !l(x)[1]), JSON.stringify(['Gesamt 49,90 EUR\nGeschenkkarte Restguthaben 12,50', 'Prepaid Guthaben aufladen 20,00\nGesamt 20,00 EUR', 'Artikel AR 2 49,00\nVersand 5,00\nGesamt 54,00 EUR'].map(l)));
+  ok('… aber: Guthaben ohne Karte, ausgezahltes Prepaid-Guthaben und eine abgezogene AR bleiben unsicher', ['Gesamt 49,90 EUR\nIhr Restguthaben 12,50', 'Gesamt 49,90 EUR\nPrepaid Guthaben wird erstattet 12,50', 'Gesamt 49,90 EUR\nGeschenkkarte Guthaben Auszahlung 12,50', 'Gesamt 5.950,00 EUR\nabzgl. AR 2 2.975,00', 'Gesamt 5.950,00 EUR\nZahlung AR 2 2.975,00', 'Gesamt 5.950,00 EUR\nRestzahlung 1 284,50'].every((x) => l(x)[1]));
+  pruefe('Anzahlung ohne genannten Rest: nie sicher', 'Anzahlung 50,00\nGesamt 200,00', 20000, /Vorauszahlung von 50,00/);
+  pruefe('„Kreditlimit gesamt“ ist kein Rechnungsbetrag', 'Gesamtbetrag 119,00\nIhr Kreditlimit gesamt 5.000,00', 11900, /5\.000,00/);
+  pruefe('andere Währung neben Euro: der Euro-Betrag, mit Zweifel', 'Total USD 108,20\nGesamt EUR 100,00', 10000, /anderen Währung/);
+  pruefe('nur andere Währung: nie sicher', 'Total $108,20', 10820, /anderen Währung/);
+  pruefe('„S1,80“ ist verlesen: kein Betrag, nur ein Hinweis', 'Gesamt S1,80', null, /vielleicht 51,80/);
+  pruefe('alter Saldo erklärt den Widerspruch zu Netto + Steuer nicht', 'Alter Saldo 2.000,00\nLampe 409,46\nGesamt 2 409,46\nNetto 344,08\nMwSt 19 % 65,38', 240946, /ergeben 409,46/);
+  ok('gewöhnliche Belege bleiben sicher (Fr. als Anrede, alter Saldo ohne Steuer, Steuerkennzeichen)', ['Fr. Muster\nGesamt 20,00', 'Alter Saldo 5,00\nGesamt 20,00', 'Brot 20,00 B\nGesamt 20,00 B', 'Gesamt EUR12,50'].every((x) => !l(x)[1] && l(x)[0] > 0));
+  ok('CSV: „1409.4“ in einer Komma-Datei wird abgewiesen statt 14.094,00', betragLesen('1409.4', ',') === null && betragLesen('1409,4', '.') === null && betragLesen('1409,4', ',') === 140940 && betragLesen('1.409,46', ',') === 140946 && betragLesen('1409.46', ',') === 140946 && betragLesen('-1.234.567,8', ',') === -123456780);
+  const tag = satzZuFeldern('Bestand 28.12.'), geld = satzZuFeldern('am 28.12. Bestand 412,50, Bank 200');
+  ok('Kasse: „Bestand 28.12.“ ist ein Tag, nachfragen statt 28,12', tag.endCent === null && tag.unklar.join() === 'Bestand 28.12.' && geld.endCent === 41250 && geld.bankCent === 20000 && satzZuFeldern('Bestand 350.50.').endCent === 35050, JSON.stringify([tag, geld]));
+  const kat = { konto: '4980', art: 'aufwand', richtung: 'ausgabe', label: 'x', confidence: 0.5 }, idx = Object.fromEntries([['4980', 'aufwand'], ['1200', 'aktiv'], ['1000', 'aktiv'], ['1576', 'aktiv']].map(([n, art]) => [n, { nummer: n, name: n, art }]));
+  const v = (k) => buildVorschlag(extractFromText('Muster GmbH\nGesamt 20,00'), { ...kat, ...k }, idx, {}).vorschlag?.kiGesendet, dq = _readSpore(new URL('../src/ui/views/documents.js', import.meta.url), 'utf8');
+  ok('Die Karte sagt nur dann „an die KI gesendet“, wenn wirklich gesendet wurde', v({ gesendet: true }) === true && v({}) === false && /vorschlag\.kiGesendet \? await pseudonymBadge/.test(dq));
 });
 
 await section('Beträge lesen: ein Leser für alle Stellen (HS-WPP 28.12.2026, „1409,46“ wurde 409,46)', async () => {
@@ -7722,7 +7757,7 @@ await section('Pro-Umbau 3 (Klaus 2026-10-28): Belegliste für Hunderte, Strichg
   const sw = _readSpore(new URL('../sw.js', import.meta.url), 'utf8');
   ok('Vorrat: strich.js und belegListe.js, Cache ≥ v274', ["'./src/ui/strich.js'", "'./src/domain/belegListe.js'"].every((f) => sw.includes(f)) && Number(sw.match(/CACHE_VERSION = 'v(\d+)'/)[1]) >= 274);
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
-  const keys = [...new Set([...doc.matchAll(/t\('((?:docs\.liste|docs\.suche\.(?:bedeutung|nochNicht|einordnen|bedeutungBereitKurz)|docs\.verknuepft)[A-Za-z.]*)'\)/g)].map((x) => x[1]))];
+  const keys = [...new Set([...doc.matchAll(/t\('((?:docs\.liste|docs\.suche\.(?:bedeutung|nochNicht|einordnen|keinText|nichtGelesen|erneut|neuesModell|speicherVoll|modellStumm)|docs\.verknuepft)[A-Za-z.]*)'\)/g)].map((x) => x[1]))];
   ok('i18n DE/EN: neue Listen-Schlüssel zweimal (' + keys.length + ')', keys.length >= 8 && keys.every((k) => (i18.match(new RegExp(`'${k.replace(/\./g, '\\.')}'`, 'g')) || []).length >= 2), keys.join(','));
 });
 
@@ -7826,7 +7861,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
   ok('Antwort-Filter ohne Prüfung (eigen fehlt): gar keine Antwort', (await U.antwortFilter(echt, { texte }).queryLocal('Heizung')).length === 0);
   const nz = _readSpore(new URL('../src/sbkim/netz.js', import.meta.url), 'utf8');
   ok('Netz-Korpus mit Float32Array (Modul 04 validateCorpus; 0.1.6 gab Listen, jede Antwort blieb still leer)', /v = roh instanceof Float32Array \? roh : Float32Array\.from\(roh\)/.test(nz) && /passageVec: v \}/.test(nz));
-  ok('antwortenAn immer nur im eigenen Netz (0.1.37), Filter wird immer gesetzt und beim Ausschalten abgemeldet', /if \(nein\(\)\) return \{ ok: false/.test(nz) && /_filter = antwortFilter\(echt, \{ eigen: darfAntworten, texte: _texteLive \}\);/.test(nz) && /match: _filter \}/.test(nz) && !/match: texte \?/.test(nz) && /prepareCorpus: null, match: null/.test(nz));
+  ok('antwortenAn immer nur im eigenen Netz (0.1.37), Filter wird immer gesetzt und beim Ausschalten abgemeldet', /if \(nein\(\)\) return \{ ok: false/.test(nz) && /_filter = antwortFilter\(echt, \{ eigen: darfAntworten, texte: _texteLive \}\);/.test(nz) && /match: _filter, canAnswer: darfAntworten \}/.test(nz) && !/match: texte \?/.test(nz) && /prepareCorpus: null, match: null, canAnswer: null/.test(nz));
   let gesehenerKorpus = null, wechselt = false;
   const g = U.antwortFilter({ queryLocal: async (_f, _k, o) => { gesehenerKorpus = o.corpus; if (wechselt) eigen = false; return [{ label: 'Beleg · Miete', anchorId: 'beleg:b9', score: 0.8, passageVec: new Float32Array(3) }]; }, setLocalCorpus() { throw new Error('gemeinsamer Bestand'); } }, { eigen: () => eigen, texte: new Map() });
   eigen = true; g.setLocalCorpus([{ label: 'x' }]);
@@ -7844,7 +7879,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.37 · Code 38 (Android), Windows gleich', /versionCode 38\b/.test(gr) && /versionName "0\.1\.37"/.test(gr) && tc.version === '0.1.37');
+    ok('Version 0.1.38 · Code 39 (Android), Windows gleich', /versionCode 39\b/.test(gr) && /versionName "0\.1\.38"/.test(gr) && tc.version === '0.1.38');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
@@ -8050,6 +8085,54 @@ await section('Sortier-Kern (Aussteller aus dem Datei-Organizer, byte-gleich mit
   ok('ohne erkennbaren Kopf: alter Weg (erste Zeile)', typeof extractFromText('Bäckerei Sonne\n2 Brötchen 1,20').vendor === 'string');
   const sw = readFileSync(u('sw.js'), 'utf8');
   ok('sw.js hält die Kern-Dateien vor', sw.includes("'./src/vendor/sortierkern/erkennen.js'") && sw.includes("'./src/vendor/sortierkern/kategorien.js'"));
+});
+
+await section('Vorzeichen der Kontostände in der Gegenrechnung (Klaus 28.12.2026: „dann muss ich immer noch Minus haben“)', async () => {
+  const { leseBankCsv } = await import('../src/domain/bankCsv.js');
+  const K = 'Musterbank Kontoauszug\nZeitraum 01.04.2026 bis 30.04.2026\n', l = (t, a) => leseAuszugText(K + t, a), code = (r, c) => r.warnungen.find((w) => w.code === c);
+  const klaus = l('alter Kontostand 2.000,00-\n02.04. Zahlung Muster +500,00\nneuer Kontostand 1.500,00');
+  ok('−2.000 und +500 → neuer Stand −1.500, hergeleitet und gemeldet', klaus.saldoStimmt && klaus.saldoStartCent === -200000 && klaus.saldoEndeCent === -150000 && JSON.stringify(klaus.saldoHergeleitet) === '{"start":false,"ende":true}' && !!code(klaus, 'saldo-hergeleitet') && klaus.saldoFrage === null);
+  ok('ein Auszug mit nur einem Umsatz wird als Auszug erkannt', istAuszugText(K + 'alter Kontostand 2.000,00-\n02.04. Zahlung Muster +500,00\nneuer Kontostand 1.500,00') && !istAuszugText(K + '02.04. Zahlung Muster +500,00'));
+  ok('… der gelesene Umsatz bleibt sicher', klaus.umsaetze[0].vorzeichen === 'gelesen' && !klaus.umsaetze[0].unsicher);
+  const beide = l('alter Kontostand 2.000,00\n02.04. Zahlung Muster +500,00\nneuer Kontostand 1.500,00');
+  ok('Minus an beiden Ständen verloren, Umsatz mit Plus: genau eine Lesart', beide.saldoStartCent === -200000 && beide.saldoEndeCent === -150000 && beide.saldoHergeleitet.start && beide.saldoHergeleitet.ende);
+  const ohne = 'alter Kontostand 2.000,00\n02.04. Muster Markt 500,00\nneuer Kontostand 1.500,00', frage = l(ohne);
+  ok('alles ohne Zeichen: zwei Lesarten, gefragt statt gewählt', frage.saldoFrage?.length === 2 && !frage.saldoHergeleitet && !!code(frage, 'saldo-mehrdeutig') && frage.umsaetze[0].unsicher && new Set(frage.saldoFrage.map((x) => x.saldoStartCent + ':' + x.umsaetze[0].richtung)).has('-200000:einnahme'), JSON.stringify(frage.saldoFrage));
+  const minus = l(ohne, { startCent: -200000, endeCent: -150000 }), plus = l(ohne, { startCent: 200000, endeCent: 150000 });
+  ok('Antwort „Minus“ → Einnahme, „Plus“ → Ausgabe, danach keine Frage mehr', minus.umsaetze[0].richtung === 'einnahme' && minus.saldoEndeCent === -150000 && plus.umsaetze[0].richtung === 'ausgabe' && !minus.saldoFrage && !plus.saldoFrage && !minus.saldoHergeleitet);
+  ok('auch das Wort „Gutschrift“ entscheidet nicht allein gegen die Rechnung: gefragt', l(ohne.replace('Muster Markt', 'Gutschrift Muster')).saldoFrage?.length === 2);
+  const wort = l(ohne.replace('Muster Markt', 'Lastschrift Muster'));
+  ok('„Lastschrift“ passt zur Rechnung: gelesen, aber als hergeleitet gekennzeichnet', wort.saldoStimmt && !wort.saldoFrage && wort.umsaetze[0].vorzeichen === 'buchungsart' && wort.umsaetze[0].unsicher && /Buchungsart hergeleitet/.test(wort.umsaetze[0].grund));
+  const verloren = l('alter Kontostand 100,00\n02.04. Telefon A -10,00\n03.04. Strom B 20,00\nneuer Kontostand 70,00');
+  ok('verlorenes Minus an einem Umsatz: ergänzt und gekennzeichnet, die andere Zeile bleibt sicher', verloren.umsaetze[1].richtung === 'ausgabe' && verloren.umsaetze[1].vorzeichen === 'rechnung' && verloren.umsaetze[1].unsicher && /aus der Rechnung hergeleitet/.test(verloren.umsaetze[1].grund) && !verloren.umsaetze[0].unsicher);
+  ok('ausdrückliches Zeichen am Stand wird nie umgedreht', !l('alter Kontostand 2.000,00-\n02.04. Zahlung Muster +500,00\nneuer Kontostand 1.500,00+').saldoStimmt);
+  // Zwischenstände
+  const ueb = l('alter Kontostand 2.000,00\n02.04. Muster Markt 500,00\nÜbertrag auf Blatt 2 1.500,00-\nÜbertrag von Blatt 1 1.500,00-\n03.04. Muster Laden 100,00\nneuer Kontostand 1.600,00');
+  ok('ein Übertrag mit Minus klärt, was sonst zweimal aufgeht', !ueb.saldoFrage && ueb.saldoStartCent === -200000 && ueb.umsaetze.map((u) => u.richtung).join() === 'einnahme,ausgabe');
+  const stueck = l('alter Kontostand 2.000,00 H\n02.04. Lastschrift A 500,00 S\n03.04. Lastschrift B 10,00 S\nÜbertrag auf Blatt 2 1.490,00 H\n04.04. Lastschrift C 100,00 S\n05.04. Lastschrift D 77,00 S\nneuer Kontostand 1.300,00 H');
+  ok('geht es nicht auf, zeigt der Übertrag den falschen Abschnitt; keine Zeile gilt als sicher', !stueck.saldoStimmt && JSON.stringify(code(stueck, 'saldo-differenz').abschnitte) === '[{"von":3,"bis":4,"differenzCent":-1300}]' && stueck.umsaetze.every((u) => u.unsicher) && stueck.umsaetze.map((u) => /diesem Abschnitt/.test(u.grund)).join() === 'false,false,true,true');
+  const spalte = l('Datum Text Betrag Saldo\nalter Kontostand 2.000,00 H\n02.04. Lastschrift A 500,00 S 1.500,00 H\n03.04. Lastschrift B 10,00 S 1.490,00 H\n04.04. Lastschrift C 109,00 S 1.390,00 H\n05.04. Gutschrift D 77,00 H 1.467,00 H\nneuer Kontostand 1.467,00 H');
+  ok('eine Saldo-Spalte zeigt genau die falsche Zeile', JSON.stringify(code(spalte, 'saldo-differenz').abschnitte) === '[{"von":3,"bis":3,"differenzCent":900}]');
+  ok('… und der Betrag steht nicht in der Gegenseite, auch wenn im Saldo der Punkt fehlt', (() => { const u = l('Datum Text Betrag Saldo\nalter Kontostand 1.100,00 H\n02.04. Muster Laden 50,00 S 1 050,00 H\n03.04. Beispiel Markt 1 000,00 S 50,00 H\nneuer Kontostand 50,00 H'); return u.saldoStimmt && u.umsaetze.map((x) => x.gegen + ':' + x.betragCent).join() === 'Muster Laden:5000,Beispiel Markt:100000'; })());
+  ok('Minus und verlorener Punkt zusammen („-1 409,46“, „1 409,46-“)', (() => { const u = l('alter Kontostand 2.000,00+\n02.04. Muster Laden -1 409,46\n03.04. Beispiel Markt 1 000,00-\nneuer Kontostand 409,46-'); return u.saldoStimmt && u.saldoEndeCent === -40946 && u.umsaetze.map((x) => x.richtung + x.betragCent).join() === 'ausgabe140946,ausgabe100000'; })());
+  const luecke = l('alter Kontostand 5.000,00 H\n02.04. Lastschrift A 1 773,46 S\n03.04. Lastschrift B 105,00 S\nneuer Kontostand 3.126,54 H');   // B steht mit 100,00 im Auszug
+  ok('verlorener Punkt: nie ein anderer Betrag errechnet, der den Fehler einer anderen Zeile verdeckt', !luecke.saldoStimmt && luecke.umsaetze.every((u) => u.unsicher), JSON.stringify(luecke.umsaetze));
+  const zweimal = 'alter Kontostand 3 096,34 H\n02.04. Lohn 3 786,48 H\nneuer Kontostand 6 882,82 H', offen = l(zweimal), gross = l(zweimal, { startCent: 309634, endeCent: 688282 });
+  ok('alle Punkte verloren: mit und ohne Tausender geht es auf → gefragt, nach der Antwort nicht noch einmal', offen.saldoFrage?.length === 2 && offen.umsaetze[0].betragCent === 378648 && !gross.saldoFrage && gross.saldoStimmt && gross.umsaetze[0].betragCent === 378648, JSON.stringify(offen.saldoFrage));
+  const viele = l('alter Kontostand 100,00\n02.04. A Laden -1,00\n03.04. B Laden 10,00\n04.04. C Laden 20,00\n05.04. D Laden 5,00\nneuer Kontostand 74,00');
+  ok('zwei Zeichen gegen die Schreibweise umgedreht: keine Zeile gilt als sicher', viele.saldoStimmt && viele.umsaetze.map((u) => u.richtung[0]).join('') === 'aaae' && viele.umsaetze.every((u) => /ganzen Auszug prüfen/.test(u.grund)), JSON.stringify(viele.umsaetze));
+  const folge = l('alter Kontostand 100,00 H\n02.04. Lastschrift A 150,00 S\nneuer Kontostand 50,00\nalter Kontostand 50,00 S\n03.04. Gutschrift B 20,00 H\nneuer Kontostand 30,00');
+  ok('zwei Auszüge hintereinander: neuer Stand = nächster alter Stand', folge.saldoStimmt && folge.saldoEndeCent === -3000 && folge.umsaetze.length === 2);
+  ok('… fehlt ein Auszug dazwischen, steht die Lücke da', code(l('alter Kontostand 100,00 H\n02.04. Lastschrift A 50,00 S\nneuer Kontostand 50,00 H\nalter Kontostand 80,00 H\n03.04. Gutschrift B 20,00 H\nneuer Kontostand 100,00 H'), 'auszug-fehlt')?.differenzCent === 3000);
+  const verlesen = l('alter Kontostand 100,00 H\n02.04. Lastschrift A 50,00 S\nÜbertrag 58,00 H\n03.04. Gutschrift B 20,00 H\nneuer Kontostand 70,00 H');
+  ok('verlesener Übertrag stört nicht, wird aber genannt', verlesen.saldoStimmt && code(verlesen, 'zwischenstand-abweichend')?.zeile === 5);
+  const punkt = l('alter Kontostand 1 409,46 H\n02.04. Lastschrift A 9,46 S\nneuer Kontostand 1 400,00 H');
+  ok('Kontostand mit verlorenem Punkt („1 409,46 H“)', punkt.saldoStimmt && punkt.saldoStartCent === 140946 && punkt.saldoEndeCent === 140000);
+  // CSV
+  const csv = (z2, s2) => leseBankCsv(`Buchungstag;Verwendungszweck;Empfaenger;Betrag;Saldo\n01.04.2026;Miete;A;-100,00;900,00\n02.04.2026;Strom;B;${z2};${s2}\n03.04.2026;Lohn;C;200,00;1050,00\n04.04.2026;Gas;D;-50,00;1000,00`).umsaetze;
+  const c = csv('50,00', '850,00');
+  ok('CSV: Saldo-Spalte passt nur mit Minus → Hinweis an genau dieser Zeile, Betrag und Richtung bleiben', c.map((u) => u.pruefen || '').join() === ',vorzeichen,,' && c[1].richtung === 'einnahme' && c[1].betragCent === 5000);
+  ok('CSV: stimmt alles, kein Hinweis', csv('-50,00', '850,00').every((u) => !u.pruefen));
 });
 
 await section('Schalter: Kontoauszug als Text ab Werk aus, Rechnungsnummer immer an', async () => {
@@ -8319,6 +8402,8 @@ await section('Sprach-Kern (Whisper, gemeinsame Ablage) byte-gleich mit Pin, Nac
   const M = readFileSync(u('src/ui/mikro.js'), 'utf8');
   ok('Mikrofon: „Auf dem Gerät“ vor Google, fail-soft (null → wie bisher)', /geraet = await geraetErkenner\(code, status\)/.test(M) && /const rec = geraet \|\| makeBrowserRecognizer/.test(M));
   const E = readFileSync(u('src/sbkim/embed.js'), 'utf8');
+  const { MODELL_KENNUNG } = await import('../src/domain/belegsuche.js'), { BEDEUTUNG } = await import('../src/vendor/sprachkern/modellablage.mjs'), { TRANSFORMERS_URL } = await import('../src/sbkim/embed.js');
+  ok('Kennung der Vektoren = Modell, Stand, Prüfsumme aus dem Pin, Länge und Bibliothek des Laders', MODELL_KENNUNG === `${BEDEUTUNG.modell}@${BEDEUTUNG.revision.slice(0, 12)}#${BEDEUTUNG.dateien['onnx/model_quantized.onnx'][0].slice(0, 16)}|dim${EMBED_DIM}|q8|praefix-e5-1|transformers-${TRANSFORMERS_URL.split('@').pop()}`, MODELL_KENNUNG);
   ok('Bedeutungsmodell: embed.js fragt die Ablage, liest ohne Browser-Zwischenspeicher', /BEDEUTUNG_ABLAGE\.bereit/.test(E) && /env\.useBrowserCache = false; env\.remoteHost = wurzel; env\.remotePathTemplate = '\{model\}\/'/.test(E));
   const sw = readFileSync(u('sw.js'), 'utf8');
   ok('sw.js hält Sprach-Kern und Gruppe vor', ['sprache.mjs', 'spracherkennung.mjs', 'modellablage.mjs'].every((f) => sw.includes("'./src/vendor/sprachkern/" + f + "'")) && sw.includes("'./src/ui/spracherkennung.js'"));

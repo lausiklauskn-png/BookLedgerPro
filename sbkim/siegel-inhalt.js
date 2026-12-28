@@ -152,7 +152,7 @@
     var onProg = function (ev) {
       var d = ev && ev.detail; if (!d) return;
       var pct = (typeof d.progress === "number") ? " " + Math.round(d.progress) + "%" : "";
-      say("Lade Sprachmodell (einmalig ~30 MB)" + pct + " …");
+      say("Lade Sprachmodell (einmalig rund 118 MB)" + pct + " …");
     };
     window.addEventListener("sbkim:embedding-progress", onProg);
     say("Erzeuge / lade Identität …");
@@ -251,7 +251,7 @@
     dlg.style.cssText = "max-width:min(560px,94vw);border:1px solid rgba(201,169,97,0.5);border-radius:14px;background:#0a0d16;color:#eef2f8;padding:1.2rem 1.3rem;";
     dlg.innerHTML =
       '<h3 style="margin:0 0 .3em;color:#F5E6B8">🔑 Eigene Identität & Spore</h3>' +
-      '<p style="color:#9aa7b6;margin:.2em 0 1em;font-size:.88rem">Erzeugt eine SBKIM-Identität <b>im Browser</b> (Ed25519, IndexedDB) — der private Schlüssel verlässt diesen Browser nie. Notfall-tauglich: jederzeit eine <b>neue</b> Spore/Identität erzeugen und sichern. Erstes Embedding lädt ~30 MB (Modul 03, einmalig).</p>' +
+      '<p style="color:#9aa7b6;margin:.2em 0 1em;font-size:.88rem">Erzeugt eine SBKIM-Identität <b>im Browser</b> (Ed25519, IndexedDB) — der private Schlüssel verlässt diesen Browser nie. Notfall-tauglich: jederzeit eine <b>neue</b> Spore/Identität erzeugen und sichern. Erstes Embedding lädt rund 118 MB (Modul 03, einmalig, nach Rückfrage).</p>' +
       '<ol style="padding-left:1.1rem;line-height:1.5;font-size:.9rem">' +
         '<li><b>Identität erzeugen</b> — Ed25519-Schlüsselpaar, nodeId aus dem Public Key.<br>' +
           '<button type="button" id="sbwiz-s1" style="margin:.4em 0;cursor:pointer;border-radius:8px;border:1px solid #C9A961;background:rgba(201,169,97,0.12);color:#F5E6B8;padding:.3em .7em;font:inherit">Identität erzeugen</button>' +
@@ -289,7 +289,7 @@
       var b = dlg.querySelector("#sbwiz-s2");
       if (!window.SbkimEmbedding || !window.SbkimSpore) { out("#sbwiz-o2", "Modul 02/03 nicht geladen.", true); return; }
       b.disabled = true;
-      // PFLICHT (Klaus 2026-07-08): beim ~30-MB-Modell-Laden IMMER Prozent zeigen —
+      // PFLICHT (Klaus 2026-07-08): beim 118-MB-Modell-Laden IMMER Prozent zeigen —
       // sonst wirkt es eingefroren und wird zu früh geschlossen. Live aus dem
       // sbkim:embedding-progress-Event, in EINER Zeile.
       var onProg = function (ev) {
@@ -297,13 +297,13 @@
         if (typeof d.progress === "number" && isFinite(d.progress)) {
           var pct = Math.max(0, Math.min(100, Math.round(d.progress)));
           var filled = Math.round(pct / 5);
-          out("#sbwiz-o2", "Modell laedt  " + "█".repeat(filled) + "░".repeat(20 - filled) + "  " + pct + " %  (~30 MB einmalig)");
+          out("#sbwiz-o2", "Modell laedt  " + "█".repeat(filled) + "░".repeat(20 - filled) + "  " + pct + " %  (rund 118 MB einmalig)");
         } else if (d.status === "done" || d.status === "ready") {
           out("#sbwiz-o2", "Modell geladen ✓");
         }
       };
       window.addEventListener("sbkim:embedding-progress", onProg);
-      out("#sbwiz-o2", "Lade Embedding-Modell (~30 MB, einmalig) …");
+      out("#sbwiz-o2", "Lade Embedding-Modell (rund 118 MB, einmalig) …");
       window.SbkimEmbedding.init()
         .then(function () { out("#sbwiz-o2", "Erzeuge domainVector (384) …"); return window.SbkimEmbedding.embedPassage(WIZ.domainDescription + ". " + WIZ.domainKeywords.join(", ")); })
         .then(function (vec) {

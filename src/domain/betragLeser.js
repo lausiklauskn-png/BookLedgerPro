@@ -20,7 +20,10 @@ const MUSTER = new RegExp(START + '(?:' + [
   `(?<h>${GANZ})(?<hs>${L},${L}?|,${L})(?<hc>\\d{2})`,             // 1409 ,46 · 1409, 46
 ].join('|') + ')' + ENDE, 'g');
 const OHNE_KOMMA = new RegExp(`${START}(?:(?<g>\\d{1,3}(?:\\.\\d{3})+)|(?<z>\\d{4,9}))(?<strich>,[-–—]{1,2})?(?!\\d|[.,'’]\\d)`, 'g');
-const MIT_BUCHSTABEN = /(?:(?<=\.\.)|(?<![\p{L}\d.,]))(?=[\d.,]*[OolI])(?=[OolI.,]*\d)[\dOolI][\d.OolI]*,[\dOolI]{2}(?![\p{L}\d])/gu;
+const MIT_BUCHSTABEN = /(?:(?<=\.\.)|(?<![\p{L}\d.,]))(?=[\d.,]*[OolISBZG])(?=[OolISBZG.,]*\d)[\dOolISBZG][\d.OolISBZG]*,[\dOolISBZG]{2}(?![\p{L}\d])/gu;
+const ALS_ZIFFER = { O: 0, o: 0, l: 1, I: 1, S: 5, B: 8, Z: 2, G: 6 };   // so verliest die Texterkennung
+/** Andere Währung am Betrag: nie ein Euro-Betrag. */
+const FREMDE = '(?:usd|chf|gbp|pln|czk|dkk|sek|nok|huf|ron|try|jpy|cny|us\\s?\\$|us-?\\s?dollar|dollar|[$£¥]|z\u0142|k\u010d|sfr\\.?|fr\\.)', FREMD_NACH = new RegExp(`^\\s?${FREMDE}(?!\\p{L})`, 'iu'), FREMD_VOR = new RegExp(`(?<!\\p{L})${FREMDE}\\s?[-−–]?\\s?$`, 'iu');
 const WAEHRUNG_NACH = /^\s?(?:€|eur(?:o)?(?!\p{L}))/iu, WAEHRUNG_VOR = /(?:€|(?<!\p{L})eur(?:o)?)\s?[-−–]?\s?$/iu;
 /** Wörter, hinter denen eine Summe steht (keine Menge davor). */
 export const SUMMENWORT = /(gesamt|summe|rechnungsbetrag|zu\s*zahlen|zahlbetrag|brutto|endbetrag|total)/i;
@@ -58,6 +61,7 @@ export function betraegeInZeile(zeile) {
     const einheit = o.waehrung ? '' : einheitDavor(o.vor);
     if (EINHEIT.test(o.nach) && !/^\s?[HT](?:\s|$)/.test(o.nach) || /^[km]wh$/i.test(einheit)) continue;      // Prozentsatz, Menge mit Einheit („H“ ist Haben)
     const f = { cent: 0, start, ende, text: m[0], sicher: true, grund: '', waehrung: o.waehrung, summe: o.summe };
+    if (!o.waehrung && (FREMD_NACH.test(o.nach) || FREMD_VOR.test(o.vor))) { f.fremd = true; zweifel(f, `„${m[0]}“ ist in einer anderen Währung angegeben`); }
     if (einheit) zweifel(f, `vor „${m[0]}“ steht „${einheit}“, das ist vielleicht nicht der Endbetrag`);
     if (g.a) f.cent = cents(g.a, g.ac);
     else if (g.b) f.cent = cents(g.b, g.bc);
@@ -91,7 +95,7 @@ export function betraegeInZeile(zeile) {
   }
   // Buchstaben in der Zahl („4.492,O5“): Texterkennung. Nie ein Betrag, nur ein Hinweis; ein Rest davon zählt nicht einzeln.
   for (const m of z.matchAll(MIT_BUCHSTABEN)) {
-    const start = m.index, ende = start + m[0].length, zahl = Number(ziffern(m[0].replace(/[Oo]/g, '0').replace(/[lI]/g, '1')));
+    const start = m.index, ende = start + m[0].length, zahl = Number(ziffern(m[0].replace(/[OolISBZG]/g, (b) => ALS_ZIFFER[b])));
     for (let k = aus.length - 1; k >= 0; k--) if (aus[k].start < ende && aus[k].ende > start) aus.splice(k, 1);
     aus.push({ cent: null, moeglich: zahl, start, ende, text: m[0], sicher: false, grund: `im Text steht „${m[0]}“, vielleicht ${betragText(zahl)}`, waehrung: false, summe: SUMMENWORT.test(z.slice(0, start)) });
   }
@@ -129,7 +133,7 @@ export function betraegeImText(text) {
   const inSumme = (f) => SUMMENWORT.test(f.zeilentext), fest = funde.filter((f) => f.sicher && f.cent != null && (!f.punkt || f.waehrung));
   const klar = new Set(fest.filter((f) => inSumme(f) || BEZAHLT.test(f.zeilentext)).map((f) => f.cent));
   for (const f of funde) {
-    if (f.sicher || f.stueck) continue;                 // der Rest einer verlesenen Zahl wird nie bestätigt
+    if (f.sicher || f.stueck || f.fremd) continue;      // der Rest einer verlesenen Zahl und eine andere Währung werden nie bestätigt
     if (f.cent == null) { if (klar.has(f.moeglich)) { f.cent = f.moeglich; f.sicher = true; f.grund = ''; } continue; }
     if (f.andere != null) { const g = klar.has(f.cent), k = klar.has(f.andere); if (g !== k) lesartFestlegen(f, k); }
     else if (klar.has(f.cent)) { f.sicher = true; f.grund = ''; }

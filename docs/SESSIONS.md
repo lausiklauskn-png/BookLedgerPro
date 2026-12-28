@@ -1,5 +1,11 @@
 # Sitzungs-Log
 
+## 2026-12-28 — Fehlendes Minus am Kontostand (Bausitzung BLP, Auftrag HS-WPP nach Klaus' Hinweis; für 0.1.38)
+
+**Was getan:** Gegenrechnung mit den Vorzeichen der Kontostände, hergeleitete Vorzeichen gekennzeichnet, Rückfrage in der Oberfläche, Zwischenstände als Prüfpunkte, Hinweis bei CSV mit Saldo-Spalte. Neue Messung mit erfundenen Auszügen als Probe.
+**Stand:** Zweig `claude/auszug-vorzeichen`, setzt auf 0.1.37 auf, Fassung nicht erhöht. **Nächstes:** Prüfung durch HS-WPP; Kartendaten.
+**Offene Grenzen:** Leser ab Werk aus; keine echten Auszüge; Bild und PDF gibt es in „Bankauszug einlesen“ noch nicht; nichts am Gerät.
+
 ## 2026-12-28 — Beträge ab 1.000 falsch gelesen (Bausitzung BLP, Auftrag HS-WPP)
 
 **Was getan:** Ein Leser für alle Beträge (`src/domain/betragLeser.js`), Gegenrechnung mit Hinweis, unsichere Beträge buchen nie von selbst, Karte „Beträge bitte prüfen“ für ältere Belege. Probe und Gegenprobe (19 Fälle).

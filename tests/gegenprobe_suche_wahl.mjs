@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..'), D = 'src/ui/views/documents.js', B = 'src/domain/belegsuche.js', E = 'src/sbkim/embed.js', S = 'src/ui/spracherkennung.js';
-// [Name, Datei, Anker, Ersatz, Teil der Browser-Probe oder 'run', Stück der erwarteten roten Zeile]
+// [Name, Datei, Anker, Ersatz, Teil der Browser-Probe oder 'run', Stück der erwarteten roten Zeile, wahlweise [Datei in src, Anker, Ersatz] einer zweiten Sicherung]
 const FAELLE = [
   ['alter Stand: Alltagswörter unbekannt', B, 'const n = normalisieren(frage), { gruppen, rest } = alltagsFrage(n);', 'const n = normalisieren(frage), gruppen = [], rest = n;', 'A', 'Arbeitsunfähigkeitsbescheinigung steht oben'],
   ['beiläufige Nennung gilt als klar', B, 'n === \'art\' ? 3 : anderes ? 0 :', 'n === \'art\' ? 3 : anderes ? 2 :', 'run', 'Gehaltsabrechnung nur beiläufig'],
@@ -19,8 +19,8 @@ const FAELLE = [
   ['kein Angebot, solange aus', D, "anbieten: s.bedeutungssuche !== 'an' && brauchtBedeutung(f)", 'anbieten: false', 'A', 'solange aus'],
   ['ab Werk automatisch', 'src/state.js', "bedeutungEinordnen: 'selbst'", "bedeutungEinordnen: 'auto'", 'B', 'ab Werk'],
   ['„Selbst“ ordnet trotzdem von selbst ein', D, "&& getSettings().bedeutungEinordnen === 'auto';", ';', 'B', 'beim Öffnen startet nichts'],
-  ['„Selbst“: ein Tipp gilt für immer', D, 'ziel.replaceChildren(); bedeutungStarten()', "ziel.replaceChildren(); updateSettings({ bedeutungEinordnen: 'auto' }, { still: true }); bedeutungStarten()", 'B', 'ein neuer Beleg wartet wieder'],
-  ['„Automatisch“ tut nichts', D, 'if (vonSelbst()) setTimeout(() => stillEinordnen().catch(() => {}), 0); else', 'if (vonSelbst()) {} else', 'C', 'kommen still dazu'],
+  ['„Selbst“: ein Tipp gilt für immer', D, 'ziel.replaceChildren(); bedeutungStarten(undefined, { laden })', "ziel.replaceChildren(); updateSettings({ bedeutungEinordnen: 'auto' }, { still: true }); bedeutungStarten(undefined, { laden })", 'B', 'ein neuer Beleg wartet wieder'],
+  ['„Automatisch“ tut nichts', D, "=== 'an') { if (vonSelbst()) setTimeout(() => stillEinordnen().catch(() => {}), 0); else", "=== 'an') { if (vonSelbst()) {} else", 'C', 'kommen still dazu'],
   ['ruht nicht beim Tippen', D, 'if (warten) await warten(); else', 'if (false) {} else', 'C', 'solange jemand tippt'],
   ['Suchen lädt das Modell ungefragt', D, "if (wo === 'da') { const vorher", 'if (true) { const vorher', 'F', 'weder Öffnen noch Suchen'],
   ['Öffnen lädt das Modell ungefragt', D, "if (wo !== 'da') { modellAnbieten(wo); return; }", '', 'F', 'weder Öffnen noch Suchen'],
@@ -33,7 +33,8 @@ const FAELLE = [
   ['Frage: alter Stand, Bedeutung vor klaren Treffern', B, '...wort.filter((y) => y.stufe >= KLAR), ...bed', '...bed', 'run', 'ein klarer Worttreffer ist dabei'],
   // „nicht erreichbar“ ist nicht „fehlt“ (smoke_modell_ablage.mjs)
   ['Karte abgezogen gilt als „Modell fehlt“', S, "if (!await ablageErreichbar()) return 'zu';", '', 'ablage', 'B Karte abgezogen'],
-  ['Karte abgezogen: Laden aus dem Netz ohne Frage', E, "throw Object.assign(new Error('Die Ablage", "if (false) throw Object.assign(new Error('Die Ablage", 'ablage', 'B … „Nachsehen“ lädt nichts'],
+  ['Karte abgezogen: Laden aus dem Netz ohne Frage', E, "throw Object.assign(new Error('Die Ablage", "if (false) throw Object.assign(new Error('Die Ablage", 'ablage', 'B … „Nachsehen“ lädt nichts',
+    [D, "if (wo !== 'da') { modellAnbieten(wo, noch); return; }", '']],   // seit 0.1.38 sieht auch die Ansicht vorher nach: beide Sicherungen weg
   ['Karte abgezogen stellt „Auf dem Gerät“ auf Google um', S, 'if (ers) { e.stufe = ers; await wahlSichern(e); } }', "if (ers) e.stufe = ers; else e.weg = 'google'; await wahlSichern(e); }", 'ablage', 'M Modell gelöscht'],
   ['ohne Modell hört still Google', S, "throw Object.assign(new Error('Keine Stufe da')", "return null; throw Object.assign(new Error('Keine Stufe da')", 'ablage', 'nichts an Google'],
   ['„Diesmal Google“ gilt für immer', 'src/ui/mikro.js', 'const mitGoogle = diesmal; diesmal = false;', 'const mitGoogle = diesmal;', 'ablage', 'danach wieder nichts von selbst'],
@@ -50,16 +51,33 @@ const FAELLE = [
   ['Tresorordner lädt das Modell ungefragt', E, "if (wo !== 'da') throw", 'if (false) throw', 'tresorordner', 'lädt nichts aus dem Netz'],
   ['„Überall suchen“ verschweigt es', 'src/ui/views/sbkimsuche.js', 'ohneBedeutung.textContent = bedeutungGrund(e);', '', 'tresorfund', 'ein Satz sagt'],
   ['Stopp genau beim Ende: Google hört zu', 'src/ui/mikro.js', 'if (!start && !aktiv && !aufnahme) return;', '', 'sprache', 'Google hört danach nicht zu'],
+  // Bauregel Bedeutungssuche (smoke_vektoren.mjs)
+  ['„Einordnen“ lädt das fehlende Modell ungefragt', D, "if (wo !== 'da') { modellAnbieten(wo, noch); return; }", '', 'F', '„Einordnen“ ohne Modell lädt nicht'],
+  ['Neustart rechnet alles neu', B, '(!meta.vektorAnzahl ||', '(true ||', 'vektoren', 'eingeordnet: „bereit“'],
+  ['anderes Modell wird mitverglichen', D, 'if (!gleichesModell(b)) return [];', '', 'vektoren', 'nie mit dem heutigen verglichen'],
+  ['anderes Modell fällt nicht auf', B, ' || !gleichesModell(meta)));', '));', 'vektoren', 'Vektoren eines anderen Modells'],
+  ['Bestand ohne Kennung wird neu gerechnet', B, '((meta && meta.vektorModell) || MODELL_KENNUNG)', '(meta && meta.vektorModell)', 'vektoren', 'Bestand ohne Kennung'],
+  ['beschädigter Vektor wird benutzt', 'src/domain/documents.js', 'l.every((s) => s && vektorGut(s.vec)) ? l : []', 'l.length ? l : []', 'vektoren', 'falsche Länge: verworfen'],
+  ['beschädigter Vektor wird nie neu gerechnet', D, '_kaputt.add(b.id);', '', 'vektoren', 'bietet das Einordnen an'],
+  ['gescheiterte Belege zählt niemand', D, "  if (fehl) {", '  if (false) {', 'vektoren', 'einer scheitert'],
+  ['alle gescheitert, trotzdem kein Fehler', D, "fehl === mitText.length ? 'fehler' : 'wartet'", "'wartet'", 'vektoren', 'alle scheitern'],
+  ['nach dem Hängen kein zweiter Versuch', D, '    if (!zeitAus(e)) throw e;\n    _embedder = null;', '    throw e;', 'vektoren', 'hängt es einmal'],
+  ['keine Frist: wartet endlos', E, 'mitWachfrist(FRISTEN.text, () => fn(s))', 'fn(s)', 'vektoren', 'hängt es einmal'],
+  ['Uhr läuft im Standby weiter', E, "if (typeof document === 'undefined' || document.visibilityState !== 'hidden') rest -= teil;", 'rest -= teil;', 'vektoren', 'ruht die Uhr'],
+  ['Speicher voll verschluckt', D, '    if (!/quota/i.test(`${e && e.name} ${e && e.message}`)) throw e;', '    throw e;', 'vektoren', 'Speicher voll'],
+  ['Vektoren liegen in der Sicherung', 'src/core/db.js', 'f.map(ohneVektoren)', 'f', 'vektoren', 'aber keine Vektoren'],
   ['rechnet am Stück', D, 'if (performance.now() - seit > 24)', 'if (false)', 'D', '506 Belege'],
 ];
-const PROBEN = { frage: 'smoke_frage_auswahl.mjs', tresorfund: 'smoke_tresorfund.mjs', tresorordner: 'smoke_tresorordner.mjs', sprache: 'smoke_spracherkennung.mjs' };
+const PROBEN = { frage: 'smoke_frage_auswahl.mjs', tresorfund: 'smoke_tresorfund.mjs', tresorordner: 'smoke_tresorordner.mjs', sprache: 'smoke_spracherkennung.mjs', vektoren: 'smoke_vektoren.mjs' };
 async function kopie(f) {
   const ziel = await mkdtemp(join(tmpdir(), 'blp-such-'));
   for (const e of await readdir(WURZEL)) if (!['src', 'tests', 'assets', '.git', f[1]].includes(e)) await symlink(join(WURZEL, e), join(ziel, e));
   for (const o of ['src', 'tests', 'assets']) await cp(join(WURZEL, o), join(ziel, o), { recursive: true });
   if (!f[1].includes('/')) await cp(join(WURZEL, f[1]), join(ziel, f[1]));
   const s = await readFile(join(ziel, f[1]), 'utf8'), n = s.split(f[2]).length - 1; if (n !== 1) throw new Error('Anker ' + n + '-mal');
-  await writeFile(join(ziel, f[1]), s.replace(f[2], () => f[3])); return ziel;
+  await writeFile(join(ziel, f[1]), s.replace(f[2], () => f[3]));
+  if (f[6]) { const p = join(ziel, f[6][0]), z = await readFile(p, 'utf8'), m = z.split(f[6][1]).length - 1; if (m !== 1) throw new Error('zweiter Anker ' + m + '-mal'); await writeFile(p, z.replace(f[6][1], () => f[6][2])); }
+  return ziel;
 }
 const laufen = (args, env) => new Promise((r) => { let aus = ''; const p = spawn(process.execPath, args, { env: { ...process.env, FOTOS: '', ...env }, timeout: 240000 }); p.stdout.on('data', (d) => aus += d); p.stderr.on('data', (d) => aus += d); p.on('close', () => r(aus)); });
 const nur = process.env.NUR_FALL || '', liste = FAELLE.filter((f) => !nur || f[0].includes(nur)); let gut = 0, schlecht = 0;

@@ -11,6 +11,8 @@ window.__p = { mitPlatzhalterRest };`;
 await probe('KI-Richter der Netz-Fenster', KOPF, SEITE, async ({ page, ok, start }) => {
   const raus = [];
   await page.route((u) => u.hostname !== '127.0.0.1', (r) => { raus.push(r.request().url() + ' ' + (r.request().postData() || '')); return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
+  // Seit Sage f3947f0 sperrt Modul 04 ohne Namensliste auch selbst. Hier ist diese Sperre offen: Die Abschaltung von BookLedgerPro muss allein halten.
+  await page.addInitScript(() => { window.SAGE_KI_MASKE_AUS = true; });
   await start(); await page.waitForFunction(() => document.getElementById('sbkim-rdv-panel'), null, { timeout: 10000 });
   const KI = /anthropic|openai|mistral|generativelanguage|openrouter|Kowalzik/;
   const sichtbar = () => page.evaluate(() => { const p = document.getElementById('sbkim-rdv-panel'), alle = [...p.querySelectorAll('button,select,input,a')].filter((e) => e.checkVisibility()); return { ki: alle.filter((e) => /KI-Richter|AI judge|Schlüssel holen/.test(e.textContent) || (e.type === 'password' && /KI/.test(e.placeholder))).length, frage: !!alle.find((e) => e.id === 'sbkim-rdv-q'), n: alle.length }; });
@@ -46,7 +48,7 @@ await probe('KI-Richter der Netz-Fenster', KOPF, SEITE, async ({ page, ok, start
     ok(`${wo}: Mycel-Fenster offen, KI-Richter-Zeile nicht zu sehen`, zeile.vorhanden > 0 && zeile.sichtbar === 0 && zeile.n > 5, JSON.stringify(zeile));
     const text = await ziel.evaluate(async () => {
       const t = window.SbkimRendezvousUI._test, m = window.SbkimMatch, k = [{ label: 'Miete Lena Kowalzik', text: 'Miete Lena Kowalzik' }]; let aus = '';
-      const vec = new Float32Array(384); vec[0] = 1; window.SbkimEmbedding = { ...window.SbkimEmbedding, embedQuery: async () => vec };   // gestellt, das Modell lädt hier nicht
+      const vec = new Float32Array(384); vec[0] = 1; window.SbkimEmbedding = { ...window.SbkimEmbedding, isReady: () => true, embedQuery: async () => vec };   // gestellt, das Modell lädt hier nicht
       const corpus = [{ label: 'Miete Lena Kowalzik', text: 'Miete Lena Kowalzik', passageVec: vec }]; let finalisten = 0;
       for (const provider of ['', 'anthropic', 'openai', 'mistral', 'gemini', 'openrouter']) {
         t.setKi({ on: true, key: 'alter-schluessel', provider });
@@ -65,7 +67,7 @@ await probe('KI-Richter der Netz-Fenster', KOPF, SEITE, async ({ page, ok, start
     await rahmen(f, name + ' im Rahmen');
     const eigen = await page.context().browser().newPage({ viewport: { width: 1300, height: 800 } });
     await eigen.route((u) => u.hostname !== '127.0.0.1', (r) => { raus.push(r.request().url() + ' ' + (r.request().postData() || '')); return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
-    await eigen.goto(`${basis}apps/${app}/index.html`); await rahmen(eigen, name + ' im eigenen Fenster'); await eigen.close();
+    await eigen.addInitScript(() => { window.SAGE_KI_MASKE_AUS = true; }); await eigen.goto(`${basis}apps/${app}/index.html`); await rahmen(eigen, name + ' im eigenen Fenster'); await eigen.close();
   }
   ok('Platzhalter-Rest erkannt, gewöhnliche Klammern nicht', await page.evaluate(() => ['Honorar für [[PERSON_7]]', 'an [PERSON_1] gezahlt', '[[NAME_12]'].every(window.__p.mitPlatzhalterRest) && ['Miete [1]', '§ 4 Abs. 5 [EStG]', 'Beleg RE_2026', '[Entwurf 7]'].every((x) => !window.__p.mitPlatzhalterRest(x))));
 });

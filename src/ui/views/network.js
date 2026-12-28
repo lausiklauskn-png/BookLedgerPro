@@ -15,7 +15,7 @@ import { NODE_PROFILE, KEYWORDS, CANONICAL_NODE_ID } from '../../sbkim/nodeProfi
 import { getGeraetename, setGeraetename, displayNodeName, shortKennung } from '../geraetename.js';
 import { PEERS, checkAllPeers } from '../../sbkim/peers.js';
 import { buildPassageText, buildCapText, buildNeedsText, embedTexts, EMBED_MODEL } from '../../sbkim/embed.js';
-import { netzStand, netzSchalten, mycelFensterOeffnen, antwortenAn, antwortenAus, imEigenenNetz, ANTWORT_BEENDET } from '../../sbkim/netz.js';
+import { netzStand, netzAn, netzSchalten, mycelFensterOeffnen, antwortenAn, antwortenAus, imEigenenNetz, ANTWORT_BEENDET } from '../../sbkim/netz.js';
 import { listBelege, getBelegText } from '../../domain/documents.js';
 import { listBuchungen } from '../../domain/store.js';
 import { SiegelWappenGross } from '../mycel.js';
@@ -172,6 +172,7 @@ function briefkastenCard() {
   const out = el('div', { class: 'report-line-group' });
   const summary = el('p', { class: 'muted small' });
   const check = async (btn) => {
+    if (!netzAn()) { out.replaceChildren(); summary.textContent = t('ue.netzAus'); return; }   // aus heißt aus, auch hier (tests/smoke_abrufe.mjs)
     summary.textContent = t('net.bkChecking');
     out.replaceChildren();
     if (btn) btn.disabled = true;

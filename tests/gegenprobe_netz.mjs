@@ -6,20 +6,30 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 
-const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..'), INIT = 'sbkim/sbkim-init.js', NETZ = 'src/sbkim/netz.js', UE = 'src/domain/ueberall.js';
+const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..'), INIT = 'sbkim/sbkim-init.js', NETZ = 'src/sbkim/netz.js', UE = 'src/domain/ueberall.js', K23 = 'sbkim/23_rendezvous.js';
 const FAELLE = [
-  { name: 'Netz ab Werk an (Stand 0.1.36)', datei: INIT, erwartet: /A Öffnen: BookLedgerPro/, alt: 'return window.localStorage.getItem(NETZ_SCHALTER) === "an"; }', neu: 'return window.localStorage.getItem(NETZ_SCHALTER) !== "aus"; }' },
+  { name: 'Netz ab Werk an (Stand 0.1.36)', datei: INIT, erwartet: /A Öffnen: BookLedger/, alt: 'return window.localStorage.getItem(NETZ_SCHALTER) === "an"; }', neu: 'return window.localStorage.getItem(NETZ_SCHALTER) !== "aus"; }' },
   { name: 'ausgeschaltet verbinden die Bausteine trotzdem', datei: INIT, erwartet: /A ausgeschaltet/, alt: 'rel.subscribe = function () { if (!netzAn()) throw new Error(NETZ_AUS_SATZ); return', neu: 'rel.subscribe = function () { return' },
   { name: 'öffentlich lässt sich Antworten einschalten', erwartet: /B öffentlich lässt sich/, teile: [{ datei: INIT, alt: 'return m.network === "eigen" && m.hasPrepareCorpus ?', neu: 'return m ?' }, { datei: NETZ, alt: "!imEigenenNetz() ? 'Geantwortet", neu: "false ? 'Geantwortet" }] },
   { name: 'Belegbestand liegt im gemeinsamen Bestand von Modul 04 (Stand 0.1.36)', datei: UE, erwartet: /C der offene Frageweg/, alt: 'korpus = Array.isArray(liste) ? liste : []; };', neu: 'korpus = Array.isArray(liste) ? liste : []; if (korpus.length) echt.setLocalCorpus(korpus); };' },
+  { name: 'Modul 05 bekommt eine Erlaubnis', datei: INIT, erwartet: /C der offene Frageweg/, alt: '  modellTor();\n  function lauschen', neu: '  modellTor(); if (window.SbkimAnastomose) SbkimAnastomose.configure({ canAnswer: function () { return true; } });\n  function lauschen' },
+  { name: 'Tresor gesperrt, es antwortet weiter', datei: NETZ, erwartet: /C Tresor gesperrt/, alt: 'isUnlocked() && netzAn()', neu: 'netzAn()' },
   { name: 'die Belegkennung geht mit', datei: UE, erwartet: /C jede Zeile trägt nur/, alt: 'return { label: ausschnittLabel', neu: 'return { ...h, label: ausschnittLabel' },
   { name: 'ein Vektor aus einem Beleg steckt in der Antwort', datei: UE, erwartet: /C am Gesendeten geprüft/, alt: 'return { label: ausschnittLabel(h && h.label, t, frage),', neu: 'return { label: Object.assign([], { toString: () => ausschnittLabel(h && h.label, t, frage), toJSON: () => Array.from(korpus[0].passageVec) }),',
     zusatz: { datei: 'sbkim/23_rendezvous.js', alt: 'var r = { label: String(h.label || ""),', neu: 'var r = { v: h.label, label: String(h.label || ""),' } },
   { name: 'Netzwechsel wird mitten in der Antwort nicht bemerkt', erwartet: /D Netz mitten in der Antwort/, teile: [{ datei: UE, alt: "    if (!darf()) return [];   // das Netz", neu: '    // das Netz' }, { datei: INIT, alt: '      if (!darfHinaus(body)) return Promise.reject(new Error("Nicht gesendet: Diese Antwort gehört nicht in dieses Netz."));\n', neu: '' },
-    { datei: INIT, alt: 'if (typeof setzen === "function") r.setNetwork = function () { ereignis("blp-netz-wechsel"); return', neu: 'if (typeof setzen === "function") r.setNetwork = function () { return' }] },
+    { datei: INIT, alt: 'if (typeof setzen === "function") r.setNetwork = function () { ereignis("blp-netz-wechsel"); return', neu: 'if (typeof setzen === "function") r.setNetwork = function () { return' },
+    // Modul 23 prüft das seit Sage 7f84ad6 auch selbst; hier fällt jede Sicherung weg, sonst fängt die nächste den Fehler auf.
+    { datei: NETZ, alt: 'match: _filter, canAnswer: darfAntworten });', neu: 'match: _filter, canAnswer: () => true });' }, { datei: K23, alt: '            if (net !== netzBeimStart) return;\n', neu: '' },
+    { datei: K23, alt: 'if (net !== netzBeimStart) return;          // vor dem Verpacken', neu: '' }, { datei: K23, alt: 'if (net !== netzBeimStart) return;          // unmittelbar vor dem Senden', neu: '' }] },
   { name: 'Netzwechsel lässt das Antworten stehen und sagt nichts', datei: NETZ, erwartet: /D das Antworten hat aufgehört/, alt: '  const lief = _an; antwortenAus();\n  if (lief)', neu: '  if (false)' },
   { name: 'eigenes Netz entfernt: lauscht öffentlich weiter', datei: INIT, erwartet: /D eigenes Netz entfernt/, alt: 'if (s == null && (r._meta || {}).network !== "oeffentlich") netzSchalten(false);', neu: '' },
+  { name: 'erstes Verbinden lädt das Sprachmodell ungefragt', datei: INIT, erwartet: /B erstes Verbinden/, alt: 'if (!window.confirm(MODELL_FRAGE)) throw', neu: 'if (false) throw' },
+  { name: 'Neubau des Belegbestands darf herunterladen', datei: NETZ, erwartet: /C geladen werden darf nur/, alt: 'await emb.init({ nurVomGeraet: !laden });', neu: 'await emb.init({ nurVomGeraet: false });' },
   { name: 'Ausschalten trennt nicht', datei: INIT, erwartet: /D ausgeschaltet: getrennt/, alt: 'try { if (window.SbkimNostrRelay) SbkimNostrRelay.close(); } catch (e) {}\n    netzMerken(false);', neu: 'netzMerken(false);' },
+  { name: 'Lesen wartet nicht auf die Anlage einer Ablage (Stand 921c02f)', datei: INIT, erwartet: /A Speicher des Netzes/, alt: '  speicherTor();\n\n', neu: '\n' },
+  { name: 'zwei Bausteine legen je einen Schlüssel an (Stand 921c02f)', datei: INIT, erwartet: /A Kennung gleichzeitig/, alt: '  kennungTor();\n', neu: '' },
+  { name: 'zerrissene Kennung bleibt', datei: INIT, erwartet: /A schon zerrissene/, alt: '        await kennungHeilen();\n', neu: '' },
   { name: 'Bestand mit eigenem Netz geht aus', datei: INIT, erwartet: /E Bestand/, alt: '=== null && eigenesNetzGespeichert()) window', neu: '=== null && false) window' },
 ];
 const teile = (f) => [...(f.teile || [{ datei: f.datei, alt: f.alt, neu: f.neu }]), ...(f.zusatz ? [f.zusatz] : [])];

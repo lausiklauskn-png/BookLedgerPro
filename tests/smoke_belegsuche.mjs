@@ -27,7 +27,7 @@ const PROBE = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta 
   // Nur Begriffe aus einem kleinen Wortschatz zählen (wie ein Bedeutungsmodell, das Füllwörter ignoriert).
   const VOK = new Set(['miete', 'buro', 'oktober', 'tankstelle', 'diesel', 'shell', 'liter', 'lager', 'hafen', 'logistik']);
   const norm = (s) => String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean).map((w) => SYN[w] || w).filter((w) => VOK.has(w));
-  const vec = (s) => { const v = new Array(32).fill(0); for (const w of norm(s)) { let h = 0; for (const c of w) h = (h * 31 + c.charCodeAt(0)) >>> 0; v[h % 32] += 1; } const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
+  const vec = (s) => { const v = new Array(384).fill(0); for (const w of norm(s)) { let h = 0; for (const c of w) h = (h * 31 + c.charCodeAt(0)) >>> 0; v[h % 32] += 1; } const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
   window.__blpEmbedderStub = { embedQuery: async (s) => vec(s.replace(/^query: /, '')), embedPassage: async (s) => vec(s.replace(/^passage: /, '')) };
   window.__stubVec = vec; })();
 </script><script type="module">
@@ -107,7 +107,7 @@ try {
   const z = await page.evaluate(() => window.__blpBedeutung);
   ok('Modell (gestellt) geladen, Belege eingeordnet, Zustand „bereit“ mit Zählern', z && z.stand === 'bereit' && /2 Belege/.test(z.text) && /1 ohne/.test(z.text), JSON.stringify(z));
   const vk = await page.evaluate(async () => { const id = window.__p.ids.b1; const r = await window.__p.fileGet(id); const m = (await window.__p.listBelege()).find((b) => b.id === id); const v = await window.__p.getBelegVektoren(id); return { verschluesselt: !!(r.vektorDaten && r.vektorDaten.ct), klartext: JSON.stringify(r).includes('Büromiete Oktober'), anzahl: m.vektorAnzahl, zerlegung: m.vektorZerlegung, gelesen: v.length, dim: v[0] && v[0].vec.length }; });
-  ok('Vektoren liegen verschlüsselt am Beleg (Anzahl/Zerlegung offen), entschlüsselt lesbar', vk.verschluesselt && !vk.klartext && vk.anzahl >= 1 && vk.zerlegung === 'z1' && vk.gelesen === vk.anzahl && vk.dim === 32, JSON.stringify(vk));
+  ok('Vektoren liegen verschlüsselt am Beleg (Anzahl/Zerlegung offen), entschlüsselt lesbar', vk.verschluesselt && !vk.klartext && vk.anzahl >= 1 && vk.zerlegung === 'z1' && vk.gelesen === vk.anzahl && vk.dim === 384, JSON.stringify(vk));
   ok('Beleg ohne Text bekommt keine Vektoren', (await page.evaluate(async () => (await window.__p.listBelege()).find((b) => b.id === window.__p.ids.b3).vektorAnzahl)) === undefined);
   // Bedeutungstreffer ohne das Suchwort
   await page.fill('[data-belegsuche]', 'Mietkosten Oktober');

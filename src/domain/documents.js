@@ -8,6 +8,8 @@ import { filePut, filePutWennNeu, fileAendern, fileGet, fileDel, fileAllMeta, ge
 import { encryptBytesWithKey, decryptBytesWithKey } from '../core/crypto.js';
 import { getSessionKey } from '../core/vault.js';
 import { readFileBytes } from '../core/files.js';
+import { MODELL_KENNUNG } from './belegsuche.js';
+import { vektorGut } from '../sbkim/embed.js';
 
 function key() {
   const k = getSessionKey();
@@ -121,7 +123,7 @@ export async function setBelegText(id, text, proKontext) {
     rec.textStand = new Date().toISOString();
   } else { delete rec.textDaten; rec.textZeichen = 0; delete rec.textStand; }
   // Neuer Text → alte Vektoren gelten nicht mehr.
-  delete rec.vektorDaten; delete rec.vektorAnzahl; delete rec.vektorZerlegung;
+  delete rec.vektorDaten; delete rec.vektorAnzahl; delete rec.vektorZerlegung; delete rec.vektorModell;
   proKontextPruefen(proKontext);
   await filePut(rec, proKontext?.db);
   const { data: _d, textDaten: _t, vektorDaten: _v, originalDaten: _o, pruefDaten: _p, kiDaten: _k, ...meta } = rec;
@@ -168,17 +170,17 @@ export async function setBelegVektoren(id, stuecke, zerlegung, textStand) {
   let veraltet = false;
   const rec = await fileAendern(id, (r) => {
     if (textStand !== undefined && r.textStand !== textStand) { veraltet = true; return false; }
-    r.vektorDaten = vektorDaten; r.vektorAnzahl = liste.length; r.vektorZerlegung = String(zerlegung || '');
+    r.vektorDaten = vektorDaten; r.vektorAnzahl = liste.length; r.vektorZerlegung = String(zerlegung || ''); r.vektorModell = MODELL_KENNUNG;
   }, db);
   if (!rec) throw new Error(veraltet ? 'Der Belegtext hat sich inzwischen geändert' : 'Beleg nicht gefunden');
-  return { id, vektorAnzahl: liste.length, vektorZerlegung: rec.vektorZerlegung };
+  return { id, vektorAnzahl: liste.length, vektorZerlegung: rec.vektorZerlegung, vektorModell: rec.vektorModell };
 }
 
-/** Liest die Abschnitts-Vektoren (entschlüsselt) oder []. */
+/** Liest die Abschnitts-Vektoren (entschlüsselt) oder []. Beschädigtes (falsche Länge, keine Zahl) wird verworfen, nie benutzt. */
 export async function getBelegVektoren(id) {
   const rec = await fileGet(id);
   if (!rec || !rec.vektorDaten) return [];
-  try { return JSON.parse(dec.decode(await decryptBytesWithKey(key(), rec.vektorDaten))); } catch { return []; }
+  try { const l = JSON.parse(dec.decode(await decryptBytesWithKey(key(), rec.vektorDaten))); return Array.isArray(l) && l.every((s) => s && vektorGut(s.vec)) ? l : []; } catch { return []; }
 }
 
 /** Listet Beleg-Metadaten (ohne die verschlüsselten Inhalte). */

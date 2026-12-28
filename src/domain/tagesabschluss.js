@@ -148,10 +148,13 @@ function zahlCent(m) {
  */
 export function satzZuFeldern(satz) {
   const out = { endCent: null, ausgaben: [], bankCent: 0, entnahmeCent: 0, einlageCent: 0, unklar: [] };
-  const teile = String(satz || '').replace(/\s+/g, ' ').replace(/(\d{1,3})\. (?=\d{3},\d{2}(?!\d))/g, '$1 ')
+  // „Bestand 28.12.“ ist ein Tag, kein Geld (0.1.37 las 28,12): Der Punkt dahinter entscheidet, im Zweifel nachfragen.
+  const TAG = /(?<![\d.,])((?:0?[1-9]|[12]\d|3[01]))\.((?:0?[1-9]|1[0-2]))\.(20\d{2}|\d{2}(?!\d))?(?![\d,])/g;
+  const teile = String(satz || '').replace(/\s+/g, ' ').replace(TAG, (m, t, mo, j) => `${t}\u0001${mo}\u0001${j || ''};`).replace(/(\d{1,3})\. (?=\d{3},\d{2}(?!\d))/g, '$1 ')
     .split(/\s*(?:[;\n]|,(?!\d)|\.(?!\d)|\bund dann\b|\bdann\b|\bund\b(?=\s+\d))\s*/i)
     .map((s) => s.trim()).filter(Boolean);
   for (const teil of teile) {
+    if (teil.includes('\u0001')) { out.unklar.push(teil.replace(/\u0001/g, '.')); continue; }
     const t = teil.toLowerCase();
     const gelesen = betraegeInZeile(teil);
     if (gelesen.some((f) => !f.sicher && !f.schwach && !f.punkt && !(f.cent == null && !/[.,]/.test(f.text)))) { out.unklar.push(teil); continue; }   // „1 409,46“: nachfragen statt raten

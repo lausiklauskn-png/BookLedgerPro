@@ -7,6 +7,7 @@
 // Alles fail-soft: fehlt ein Modul, sagt die Antwort warum (reason), nichts wirft bis in die Ansicht.
 
 import { netzKorpusEintraege, antwortFilter } from '../domain/ueberall.js';
+import { isUnlocked } from '../core/vault.js';
 
 const W = () => (typeof window !== 'undefined' ? window : {});
 const rdv = () => W().SbkimRendezvous || null;
@@ -36,8 +37,9 @@ export function netzAn() { const n = W().BLP_NETZ; return !!(n && typeof n.an ==
 /** Schaltet das Netz an oder aus; aus beendet auch das Antworten und schließt jede Verbindung. */
 export async function netzSchalten(an) { const n = W().BLP_NETZ; if (!n) return { ok: false }; try { return await n.schalten(!!an); } catch (e) { return { ok: false, reason: String((e && e.message) || e) }; } }
 const marke = () => { const r = rdv(); return (r && r._meta && r._meta.queryTag) || ''; };
-/** Darf jetzt aus Belegen geantwortet werden? Bei jeder Frage neu: Netz an, eigenes Netz, und noch dasselbe wie beim Einschalten. */
-const darfAntworten = () => netzAn() && imEigenenNetz() && _netzMarke !== null && marke() === _netzMarke;
+/** Darf jetzt aus Belegen geantwortet werden? Bei jeder Frage neu (Filter und canAnswer von Modul 23): Tresor offen, Netz an, eigenes Netz, noch dasselbe wie
+ *  beim Einschalten. Modul 05 bekommt nie eine Erlaubnis: es sendet immer unverschlüsselt (Sage docs/BAUREGEL_NETZ_UND_INHALTE.md). */
+const darfAntworten = () => isUnlocked() && netzAn() && imEigenenNetz() && _netzMarke !== null && marke() === _netzMarke;
 
 /** Zustand für die Anzeige: geladen · antwortet · Anzahl beantworteter Fragen · Name im Raum. */
 export function netzStand() {
@@ -56,12 +58,14 @@ export function mycelFensterOeffnen() {
 
 /**
  * Baut den Netz-Korpus (nur Titel · Datum · Betrag) mit Vektoren aus Modul 03.
- * @param {{belege:object[], buchungen?:Map|object, onStatus?:(s:string,i?:number,n?:number)=>void}} p
+ * `laden`: die Person hat dem Laden des Sprachmodells zugestimmt (Einschalten nennt die 118 MB). Alles, was danach von selbst läuft – Neubau, Fragen anderer –,
+ * rechnet nur mit der Kopie auf dem Gerät und lädt nie etwas herunter (Modul 03, nurVomGeraet).
+ * @param {{belege:object[], buchungen?:Map|object, laden?:boolean, onStatus?:(s:string,i?:number,n?:number)=>void}} p
  */
-export async function netzKorpusBauen({ belege, buchungen, texte = null, onStatus } = {}) {
+export async function netzKorpusBauen({ belege, buchungen, texte = null, laden = false, onStatus } = {}) {
   const emb = W().SbkimEmbedding;
   if (!emb || typeof emb.embedPassage !== 'function') throw new Error('Modul 03 (Sprachmodell) ist nicht geladen.');
-  if (typeof emb.init === 'function') await emb.init();
+  if (typeof emb.init === 'function') await emb.init({ nurVomGeraet: !laden });   // danach gilt wieder nur das Gerät (modellTor in sbkim/sbkim-init.js)
   const eintraege = netzKorpusEintraege(belege, buchungen, { texte });
   const aus = [];
   const neu = new Map();
@@ -129,7 +133,7 @@ export async function antwortenAn({ belege, buchungen, texte = null, laden = nul
   // Läuft das Antworten schon, erst sauber aus: der neue Korpus (mit oder ohne Ausschnitt) soll die alte Fassung ersetzen.
   if (_an || (r._meta && r._meta.answering)) antwortenAus();
   let korpus;
-  try { korpus = await netzKorpusBauen({ belege, buchungen, texte, onStatus }); }
+  try { korpus = await netzKorpusBauen({ belege, buchungen, texte, laden: true, onStatus }); }
   catch (e) { return { ok: false, reason: String((e && e.message) || e) }; }
   const echt = W().SbkimMatch;
   if (!echt || typeof echt.queryLocal !== 'function') return { ok: false, reason: 'Modul 04 (Treffer) ist nicht geladen.' };
@@ -140,7 +144,7 @@ export async function antwortenAn({ belege, buchungen, texte = null, laden = nul
   try {
     _filter = antwortFilter(echt, { eigen: darfAntworten, texte: _texteLive });
     _filter.setLocalCorpus(korpus);
-    r.configure({ prepareCorpus: async () => korpus, match: _filter });
+    r.configure({ prepareCorpus: async () => korpus, match: _filter, canAnswer: darfAntworten });
   } catch (e) { antwortenAus(); return { ok: false, reason: String((e && e.message) || e) }; }
   _mitAusschnitt = !!texte;
   if (onStatus) onStatus('anmelden');
@@ -162,7 +166,7 @@ export function antwortenAus() {
   if (_filter) { _filter.setLocalCorpus([]); _filter = null; }
   _laden = null; clearTimeout(_neuUhr); _vecCache = new Map(); _texteLive.clear();
   try { if (r && typeof r.disableAnswering === 'function') r.disableAnswering(); } catch { /* fail-soft */ }
-  try { if (r && typeof r.configure === 'function') r.configure({ prepareCorpus: null, match: null }); } catch { /* fail-soft */ }
+  try { if (r && typeof r.configure === 'function') r.configure({ prepareCorpus: null, match: null, canAnswer: null }); } catch { /* fail-soft */ }
   _mitAusschnitt = false;
   return { ok: true };
 }

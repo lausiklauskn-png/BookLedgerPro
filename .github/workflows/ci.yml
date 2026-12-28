@@ -89,10 +89,14 @@ jobs:
           export NODE_PATH=windows/node_modules
           node tests/smoke_suche_wahl.mjs
           TEIL=F node tests/smoke_suche_wahl.mjs
+          node tests/smoke_vektoren.mjs
           node tests/smoke_modell_ablage.mjs
           node tests/smoke_frage_auswahl.mjs
           node tests/smoke_tresorfund.mjs
           node tests/smoke_betrag.mjs
+          node tests/smoke_bankcsv.mjs
+          node tests/messung_auszug.mjs 3000
+          HART=1 node tests/messung_auszug.mjs 3000
           node tests/smoke_netz_schalter.mjs
           node tests/smoke_netzbrief.mjs
           for s in 11 12 13; do node tests/vergleich_betrag.mjs 20000 $s; done
@@ -102,6 +106,24 @@ jobs:
           node tests/gegenprobe_suche_wahl.mjs
           node tests/gegenprobe_betrag.mjs
           node tests/gegenprobe_netz.mjs
+  # Leeres Gerät: jeder Knopf in jeder Ansicht, jeder Abruf nach draußen wird mitgeschrieben (28.12.2026)
+  abrufe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Browser bereitstellen
+        run: |
+          npm ci --ignore-scripts --prefix windows
+          npx --prefix windows playwright-core install --with-deps chromium
+      - name: Abrufe nach draußen, dazu Gegenprobe
+        run: |
+          export NODE_PATH=windows/node_modules
+          node tests/smoke_abrufe.mjs
+          node tests/gegenprobe_abrufe.mjs
   # Eigener Job, läuft gleichzeitig: zusammen mit den Browser-Proben waren es am 23.12.2026 schon 25 von 30 Minuten
   gegenproben:
     runs-on: ubuntu-24.04
