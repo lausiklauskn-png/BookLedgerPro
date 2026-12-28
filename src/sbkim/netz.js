@@ -1,8 +1,8 @@
 // src/sbkim/netz.js — App-Seite des Mycels (Pro-Umbau 11, Klaus 2026-10-30). Ein dünner Zugang zu den Kanon-Modulen
 // (window.SbkimRendezvous = Modul 23, window.SbkimRendezvousUI = dessen Fenster, window.SbkimEmbedding = Modul 03). Die Module
 // selbst bleiben byte-1:1 aus Sage; hier steht nur, was BookLedgerPro ihnen gibt:
-//   • antwortenAn(): BookLedgerPro beantwortet Fragen anderer Knoten — mit Titel, Datum und Betrag seiner Belege, NIE mit deren
-//     Inhalt (Klaus m3). Der Korpus wird nur auf Wunsch gebaut (Sprachmodell, wie die Bedeutungssuche) und lebt nur im Speicher.
+//   • antwortenAn(): BookLedgerPro beantwortet Fragen anderer Knoten — mit Titel, Datum und Betrag seiner Belege, NUR im eigenen Netz
+//     (0.1.37; vorher auch im öffentlichen). Öffentlich gibt es nur die Beschreibung der App. Der Korpus wird nur auf Wunsch gebaut (Sprachmodell, wie die Bedeutungssuche) und lebt nur im Speicher.
 //   • netzFragen(): „Überall suchen“ fragt die anderen Knoten im Raum (nutzer-ausgelöst, Modul 23 askNode).
 // Alles fail-soft: fehlt ein Modul, sagt die Antwort warum (reason), nichts wirft bis in die Ansicht.
 
@@ -12,6 +12,8 @@ const W = () => (typeof window !== 'undefined' ? window : {});
 const rdv = () => W().SbkimRendezvous || null;
 let _an = false;   // eigener Merker: Antworten in dieser Sitzung eingeschaltet
 let _mitAusschnitt = false;   // Pro-Umbau 13: Antworten mit Ausschnitt (nur im eigenen Netz, Chefcode)
+let _filter = null;           // Antwort-Filter dieser Einschaltung; er hält den Belegbestand (nie Modul 04 selbst)
+let _netzMarke = null;        // in welchem eigenen Netz eingeschaltet wurde
 let _vecCache = new Map();    // Pro-Umbau 14 A2: eingebetteter Text → Float32Array (nur im Speicher; ein Neubau rechnet nur Neues)
 let _laden = null;            // async () => {belege, buchungen, texte} — Quelle für den Neubau bei geänderten Belegen
 let _neuUhr = null;
@@ -29,11 +31,19 @@ export function imEigenenNetz() {
   return !!(r && r._meta && r._meta.network === 'eigen');
 }
 
+/** Hat der Nutzer das Netz eingeschaltet? (sbkim/sbkim-init.js, ab Werk aus) */
+export function netzAn() { const n = W().BLP_NETZ; return !!(n && typeof n.an === 'function' && n.an()); }
+/** Schaltet das Netz an oder aus; aus beendet auch das Antworten und schließt jede Verbindung. */
+export async function netzSchalten(an) { const n = W().BLP_NETZ; if (!n) return { ok: false }; try { return await n.schalten(!!an); } catch (e) { return { ok: false, reason: String((e && e.message) || e) }; } }
+const marke = () => { const r = rdv(); return (r && r._meta && r._meta.queryTag) || ''; };
+/** Darf jetzt aus Belegen geantwortet werden? Bei jeder Frage neu: Netz an, eigenes Netz, und noch dasselbe wie beim Einschalten. */
+const darfAntworten = () => netzAn() && imEigenenNetz() && _netzMarke !== null && marke() === _netzMarke;
+
 /** Zustand für die Anzeige: geladen · antwortet · Anzahl beantworteter Fragen · Name im Raum. */
 export function netzStand() {
   const r = rdv();
   const m = (r && r._meta) || {};
-  return { geladen: !!r, antwortet: !!m.answering || _an, beantwortet: Number(m.answeredCount) || 0, name: m.nodeName || '', fenster: !!W().SbkimRendezvousUI,
+  return { geladen: !!r, an: netzAn(), antwortet: _an, beantwortet: Number(m.answeredCount) || 0, name: m.nodeName || '', fenster: !!W().SbkimRendezvousUI,
     eigen: m.network === 'eigen', mitAusschnitt: _mitAusschnitt, korpusAnzahl: _stand.anzahl, korpusAm: _stand.am };
 }
 
@@ -82,9 +92,8 @@ export function korpusNeuBauen() {
     const korpus = await netzKorpusBauen(quelle);
     if (!_an) return { ok: false };
     if (_mitAusschnitt && quelle && quelle.texte) { _texteLive.clear(); for (const [id, t] of (quelle.texte instanceof Map ? quelle.texte : Object.entries(quelle.texte))) _texteLive.set(id, t); }
-    const m = W().SbkimMatch;   // der Antwort-Filter erbt setLocalCorpus von Modul 04
     try { r.configure({ prepareCorpus: async () => korpus }); } catch { /* fail-soft */ }
-    if (m && typeof m.setLocalCorpus === 'function') m.setLocalCorpus(korpus);
+    if (_filter) _filter.setLocalCorpus(korpus);
     _stand.anzahl = korpus.length; _stand.am = Date.now();
     return { ok: true, anzahl: korpus.length };
   }).catch((e) => ({ ok: false, reason: String((e && e.message) || e) }));
@@ -97,36 +106,50 @@ function _beiAenderung() {
   _neuUhr = setTimeout(() => { korpusNeuBauen(); }, KORPUS_NEU_MS);
 }
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener(BELEGE_GEAENDERT, _beiAenderung);
+/** Ereignis: Antworten hat wegen eines Netzwechsels aufgehört (die Mycel-Seite sagt es). */
+export const ANTWORT_BEENDET = 'blp-antwort-beendet';
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('blp-netz-wechsel', () => {
+  const lief = _an; antwortenAus();
+  if (lief) window.dispatchEvent(new CustomEvent(ANTWORT_BEENDET));
+});
 
 /**
  * Schaltet das Antwortrecht an: Korpus übergeben, anmelden (Identität bei Bedarf), lauschen.
- * `texte` (Belegkennung → erkannter Text) heißt „mit Ausschnitt“ (Pro-Umbau 13): nur im eigenen Netz erlaubt; der Antwort-Filter
- * (antwortFilter) prüft das zusätzlich bei jeder einzelnen Frage und antwortet außerhalb eines eigenen Netzes gar nicht.
+ * Nur im eigenen Netz, geprüft beim Einschalten und durch den Antwort-Filter bei jeder einzelnen Frage; wechselt das Netz, hört es auf.
+ * `texte` (Belegkennung → erkannter Text) heißt „mit Ausschnitt“ (Pro-Umbau 13).
  */
 export async function antwortenAn({ belege, buchungen, texte = null, laden = null, onStatus } = {}) {
   const r = rdv();
   if (!r || typeof r.enableAnswering !== 'function') return { ok: false, reason: 'Mycel nicht geladen.' };
+  const nein = () => (!netzAn() ? 'Das Netz ist aus.' : !imEigenenNetz() ? 'Geantwortet wird nur im eigenen Netz.' : '');
+  if (nein()) return { ok: false, reason: nein() };
+  const m0 = marke();
   // laden (Pro-Umbau 14 A2): dieselbe Quelle dient später dem Neubau, wenn Belege dazukommen oder sich ändern.
   if (typeof laden === 'function') { try { ({ belege, buchungen, texte = null } = await laden()); } catch (e) { return { ok: false, reason: String((e && e.message) || e) }; } }
-  if (texte && !imEigenenNetz()) return { ok: false, reason: 'Ausschnitte nur im eigenen Netz (Chefcode).' };
   // Läuft das Antworten schon, erst sauber aus: der neue Korpus (mit oder ohne Ausschnitt) soll die alte Fassung ersetzen.
-  if (r._meta && r._meta.answering) antwortenAus();
+  if (_an || (r._meta && r._meta.answering)) antwortenAus();
   let korpus;
   try { korpus = await netzKorpusBauen({ belege, buchungen, texte, onStatus }); }
   catch (e) { return { ok: false, reason: String((e && e.message) || e) }; }
   const echt = W().SbkimMatch;
-  if (texte && (!echt || typeof echt.queryLocal !== 'function')) return { ok: false, reason: 'Modul 04 (Treffer) ist nicht geladen.' };
+  if (!echt || typeof echt.queryLocal !== 'function') return { ok: false, reason: 'Modul 04 (Treffer) ist nicht geladen.' };
+  if (nein() || marke() !== m0) return { ok: false, reason: nein() || 'Das Netz wurde inzwischen gewechselt.' };
+  _netzMarke = m0;
   _texteLive.clear();
   if (texte) for (const [id, t] of (texte instanceof Map ? texte : Object.entries(texte))) _texteLive.set(id, t);
   try {
-    r.configure({ prepareCorpus: async () => korpus, match: texte ? antwortFilter(echt, { eigen: imEigenenNetz, texte: _texteLive }) : null });
-  } catch (e) { return { ok: false, reason: String((e && e.message) || e) }; }
+    _filter = antwortFilter(echt, { eigen: darfAntworten, texte: _texteLive });
+    _filter.setLocalCorpus(korpus);
+    r.configure({ prepareCorpus: async () => korpus, match: _filter });
+  } catch (e) { antwortenAus(); return { ok: false, reason: String((e && e.message) || e) }; }
   _mitAusschnitt = !!texte;
   if (onStatus) onStatus('anmelden');
   const an = typeof r.connectAndAnnounce === 'function' ? await r.connectAndAnnounce({}).catch((e) => ({ ok: false, reason: String(e && e.message || e) })) : { ok: true };
-  if (an && an.ok === false) return { ok: false, reason: an.reason || 'Anmelden fehlgeschlagen.', anzahl: korpus.length };
+  if (an && an.ok === false) { antwortenAus(); return { ok: false, reason: an.reason || 'Anmelden fehlgeschlagen.', anzahl: korpus.length }; }
+  if (!darfAntworten()) { antwortenAus(); return { ok: false, reason: nein() || 'Das Netz wurde inzwischen gewechselt.' }; }
   const res = await r.enableAnswering({}).catch((e) => ({ ok: false, reason: String(e && e.message || e) }));
-  _an = !!(res && res.ok);
+  _an = !!(res && res.ok) && darfAntworten();
+  if (!_an) { antwortenAus(); return { ok: false, reason: (res && res.reason) || nein() || 'Das Netz wurde inzwischen gewechselt.' }; }
   _laden = _an && typeof laden === 'function' ? laden : null;
   _stand.anzahl = korpus.length; _stand.am = Date.now();
   return { ok: _an, reason: res && res.reason, anzahl: new Set(korpus.map((e) => e.anchorId)).size, abschnitte: korpus.length };
@@ -135,7 +158,8 @@ export async function antwortenAn({ belege, buchungen, texte = null, laden = nul
 /** Schaltet das Antwortrecht ab (idempotent). */
 export function antwortenAus() {
   const r = rdv();
-  _an = false;
+  _an = false; _netzMarke = null;
+  if (_filter) { _filter.setLocalCorpus([]); _filter = null; }
   _laden = null; clearTimeout(_neuUhr); _vecCache = new Map(); _texteLive.clear();
   try { if (r && typeof r.disableAnswering === 'function') r.disableAnswering(); } catch { /* fail-soft */ }
   try { if (r && typeof r.configure === 'function') r.configure({ prepareCorpus: null, match: null }); } catch { /* fail-soft */ }
@@ -150,6 +174,7 @@ export function antwortenAus() {
 export async function netzFragen(text, { max = 5, listenMs = 2500 } = {}) {
   const r = rdv();
   if (!r || typeof r.discover !== 'function' || typeof r.askNode !== 'function') return { ok: false, reason: 'nicht-geladen', antworten: [], knoten: 0 };
+  if (!netzAn()) return { ok: false, reason: 'netz-aus', antworten: [], knoten: 0 };
   const d = await r.discover({ listenMs }).catch((e) => ({ ok: false, reason: String(e && e.message || e), cards: [] }));
   if (!d || !d.ok) return { ok: false, reason: (d && d.reason) || 'nicht-verbunden', antworten: [], knoten: 0 };
   const karten = (d.cards || []).slice(0, max);

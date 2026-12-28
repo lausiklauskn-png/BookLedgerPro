@@ -150,17 +150,24 @@ export function ausschnittLabel(label, text, frage, max = ANTWORT_LABEL_MAX) {
  *   • Steht kein eigenes Netz (eigen() falsch), antwortet er NICHTS — bei jeder einzelnen Frage neu geprüft. So geht weder ein
  *     Ausschnitt noch ein Treffer, der nur über den Belegtext gefunden wurde, je ins öffentliche Netz (auch nicht, wenn jemand das
  *     Netz im Mycel-Fenster wechselt oder dort das Antworten einschaltet).
- *   • Im eigenen Netz hängt er an jeden Belegtreffer einen Ausschnitt um die Suchwörter (ausschnittLabel).
+ *   • Im eigenen Netz hängt er an jeden Belegtreffer einen Ausschnitt um die Suchwörter (ausschnittLabel), wenn texte da sind.
+ *   • Der Belegbestand liegt nur hier, nie im gemeinsamen Bestand von Modul 04: den durchsuchen auch der Frageweg von Modul 05 und
+ *     die Membran (15), ohne diesen Filter (0.1.37; bis 0.1.36 lag er dort, auch noch nach dem Ausschalten).
+ *   • Hinaus gehen nur Zeile und Wert: kein Vektor, keine Belegkennung.
  * @param {object} echt   Modul 04 (window.SbkimMatch)
  * @param {{eigen:()=>boolean, texte:Map<string,string>}} p   texte: Belegkennung → erkannter Text
  */
 export function antwortFilter(echt, { eigen, texte }) {
   const f = Object.create(echt || null);
+  const darf = () => typeof eigen === 'function' && !!eigen();
+  let korpus = [];
+  f.setLocalCorpus = (liste) => { korpus = Array.isArray(liste) ? liste : []; };
   f.queryLocal = async (frage, k, opts) => {
-    if (typeof eigen !== 'function' || !eigen()) return [];
+    if (!darf()) return [];
     // Mehrere Abschnitte eines Belegs tragen dieselbe anchorId: mehr holen, je Beleg nur der beste Treffer (A2).
     const kk = Number.isInteger(k) && k > 0 ? k : 5;
-    const hits = await echt.queryLocal(frage, kk * 4, opts);
+    const hits = await echt.queryLocal(frage, kk * 4, { ...opts, corpus: korpus });
+    if (!darf()) return [];   // das Netz kann während des Suchens gewechselt haben
     const gesehen = new Set();
     return (Array.isArray(hits) ? hits : []).filter((h) => {
       const a = txt(h && h.anchorId);
@@ -170,7 +177,7 @@ export function antwortFilter(echt, { eigen, texte }) {
     }).slice(0, kk).map((h) => {
       const id = txt(h && h.anchorId).startsWith('beleg:') ? txt(h.anchorId).slice(6) : '';
       const t = id && texte ? (texte instanceof Map ? texte.get(id) : texte[id]) : '';
-      return { ...h, label: ausschnittLabel(h && h.label, t, frage) };
+      return { label: ausschnittLabel(h && h.label, t, frage), score: h && typeof h.score === 'number' ? h.score : null };
     });
   };
   f.__blpAusschnitt = true;
