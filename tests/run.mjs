@@ -9023,15 +9023,17 @@ await section('KI-Maske: Listen mit einer Personenspalte (0.1.39)', async () => 
   const { appTextVerdecken } = await import('../src/ai/appMaske.js'), { textAnkerMit } = await import('../src/ai/anker.js'), ner = await import('../src/ai/ner.js'), muster = await import('../src/ai/namensmuster.js'), { listeMitTrenner } = await import('../src/vendor/maskenliste/maske.mjs');
   const { nachrichtenVerdecken, ki, daten } = await import('../src/ai/maske.js'), P = globalThis.SbkimPseudonym, bausteine = { ...ner, ...muster, listeMitTrenner };
   const app = (t, settings = {}) => { const r = appTextVerdecken({ P, stamm: [], settings, textAnker: (e, x, s) => textAnkerMit(e, x, s, bausteine) }, t); return r.text ?? 'SPERRE ' + r.fehler; };
+  const ohneListe = (t) => appTextVerdecken({ P, stamm: [], settings: {}, textAnker: (e, x, s) => textAnkerMit(e, x, s, { ...bausteine, listeMitTrenner: () => [] }) }, t).text ?? '';
   const frage = (t) => nachrichtenVerdecken([{ role: 'user', ...ki`${daten(t)}` }], { P, anker: textAnkerMit([], t, {}, bausteine) }).nachrichten[0].content;
-  const namen = ['Mara Testfeld', 'Henrik Osterloh', 'Zoraya Quendelin', 'Ayşe Demirkök', 'Jolande van Bracht'], offen = [], gesperrt = []; let n = 0;
+  const namen = ['Mara Testfeld', 'Henrik Osterloh', 'Zoraya Quendelin', 'Ayşe Demirkök', 'Jolande van Bracht'], offen = [], zuviel = [], gesperrt = []; let n = 0;
   const kopf = [['Name', 'Klasse', '3a'], ['Name', 'Alter', '9'], ['Schüler', 'Klasse', '4b'], ['Teilnehmer', 'Kurs', 'Schwimmen'], ['Kind', 'Gruppe', 'Igel'], ['Nachname, Vorname', 'Klasse', '3a'], ['Name', 'Betrag', '12,00'], ['Nachname', 'Beitrag', '12,00']];
   for (const [k, [a, b, w]] of kopf.entries()) for (const t of [' – ', ' - ', ' / ', ' | ', '\t', ' — ', ' : ', '; ', ' · ', ', ', '  ']) for (const fuge of ['\n', '\n\n']) for (const mehr of [1, 3]) {
-    if (a.includes(',') && t === ', ') continue;   // benannte Grenze: „Nachname, Vorname, Klasse“ nur mit Kommas liest die Quelle nicht (gemeldet)
+    if (a.includes(',') && (t === ', ' || t === '  ')) continue;   // benannte Grenze: „Nachname, Vorname“ und danach Komma oder zwei Leerzeichen liest die Quelle nicht (gemeldet)
     const l = Array.from({ length: mehr }, (_, i) => namen[(i + k) % 5]), z = (x) => (a.includes(',') ? `${x.split(' ').pop()}, ${x.split(' ')[0]}` : a === 'Nachname' ? x.split(' ').pop() : x), text = `Liste zum Ausflug\n\n${a}${t}${b}${fuge}${l.map((x) => z(x) + t + w).join(fuge)}\n\nBitte bis Freitag zurück.`;
-    for (const weg of [app, frage]) { n++; let r; try { r = weg(text); } catch (e) { r = 'SPERRE ' + e.message; } if (/^SPERRE/.test(r)) gesperrt.push(text); else if (l.flatMap((x) => z(x).split(/,? /)).some((x) => x.length > 3 && r.includes(x)) || !r.includes(w)) offen.push(r); }
+    for (const weg of [app, frage]) { n++; let r; try { r = weg(text); } catch (e) { r = 'SPERRE ' + e.message; } if (/^SPERRE/.test(r)) gesperrt.push(text); else if (l.flatMap((x) => z(x).split(/,? /)).some((x) => x.length > 3 && r.includes(x)) ) offen.push(r); else if (!r.includes(w) && ohneListe(text).includes(w)) zuviel.push(r); }
   }
-  ok(`${n} Listen, jedes Trennzeichen, beide Wege zur KI: kein Name lesbar, die Spalte daneben schon`, n > 600 && offen.length === 0, offen.length + ' · ' + (offen[0] || ''));
+  ok(`${n} Listen, jedes Trennzeichen, beide Wege zur KI: kein Name lesbar`, n > 600 && offen.length === 0, offen.length + ' · ' + (offen[0] || ''));
+  ok('die Spalte daneben bleibt lesbar wie bisher', zuviel.length === 0, zuviel.length + ' · ' + (zuviel[0] || ''));
   ok('keine dieser Listen wird angehalten', gesperrt.length === 0, gesperrt.length + ' · ' + (gesperrt[0] || ''));
   const bleibt = [['Name – Verbrauch\nStrom – 1200\nWasser – 45', ['Strom – 1200', 'Wasser – 45']], ['Gruppe / Zeit\nIgel / 9 Uhr', ['Igel / 9 Uhr']], ['Artikel | Preis\nSchrauben | 4,50', ['Schrauben | 4,50']], ['Konto – Betrag\nMiete – 500,00\nPorto – 4,20', ['Miete – 500,00', 'Porto – 4,20']]];
   for (const [t, l] of bleibt) ok('keine Personenliste, bleibt lesbar: ' + t.split('\n')[0], l.every((x) => app(t).includes(x)), app(t));

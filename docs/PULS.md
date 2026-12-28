@@ -9,7 +9,7 @@ Android Code 40, Windows gleich, `sw.js` v337. Geprüft und ausgegeben wird durc
 - Liegt das Sprachmodell schon auf dem Gerät, finden Angebotsplaner und Bedarfsanalyse es jetzt auch ohne Internet.
 - „Anderen antworten“ sagt jetzt, wenn dafür noch das Sprachmodell fehlt.
 - „Ausgezahlt“ und „gutgeschrieben“ im Beleg zählen als Erstattung: Der Betrag gilt dann nicht als sicher.
-**Benannte Grenzen:** Eine Liste „Nachname, Vorname, Klasse“ nur mit Kommas bleibt lesbar (an die Quelle der Maske gemeldet). Nicht am Gerät, kein echtes Sprachmodell, kein echtes Relais.
+**Benannte Grenzen:** Steht „Nachname, Vorname“ in der Überschrift und trennen Kommas oder nur zwei Leerzeichen die Spalten, bleiben die Namen lesbar (an die Quelle der Maske gemeldet). Nicht am Gerät, kein echtes Sprachmodell, kein echtes Relais.
 **Weiter offen:** `pro-pdf-rein` Fassung 10; `FASSUNG_JAHR` 2027 bei der ersten Fassung, die im neuen Jahr gebaut wird (bis dahin zählt die Geräteuhr).
 
 ## Stand: 0.1.38 veröffentlicht, 28. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
