@@ -1,8 +1,17 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## In Vorbereitung: 0.1.38 (nicht veröffentlicht)
+## Stand: 0.1.38 auf main (`90f3188`, #538), Ausgabe läuft bei der Hauptsitzung Workflow PDF Pro
 
-Zweig `claude/auszug-vorzeichen` (#538), Android Code 39, Windows gleich, `sw.js` v336. **Offen:** unabhängige Prüfung und Ausgabe durch die Hauptsitzung (nicht sofort nach 0.1.37), danach BookLedger Basic und Kartendaten.
+Android Code 39, Windows gleich, `sw.js` v336. Prüfsummen und Größen folgen nach der Ausgabe. BookLedger Basic: Entwurf #70.
+**Nicht geprüft:** nicht am Gerät, nicht am eigenen Windows-PC, kein echtes Sprachmodell, kein echtes Relais.
+
+**Vorgemerkt für 0.1.39 (nur notiert, von der Hauptsitzung):**
+- `extract.js`: „ausgezahlt“ fehlt in `KOMMT_ZURUECK`; ein ausgezahltes Kartenguthaben gilt sonst nicht als Erstattung.
+- `kennungHeilen()` in `sbkim/sbkim-init.js` meldet „neu geschrieben“, bevor es geschehen ist.
+- Angebotsplaner und Bedarfsanalyse: liegt die Kopie des Sprachmodells von family-projekt.de auf dem Gerät und der Server antwortet nicht, halten sie es für nicht vorhanden.
+- Danach die berichtigten Module 01 und 02 aus Sage nachziehen, auch in den beiden eingebetteten Apps (dort kann beim ersten Verbinden noch eine fehlerhafte Kennung entstehen).
+- Weiter offen: `pro-pdf-rein` Fassung 10, `FASSUNG_JAHR` 2027 bei der ersten Fassung im neuen Jahr.
+
 **Was ist neu in 0.1.38 (Text für Klaus, alles seit 0.1.37):**
 - Fehlt im Kontoauszug das Minus am Kontostand, merkt die App das an der Rechnung und fragt dich. Vorher ist keine Zeile buchbar. (Der Leser für Text-Auszüge bleibt ab Werk aus.)
 - Steht im Beleg eine Restzahlung, ein Abschlag oder eine andere Währung, gilt der Betrag nie als sicher.
@@ -10,6 +19,8 @@ Zweig `claude/auszug-vorzeichen` (#538), Android Code 39, Windows gleich, `sw.js
 - Die Suche nach Bedeutung sagt jetzt, wenn Belege nicht eingeordnet werden konnten oder das Sprachmodell nicht antwortet, und bietet „Erneut versuchen“ an.
 - Bevor die App das Sprachmodell (118 MB) lädt, fragt sie jetzt überall: auch bei „Antwort holen“ im Netz, bei „Passendes Konto finden“, beim ersten Verbinden, bei „Einordnen“ und im Angebotsplaner.
 - Akonto, Teilbetrag, Einbehalt, Erstattung oder Guthaben im Beleg: Der Betrag gilt dann nie als sicher.
+- Wer während des Ladens noch einmal tippt, bricht den Download nicht mehr ab.
+- Eigenes Netz (Test): Beim ersten Verbinden konnte ein Gerät eine fehlerhafte Kennung bekommen, dann kam nie eine Antwort. Das ist behoben; betroffene Geräte richtet die App beim nächsten Öffnen.
 - Die Sicherung wird kleiner: Was die Suche nach Bedeutung berechnet hat, liegt nicht mehr darin. Nach dem Einspielen tippst du einmal auf „Einordnen“.
 
 ## Stand: 0.1.37 veröffentlicht, 28. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
