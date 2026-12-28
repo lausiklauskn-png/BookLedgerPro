@@ -107,9 +107,11 @@ export function betragLesen(wert, dezimal = ',') {
   if (/-$/.test(s)) { neg = !neg; s = s.slice(0, -1); }        // „42,90-“ (manche Banken)
   if (/^[+-]/.test(s)) { if (s[0] === '-') neg = !neg; s = s.slice(1); }
   s = s.replace(/['’]/g, '');
-  // Das letzte Zeichen vor ein oder zwei Schlussziffern ist das Komma, auch wenn die Datei sonst anders schreibt („1409.46“ sind nie 140.946 €)
-  const letztes = /([.,])\d{1,2}$/.exec(s), komma = letztes ? letztes[1] : dezimal;
-  s = komma === ',' ? s.replace(/\.(?=.*,)|\.(?!.*,)/g, '').replace(/,(?=.*,)/g, '').replace(',', '.') : s.replace(/,/g, '').replace(/\.(?=.*\.)/g, '');
+  // „1409.46“ oder „1.409.46“ in einer Komma-Datei (und umgekehrt): Vor genau zwei Schlussziffern steht das Komma, davor höchstens saubere Dreiergruppen.
+  const fremd = /^(\d{1,3}(?:[.,]\d{3})+|\d+)([.,])(\d{2})$/.exec(s);
+  if (fremd && (fremd[2] !== dezimal || fremd[1].includes(dezimal))) s = fremd[1].replace(/[.,]/g, '') + '.' + fremd[3];
+  else if (dezimal === ',') s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(/,/g, '');
   if (!/^\d+(\.\d+)?$/.test(s)) return null;
   const cent = dezimalZuCents(s);
   if (!Number.isFinite(cent)) return null;

@@ -19,7 +19,8 @@ erhält keine Daten.
 ## Externe KI (optional, opt-in)
 - Standardmäßig **deaktiviert**. Nur mit eigenem Schlüssel nutzbar: Google (Texterkennung, EU-Adresse),
   Mistral (Kontierung, Steuer-Assistent, Frankreich); der Angebotsplaner nutzt Anthropic (USA).
-- Bilder gehen **erst nach Bestätigung** hinaus, Text mit **verdeckten Namen**, sobald ein Schlüssel eingetragen ist.
+- Bilder gehen **erst nach Bestätigung** hinaus, Text, sobald ein Schlüssel eingetragen ist, mit **verdeckten Namen**, solange der Datenschutz-Modus an ist.
+- Beim Öffnen verbindet sich die App von selbst mit dem Relais `relay.family-projekt.de` und wartet auf Anfragen anderer Geräte; es sieht IP-Adresse, Zeitpunkt und, falls angelegt, die Kennung des Geräts, keine Buchungsdaten.
 - **Datenminimierung**: Der Steuer-Assistent sendet nur **aggregierte Kennzahlen** (keine
   Einzelbelege, keine Personendaten). Die Belegerkennung sendet das jeweils ausgewählte
   Beleg-Bild — nur auf Ihre Bestätigung hin.

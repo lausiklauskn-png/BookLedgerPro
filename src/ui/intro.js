@@ -48,7 +48,7 @@ function kiDatenblatt() {
       punkt('Automatische Kontierung', 'SKR03-Kontovorschlag über Mistral (EU); On-Device-Heuristik als Fallback.'),
       punkt('Steuer-Assistent', 'Erklärt USt-Voranmeldung & EÜR in einfacher Sprache (Mistral EU) — keine Steuerberatung.'),
       punkt('KI-Begründung mit §-Bezug', 'Begründung/Notiz auf Basis hinterlegter Rechtsregeln (gegroundet), Mistral EU oder on-device.'),
-      punkt('Du behältst die Kontrolle', 'Nur mit deinem Schlüssel. Bilder gehen erst nach deiner Bestätigung hinaus, Text geht verdeckt. Festschreiben machst immer du.'),
+      punkt('Du behältst die Kontrolle', 'Nur mit deinem Schlüssel. Bilder gehen erst nach deiner Bestätigung hinaus, Text geht mit verdeckten Namen, solange der Datenschutz-Modus an ist. Festschreiben machst immer du.'),
       punkt('Funktioniert auch ohne Cloud', 'Ohne KI-Schlüssel laufen On-Device-Heuristiken — die App bleibt voll nutzbar.'),
     ]),
   ]);

@@ -6,17 +6,7 @@
 
 import { extractFromText } from '../ai/extract.js';
 import { belegPositionen, POSITIONEN_LESER } from './belegPositionen.js';
-import { SUMMENWORT } from './betragLeser.js';
-
-/** So las der Buchungsvorschlag den Betrag bis 0.1.36. Nur zum Vergleichen, nie zum Lesen benutzen. */
-export function altBrutto(text) {
-  const alle = [];
-  for (const zeile of String(text || '').split(/\r?\n/)) for (const m of zeile.matchAll(/\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g)) {
-    const cent = Number(m[0].replace(/\D/g, '')); if (cent > 0) alle.push({ cent, zeile });
-  }
-  const summen = alle.filter((a) => SUMMENWORT.test(a.zeile)), wahl = summen.length ? summen : alle;
-  return wahl.length ? Math.max(...wahl.map((a) => a.cent)) : null;
-}
+import { altBrutto } from './betragLeser.js';
 
 /** Summe der Soll-Seite einer Buchung in Cent. */
 export const buchungsBetrag = (b) => (b.zeilen || []).filter((z) => z.seite === 'S').reduce((s, z) => s + (Number(z.betrag) || 0), 0);
@@ -32,7 +22,7 @@ const istEntwurf = (b) => b.status === 'entwurf';
  */
 export function betragBefund(beleg, text, { positionen = null, buchungen = [], verbindlichkeiten = [] } = {}) {
   if (!String(text || '').trim()) return null;
-  const ex = extractFromText(text), alt = altBrutto(text), neu = ex.betragBrutto, falsch = alt != null && alt !== neu;
+  const ex = extractFromText(text), alt = altBrutto(text)?.cent ?? null, neu = ex.betragBrutto, falsch = alt != null && alt !== neu;
   let pos = null;
   if (positionen && positionen.leser !== POSITIONEN_LESER) {
     const jetzt = belegPositionen(text), zahlen = (e) => JSON.stringify([(e.positionen || []).map((p) => [p.betragCent, p.einzelpreisCent ?? null, p.menge]), e.erkannteSummeCent ?? null]);

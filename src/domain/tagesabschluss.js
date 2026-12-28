@@ -154,8 +154,8 @@ export function satzZuFeldern(satz) {
   for (const teil of teile) {
     const t = teil.toLowerCase();
     const gelesen = betraegeInZeile(teil);
-    if (gelesen.some((f) => !f.sicher && !(f.cent == null && !/[.,]/.test(f.text)))) { out.unklar.push(teil); continue; }   // „1 409,46“: nachfragen statt raten
-    const eins = gelesen.length === 1 && gelesen[0].cent != null ? gelesen[0] : null, m = eins ? eins : teil.match(ZAHL);
+    if (gelesen.some((f) => !f.sicher && !f.schwach && !f.punkt && !(f.cent == null && !/[.,]/.test(f.text)))) { out.unklar.push(teil); continue; }   // „1 409,46“: nachfragen statt raten
+    const eins = gelesen.length === 1 && gelesen[0].cent != null && gelesen[0].sicher ? gelesen[0] : null, m = eins ? eins : teil.match(ZAHL);
     if (!m) { if (/\d/.test(t) || /bestand|bank|privat|ausgegeben/.test(t)) out.unklar.push(teil); continue; }
     const cent = eins ? eins.cent : zahlCent(m);
     if (/(end)?bestand|gezählt|gezaehlt|in der kasse|kasse hat|kassenstand/.test(t) && !/ausgegeben|bank|privat/.test(t)) {

@@ -45,11 +45,12 @@ Betreiber. Einzelheiten stehen auf der Seite <a href="sicherheit.html">Sicherhei
 <h2>Wohin etwas geht — und nur dann</h2>
 <p><strong>An eine KI geht nichts ohne deinen eigenen Schlüssel</strong>; ab Werk
 ist sie aus. Bilder gehen erst nach deiner Bestätigung hinaus. Text für
-Kontovorschlag und Erklärungen geht mit verdeckten Namen hinaus, sobald du einen
-Schlüssel eingetragen hast.</p>
-<p><strong>Von allein</strong> fragt die App nur nach Updates: die installierte App
-bei <code>family-projekt.de</code>, die Web-Fassung bei GitHub Pages. Dabei sieht der
-Server deine IP-Adresse, keine Buchungsdaten.</p>
+Kontovorschlag und Erklärungen geht hinaus, sobald du einen Schlüssel eingetragen
+hast, mit verdeckten Namen, solange der Datenschutz-Modus an ist (ab Werk an).</p>
+<p><strong>Von allein</strong> tut die App zwei Dinge. Sie fragt nach Updates: die
+installierte App bei <code>family-projekt.de</code>, die Web-Fassung bei GitHub Pages.
+Und sie verbindet sich beim Öffnen mit dem Relais (siehe „Netz-Verbindung“ unten).
+Die Server sehen dabei deine IP-Adresse und den Zeitpunkt, keine Buchungsdaten.</p>
 <p><strong>Beleg-Texterkennung und Sprache:</strong> Google Cloud, EU-Endpunkte
 (<code>eu-vision.googleapis.com</code>, <code>eu-speech.googleapis.com</code>).
 Hinaus geht dabei nicht die Originaldatei: ein PDF wird als gezeichnete
@@ -65,10 +66,14 @@ Beleg oder die Frage, die du gerade bearbeitest.</p>
 <p><strong>Mikrofon:</strong> ab Werk die Spracherkennung deines Geräts, meist
 Google; der Ton kann dabei die EU verlassen. „Auf dem Gerät“ in den Einstellungen
 rechnet ohne Netz.</p>
-<p><strong>Netz-Verbindung (SBKIM):</strong> nur auf deine Aktion, über das
-Relais des Betreibers <code>relay.family-projekt.de</code> (Hetzner Online GmbH,
-Deutschland). Das Relais sieht, dass sich dein Browser verbindet, und die
-Visitenkarte, die du selbst veröffentlichst.</p>
+<p><strong>Netz-Verbindung (SBKIM):</strong> Beim Öffnen verbindet sich die App von
+selbst mit dem Relais des Betreibers <code>relay.family-projekt.de</code> (Hetzner
+Online GmbH, Deutschland) und wartet dort auf Anfragen anderer Geräte. Das Relais
+sieht deine IP-Adresse, den Zeitpunkt und, falls du eine angelegt hast, die Kennung
+deines Geräts. Auf eine Verbindungsanfrage antwortet die App mit ihrer Visitenkarte
+(Name, Kennung, Adresse der App). Titel, Datum und Betrag von Belegen gibt sie nur
+heraus, wenn du „Anderen antworten“ einschaltest. Im Raum sichtbar wirst du erst,
+wenn du dich selbst verbindest.</p>
 <p>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</p>
 <h2>Deine Rechte</h2>
 <p>Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und

@@ -83,6 +83,7 @@ export function betragDurchsicht(belege) {
       el('h2', { class: 'card-title', text: t('betrag.titel').replace('{n}', String(funde.length)) }),
       el('p', { class: 'small', text: t('betrag.satz') }),
       ...funde.slice(0, ZEIGEN).map((x) => eintrag(x, malen)),
+      funde.some((x) => x.f.buchungen.some((b) => !b.entwurf)) ? el('p', { class: 'small', 'data-betrag-fest': '', text: t('betrag.festWie') }) : null,
       funde.length > ZEIGEN ? el('p', { class: 'small', text: t('betrag.mehr').replace('{n}', String(funde.length - ZEIGEN)) }) : null,
     ].filter(Boolean))]));
   };

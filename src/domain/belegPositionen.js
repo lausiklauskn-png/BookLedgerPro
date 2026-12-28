@@ -6,11 +6,12 @@
 // Reine Rechnung, kein DOM; ohne KI. Beträge liest domain/betragLeser.js. Benannte Grenzen: mehrzeilige Positionen, Pfand/Rabatt-Zeilen und Zeilen ohne
 // Betrag werden nicht als Position gelesen; Kassenbon-Kennzeichen A/B stehen als `kz`, ein USt-Satz nur bei „19 %".
 
-import { betraegeInZeile, betraegeImText, lesartFestlegen, nettoUndSteuer, betragText } from './betragLeser.js';
+import { betraegeInZeile, betraegeImText, lesartFestlegen, nettoUndSteuer, betragText, vorgeschlagen } from './betragLeser.js';
 
 /** Fassung des Lesers; steht am gespeicherten Ergebnis. Ohne = vor 0.1.37 gelesen, dort konnten Beträge ab 1.000 zu klein sein (domain/betragPruefung.js). */
 export const POSITIONEN_LESER = 2;
 const NACH_BETRAG = /^\s*(?:€|EUR|Euro)?\s*(?:([AB12])\b|(\d{1,2})\s?%)?\s*-?\s*\*?\s*$/i;   // was hinter dem letzten Betrag stehen darf
+const ab = (f) => (f.kurz && f.andere != null ? f.kleinAb : f.start);                               // wo der gezeigte Betrag anfängt
 const MENGE_VORN = /^(\d+(?:[.,]\d+)?)\s*(?:x|×|St(?:ü|ue)ck|Stk\.?|Stck\.?)\s+/i;
 const MENGE_MAL = /(\d+(?:[.,]\d+)?)\s*(?:x|×)\s*$/;                                              // „3 x “ vor dem Einzelpreis
 const SUMME = /\b(zu zahlen|gesamtbetrag|gesamtsumme|gesamt|rechnungsbetrag|endbetrag|summe|total|brutto)\b/i;
@@ -39,12 +40,14 @@ export function belegPositionen(text) {
     const m = NACH_BETRAG.exec(roh.slice(f.ende));
     if (!m) return;
     const sauber = (s) => s.replace(/\s+/g, ' ').trim();
-    let vorne = sauber(roh.slice(0, f.start));
+    let vorne = sauber(roh.slice(0, ab(f)));
     if (f.ganzeEuro && !SUMME.test(vorne)) return;
     // Summenzeile ohne Komma: kein Betrag, aber ein Hinweis
     if (f.cent == null) { if (SUMME.test(vorne)) hinweise.push(f.grund); return; }
-    const vorzeichen = /[-−–]\s?$/.test(vorne) && !/\d\s?[-−–]\s?$/.test(vorne) || /^\s*-/.test(roh.slice(f.ende)) ? -1 : 1;
-    const betragCent = vorzeichen * f.cent;
+    // Ein Minus klebt am Betrag („-49,00“, „49,00-“). Ein Strich mit Leerraum auf beiden Seiten ist meist nur ein Trennstrich: gelesen wird Plus, der Zweifel steht dabei.
+    const davor = roh.slice(0, ab(f)), dahinter = roh.slice(f.ende), zeichenAb = (start) => (/(?:^|[\s(€])[-−–](?:€\s?)?$/.test(roh.slice(0, start)) || /^[-−–](?!\d)/.test(dahinter) ? -1 : 1), vorzeichen = zeichenAb(ab(f));
+    const strich = vorzeichen > 0 && (/(?:^|\s)[-−–]\s+$/.test(davor) || /^\s+[-−–]\s*$/.test(dahinter));
+    const betragCent = vorzeichen * vorgeschlagen(f);
     if (NETTO_EN.test(vorne)) { if (netto == null) netto = betragCent; return; }
     if (SUMME.test(vorne) && !MENGE_VORN.test(vorne)) {
       // Summenzeile: „zu zahlen"/„Gesamt"/„Brutto" schlagen „Summe"
@@ -58,11 +61,11 @@ export function belegPositionen(text) {
     // Einzelpreis davor: „3 x 1,50 … 4,50“ oder „2 409,46  818,92“ (der Leser hat die Menge schon getrennt)
     const e = funde[funde.length - 2];
     if (e && e.cent != null) {
-      const davor = roh.slice(0, e.start), mal = MENGE_MAL.exec(davor);
+      const davor = roh.slice(0, ab(e)), mal = MENGE_MAL.exec(davor);
       if (mal || e.menge) {
-        menge = mal ? Number(mal[1].replace(',', '.')) || 1 : e.menge; einzelpreisCent = e.cent; rechnung = true;
-        const ab = mal ? mal.index : e.start - String(roh.slice(0, e.start)).match(/\d+[.\s]*$/)[0].length;
-        vorne = sauber(roh.slice(0, ab) + ' ' + roh.slice(e.ende, f.start).replace(/^\s*(?:€|EUR)/i, ''));
+        menge = mal ? Number(mal[1].replace(',', '.')) || 1 : e.menge; einzelpreisCent = vorgeschlagen(e); rechnung = true;
+        const bis = mal ? mal.index : e.start - String(roh.slice(0, ab(e))).match(/\d+[.\s]*$/)[0].length;
+        vorne = sauber(roh.slice(0, bis) + ' ' + roh.slice(e.ende, f.start).replace(/^\s*(?:€|EUR)/i, ''));
       }
     }
     let beschreibung = vorne;
@@ -74,7 +77,8 @@ export function belegPositionen(text) {
     const p = { zeile: i + 1, beschreibung, menge, einzelpreisCent, betragCent, ustSatz: null, kz: m[1] ? m[1].toUpperCase() : '' };
     const satz = m[2] ? Number(m[2]) : null;
     if ([0, 7, 19].includes(satz)) p.ustSatz = satz;
-    if (!f.sicher) { p.hinweis = f.grund; if (f.andere != null) zweideutig.push({ p, f, vorzeichen }); }
+    if (strich) p.hinweis = `vor oder hinter ${betragText(f.cent)} steht ein Strich, vielleicht ein Minus`;
+    if (!f.sicher) { p.hinweis = f.grund; if (f.andere != null) zweideutig.push({ p, f, gross: zeichenAb(f.start) * f.cent, klein: zeichenAb(f.kleinAb) * f.andere }); }
     if (rechnung && Math.abs(menge * einzelpreisCent - Math.abs(betragCent)) > Math.max(1, menge / 2)) p.hinweis = `${String(menge).replace('.', ',')} × ${betragText(einzelpreisCent)} ergibt ${betragText(Math.round(menge * einzelpreisCent))}`;
     positionen.push(p);
   });
@@ -83,12 +87,12 @@ export function belegPositionen(text) {
   // Die Positionen können netto (Rechnung) oder brutto (Kassenbon) sein — beides zählt als „stimmt".
   const ziele = [summe && summe.cent, netto].filter((x) => x != null), trifft = (s) => ziele.some((z) => Math.abs(s - z) <= 2);
   // „1 409,46“ ohne Beleg in der Zeile: Geht genau eine Lesart mit der Summe auf, gilt sie
-  if (zweideutig.length && zweideutig.length <= 6 && ziele.length) {
-    const basis = summeVon(), passt = [];
-    for (let b = 0; b < 2 ** zweideutig.length; b++) if (trifft(basis - zweideutig.reduce((s, x, k) => s + ((b >> k) & 1 ? x.vorzeichen * (x.f.cent - x.f.andere) : 0), 0))) passt.push(b);
-    if (passt.length === 1) zweideutig.forEach(({ p, f, vorzeichen }, k) => {
-      const klein = !!((passt[0] >> k) & 1), zahl = f.zahlDavor; lesartFestlegen(f, klein); p.betragCent = vorzeichen * f.cent; delete p.hinweis;
-      if (klein && p.menge === 1 && p.einzelpreisCent == null) p.beschreibung = `${p.beschreibung} ${zahl}`;   // die Zahl davor bleibt sichtbar, eine Menge wird nicht erfunden
+  if (zweideutig.length && zweideutig.length <= 4 && ziele.length) {
+    const basis = summeVon() - zweideutig.reduce((s, x) => s + x.p.betragCent, 0), passt = [];
+    for (let b = 0; b < 2 ** zweideutig.length; b++) if (ziele.includes(basis + zweideutig.reduce((s, x, k) => s + ((b >> k) & 1 ? x.klein : x.gross), 0))) passt.push(b);
+    if (passt.length === 1) zweideutig.forEach(({ p, f, gross, klein }, k) => {
+      const kl = !!((passt[0] >> k) & 1), zahl = f.zahlDavor; lesartFestlegen(f, kl); p.betragCent = kl ? klein : gross; delete p.hinweis;
+      if (kl && !f.kurz && p.menge === 1 && p.einzelpreisCent == null) p.beschreibung = `${p.beschreibung} ${zahl}`;   // die Zahl davor bleibt sichtbar, eine Menge wird nicht erfunden
     });
   }
   for (const p of positionen) if (p.einzelpreisCent == null && p.menge > 1) p.einzelpreisCent = Math.round(p.betragCent / p.menge);

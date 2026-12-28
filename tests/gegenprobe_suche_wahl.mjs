@@ -2,6 +2,7 @@
 //   node tests/gegenprobe_suche_wahl.mjs        alle Fälle, drei nebeneinander, Zeitmessungen einzeln (Wegwerf-Kopien) · NUR_FALL="Finger" · NUR_ANKER=1
 import { cp, readFile, writeFile, rm, mkdtemp, symlink, readdir } from 'node:fs/promises';
 import { join, dirname, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -64,6 +65,8 @@ const laufen = (args, env) => new Promise((r) => { let aus = ''; const p = spawn
 const nur = process.env.NUR_FALL || '', liste = FAELLE.filter((f) => !nur || f[0].includes(nur)); let gut = 0, schlecht = 0;
 async function reihe() {
   for (let f; (f = liste.shift());) {
+    // BookLedger Basic hat keinen Tresorordner: diese Proben überspringen sich dort selbst, ein Fehler kann nichts auslösen
+    if (['tresorfund', 'tresorordner'].includes(f[4]) && !existsSync(join(WURZEL, 'native/pro-ueberall.js'))) { console.log('ÜBERSPRUNGEN    ' + f[0] + ' — nur in der Pro-App'); continue; }
     let ziel; try { ziel = await kopie(f); } catch (e) { schlecht++; console.log('TOTER ANKER     ' + f[0] + ' — ' + e.message); continue; }
     if (process.env.NUR_ANKER) { gut++; await rm(ziel, { recursive: true, force: true }); continue; }
     const aus = await laufen(f[4] === 'run' ? [join(ziel, 'tests/run.mjs')] : f[4] === 'ablage' ? [join(ziel, 'tests/smoke_modell_ablage.mjs')] : PROBEN[f[4]] ? [join(ziel, 'tests/' + PROBEN[f[4]])] : [join(ziel, 'tests/smoke_suche_wahl.mjs')], { BLP_WURZEL: ziel, TEIL: f[4] });

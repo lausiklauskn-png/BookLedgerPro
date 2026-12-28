@@ -96,6 +96,7 @@ jobs:
           node tests/smoke_bankcsv.mjs
           node tests/messung_auszug.mjs 3000
           HART=1 node tests/messung_auszug.mjs 3000
+          for s in 11 12 13; do node tests/vergleich_betrag.mjs 20000 $s; done
       - name: Gegenprobe (jeder eingebaute Fehler muss rot werden)
         run: |
           export NODE_PATH=windows/node_modules

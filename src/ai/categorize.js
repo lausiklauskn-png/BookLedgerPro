@@ -84,7 +84,7 @@ function ustSatz(text) {
 /** Größter Nettobetrag einer Zeile „Netto … 1.234,56“ in Cent (für die GWG-Grenze); null, wenn nicht genannt. */
 function nettoCent(text) {
   for (const zeile of text.split(/\r?\n/)) for (const m of zeile.matchAll(/netto/gi)) {
-    const ab = m.index + m[0].length, f = betraegeInZeile(zeile).find((x) => x.start >= ab && x.cent != null && !x.punkt && !x.ganzeEuro);
+    const ab = m.index + m[0].length, f = betraegeInZeile(zeile).find((x) => x.start >= ab && x.cent != null && x.sicher && !x.ganzeEuro);
     if (f && f.start - ab <= 80 && !/\d/.test(zeile.slice(ab, f.start))) return f.cent;
   }
   return null;

@@ -228,7 +228,7 @@ Export-Wege (kein Anbieter-Lock-in).</div>
 <tr><td>Schutz personenbezogener Daten</td><td>Kunden-/Mitarbeiterdaten werden verschlüsselt gespeichert.</td><td><span class="ok">✓</span></td></tr>
 <tr><td>Betroffenenrechte</td><td>Daten-Export und vollständiges Löschen sind in der App vorgesehen.</td><td><span class="ok">✓</span></td></tr>
 <tr><td>Recht-Doku in der App</td><td>Ansicht „Recht &amp; Doku" mit Datenschutz- und Verfahrensdokumentation.</td><td><span class="ok">✓</span></td></tr>
-<tr><td>KI nur freiwillig, EU-Datenresidenz</td><td>Bilder nur nach Bestätigung, Text mit verdeckten Namen; EU-Endpoints (§ 5/6), Angebotsplaner: Anthropic (USA).</td><td><span class="ok">✓</span></td></tr>
+<tr><td>KI nur freiwillig, EU-Datenresidenz</td><td>Bilder nur nach Bestätigung, Text mit verdeckten Namen (solange der Datenschutz-Modus an ist); EU-Endpoints (§ 5/6), Angebotsplaner: Anthropic (USA).</td><td><span class="ok">✓</span></td></tr>
 <tr><td>AVV/DPA-Hinweis in der App</td><td>Auftragsverarbeitung (Art. 28) der KI-Anbieter + Pseudonymisierung als Maßnahme (Art. 32) in „Recht &amp; Doku" benannt.</td><td><span class="ok">✓</span></td></tr>
 <tr><td>Aufklärung Kleinunternehmer / KI-Autonomie</td><td>Klarstellen, welche Pflichten beim Weiterleiten von Kundendaten gelten.</td><td><span class="plan">◐ P3/P4</span></td></tr>
 </table>
@@ -263,7 +263,7 @@ die App erzeugt ein prüfbares Datenpaket für den Steuerberater.</div>
 <li><strong>Texterkennung (OCR):</strong> ausschließlich Google Cloud Vision am <strong>EU-Endpoint</strong> (<code>eu-vision.googleapis.com</code>).</li>
 <li><strong>Kontierung &amp; Steuer-Assistenz:</strong> ausschließlich <strong>Mistral (EU)</strong> (<code>api.mistral.ai</code>); der Steuer-Assistent sendet nur <strong>aggregierte Kennzahlen</strong>.</li>
 <li><strong>On-Device-Fallback:</strong> Ist keine KI eingerichtet, arbeitet eine lokale Heuristik ohne jeden Netz-Versand.</li>
-<li><strong>Freiwillig (BYOK):</strong> eigener Schlüssel, verschlüsselt gespeichert; Bilder nur nach Bestätigung, Text mit verdeckten Namen.</li>
+<li><strong>Freiwillig (BYOK):</strong> eigener Schlüssel, verschlüsselt gespeichert; Bilder nur nach Bestätigung, Text mit verdeckten Namen, solange der Datenschutz-Modus an ist.</li>
 <li><strong>Nicht-EU-Anbieter:</strong> in BookLedgerPro selbst nicht wählbar; der eingebettete Angebotsplaner nutzt Anthropic (USA).</li>
 </ul>
 
