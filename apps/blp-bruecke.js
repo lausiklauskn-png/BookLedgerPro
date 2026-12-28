@@ -1,7 +1,7 @@
 /* apps/blp-bruecke.js — Klebstoff von BookLedgerPro in den eingebetteten Apps (Workflow Calculate, Workflow Needs).
    Klaus 2026-10-26: „eins zu eins übernehmen … als Brücke". Die Apps liegen byte-1:1 unter apps/<app>/; diese Datei
    wird nur über die kontrollierte Abweichung in index.html (tools/apps-patch.mjs) VOR jedem Modul der App geladen.
-   Sie tut genau sechs Dinge, 1 bis 4 nur, wenn die App in BLP eingebettet läuft (sonst kehrt sie dann zurück):
+   Sie tut genau sieben Dinge, 1 bis 4 nur, wenn die App in BLP eingebettet läuft (sonst kehrt sie dann zurück):
      1. Thema: BLP schickt {typ:'blp-thema', theme, farbe} per postMessage; hier wird data-theme (hell/dunkel, das kennen
         die Apps selbst) und data-blp-farbe (blau · graphit · petrol, apps/blp-thema.css) am <html> der App gesetzt.
      2. Übergabe ohne Sprung: Calculates „An BookLedgerPro" würde die Seite nach …/BookLedgerPro/?uebernahme= schicken —
@@ -15,6 +15,8 @@
         geht nichts hinaus. Dieser Teil läuft darum immer, nicht nur eingebettet.
      6. Impressum und Datenschutz unten in den Einstellungen der App statt in einer Fußzeile (Klaus 23.12.2026; die
         Fußzeile blendet apps/blp-thema.css aus). Läuft ebenfalls immer, sonst wären sie im eigenen Fenster weg.
+     7. KI-Richter der Netz-Fenster (Kanon-Module 04/23) aus, wie im Hauptfenster (sbkim/sbkim-init.js, richterAus; 28.12.2026):
+        er schickte Frage und Treffer-Titel im Klartext an den Anbieter. Läuft immer; die Zeile blendet apps/blp-thema.css aus.
    Kein Zugriff auf Daten der App, keine Änderung an ihrem Speicher. Klassisches Skript, kein Modul. */
 (function () {
   "use strict";
@@ -84,6 +86,20 @@
     var recherche; Object.defineProperty(wc, "recherche", { configurable: true, enumerable: true, get: function () { return recherche; }, set: function (R) { recherche = rechercheOhnePersonen(R); } });
     Object.defineProperty(wc, "kiAnfrage", { configurable: true, enumerable: true, get: function () { return kiAnfrage; }, set: function (KI) { kiAnfrage = mitMaske(KI); } });
   }
+  // 7. Die Kanon-Datei bleibt byte-gleich; beim Setzen wird den drei sendenden Funktionen der Schlüssel genommen. Ohne ihn antwortet der Kanon „nicht opt-in“.
+  function richterAus(m) {
+    [["hybridMatch", 2], ["queryLocalJudged", 2], ["explainMatchLLM", 1]].forEach(function (x) {
+      var name = x[0], stelle = x[1], echt = m && m[name];
+      if (typeof echt !== "function") return;
+      m[name] = function () {
+        var a = Array.prototype.slice.call(arguments);
+        a[stelle] = name === "explainMatchLLM" ? "" : Object.assign({}, a[stelle], { apiKey: "" });
+        return echt.apply(m, a);
+      };
+    });
+    return m;
+  }
+  var match; Object.defineProperty(window, "SbkimMatch", { configurable: true, enumerable: true, get: function () { return match; }, set: function (m) { match = richterAus(m); } });
   // 6. Die App zeichnet #inhalt bei jedem Reiter neu; der Kasten kommt jedes Mal wieder unten dran.
   function rechtliches() {
     var main = document.getElementById("inhalt"); if (!main) return;
