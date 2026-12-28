@@ -6819,8 +6819,7 @@ await section('sbkim/: die kopierten Module sind genagelt', async () => {
     { datei: '01_storage.js',        sha: '5a5a4bf64dfcc107', kanon: true },
     { datei: '02_spore.js',          sha: '0cbf0664e2a79f13', kanon: true },
     { datei: '03_embedding.js',      sha: 'f5d632a551c3563c', kanon: true },
-    { datei: '04_match.js',          sha: '721eecc3c0d6ea4c', kanon: false,
-      grund: 'hinterher: RELATEDNESS_CENTER noch v1, Kanon hat v2 (2026-07-23)' },
+    { datei: '04_match.js',          sha: '8238b702d0a40755', kanon: true },   // Sage f3947f0, 28.12.2026
     { datei: '05_anastomose.js',     sha: '865cfd97ce64ec40', kanon: true },
     { datei: '05b_nostr_relay.js',   sha: '37eee5b196b3efad', kanon: true },
     { datei: '07_apoptose.js',       sha: '0acdd6ab2d95e131', kanon: true },
@@ -7298,7 +7297,8 @@ await section('Eingebettete Apps (Klaus 2026-10-26): Patch, Pins, Helfer, Verdra
     const shaOk = gelistet.every((f) => createHash('sha256').update(_readSpore(wurzel + '/' + f)).digest('hex') === e.dateien[f]);
     ok(`${e.name}: ${gelistet.length} Dateien byte-1:1 gepinnt (SHA-256 je Datei, Commit ${e.commit.slice(0, 7)}), keine Datei ohne Pin`, gleich && shaOk && /^[0-9a-f]{40}$/.test(e.commit));
     ok(`${e.name}: kein sw.js, keine tests/tools/docs in der Kopie`, !gelistet.includes('sw.js') && !gelistet.some((f) => /^(tests|tools|docs)\//.test(f)));
-    ok(`${e.name}: index.html trägt genau die kontrollierte Abweichung (Quelle-SHA vermerkt)`, istGepatcht(_readSpore(wurzel + '/index.html', 'utf8')) && e.abweichungen['index.html'] && /^[0-9a-f]{64}$/.test(e.abweichungen['index.html'].quelle) && e.abweichungen['index.html'].aenderungen.length === 3 && Object.keys(e.abweichungen).length === 1);
+    ok(`${e.name}: Modul 04 ist dieselbe Datei wie im Hauptfenster, sonst keine Abweichung außer index.html`, Object.keys(e.abweichungen).sort().join() === ['index.html', app === 'calculate' ? 'vendor/sbkim/04_match.js' : 'modules/04_match.js'].sort().join() && _readSpore(`${wurzel}/${app === 'calculate' ? 'vendor/sbkim' : 'modules'}/04_match.js`, 'utf8') === _readSpore(new URL('../sbkim/04_match.js', import.meta.url), 'utf8'));
+    ok(`${e.name}: index.html trägt genau die kontrollierte Abweichung (Quelle-SHA vermerkt)`, istGepatcht(_readSpore(wurzel + '/index.html', 'utf8')) && e.abweichungen['index.html'] && /^[0-9a-f]{64}$/.test(e.abweichungen['index.html'].quelle) && e.abweichungen['index.html'].aenderungen.length === 3);   // welche Abweichungen es geben darf, steht in der Zeile darüber
     ok(`${e.name}: Schublade der App unverändert (eigener SBKIM-Knoten bleibt)`, _readSpore(wurzel + '/index.html', 'utf8').includes('window.SBKIM_DB_SUFFIX = "workflow' + (app === 'needs' ? 'needs' : 'calculate') + '"'));
   }
   ok('appDateien: Adressen relativ zur BLP-Wurzel; unbekannte App → []', appDateien(herkunft, 'calculate').includes('./apps/calculate/index.html') && appDateien(herkunft, 'nix').length === 0 && appDateien(null, 'calculate').length === 0);

@@ -67,7 +67,7 @@
         "modules/noble-secp256k1.js": "8f3879ca422c4fdfe7ca0361688636fa7cc550a59bd94d512ed6ec79aa3d55d1",
         "sicherheit.html": "0611b146bdf466e5cb0957dd341af7498e6fdc155ebaff4432258f8914ba4a65",
         "vendor/sbkim/03_embedding.js": "2e31baa09a2959c95efff8eecd224e8343e75695b4b293aa35209d8f96d1f3b5",
-        "vendor/sbkim/04_match.js": "721eecc3c0d6ea4c259259e6071215ec1cd16f1c43c87b42ce9e72e9a0b5e41c"
+        "vendor/sbkim/04_match.js": "8238b702d0a40755a7009f53589d2f4be611b12662d83770c24ae60743f6aea3"
       },
       "abweichungen": {
         "index.html": {
@@ -76,6 +76,12 @@
             "Brücke nach der SBKIM-Schublade",
             "BLP-Thema als letztes Stylesheet",
             "Service-Worker-Anmeldung entfernt"
+          ]
+        },
+        "vendor/sbkim/04_match.js": {
+          "quelle": "721eecc3c0d6ea4c259259e6071215ec1cd16f1c43c87b42ce9e72e9a0b5e41c",
+          "aenderungen": [
+            "Modul 04 wie in sbkim/ (byte-gleich aus Sage f3947f0): verdeckt vor dem Senden"
           ]
         }
       }
@@ -153,7 +159,7 @@
         "modules/01_storage.js": "5a5a4bf64dfcc107da7ed70fb755d7db5cce7d80e963b3e2fbc2004537747820",
         "modules/02_spore.js": "0cbf0664e2a79f1301c03e52f7ac0030d4b2961f03b97b38e8634827a52353c5",
         "modules/03_embedding.js": "2e31baa09a2959c95efff8eecd224e8343e75695b4b293aa35209d8f96d1f3b5",
-        "modules/04_match.js": "721eecc3c0d6ea4c259259e6071215ec1cd16f1c43c87b42ce9e72e9a0b5e41c",
+        "modules/04_match.js": "8238b702d0a40755a7009f53589d2f4be611b12662d83770c24ae60743f6aea3",
         "modules/05_anastomose.js": "255ac79aeb3b0203e92f0cebd0a905e47c488b43efe18f41332a7d35520bbf23",
         "modules/05b_nostr_relay.js": "37eee5b196b3efad57131edd1cc3c0ee23acb97b5ca40740d6a0771db4b4a421",
         "modules/07_apoptose.js": "0acdd6ab2d95e131fa6953061cc0e95a2396e05fff091a7dc690b2668a4c035a",
@@ -176,6 +182,12 @@
             "Brücke nach der SBKIM-Schublade",
             "BLP-Thema als letztes Stylesheet",
             "Service-Worker-Anmeldung entfernt"
+          ]
+        },
+        "modules/04_match.js": {
+          "quelle": "721eecc3c0d6ea4c259259e6071215ec1cd16f1c43c87b42ce9e72e9a0b5e41c",
+          "aenderungen": [
+            "Modul 04 wie in sbkim/ (byte-gleich aus Sage f3947f0): verdeckt vor dem Senden"
           ]
         }
       }
