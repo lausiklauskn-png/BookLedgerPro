@@ -190,7 +190,8 @@ async function verbinden() {
   const frage = (zahl) => new Promise((ja) => { if (_schritt !== lauf) return ja(false); _schritt = { art: 'pruefen', zahl, antwort: (ok) => { if (_schritt?.art === 'pruefen') _schritt = ok ? lauf : null; void zeichnen(); ja(ok); } }; void zeichnen(); });
   try {
     const l = art === 'code' ? await verbindung.mitCode({ person: _form.person || '', code: _form.code || '' }, name, server) : await verbindung.mitZiffern((_form.ziffern || '').trim(), name, frage, server);
-    if (_schritt === lauf || !_schritt) _schritt = null;
+    if (l && l.an && _schritt !== lauf) { await verbindung.abmelden().catch(() => {}); return void zeichnen(); }   // währenddessen abgebrochen: dann gilt das Abbrechen
+    _schritt = null;
     if (l && l.an) { for (const k of Object.keys(_form)) delete _form[k]; _menue = false; }   // Name und Code bleiben nirgends stehen
   } catch (e) { if (_schritt === lauf || _schritt?.art === 'pruefen') _schritt = { art, fehler: satz(e) }; }
   await zeichnen();
@@ -200,7 +201,7 @@ function verbundenKarte(lage) {
   const haus = lage.haus ? t('pmo.quelle.' + lage.haus) : '';
   const stand = lage.fehler ? satz(lage.fehler) + (lage.zuletzt ? ' ' + t('pmo.zuletzt').replace('{zeit}', zeitText(lage.zuletzt)) : '') : lage.zuletzt ? t('pmo.abgeglichen').replace('{zeit}', zeitText(lage.zuletzt)) : '';
   if (_schritt?.art === 'abmelden') return el('div', { class: 'card', 'data-pmo-schritt': 'abmelden' }, [el('p', { class: 'small', text: t('pmo.abmeldenFrage') }), el('div', { class: 'btn-row' }, [
-    el('button', { class: 'btn btn-danger btn-sm', type: 'button', 'data-pmo-abmelden-ja': '', text: t('pmo.abmelden'), onClick: async () => { _schritt = null; _menue = false; _haken.clear(); _meldung.clear(); _fertig = null; try { await verbindung.abmelden(); } catch { /* steht in der Lage */ } await zeichnen(); } }), abbrechen()])]);
+    el('button', { class: 'btn btn-danger btn-sm', type: 'button', 'data-pmo-abmelden-ja': '', text: t('pmo.abmelden'), onClick: async (e) => { e.currentTarget.disabled = true; _schritt = null; _menue = false; _haken.clear(); _meldung.clear(); _fertig = null; try { await verbindung.abmelden(); } catch { /* steht in der Lage */ } await zeichnen(); } }), abbrechen()])]);
   return el('div', { class: 'card', 'data-pmo-schritt': 'verbunden' }, [
     el('h2', { class: 'card-title', text: t('pmo.verbunden') + (haus ? ' · ' + haus : '') }),
     el('p', { class: 'muted small', text: t('pmo.verbundenInfo') }), el('p', { class: 'muted small', text: t('pmo.uebernehmenInfo') }),

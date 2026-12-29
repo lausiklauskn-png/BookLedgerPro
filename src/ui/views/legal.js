@@ -152,7 +152,7 @@ function rightsCard() {
       if (!confirm(t('legal.confirmDelete'))) return;
       if (!confirm(t('legal.confirmDelete'))) return; // bewusst doppelt
       await wipeAll();
-      await verbindungVergessen();   // auch der Zugang zum Portemonnaie
+      await verbindungVergessen().catch(() => {});   // auch der Zugang zum Portemonnaie
       lockVault();
       location.reload();
     },

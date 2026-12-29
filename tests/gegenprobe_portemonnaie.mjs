@@ -26,6 +26,7 @@ const FAELLE = [
   { name: 'Abmelden lässt den Namen in der Akte stehen', datei: KERN, teil: 'I', erwartet: /I abgemeldet/, alt: '_weg: [1, Date.now(), a.geraet] }; const r = await ruf(', neu: '_weg: [null, Date.now(), a.geraet] }; const r = await ruf(' },
   { name: 'der eigene Code der Familienakte wird nicht versucht', datei: KERN, teil: 'K', erwartet: /K Familienakte: mit eigenem Code|gestolpert/, alt: ', ["familienakte", "familienakte|eigener-code"]];', neu: '];' },
   { name: 'der Code bleibt im Browser liegen', datei: SICHT, teil: 'K', erwartet: /K Private Akte: Name und Code liegen/, alt: 'for (const k of Object.keys(_form)) delete _form[k];', neu: "localStorage.setItem('blpr_code', _form.code || '');" },
+  { name: 'Abbrechen verbindet trotzdem', datei: SICHT, teil: 'K', erwartet: /K während des Verbindens abgebrochen/, alt: 'if (l && l.an && _schritt !== lauf) {', neu: 'if (false) {' },
   { name: 'die Tür wird aufgehoben und neu hingelegt', datei: KERN, teil: 'K', erwartet: /K Private Akte: die Tür legt/, alt: 'vorrat: fern, leeren, haus, ...(hier ? { server: hier } : {}) }); return jetzt();', neu: 'vorrat: fern, leeren, haus, ...(hier ? { server: hier } : {}) }); await tuerLegen(await tuerSchluessel(eigen.person, c, HAEUSER[0][1]), unhex(d.geheim)); return jetzt();' },
 ];
 const teile = (f) => f.teile || [{ datei: f.datei, alt: f.alt, neu: f.neu }];
