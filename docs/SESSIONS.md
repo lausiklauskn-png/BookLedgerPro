@@ -3,7 +3,7 @@
 ## 2026-12-29 — 0.1.40: Skonto-Satz und Werbung fragen nicht mehr nach, Apps nachgezogen (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Skonto-Satz ohne eigenen Betrag und Werbung für den nächsten Einkauf unter der Summe gelten als Fußzeile (Probe, drei Gegenproben, Zufallsreihen). Maskenliste auf Familienakte `338b7246`. Angebotsplaner und Bedarfsanalyse nachgezogen; das neue Feld „Diese Angaben auch verdecken“ wirkte über die Brücke erst nicht, behoben. `smoke_ki_wege` wartet auf die Maske der App. PseudoDoc 0.2.3 Nachweis (#24), Workflow-Calculate #39 nachgebessert.
-**Stand:** Entwurf, geprüft und ausgegeben wird durch die Hauptsitzung. **Nächstes:** nach der Veröffentlichung Nachweis, Kartendaten und BookLedger Basic.
+**Stand:** veröffentlicht aus `e586f5c`, Nachweis in `docs/PULS.md`; BookLedger Basic #72 als Entwurf. **Nächstes:** 0.1.41 mit den Vormerkungen in `docs/PULS.md`, erst auf Auftrag der Hauptsitzung.
 **Offene Grenzen:** nichts am Gerät, keine echten Belege, keine echte Antwort einer KI.
 
 ## 2026-12-29 — 0.1.39 geprüft und veröffentlicht, Maske in Angebotsplaner, Bedarfsanalyse und PseudoDoc (Bausitzung BLP, geleitet von HS-WPP)
