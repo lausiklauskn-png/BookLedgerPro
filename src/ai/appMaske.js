@@ -47,8 +47,9 @@ export function appTextVerdecken(stand, text, namen = [], waren = []) {
 let _stand = null, _zuletzt = null;
 /** Stammdaten (neu) laden und den Zugang für den Rahmen bereitstellen. Beim Sperren lädt die Seite neu, damit ist beides weg. */
 export async function appMaskeLaden() {
-  window.BLP_APP_MASKE = (text, namen, waren) => {
-    if (_stand?.aus) return { aus: true };   // eigene Wahl in den Einstellungen: Datenschutz „Aus“
+  // immer: für Texte, die jemand selbst weitergibt (Bauauftrag). Dort gilt „Aus“ nicht, wie bei „Pseudonymisieren“.
+  window.BLP_APP_MASKE = (text, namen, waren, immer = false) => {
+    if (_stand?.aus && !immer) return { aus: true };   // eigene Wahl in den Einstellungen: Datenschutz „Aus“
     const k = JSON.stringify([text, namen, waren]); if (_zuletzt?.k !== k || _zuletzt.stand !== _stand) _zuletzt = { k, stand: _stand, r: appTextVerdecken(_stand, text, namen, waren) };   // Calculate fragt bei jedem Zeichnen
     return _zuletzt.r;
   };
@@ -60,11 +61,12 @@ export async function appMaskeLaden() {
     const k = JSON.stringify([name, namen]); if (!kurz.has(k)) kurz.set(k, appNameOhnePersonen(_stand, name, namen, waren));
     return kurz.get(k);
   };
+  let aus = false;
   try {
     const [{ stammAnker, textAnkerMit }, { getSettings }, ner, muster, , { listeMitTrenner }] = await Promise.all([import('./anker.js'), import('../state.js'), import('./ner.js'), import('./namensmuster.js'), import('../../sbkim/25_pseudonym.js'), import('../vendor/maskenliste/maske.mjs')]);
     const settings = getSettings() || {};
-    if (settings.datenschutzModus === 'aus') { _stand = { aus: true }; return; }
+    aus = settings.datenschutzModus === 'aus';
     if (!globalThis.SbkimPseudonym) throw new Error('Modul 25 fehlt');
-    _stand = { P: globalThis.SbkimPseudonym, stamm: await stammAnker(), settings, textAnker: (exakt, text, s) => textAnkerMit(exakt, text, s, { ...ner, ...muster, listeMitTrenner }) };
-  } catch { _stand = { fehler: true }; }
+    _stand = { aus, P: globalThis.SbkimPseudonym, stamm: await stammAnker(), settings, textAnker: (exakt, text, s) => textAnkerMit(exakt, text, s, { ...ner, ...muster, listeMitTrenner }) };
+  } catch { _stand = { aus, fehler: true }; }
 }

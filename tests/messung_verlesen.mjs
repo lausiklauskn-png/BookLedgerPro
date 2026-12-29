@@ -1,5 +1,5 @@
 // tests/messung_verlesen.mjs — schlecht gelesene, ERFUNDENE Belege und Kontoauszüge (28.12.2026): Nichts Falsches darf als sicher gelten.
-//   node tests/messung_verlesen.mjs [Anzahl] [Startzahl]     Rückgabe 0 grün · 1 ROT · BLP_WURZEL=<Kopie> für die Gegenprobe · ZEIGE=5 · NUR=beleg|auszug
+//   node tests/messung_verlesen.mjs [Anzahl] [Startzahl]     Rückgabe 0 grün · 1 ROT · BLP_WURZEL=<Kopie> für die Gegenprobe · ZEIGE=5 · NUR=beleg|auszug|rabatt
 // Der Sollwert kommt aus dem Erzeuger, nie aus einem Leser. Doppelte Texte zählen nicht (die Zahl der verschiedenen steht am Ende). Der Generator läuft
 // nicht im Kreis: Der Zustand ist 128 Bit lang. Nicht dabei sind falsch gelesene Ziffern: Aus „5.077“ statt „6.077“ kann niemand den Fehler sehen.
 import { join, dirname, resolve } from 'node:path';
@@ -25,7 +25,7 @@ const STOERUNG = {
   hinten: (x) => `${geld(x)}${eins(['0', '5', ' 7', '.', ',', '-', "'"])}`,
 };
 const WARE = ['Kabel', 'Montage', 'Teile', 'Lampe', 'Regal', 'Farbe weiß', 'Papier', 'Toner', 'Bohrer', 'Reinigung', 'Anfahrt', 'Schrauben M8'], WORT = ['Gesamtbetrag', 'Summe', 'Total', 'Rechnungsbetrag', 'Zu zahlen', 'Endbetrag', 'Gesamt', 'Bruttobetrag', 'Summe EUR'];
-const gesehen = new Set(), zahl = { beleg: 0, belegSicher: 0, belegFalsch: 0, belegStumm: 0, sauber: 0, sauberUnsicher: 0, auszug: 0, umsaetze: 0, umsatzSicher: 0, umsatzFalsch: 0, standFalsch: 0, absturz: 0, doppelt: 0 }, je = {}, gezeigt = {};
+const gesehen = new Set(), zahl = { beleg: 0, belegSicher: 0, belegFalsch: 0, belegStumm: 0, sauber: 0, sauberUnsicher: 0, normal: 0, normalSicher: 0, auszug: 0, umsaetze: 0, umsatzSicher: 0, umsatzFalsch: 0, standFalsch: 0, absturz: 0, doppelt: 0 }, je = {}, gezeigt = {}, klar = {};
 const rot = (art, fall, text, info) => { zahl[art]++; (je[fall] ||= {})[art] = ((je[fall] || {})[art] || 0) + 1; if ((gezeigt[art] = (gezeigt[art] || 0) + 1) <= ZEIGE) console.log(`✗ ${art} [${fall}] ${info}\n${text.replace(/^/gm, '    ')}`); };
 
 function beleg() {
@@ -42,6 +42,30 @@ function beleg() {
   if (zahlart === 'karte') zeilen.push(`EC-Karte ${geld(summe)}${eur}`);
   return { text: zeilen.join('\n'), summe, sauber: fall === 'sauber', fall: `beleg ${fall}${allein ? ' · Wort allein' : ''}${zahlart ? ' · ' + zahlart : ''}` };
 }
+// Belege, auf denen mehr als eine Summe steht: Zwischensumme, Rabatt, Gutschein, Leergut, Steuertabelle, Trinkgeld, Anzahlung, Übertrag, Skonto, Teilsummen (28.12.2026)
+const VORSUMME = ['Zwischensumme', 'Zwischensumme EUR', 'Zw.-Summe', 'Gesamt vor Rabatt', 'Summe vor Abzug', 'Warenwert gesamt', 'Warenwert', 'Subtotal'], ABZUGWORT = ['Rabatt', 'Preisnachlass', 'Nachlass', 'Gutschein', 'abzgl. Gutschein', 'Coupon', 'Treuerabatt', 'Aktionsrabatt', 'Sofortrabatt', 'Leergut', 'Pfandrückgabe', 'Rabatt gesamt', 'Personalrabatt'];
+function rabattbeleg() {
+  const posten = Array.from({ length: ganz(1, 5) }, () => eins([() => ganz(50, 2500), betrag])()), eur = eins(['', ' €', ' EUR']), stoer = mal(0.2) ? eins(Object.keys(STOERUNG)) : '', schreib = (x) => (stoer && mal(0.4) ? STOERUNG[stoer](x) : geld(x));
+  const zeilen = [eins(['Muster GmbH', 'Laden am Eck', 'Markt Beispiel']), ...(mal(0.4) ? ['Datum 03.12.2026'] : [])], arten = [], steuerSatz = eins([7, 19]), paar = (wort, x) => zeilen.push(...(mal(0.12) ? [wort + eins(['', ':']), schreib(x) + eur] : [`${wort}${eins([' ', ': ', '   '])}${schreib(x)}${eur}`]));
+  let lauf = 0; posten.forEach((x, i) => { zeilen.push(`${eins(WARE)} ${schreib(x)}${eur}${mal(0.2) ? ' ' + eins(['A', 'B']) : ''}`); lauf += x; if (i === 1 && mal(0.15)) { const s = lauf; arten.push('Übertrag'); zeilen.push(`Übertrag ${geld(s)}`, 'Seite 2 von 2', `Übertrag von Seite 1 ${geld(s)}`); } });
+  if (mal(0.15)) { const p = ganz(8, 600); arten.push('Pfand'); zeilen.push(`Pfand ${geld(p)}${eur}`); lauf += p; }
+  const vorher = lauf, abzuege = mal(0.6) ? Array.from({ length: ganz(1, 2) }, () => Math.max(1, Math.floor(lauf * ganz(1, 30) / 100))) : [];
+  if (mal(abzuege.length ? 0.6 : 0.15)) { arten.push('Zwischensumme'); paar(eins(VORSUMME), lauf); }
+  for (const x of abzuege) { const w = eins(ABZUGWORT); arten.push('Abzug'); zeilen.push(`${w}${mal(0.25) ? ' 10 %' : ''} ${eins([(b) => '-' + b, (b) => b + '-', (b) => b, (b) => '- ' + b, (b) => '−' + b])(schreib(x))}${eur}`); lauf -= x; if (mal(0.1)) paar('Zwischensumme', lauf); }
+  let ende = lauf, offen = false; const mitEnde = mal(0.9), wort = eins(WORT.filter((w) => w !== 'Bruttobetrag' || !abzuege.length)), netto = Math.round(ende / (1 + steuerSatz / 100));
+  if (mal(0.12)) { arten.push('Netto'); paar(eins(['Summe netto', 'Nettobetrag', 'Gesamt netto', 'Nettosumme']), netto); zeilen.push(`${eins(['MwSt', 'zzgl. MwSt', 'USt'])} ${steuerSatz} % ${geld(ende - netto)}${eur}`); }
+  if (mitEnde) paar(wort + (mal(0.1) ? ` inkl. ${steuerSatz} % MwSt` : ''), ende); else arten.push('ohne Endsumme');
+  if (mal(0.08)) { const t = ganz(50, 900); arten.push('Trinkgeld'); zeilen.push(`Trinkgeld ${geld(t)}${eur}`); ende += t; if (mal(0.7)) paar(eins(['Gesamt', 'Total', 'Gesamtbetrag']), ende); else offen = true; }
+  else if (mal(0.08)) { const t = Math.max(1, Math.floor(ende * ganz(10, 60) / 100)); arten.push('Anzahlung'); zeilen.push(`${eins(['Anzahlung', 'abzgl. Anzahlung', 'bereits bezahlt', 'Abschlag'])} ${geld(t)}${eur}`, `${eins(['Restbetrag', 'noch zu zahlen', 'Restzahlung', 'zu zahlen'])} ${geld(ende - t)}${eur}`); offen = true; }
+  else if (mal(0.08)) { arten.push('Skonto'); zeilen.push(`Bei Zahlung innerhalb von 10 Tagen 2 % Skonto: ${geld(Math.round(ende * 0.98))}${eur}`); }
+  const zahlt = eins(['', '', 'EC-Karte', 'VISA', 'girocard', 'Kartenzahlung', 'bar']);
+  if (zahlt === 'bar' && !offen) { const m = ganz(1, 3000); zeilen.push(`Gegeben ${geld(ende + m)}`, `Rückgeld ${geld(m)}`); } else if (zahlt && zahlt !== 'bar' && !arten.includes('Anzahlung')) zeilen.push(`${zahlt} ${geld(ende)}${eur}`);
+  if (arten.includes('Trinkgeld') && zahlt && zahlt !== 'bar') offen = false;   // mit Karte bezahlt: dort steht, was es zusammen war
+  // Steuertabelle: manchmal rechnet sie vom Betrag vor dem Leergut
+  if (mal(0.35)) { const b = mal(0.3) ? vorher : ende, n = Math.round(b / (1 + steuerSatz / 100)); arten.push('Steuertabelle'); zeilen.push(eins([`B ${steuerSatz}% Netto ${geld(n)} MwSt ${geld(b - n)} Brutto ${geld(b)}`, `A ${steuerSatz} % ${geld(n)} ${geld(b - n)} ${geld(b)}`, `enthaltene MwSt ${steuerSatz} % ${geld(b - n)}`, `Brutto ${steuerSatz} % ${geld(b)}`])); }
+  if (abzuege.length && mal(0.15)) zeilen.push(eins([`Sie haben ${geld(abzuege.reduce((x, y) => x + y, 0))} gespart`, `Ersparnis gesamt ${geld(abzuege.reduce((x, y) => x + y, 0))}`]));
+  return { text: zeilen.join('\n'), summe: offen ? null : ende, normal: !stoer && mitEnde && !offen, fall: `rabatt ${stoer || 'klar'} · ${[...new Set(arten)].join(' + ') || 'schlicht'}`, gruppe: [...new Set(arten)].join(' + ') || 'schlicht' };
+}
 const EIN = ['Gutschrift', 'Zahlungseingang', 'Lohn'], AUS = ['Lastschrift', 'Überweisung', 'Dauerauftrag', 'Kartenzahlung'], NAMEN = ['Muster', 'Probe AG', 'Beispiel GmbH', 'Stadtwerke Nordheim', 'Kornfeld', 'Quandel'];
 function auszug() {
   const anzahl = ganz(1, 6), start = ganz(0, 3000000) * (mal(0.2) ? -1 : 1), stil = eins([['', '-'], ['+', '-'], [' H', ' S'], [' Haben', ' Soll'], [' CR', ' DR'], ['+', '-', 'vorn'], ['', '-', 'vorn']]);
@@ -56,7 +80,7 @@ function auszug() {
   return { text: zeilen.join('\n'), soll, start, ende: stand, fall: `auszug ${fall} ·${stil[1]}${stil[2] ? ' vorn' : ''}` };
 }
 for (let n = 0; n < ANZAHL; n++) {
-  const f = NUR === 'beleg' || (NUR !== 'auszug' && n % 2) ? beleg() : auszug(); if (gesehen.has(f.text)) { zahl.doppelt++; continue; } gesehen.add(f.text);
+  const f = NUR === 'rabatt' ? rabattbeleg() : NUR === 'beleg' ? beleg() : NUR === 'auszug' ? auszug() : [auszug, beleg, rabattbeleg][n % 3](); if (gesehen.has(f.text)) { zahl.doppelt++; continue; } gesehen.add(f.text);
   if (f.soll) {
     let r; zahl.auszug++; try { r = leseAuszugText(f.text); } catch (e) { rot('absturz', f.fall, f.text, e.message); continue; }
     const passt = r.umsaetze.length === f.soll.length;
@@ -65,13 +89,16 @@ for (let n = 0; n < ANZAHL; n++) {
   } else {
     let r; zahl.beleg++; try { r = extractFromText(f.text); } catch (e) { rot('absturz', f.fall, f.text, e.message); continue; }
     if (f.sauber) { zahl.sauber++; if (r.betragHinweis) { zahl.sauberUnsicher++; if (process.env.UNNOETIG && zahl.sauberUnsicher <= ZEIGE) console.log(`· unnötig unsicher: ${r.betragHinweis}\n${f.text.replace(/^/gm, '    ')}`); } }
+    if (f.normal) { const g = klar[f.gruppe] ||= [0, 0]; zahl.normal++; g[0]++; if (!r.betragHinweis) { zahl.normalSicher++; g[1]++; } else if (process.env.UNNOETIG === f.gruppe && (gezeigt.u = (gezeigt.u || 0) + 1) <= ZEIGE) console.log(`· unsicher: ${r.betragHinweis}\n${f.text.replace(/^/gm, '    ')}`); }
     if (r.betragBrutto == null && !r.betragHinweis) rot('belegStumm', f.fall, f.text, 'leer ohne Hinweis');
-    if (r.betragBrutto != null && !r.betragHinweis) { zahl.belegSicher++; if (r.betragBrutto !== f.summe) rot('belegFalsch', f.fall, f.text, `soll ${geld(f.summe)}, sicher ${geld(r.betragBrutto)}`); }
+    if (r.betragBrutto != null && !r.betragHinweis) { zahl.belegSicher++; if (r.betragBrutto !== f.summe) rot('belegFalsch', f.fall, f.text, `soll ${f.summe == null ? 'offen (nie sicher)' : geld(f.summe)}, sicher ${geld(r.betragBrutto)}`); }
   }
 }
 const p = (x, y) => (100 * x / Math.max(1, y)).toFixed(1).replace('.', ',') + ' %';
 console.log(`${gesehen.size} verschiedene Texte (${zahl.doppelt} doppelte übergangen)`);
 console.log(`${zahl.beleg} Belege · sicher ${p(zahl.belegSicher, zahl.beleg)} · falsch und sicher ${zahl.belegFalsch} · leer ohne Hinweis ${zahl.belegStumm} · sauber, aber unsicher ${p(zahl.sauberUnsicher, zahl.sauber)}`);
 console.log(`${zahl.auszug} Auszüge, ${zahl.umsaetze} Umsätze · sicher ${p(zahl.umsatzSicher, zahl.umsaetze)} · falsch und sicher ${zahl.umsatzFalsch} · falscher Kontostand ohne Frage ${zahl.standFalsch} · Absturz ${zahl.absturz}`);
+if (zahl.normal) console.log(`Klar gedruckte Belege mit Rabatt, Zwischensumme, Steuertabelle und Ähnlichem: ${zahl.normal}, davon sicher gelesen ${p(zahl.normalSicher, zahl.normal)}`);
+if (process.env.GRUPPEN) for (const [k, x] of Object.entries(klar).sort((x, y) => y[1][0] - x[1][0]).slice(0, 25)) console.log(`  ${p(x[1], x[0]).padStart(8)} von ${x[0]}  ${k}`);
 for (const [k, x] of Object.entries(je).sort()) console.log(`  ${k}: ${JSON.stringify(x)}`);
 const schlecht = zahl.belegFalsch || zahl.belegStumm || zahl.umsatzFalsch || zahl.standFalsch || zahl.absturz || zahl.sauberUnsicher * 20 > zahl.sauber; console.log(schlecht ? '✗ ROT' : '✓ grün'); process.exit(schlecht ? 1 : 0);

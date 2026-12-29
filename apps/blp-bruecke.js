@@ -115,8 +115,7 @@
       function verdecken(t) {
         // Die Platzhalter der App gehen als ‹aa›, ‹ab› … durch die Maske: „BETRAG-1“ hielte sie sonst selbst für eine Nummer.
         var drin = [], kurz = function (i) { return String.fromCharCode(97 + Math.floor(i / 26) % 26, 97 + i % 26); };
-        var m = maske(t.replace(/⟦[A-Z][A-Z0-9_]*-\d+⟧/g, function (x) { var i = drin.indexOf(x); if (i < 0) i = drin.push(x) - 1; if (i > 675) throw new Error("Zu viele Platzhalter in einem Text."); return "‹" + kurz(i) + "›"; }), namen, waren);
-        if (m && m.aus) return t;   // Datenschutz „Aus“ in den Einstellungen: wie in der einzelnen App
+        var m = maske(t.replace(/⟦[A-Z][A-Z0-9_]*-\d+⟧/g, function (x) { var i = drin.indexOf(x); if (i < 0) i = drin.push(x) - 1; if (i > 675) throw new Error("Zu viele Platzhalter in einem Text."); return "‹" + kurz(i) + "›"; }), namen, waren, true);   // immer: die Datei ist zum Weitergeben da, auch bei Datenschutz „Aus“
         if (!m || m.fehler || typeof m.text !== "string") throw new Error((m && m.fehler) || "Der Text ließ sich nicht sicher verdecken.");
         return m.text.replace(/⟦B_(\w+)-\d+⟧/g, function (tok, typ) {
           if (!(tok in m.map)) return tok;
@@ -133,7 +132,7 @@
       try {
         var probe = vorher.call(app, ohneBlp, alt, neu, opts, Q, tabellen); if (!probe.ok) return probe;
         sammeln = false;
-        var alles = texte.join("\n\n"), m = maske(alles, namen, waren);
+        var alles = texte.join("\n\n"), m = maske(alles, namen, waren, true);
         if (!m || m.fehler) return stopp((m && m.fehler) || "Der Text ließ sich nicht sicher verdecken.");
         if (m.fremd && !fragenVorher.call(window, "Die Texte sind überwiegend nicht deutsch. Namen und Anschriften werden darin oft nicht erkannt und stehen dann lesbar im Bauauftrag. Trotzdem erzeugen?")) return stopp("Der Text ist überwiegend nicht deutsch, und du hast „Abbrechen“ gewählt.");
         Object.keys(m.map || {}).forEach(function (k) { if (/(?:PERSON|NAME|FIRMA|KUNDE|MITARBEITER)-/.test(k)) namen.push(m.map[k]); });

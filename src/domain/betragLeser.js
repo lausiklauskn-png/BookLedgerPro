@@ -27,6 +27,27 @@ const FREMDE = '(?:usd|chf|gbp|pln|czk|dkk|sek|nok|huf|ron|try|jpy|cny|us\\s?\\$
 const WAEHRUNG_NACH = /^\s?(?:€|eur(?:o)?(?!\p{L}))/iu, WAEHRUNG_VOR = /(?:€|(?<!\p{L})eur(?:o)?)\s?[-−–]?\s?$/iu;
 /** Wörter, hinter denen eine Summe steht (keine Menge davor). */
 export const SUMMENWORT = /(gesamt|summe|rechnungsbetrag|zu\s*zahlen|zahlbetrag|brutto|endbetrag|total)/i;
+const ZWISCHEN = /zwischen[- ]?summe|(?<!\p{L})zw\.?[- ]?summe|sub[- ]?total|teilsumme|warenwert|(?:waren|artikel|positions|posten)[- ]?summe|übertrag(?!ung)|(?<!\p{L})vor\s+(?:abzug|abzügen|\p{L}*rabatt|\p{L}*nachlass|skonto|gutschein|coupon|steuer|mwst)/iu;
+// „Vertragskonto“, „Betreuer“, „Dunstabzugshaube“ und „ohne Abzug“ sind kein Abzug
+const ABZUG = /rabatt|nachlass|gutschein|coupon|voucher|(?<!\p{L})(?:bar|lieferanten)?skonto|leergut|pfand(?:rück|bon|gut)|(?<!\p{L})(?:treue|bonus)|(?<!ohne\s)(?<!ohne\sjeden\s)abzug(?!s\p{L})|abzgl|abzüglich|storno|retoure|ersparnis/iu, NACH_ABZUG = /(?<!\p{L})(?:nach|abzgl\.?|abzüglich|minus|inkl\.?|einschl\.?)\s+(?:\p{L}+\s+){0,2}\p{L}*(?:rabatt|nachlass|gutschein|coupon|skonto|abzug|abzüge|leergut)/iu;
+const STEUERZEILE = /\d\s?%|mwst|(?<!\p{L})ust(?!\p{L}|\s?-?\s?id)|umsatzsteuer|mehrwertsteuer/iu, EINGERECHNET = /inkl|incl|einschl|enth/i, NETTOWORT = /(?<!\p{L})netto/iu;
+/**
+ * Was für eine Zeile ist das? Nur 'ende' nennt den Betrag des Belegs. „Zwischensumme 50,00“, „Gesamt vor Rabatt“, „Rabatt gesamt“, „Summe netto“ und
+ * „B 7 % Netto 8,51 MwSt 0,60 Brutto 9,11“ tun es nicht (28.12.2026: die Zwischensumme galt als Rechnungsbetrag).
+ * @returns {'ende'|'zwischen'|'abzug'|'steuer'|'netto'|''}
+ */
+export function zeilenart(zeile) {
+  const z = String(zeile || ''), summe = SUMMENWORT.test(z);
+  if (ZWISCHEN.test(z)) return 'zwischen';
+  if (ABZUG.test(z) && !(summe && NACH_ABZUG.test(z))) return 'abzug';
+  if (!summe) return STEUERZEILE.test(z) ? 'steuer' : NETTOWORT.test(z) ? 'netto' : '';
+  if (STEUERZEILE.test(z) && !EINGERECHNET.test(z) && !NACH_ABZUG.test(z)) return 'steuer';
+  return NETTOWORT.test(z) && !/brutto/i.test(z) ? 'netto' : 'ende';
+}
+/** Mit Karte bezahlt: dort steht noch einmal, was wirklich zu zahlen war. */
+export const KARTE = /(?<!\p{L})(?:ec(?:[- ]?(?:karte|cash))?|girocard|visa|master\s?card|maestro|v[- ]?pay|amex|(?:kredit|debit)karte|kartenzahlung|paypal|(?:apple|google)\s?pay)(?!\p{L})/iu;
+/** Steht am Betrag ein Minus („-10,00“, „5,00-“)? „12,-“ und „1-5“ sind keins. */
+export const mitMinuszeichen = (f) => /(?:^|[\s:€])[-−–]\s?(?:€|EUR)?\s?$/i.test(f.zeilentext.slice(0, f.start)) || /^\s?(?:€|EUR)?\s?[-−–](?=\s|€|$)/i.test(f.zeilentext.slice(f.ende));
 const BEZAHLT = /(?<!\p{L})(?:ec|bar|gegeben|bezahlt|zahlung|visa|mastercard|girocard|lastschrift|betrag)|karte(?!\p{L})/iu;
 // Summenzeile, in der das Komma verlesen ist: „5.077 39“, „5077 39“, „5.077,,39“, „5.077:39“, „5.07739“. Nie ein Betrag, nur ein Hinweis (28.12.2026: sonst galt der größte Posten als sicher).
 const KOMMA_VERLESEN = new RegExp(`${START}(?:(?<v>\\d{1,3}(?:[.,'’‘´]\\d{3})+|\\d{1,6})(?:${L}{1,2}|${L}?[.,:;·•*_'’´\`-]{1,3}${L}?)|(?<k>\\d{1,3}(?:\\.\\d{3})+))(?<vc>\\d{2})(?!\\d|[.,/-]\\s?\\d)`, 'g');
@@ -90,9 +111,10 @@ export function betraegeInZeile(zeile) {
     if (kopf && !/^0/.test(kopf[1]) && !NUMMERNWORT.test(o.vor.slice(0, kopf.index)) && !FRIST.test(o.vor.slice(0, kopf.index))) {
       f.andere = f.cent; f.cent = cents(kopf[1] + g.a, g.ac); f.zahlDavor = Number(kopf[1]); f.kleinAb = start; f.start = kopf.index; f.text = z.slice(kopf.index, ende); f.kurz = true;
       zweifel(f, `„${f.text}“ kann ${betragText(f.andere)} oder ${betragText(f.cent)} sein`);
+      if (/^0\d/.test(g.a)) { f.stueck = true; f.grund = `im Text steht „${f.text}“, vielleicht ${betragText(f.cent)}`; delete f.andere; }   // „448 08,59“: „08,59“ allein schreibt niemand
     }
     // „Total 1274 3,48“: In einer Summenzeile gehört die lange Zahl davor vielleicht dazu.
-    const lang = o.summe && f.start === start && (/(?<![\p{L}\d.,\/'’−–-])(\d{4,}|\d{1,3}(?:\.\d{3})+)[ \u00a0]{1,2}$/u.exec(o.vor) || (/^\d{3}(?!\d)/.test(m[0]) && /(?<![\p{L}\d.,\/'’−–-])(\d{1,3}(?:[ \u00a0]{1,2}\d{3})*)[ \u00a0]{1,2}$/u.exec(o.vor)));
+    const lang = (o.summe || KARTE.test(o.vor)) && f.start === start && (/(?<![\p{L}\d.,\/'’−–-])(\d{4,}|\d{1,3}(?:\.\d{3})+)[ \u00a0]{1,2}$/u.exec(o.vor) || (/^\d{3}(?!\d)/.test(m[0]) && /(?<![\p{L}\d.,\/'’−–-])(\d{1,3}(?:[ \u00a0]{1,2}\d{3})*)[ \u00a0]{1,2}$/u.exec(o.vor)));
     // „Montage 829  350,23“: meist Menge und Preis, selten eine Zahl mit verlorenem Punkt. Gilt weiter, taugt aber nicht als Beweis für eine Lesart der Summe.
     if (!o.summe && f.start === start && /^\d{3}(?!\d)/.test(m[0]) && /(?<![\p{L}\d.,\/'’−–-])[1-9]\d{0,2}[ \u00a0]{2,3}$/u.test(o.vor)) f.lose = true;
     if (lang && !NUMMERNWORT.test(o.vor.slice(0, lang.index))) zweifel(f, `vor „${m[0]}“ steht noch „${lang[1]}“, vielleicht gehört beides zusammen`);
@@ -144,7 +166,7 @@ export function restZahlen(zeile) {
   for (const m of z.matchAll(/(?<![\p{L}\d-])(?<!\d[.,])\d(?:[\d.,:;'’‘´·OolISB]|[ \u00a0](?=\d))*/gu)) {
     const start = m.index, text = m[0].replace(/[.,:;\s]+$/, ''), ende = start + text.length, vor = z.slice(0, start), nach = z.slice(ende);
     if (ziffern(text).length < 3 || funde.some((f) => start < f.ende && ende > f.start) || EINHEIT.test(nach) || einheitDavor(vor) || NUMMERNWORT.test(vor) || /(?:nummer|konto|telefon|tel\.?)\s*:?\s*$/i.test(vor)) continue;
-    if (/^(?:19|20)\d{2}$/.test(text) || /^\d{1,2}[.:]\d{1,2}(?:[.:]\d{2,4})?$/.test(text) && !WAEHRUNG_NACH.test(nach) || /^\s?[-–/]\s?\d/.test(nach)) continue;
+    if (/^(?:19|20)\d{2}$/.test(text) && !(/(?:summe|betrag|gesamt|zahlen|brutto|total)[^\p{L}\d]*$/iu.test(vor) && !nach.trim()) || /^\d{1,2}[.:]\d{1,2}(?:[.:]\d{2,4})?$/.test(text) && !WAEHRUNG_NACH.test(nach) || /^\s?[-–/]\s?\d/.test(nach)) continue;
     aus.push(text);
   }
   return aus;

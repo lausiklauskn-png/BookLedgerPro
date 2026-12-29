@@ -75,6 +75,12 @@ try {
   ok('… der Auftrag selbst bleibt lesbar: Aufgabe, Zahl und die Platzhalter der App unverändert', /Rechnungen schreiben und versenden/.test(md) && /12 Belege am ⟦DATUM-1⟧ für ⟦BETRAG-1⟧/.test(md) && md.includes('⟦KUNDE-1⟧') && !/‹/.test(md), md.slice(0, 1500));
   ok('… derselbe Mensch hat überall denselben Platzhalter, auch beim nächsten Mal', b.gleich && Object.values(b.map || {}).filter((x) => x === 'Zoraya Quendelin').length === 1, b.fund || JSON.stringify(b.map));
   ok('… auf dem Gerät kommt alles zurück, aus der Datei und aus der Antwort', !!b.auf && b.auf.includes('klärt Frau Zoraya Quendelin') && b.auf.includes('Lindenweg 5, 24103 Kiel') && b.auf.includes('12 Belege am 03.12.2026 für 450,00 €') && !b.unbekannt.length && /Swantje Achterkirch/.test(b.stand || ''), JSON.stringify(b.unbekannt));
+  // Datenschutz „Aus“ gilt nicht für eine Datei zum Weitergeben, und der Kopf „verdeckt: ja“ stimmt (Prüfung von 0.1.39)
+  const modus = async (m) => { await page.evaluate(async (x) => { await window.__p.updateSettings({ datenschutzModus: x }); await (await import('./src/ai/appMaske.js')).appMaskeLaden(); }, m); };
+  await modus('aus'); const au = await bauen(f), am = au.md || '';
+  ok('Bauauftrag bei Datenschutz „Aus“: genauso verdeckt, der Kopf stimmt', am === md && !NAMEN.test(am) && /verdeckt["*: ]+ja/i.test(am), au.fehler || (NAMEN.exec(am) || [am.slice(0, 600)])[0]);
+  ok('… und der Angebotsplaner bekommt bei „Aus“ weiter die eigene Wahl', await page.evaluate(() => window.BLP_APP_MASKE('Frau Zoraya Quendelin', []).aus === true && window.BLP_APP_NAME('Schild Mooskamp', [], []) === 'Schild Mooskamp'));
+  await modus('an');
   await page.evaluate(() => { window.__maske = window.BLP_APP_MASKE; delete window.BLP_APP_MASKE; });
   const ohne = await bauen(f); ok('ohne die Maske entsteht kein Bauauftrag', !ohne.md && /noch nicht bereit/.test(ohne.fehler || ''), JSON.stringify(ohne).slice(0, 200));
   await page.evaluate(() => { window.BLP_APP_MASKE = window.__maske; });
