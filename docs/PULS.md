@@ -1,17 +1,28 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## In Arbeit: 0.1.40 (Entwurf, Zweig `claude/fassung-0.1.40`, nicht veröffentlicht)
+## Stand: 0.1.40 veröffentlicht, 29. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
-Android Code 41, Windows gleich, `sw.js` v338. Geprüft und ausgegeben wird durch die Hauptsitzung Workflow PDF Pro.
+**BookLedgerPro 0.1.40** (Android Code 41, Windows gleich, `sw.js` v338), Inhalt #542, beide aus main `e586f5c`. Freigabe: Klaus' Dauerregel vom 29.12.2026 („Wenn etwas fertig ist, kann es veröffentlicht werden.“).
+- **Android:** Lauf 52489927118, Release `v0.1.40`, `BookLedgerPro-0.1.40.apk`, 106 609 151 B, SHA-256
+  `01aebc27827699f514c7e77f61f0f181a14a09ec181174a0bbb27734af02d092` (von der Hauptsitzung geladen, hier mit der Angabe von GitHub verglichen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.40.apk`.
+- **Windows:** Lauf 52489949816, `BookLedgerPro-Windows-0.1.40-x64-setup.exe`, 118 544 263 B, SHA-256
+  `ea83908804e7941efd794ab81184d281894b6c94b445ab08598929fd9df9e036` (steht so im Protokoll des Laufs), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.40-x64-setup.exe`.
+- **Ein Job war erst rot:** „umstellungen“ auf main (Lauf 52484556777) brach mit einem Absturz beim Schließen der App ab (`ProHintergrundPlugin.vorrang`), nach genau einem Neustart war er grün. Der Fehler ist älter als 0.1.40 und in 0.1.40 **noch nicht behoben** (siehe Vormerkung).
+- **BookLedger Basic:** Entwurf #72 (`8891d8d`), gemergt wird durch die Hauptsitzung.
+- **Nicht geprüft:** nicht am Gerät, nicht am eigenen Windows-PC, keine echten Belege, keine echte Antwort einer KI; `family-projekt.de` ist aus der Sitzung gesperrt.
+
+**Nicht erneut auslösen, nächste Fassung 0.1.41.** Begonnen wird sie erst auf Auftrag der Hauptsitzung.
+
+**Vorgemerkt für 0.1.41:**
+- „Skonto 3 % gezogen/gekürzt/genutzt“ und „Gutschein … angewendet“ in `SCHON_VERRECHNET` (`extract.js`).
+- `ProHintergrundPlugin.vorrang` (gemeinsamer Baustein, Quelle Private Brain Pro): Beim Schließen der App kann die WebView schon weg sein, dann stürzt der Aufruf ab (NullPointerException, Job „umstellungen“ auf main `e586f5c`, 29.12.2026). Älter als 0.1.40. Behoben wird an der Quelle, danach hier mit `tools/native/bedienung-nachziehen.mjs` nachziehen.
+**Weiter offen:** Baustein „Lämpchen + Diskette“ erst nach Workflow PDF Pro 1.0.40; `pro-pdf-rein` Fassung 10; `FASSUNG_JAHR` 2027 bei der ersten Fassung, die im neuen Jahr gebaut wird (bis dahin zählt die Geräteuhr).
+
 **Was ist neu in 0.1.40 (Text für Klaus):**
 - Der Satz „Bei Zahlung innerhalb von 10 Tagen 2 % Skonto“ und Werbung für den nächsten Einkauf („Gutschein 5 EUR beim nächsten Einkauf“) unter der Summe lösen keine Nachfrage mehr aus. Steht dort ein Betrag, der abgezogen wird, fragt die App weiter nach.
 - Angebotsplaner: Listen mit Namen werden vor der KI verdeckt, zum Beispiel „Namen für den Druck“. Neu ist das Feld „Diese Angaben auch verdecken“ für alles, was in der Vorschau noch lesbar ist.
 - Bedarfsanalyse: Im „Bauauftrag“ bleiben gewöhnliche Sätze besser lesbar, Namen und Anschriften sind weiter verdeckt.
 **Benannte Grenzen:** „Gutschein für nächsten Einkauf 5,00“ mit dem Betrag in der letzten Spalte fragt weiter nach. „Skonto 10 Tage 3,86“ (höchstens 5 % der Summe) gilt als Angebot, nicht als Abzug. „Sie sparen 5,00“ ohne Schlussbetrag bleibt sicher mit der Summe. „Diagnose: I10.90 G, E11.9“ lässt den zweiten Code lesbar.
-**Vorgemerkt für 0.1.41:**
-- „Skonto 3 % gezogen/gekürzt/genutzt“ und „Gutschein … angewendet“ in `SCHON_VERRECHNET` (`extract.js`).
-- `ProHintergrundPlugin.vorrang` (gemeinsamer Baustein, Quelle Private Brain Pro): Beim Schließen der App kann die WebView schon weg sein, dann stürzt der Aufruf ab (NullPointerException, Job „umstellungen“ auf main `e586f5c`, 29.12.2026). Älter als 0.1.40. Behoben wird an der Quelle, danach hier mit `tools/native/bedienung-nachziehen.mjs` nachziehen.
-**Weiter offen:** Baustein „Lämpchen + Diskette“ erst nach Workflow PDF Pro 1.0.40; `pro-pdf-rein` Fassung 10; `FASSUNG_JAHR` 2027 bei der ersten Fassung, die im neuen Jahr gebaut wird (bis dahin zählt die Geräteuhr).
 
 ## Stand: 0.1.39 veröffentlicht, 29. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
@@ -22,8 +33,6 @@ Android Code 41, Windows gleich, `sw.js` v338. Geprüft und ausgegeben wird durc
   `75bec5343cc56651d42883a32a8043223467f19dee619a8da5606d8706207009` (aus dem Protokoll des Laufs), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.39-x64-setup.exe`.
 - **BookLedger Basic:** #71 gemergt (main `f8d7668`).
 - **Nicht geprüft:** nicht am Gerät, nicht am eigenen Windows-PC, kein echtes Sprachmodell, kein echtes Relais, keine echten Belege; `family-projekt.de` ist aus der Sitzung gesperrt.
-
-**Nicht erneut auslösen, nächste Fassung 0.1.40.**
 
 **Was ist neu in 0.1.39 (Text für Klaus):**
 - Ist die Summe auf einem Beleg schlecht zu lesen („5.077 39“), nimmt die App nicht mehr still den größten Posten. Sie sagt, was sie nicht lesen kann.
