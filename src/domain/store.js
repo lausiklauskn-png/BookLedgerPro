@@ -4,7 +4,7 @@
 // Geheimnis). Hier sitzt die GoBD-Festschreibung: lückenloser Nummernkreis +
 // Hash-Kette; gebuchte Sätze sind unveränderlich, Korrektur nur per Storno.
 
-import { recAll, recGet, recPut, recDel, kvGet, kvSet } from '../core/db.js';
+import { recAll, recGet, recPut, recDel, recNeuZusammen, kvGet, kvSet } from '../core/db.js';
 import { encryptWithKey, decryptWithKey } from '../core/crypto.js';
 import { getSessionKey } from '../core/vault.js';
 import { seedAccounts, validateKonto, normalizeKonto } from './accounts.js';
@@ -131,15 +131,9 @@ function neueId() {
   return 'buchung:' + Date.now().toString(36) + ':' + Math.random().toString(36).slice(2, 8);
 }
 
-/** Speichert/aktualisiert einen Buchungs-Entwurf (nur solange nicht festgeschrieben). */
-export async function saveEntwurf(buchung) {
-  if (buchung.id) {
-    const vorhanden = await getBuchung(buchung.id);
-    if (vorhanden && vorhanden.status !== BUCHUNG_STATUS.ENTWURF) {
-      throw new Error('Festgeschriebene Buchung kann nicht geändert werden (nur Storno).');
-    }
-  }
-  const b = {
+/** Ein Entwurf in der Form, wie er gespeichert wird. */
+function entwurfBauen(buchung) {
+  return {
     id: buchung.id || neueId(),
     datum: buchung.datum,
     beschreibung: buchung.beschreibung || '',
@@ -153,8 +147,30 @@ export async function saveEntwurf(buchung) {
     storniertDurch: null,
     createdAt: buchung.createdAt || new Date().toISOString(),
   };
+}
+
+/** Speichert/aktualisiert einen Buchungs-Entwurf (nur solange nicht festgeschrieben). */
+export async function saveEntwurf(buchung) {
+  if (buchung.id) {
+    const vorhanden = await getBuchung(buchung.id);
+    if (vorhanden && vorhanden.status !== BUCHUNG_STATUS.ENTWURF) {
+      throw new Error('Festgeschriebene Buchung kann nicht geändert werden (nur Storno).');
+    }
+  }
+  const b = entwurfBauen(buchung);
   await recPut(await encodeBuchung(b));
   return b;
+}
+
+/**
+ * Entwurf samt Vermerken (`{id, type, …}`, verschlüsselt) in EINEM Zug und genau einmal: Gibt es die Buchung oder einen der Vermerke schon, wird nichts geschrieben (null).
+ * Die Kennung der Buchung kommt vom Aufrufer; so legen zwei Geräte dieselbe Übernahme nie doppelt an.
+ */
+export async function saveEntwurfEinmal(buchung, vermerke, auchFrei = []) {
+  if (!buchung.id) throw new Error('saveEntwurfEinmal: id fehlt');
+  const b = entwurfBauen(buchung), saetze = [await encodeBuchung(b)];
+  for (const v of vermerke) saetze.push({ id: v.id, type: v.type, enc: await encryptWithKey(key(), JSON.stringify(v)) });
+  return (await recNeuZusammen(saetze, auchFrei)) ? b : null;
 }
 
 /** Löscht einen Buchungs-Entwurf. Festgeschriebene Buchungen NICHT löschbar (nur Storno). */

@@ -15,7 +15,7 @@
 
 **Vorgemerkt für 0.1.41:**
 - „Skonto 3 % gezogen/gekürzt/genutzt“ und „Gutschein … angewendet“ in `SCHON_VERRECHNET` (`extract.js`).
-- `ProHintergrundPlugin.vorrang` (gemeinsamer Baustein, Quelle Private Brain Pro): Beim Schließen der App kann die WebView schon weg sein, dann stürzt der Aufruf ab (NullPointerException, Job „umstellungen“ auf main `e586f5c`, 29.12.2026). Älter als 0.1.40. Behoben wird an der Quelle, danach hier mit `tools/native/bedienung-nachziehen.mjs` nachziehen.
+- **Erledigt auf `claude/blp-141-portemonnaie`:** `ProHintergrundPlugin.vorrang` (gemeinsamer Baustein, Quelle Private Brain Pro): Beim Schließen der App kann die WebView schon weg sein, dann stürzt der Aufruf ab (NullPointerException, Job „umstellungen“ auf main `e586f5c`, 29.12.2026). Älter als 0.1.40. Behoben wird an der Quelle, danach hier mit `tools/native/bedienung-nachziehen.mjs` nachziehen.
 **Weiter offen:** Baustein „Lämpchen + Diskette“ erst nach Workflow PDF Pro 1.0.40; `pro-pdf-rein` Fassung 10; `FASSUNG_JAHR` 2027 bei der ersten Fassung, die im neuen Jahr gebaut wird (bis dahin zählt die Geräteuhr).
 
 **Was ist neu in 0.1.40 (Text für Klaus):**

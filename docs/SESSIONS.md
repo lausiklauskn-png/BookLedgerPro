@@ -1,5 +1,11 @@
 # Sitzungs-Log
 
+## 2026-12-29 — 0.1.41: Portemonnaie aus Privater Akte oder Familienakte mitlesen (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Ansicht „Portemonnaie“, verbunden über den Briefkasten als Gerät, das nur zuhört; Buchungen auf Tipp als Entwurf, genau einmal je Kennung. Kern mit Pin aus der Privaten Akte. Pro-Bausteine auf Fassung 11 (kein Absturz beim Schließen, Vormerkung aus 0.1.40).
+**Stand:** Zweig `claude/blp-141-portemonnaie`, nicht veröffentlicht. **Nächstes:** Datenschutztext von Klaus bestätigen lassen, prüfen, zusammenführen.
+**Offene Grenzen:** nicht am Gerät, nicht gegen den echten Server, Android-Teil nur über die CI gebaut.
+
 ## 2026-12-29 — 0.1.40: Skonto-Satz und Werbung fragen nicht mehr nach, Apps nachgezogen (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Skonto-Satz ohne eigenen Betrag und Werbung für den nächsten Einkauf unter der Summe gelten als Fußzeile (Probe, drei Gegenproben, Zufallsreihen). Maskenliste auf Familienakte `338b7246`. Angebotsplaner und Bedarfsanalyse nachgezogen; das neue Feld „Diese Angaben auch verdecken“ wirkte über die Brücke erst nicht, behoben. `smoke_ki_wege` wartet auf die Maske der App. PseudoDoc 0.2.3 Nachweis (#24), Workflow-Calculate #39 nachgebessert.

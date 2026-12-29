@@ -1,0 +1,42 @@
+{
+ "regel": "Nie von Hand ändern. Fehler an die Quelle melden (Private Akte src/abgleich.ts, src/haushalt/). Abweichungen vom Wortlaut: ERSETZEN im Werkzeug.",
+ "quelle": "lausiklauskn-png/Private-Akte",
+ "werkzeug": "tools/portemonnaie-nachziehen.mjs",
+ "commit": "bba3385bba9a37b08a6942eba6de3f091601d8e5",
+ "dateien": {
+  "src/vendor/portemonnaiekern/portemonnaiekern.mjs": {
+   "quelleSha256": {
+    "src/haushalt/rechnen.ts": "1aa197dcedb9b858a42c7ebd7b5172488088e32bd14566e1e9941f2e5176b09d",
+    "src/haushalt/gleich.ts": "c71ce9a2a7b32dbca948cf90ae2f022c6a3c38c4a1e9823b50a3b4ac98374efc",
+    "src/haushalt/gleich-akte.ts": "ed83e4a17689deaa9cb6e5cfb4edac707f771d0fdb425c15fd1f5423116ca821",
+    "src/abgleich.ts": "bf95ac2c6002f7bfd28aeef6715570ea621c6cbe61f6d033e184ca804c3bf4f7"
+   },
+   "ergebnisSha256": "56b9d4791eecbb279a1ac2beafa60c0384c9f3c3cb02158cf12644c3b2594a65"
+  },
+  "tests/portemonnaie/pa-kern.mjs": {
+   "nurProben": true,
+   "quelleSha256": {
+    "src/haushalt/rechnen.ts": "1aa197dcedb9b858a42c7ebd7b5172488088e32bd14566e1e9941f2e5176b09d",
+    "src/haushalt/gleich.ts": "c71ce9a2a7b32dbca948cf90ae2f022c6a3c38c4a1e9823b50a3b4ac98374efc",
+    "src/haushalt/gleich-akte.ts": "ed83e4a17689deaa9cb6e5cfb4edac707f771d0fdb425c15fd1f5423116ca821",
+    "src/abgleich.ts": "bf95ac2c6002f7bfd28aeef6715570ea621c6cbe61f6d033e184ca804c3bf4f7"
+   },
+   "ergebnisSha256": "0a01fb7f6672b709b084431af9e3f73a559ad49ef16799387d1346523557cfe7"
+  },
+  "tests/briefkasten/briefkasten.mjs": {
+   "nurProben": true,
+   "bytegleich": true,
+   "ergebnisSha256": "69103ccdccb119b01deab30a1a29d8a5b2348cd34afd652ecb92208520cd4f68"
+  },
+  "tests/briefkasten/server.mjs": {
+   "nurProben": true,
+   "bytegleich": true,
+   "ergebnisSha256": "dcf414b8ddbbfd15449a803fe1f00f8e515f158f9a112a689661cdec5bcee93c"
+  },
+  "tests/briefkasten/HERKUNFT.json": {
+   "nurProben": true,
+   "bytegleich": true,
+   "ergebnisSha256": "18a79198952892beff908ed2aa6c10e11df9c13826f78287413ccb485fbde666"
+  }
+ }
+}

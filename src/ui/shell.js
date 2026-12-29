@@ -103,6 +103,7 @@ import { mountLegal } from './views/legal.js';
 import { mountNetwork } from './views/network.js';
 import { mountSbkimSuche } from './views/sbkimsuche.js';
 import { mountSteuer } from './views/steuer.js';
+import { mountPortemonnaie } from './views/portemonnaie.js';
 import { mountTresorordner, tresorordnerVerfuegbar, neuImTresorordner } from './views/tresorordner.js';
 import { woLiegtWas } from './woLiegtWas.js';
 import { zeile as befundZeile } from './tresorBefund.js';
@@ -129,6 +130,7 @@ const NAV = [
   ['dashboard', 'nav.dashboard', 'blp-uebersicht'],
   ['journal', 'nav.journal', 'blp-journal'],
   ['kassenbuch', 'nav.kassenbuch', 'blp-kasse'],
+  ['portemonnaie', 'nav.portemonnaie', 'blp-portemonnaie'],   // Haushaltsbuch aus Privater Akte/Familienakte mitlesen (29.12.2026), kein Teil der Buchführung
   ['accounts', 'nav.accounts', 'blp-konto'],
   ['anlagen', 'nav.anlagen', 'blp-anlagen'],
   ['documents', 'nav.documents', 'blp-beleg'],
@@ -161,7 +163,7 @@ const NAV = [
 // Eine Gruppe, deren Ansichten der Modus alle ausblendet, verschwindet mitsamt Überschrift.
 export const NAV_GRUPPEN = [
   [null, ['dashboard']],
-  ['nav.gruppe.buchen', ['documents', 'journal', 'kassenbuch', 'accounts', 'anlagen', 'payables']],
+  ['nav.gruppe.buchen', ['documents', 'journal', 'kassenbuch', 'portemonnaie', 'accounts', 'anlagen', 'payables']],
   ['nav.gruppe.verkauf', ['calculate', 'needs', 'orders', 'customers', 'shopbuchung', 'nachkalkulation']],
   ['nav.gruppe.team', ['employees', 'lohn']],
   ['nav.gruppe.auswerten', ['steuer', 'reports', 'berichte']],
@@ -634,6 +636,7 @@ function renderRoute() {
   if (route === 'reports') return void mountReports(content);
   if (route === 'berichte') return void mountBerichte(content);
   if (route === 'steuer') return void mountSteuer(content);
+  if (route === 'portemonnaie') return void mountPortemonnaie(content);
   if (route === 'selbsttest') return void mountSelbsttest(content);
   if (route === 'documents') return void mountDocuments(content);
   if (route === 'payables') return void mountPayables(content);
