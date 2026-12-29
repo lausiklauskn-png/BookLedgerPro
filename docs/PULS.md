@@ -1,8 +1,24 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
-## In Arbeit: 0.1.39 (Entwurf, Zweig `claude/fassung-0.1.39`, nicht veröffentlicht)
+## Stand: 0.1.39 veröffentlicht, 29. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
-Android Code 40, Windows gleich, `sw.js` v337. Geprüft und ausgegeben wird durch die Hauptsitzung Workflow PDF Pro.
+**BookLedgerPro 0.1.39** (Android Code 40, Windows gleich, `sw.js` v337), Inhalt #540, beide aus main `b20b10e`.
+- **Android:** Lauf 52467905559, Release `v0.1.39`, `BookLedgerPro-0.1.39.apk`, 106 354 217 B, SHA-256
+  `8aa8e6e508227dd43394d38db08cb9afc25f0717cede6c6856f9ab65ed29cbc3` (Datei von GitHub geladen und nachgerechnet), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.39.apk`.
+- **Windows:** Lauf 52467923828, `BookLedgerPro-Windows-0.1.39-x64-setup.exe`, 118 530 543 B, SHA-256
+  `75bec5343cc56651d42883a32a8043223467f19dee619a8da5606d8706207009` (aus dem Protokoll des Laufs), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.39-x64-setup.exe`.
+- **BookLedger Basic:** #71 gemergt (main `f8d7668`).
+- **Nicht geprüft:** nicht am Gerät, nicht am eigenen Windows-PC, kein echtes Sprachmodell, kein echtes Relais, keine echten Belege; `family-projekt.de` ist aus der Sitzung gesperrt.
+
+**Nicht erneut auslösen, nächste Fassung 0.1.40.**
+
+**Vorgemerkt für 0.1.40 (Reihenfolge der Hauptsitzung):**
+- **Zuerst: zu strenge Fußzeilen.** Diese Zeilen unter der Summe fragen unnötig nach, 0.1.38 war dort richtig: „Bei Zahlung innerhalb von 10 Tagen 2 % Skonto“ (steht auf sehr vielen Rechnungen), „10 % auf Ihren nächsten Einkauf ab 30,00 EUR“, „Gutschein 5 EUR beim nächsten Einkauf“. Eine Skonto-Zeile ohne eigenen Betrag und Werbung mit „nächsten Einkauf“ nicht mitzählen; Abzüge und Zuschläge bleiben streng (`istFusszeile`, Reihe `NUR=fuss`).
+- Weitere Grenze: „Sie sparen 5,00“ ohne Schlussbetrag bleibt sicher mit der Summe.
+- Angebotsplaner und Bedarfsanalyse nachziehen, sobald ihre Entwürfe (Workflow-Calculate #39, Workflow-Needs #43) auf main sind. `tests/smoke_ki_wege.mjs` muss dann warten, bis die Maske der App geladen ist (`WN.maske`, ein Modul).
+- Neuer Maskenstand der Familienakte (`338b7246`): In BookLedgerPro nur messen, dann entscheiden. Bekannt: „Diagnose: I10.90 G, E11.9“ lässt den zweiten Code lesbar.
+- `pro-pdf-rein` Fassung 10; `FASSUNG_JAHR` 2027 bei der ersten Fassung, die im neuen Jahr gebaut wird (bis dahin zählt die Geräteuhr).
+
 **Was ist neu in 0.1.39 (Text für Klaus):**
 - Ist die Summe auf einem Beleg schlecht zu lesen („5.077 39“), nimmt die App nicht mehr still den größten Posten. Sie sagt, was sie nicht lesen kann.
 - Zwischensumme, Rabatt, Gutschein, Leergut und Steuerzeilen: Als Betrag gilt nur noch die Endsumme. Bis 0.1.38 konnte die Zwischensumme vor dem Rabatt als sicher gelten. Steht unter der Summe noch ein Abzug, ein Zuschlag, ein Posten oder ein anderer Betrag, fragt die App nach, egal wie das letzte Wort heißt.
@@ -18,7 +34,6 @@ Android Code 40, Windows gleich, `sw.js` v337. Geprüft und ausgegeben wird durc
 - „Anderen antworten“ sagt jetzt, wenn dafür noch das Sprachmodell fehlt.
 - „Ausgezahlt“ und „gutgeschrieben“ im Beleg zählen als Erstattung: Der Betrag gilt dann nicht als sicher.
 **Benannte Grenzen:** In Listen bleibt der Vorname oder Name lesbar bei der Überschrift „Vorname Nachname“ vor mehreren Leerzeichen und bei Kommas als Trennzeichen neben Beträgen mit Komma (an die Quelle der Maske gemeldet). Eine falsch gelesene Ziffer („5“ statt „6“) kann niemand erkennen. Kontoauszug als Text: Geht die Rechnung auch mit einem falschen Vorzeichen auf, fällt das nicht auf. Leerraum oder Komma als Tausenderzeichen gilt meist als unsicher. Belege mit mehreren Beträgen ohne Summe fragen jetzt immer nach. Nicht am Gerät, kein echtes Sprachmodell, kein echtes Relais.
-**Weiter offen:** `pro-pdf-rein` Fassung 10; `FASSUNG_JAHR` 2027 bei der ersten Fassung, die im neuen Jahr gebaut wird (bis dahin zählt die Geräteuhr).
 
 ## Stand: 0.1.38 veröffentlicht, 28. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
@@ -29,8 +44,6 @@ Android Code 40, Windows gleich, `sw.js` v337. Geprüft und ausgegeben wird durc
   `cda4bfe8e8ade41a61c38181ca5039c53322db00e2139e0336234f12fd908e64` (aus dem Protokoll des Laufs), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.38-x64-setup.exe`.
 - **BookLedger Basic:** Entwurf #70 (`f042fc9`), gemergt wird durch die Hauptsitzung.
 - **Nicht geprüft:** nicht am Gerät, nicht am eigenen Windows-PC, kein echtes Sprachmodell, kein echtes Relais; `family-projekt.de` ist aus der Sitzung gesperrt.
-
-**Nicht erneut auslösen, nächste Fassung 0.1.39.**
 
 **War vorgemerkt für 0.1.39 (Stand oben):**
 - `extract.js`: „ausgezahlt“ fehlt in `KOMMT_ZURUECK`; ein ausgezahltes Kartenguthaben gilt sonst nicht als Erstattung.
