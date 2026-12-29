@@ -46,7 +46,7 @@ const FAELLE = [
   ['Kreditlimit gilt als Rechnungsbetrag', 'src/ai/extract.js', 'const KEINE_RECHNUNGSSUMME = /', 'const KEINE_RECHNUNGSSUMME = /(?!)', 'run', 'Kreditlimit gesamt', [['src/ai/extract.js', 'alt.cent !== f.cent && !alt.stellen', 'false && !alt.stellen']]],
   ['Akonto und Abschlagsrechnung gelten als bezahlt', 'src/ai/extract.js', 'abgezogen = (x) => ANGEZAHLT.test(x.zeilentext) || ABSCHLAGSRECHNUNG.test(x.zeilentext)', 'abgezogen = (x) => false', 'run', 'Sicherheitseinbehalt'],
   ['„zu überweisen“ und „verbleibend“ fallen nicht auf', 'src/ai/extract.js', '|verbleib(?:en|t)|zahlbetrag|zu\\s+überweisen/i', '/i', 'run', 'Akonto und „zu überweisen“'],
-  ['Ausgezahltes Kartenguthaben gilt als sicher', 'src/ai/extract.js', ' && !KOMMT_ZURUECK.test(x.zeilentext)', '', 'run', 'ausgezahltes Prepaid-Guthaben'],
+  ['Ausgezahltes Kartenguthaben gilt als sicher', 'src/ai/extract.js', ' && !KOMMT_ZURUECK.test(x.zeilentext)', '', 'run', 'Kartenguthaben ausgezahlt: nie sicher'],
   ['Kartenguthaben gilt als Erstattung (Stand 921c02f)', 'src/ai/extract.js', ' && !(KARTENGUTHABEN.test(x.zeilentext)', ' && !(false', 'run', 'Guthaben auf einer Karte'],
   ['Mehrdeutiger Abzug wird übergangen (Stand 921c02f)', 'src/ai/extract.js', 'klar.find(p) || alle.find((x) => wert(x) != null && p(x))', 'klar.find(p)', 'run', 'ausgezahltes Prepaid-Guthaben', [['src/ai/extract.js', 'if (endzeilen.length) {', 'if (false) {']]],
   ['Erstattung gilt als Ausgabe', 'src/ai/extract.js', 'if (zurueck || ERSTATTUNG_KOPF.test(text))', 'if (false)', 'run', 'Wir überweisen Ihnen'],
