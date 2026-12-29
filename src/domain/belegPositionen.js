@@ -9,7 +9,7 @@
 import { betraegeInZeile, betraegeImText, lesartFestlegen, nettoUndSteuer, betragText, vorgeschlagen } from './betragLeser.js';
 
 /** Fassung des Lesers; steht am gespeicherten Ergebnis. Ohne = vor 0.1.37 gelesen, dort konnten Beträge ab 1.000 zu klein sein (domain/betragPruefung.js). */
-export const POSITIONEN_LESER = 2;
+export const POSITIONEN_LESER = 3;
 const NACH_BETRAG = /^\s*(?:€|EUR|Euro)?\s*(?:([AB12])\b|(\d{1,2})\s?%)?\s*-?\s*\*?\s*$/i;   // was hinter dem letzten Betrag stehen darf
 const ab = (f) => (f.kurz && f.andere != null ? f.kleinAb : f.start);                               // wo der gezeigte Betrag anfängt
 const MENGE_VORN = /^(\d+(?:[.,]\d+)?)\s*(?:x|×|St(?:ü|ue)ck|Stk\.?|Stck\.?)\s+/i;

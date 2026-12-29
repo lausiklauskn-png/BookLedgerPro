@@ -156,7 +156,7 @@ export async function antwortenAn({ belege, buchungen, texte = null, laden = nul
   if (!_an) { antwortenAus(); return { ok: false, reason: (res && res.reason) || nein() || 'Das Netz wurde inzwischen gewechselt.' }; }
   _laden = _an && typeof laden === 'function' ? laden : null;
   _stand.anzahl = korpus.length; _stand.am = Date.now();
-  return { ok: _an, reason: res && res.reason, anzahl: new Set(korpus.map((e) => e.anchorId)).size, abschnitte: korpus.length };
+  return { ok: _an, reason: res && res.reason, ohneModell: !!(res && res.ohneModell), anzahl: new Set(korpus.map((e) => e.anchorId)).size, abschnitte: korpus.length };
 }
 
 /** Schaltet das Antwortrecht ab (idempotent). */

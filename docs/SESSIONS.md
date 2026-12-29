@@ -1,5 +1,16 @@
 # Sitzungs-Log
 
+## 2026-12-28 — 0.1.39 begonnen: Module aus Sage, Namen in Listen (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Die zwei Wettläufe in den Modulen 01 und 02 sind an der Quelle behoben (Sage-Protokol #1240); neun Module an drei Stellen byte-gleich nachgezogen (`tools/sage-nachziehen.mjs`, Pin `sbkim/HERKUNFT.json`), die Umwege in `sbkim/sbkim-init.js` entfallen.
+Namen in Listen mit einer Personenspalte: `listeMitTrenner` aus der Familienakte mit eigenem Pin (`src/vendor/maskenliste/`). „ausgezahlt“, „gutgeschrieben“ als Erstattung. Je Probe und Gegenprobe.
+Fünf Betragsfehler aus der wiederholten Prüfung von 0.1.38 behoben (verlesene Summe, Komma als Tausender im Auszug, Abbruch bei „Haben“/„Soll“/„CR“/„DR“, fehlendes Zeichen, Bargeld). Zwei Wege zur KI an der Maske vorbei geschlossen: „Bauauftrag“ der Bedarfsanalyse (Brücke, Punkt 9) und „Pseudonymisieren“ in den Einstellungen; Probe `tests/smoke_ki_wege.mjs`.
+Nach der Prüfung von `43db6cd`: `zeilenart` in `betragLeser.js` trennt Endsumme, Zwischensumme, Abzug, Netto und Steuerzeile; `findeBrutto` rechnet Posten minus Abzüge nach und fragt bei Widerspruch; „Bauauftrag“ verdeckt auch bei Datenschutz „Aus“. Nach der Prüfung von `68bb316`: unter der Endsumme darf kein Abzug, Posten oder anderer Betrag mehr stehen, dazu weitere Schlusswörter („Zu bezahlen“, „Endpreis“, „Betrag“, „Offen“).
+Nach der Prüfung von `6b8e334`: Die Ausnahme für Fußzeilen ist eng (`istFusszeile`), Abzüge und Zuschläge mit Werbewörtern („Treuebonus“, „Mehrweg Pfand“) fragen jetzt nach; feste Matrix und Reihe `NUR=fuss`. `smoke_abrufe` wartet, bis alle Knöpfe einer Ansicht da sind (auf langsamen Rechnern blieben einige ungedrückt).
+Neue Reihen mit lauter verschiedenen Fällen: `tests/messung_verlesen.mjs` (auch `NUR=rabatt`), `tests/messung_listen.mjs`.
+**Stand:** Zweig `claude/fassung-0.1.39`, Entwurf. **Nächstes:** unabhängige Prüfung und Ausgabe durch HS-WPP, danach BookLedger Basic, danach PseudoDoc.
+**Offene Grenzen:** Listen mit „Vorname Nachname“ vor mehreren Leerzeichen und Kommas neben Komma-Beträgen (gemeldet); der ganze Maskenkern der Familienakte lässt sich nicht tauschen (das Netz mit 0.1.32 nutzt denselben Kern); nichts am Gerät, kein echtes Relais.
+
 ## 2026-12-28 — 0.1.38 geprüft, nachgebessert und veröffentlicht (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Modell-Download nur nach einem Ja, auch in den eingebetteten Apps; ein bestätigtes Laden wird nicht mehr verworfen. Zwei Wettläufe in den Modulen 01 und 02 gefunden (Anlass: gelegentlich rote Probe `smoke_netz_schalter`) und in `sbkim/sbkim-init.js` abgefangen. Beträge strenger.

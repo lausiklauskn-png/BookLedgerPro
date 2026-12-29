@@ -27,6 +27,11 @@ const ALLE = [
   [1, 'Lampenleiste und Mycel-Knopf ohne Rand', S, 'margin: 0 var(--sicher-rechts) var(--sicher-unten) var(--sicher-links) !important;', ''],
 ];
 const DATEI = 2, FAELLE = ALLE.filter((f) => !nurInDerApp(WURZEL, / der Hülle /.test(f[1]) ? 'native/blp-native.js' : f[DATEI]) || auslassen(f[1]));
+if (process.env.NUR_ANKER) {   // nur nachsehen, ob jede Stelle noch genau einmal dasteht
+  const tot = FAELLE.filter(([, , datei, alt]) => readFileSync(join(WURZEL, datei), 'utf8').split(alt).length !== 2);
+  for (const f of tot) console.log(`  ✗ Stelle nicht genau einmal gefunden: ${f[1]} (${f[2]})`);
+  console.log(`${FAELLE.length} Fälle · ${tot.length} veraltet`); process.exit(tot.length ? 1 : 0);
+}
 const lauf = (teil, wurzel) => new Promise((ok) => {
   let aus = ''; const k = spawn(process.execPath, [join(WURZEL, 'tests/smoke_handyraender.mjs')], { env: { ...process.env, BLP_WURZEL: wurzel, TEIL: `${teil}/8`, FOTOS: '' } });
   const u = setTimeout(() => k.kill('SIGKILL'), 150000);

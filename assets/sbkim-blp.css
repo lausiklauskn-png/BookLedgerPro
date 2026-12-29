@@ -88,8 +88,8 @@
   box-shadow: var(--shadow-sm) !important;
 }
 @media (min-width: 641px) {
-  body:has(.app-nav) :is(#sbkim-rdv-btn, #sbkim-rdv-panel)[style*="left: 14px"] { left: calc(var(--nav-w) + 12px) !important; }
-  body:has(.app.nav-zu) :is(#sbkim-rdv-btn, #sbkim-rdv-panel)[style*="left: 14px"] { left: calc(var(--nav-w-zu) + 12px) !important; }
+  body:has(.app-nav) :is(#sbkim-rdv-btn, #sbkim-rdv-panel):is([style*="left: 14px"], [style*="left: calc(14px"]) { left: calc(var(--nav-w) + 12px) !important; }
+  body:has(.app.nav-zu) :is(#sbkim-rdv-btn, #sbkim-rdv-panel):is([style*="left: 14px"], [style*="left: calc(14px"]) { left: calc(var(--nav-w-zu) + 12px) !important; }
 }
 
 /* ── Schwebendes Fenster (Modul 17): ruhige Leiste in App-Farben ───────────── */
@@ -102,17 +102,19 @@
 /* ── Ränder des Systems (22.12.2026, --sicher-* aus tokens.css) ───────────────────────────────────────
    Die Module setzen ihre Lage selbst (Ecke unten = style „bottom: …px“, an der Kopfleiste = data-sbkim-oben, frei gezogen = left/top).
    In der Ecke hält ein Außenabstand sie über den Android-Tasten; frei gezogen bleibt die Lage, wie der Nutzer sie gewählt hat. */
-:is(#sbkim-widget, #sbkim-rdv-btn, #sbkim-rdv-panel)[style*="bottom:"]:not([style*="bottom: auto"], [data-sbkim-oben]) {
+/* Seit 0.1.39 hält Modul 23 (Mycel-Knopf und -Fenster) diesen Abstand selbst ein, mit denselben --sicher-*; hier nur noch die Lampenleiste. */
+#sbkim-widget[style*="bottom:"]:not([style*="bottom: auto"], [data-sbkim-oben]) {
   margin: 0 var(--sicher-rechts) var(--sicher-unten) var(--sicher-links) !important;
 }
 #sbkim-rdv-panel[style*="bottom:"]:not([style*="bottom: auto"]) { max-height: min(80vh, calc(100vh - 72px - var(--sicher-oben) - var(--sicher-unten))) !important; max-height: min(80vh, calc(100dvh - 72px - var(--sicher-oben) - var(--sicher-unten))) !important; }
 /* An der Kopfleiste setzen die Module sie in deren Mitte, samt Statuszeile: um die halbe Statuszeile tiefer. */
 :is(#sbkim-widget, #sbkim-rdv-btn)[data-sbkim-oben] { margin-top: calc(var(--sicher-oben) / 2) !important; }
-body:not(:has(.app-header)) :is(#sbkim-widget, #sbkim-rdv-btn)[data-sbkim-oben] { margin-top: var(--sicher-oben) !important; }
+body:not(:has(.app-header)) #sbkim-widget[data-sbkim-oben] { margin-top: var(--sicher-oben) !important; }
+body:not(:has(.app-header)) #sbkim-rdv-btn[data-sbkim-oben] { margin-top: 0 !important; }   /* setzt das Modul selbst */
 #sbkim-siegel-modal, #sbkim-membran-modal, .sbkim-widget-modal { box-sizing: border-box; padding: var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); }
 
 /* KI-Richter im Mycel-Fenster: aus (22.12.2026) – er schickte Frage und Treffer-Titel im Klartext hinaus; gesperrt in sbkim/sbkim-init.js (richterAus). */
-#sbkim-rdv-panel div:has(> button + select + input[type="password"]) { display: none !important; }
+#sbkim-rdv-panel div:has(> button ~ select + input[type="password"]) { display: none !important; }
 
 
 /* ── Vor der Anmeldung (Deckblatt, Sperrbild) schwebt nichts (23.12.2026) ───────────────────────────────

@@ -22,8 +22,12 @@ jobs:
           node-version: '20'
       - name: Sprach-Kern gleich dem Pin
         run: node tools/sprachkern-nachziehen.mjs --pruefen
+      - name: SBKIM-Module gleich dem Pin (byte-gleich aus Sage-Protokol, drei Stellen)
+        run: node tools/sage-nachziehen.mjs --pruefen
       - name: Maskenkern gleich dem Pin (byte-gleich aus Workflow PDF Pro)
         run: node tools/maskenkern-nachziehen.mjs --pruefen
+      - name: Listen-Erkennung der Maske gleich dem Pin (nur Typen entfernt, aus der Familienakte)
+        run: node tools/maskenliste-nachziehen.mjs --pruefen
       - name: Lesekern gleich dem Pin (byte-gleich aus Workflow PDF Pro)
         run: node tools/lesekern-nachziehen.mjs --pruefen
       - name: Baustein „PDFs ohne Reste“ gleich dem Pin (byte-gleich aus Workflow PDF Pro)
@@ -34,10 +38,14 @@ jobs:
         run: node tools/alltagswoerter-nachziehen.mjs --pruefen
       - name: Herkunftsprobe Lesekern – Gegenprobe (ein Byte geändert → muss rot werden)
         run: node tests/gegenprobe_lesekern.mjs
+      - name: Gegenproben, jede Stelle noch da (Sekunden; die Gegenproben selbst laufen in eigenen Jobs)
+        run: for g in uebertrag handyraender betrag suche_wahl netz abrufe; do NUR_ANKER=1 node tests/gegenprobe_$g.mjs || exit 1; done
       - name: Logik-Smoke-Test (Krypto + Shamir)
         run: node tests/run.mjs
       - name: KI-Maske im Zufallsvergleich mit 0.1.31 (nie mehr lesbar als dort)
-        run: for z in 20261222 1 77; do node tests/vergleich_maske.mjs 5000 $z || exit 1; done
+        run: |
+          for z in 20261222 1 77; do node tests/vergleich_maske.mjs 5000 $z || exit 1; done
+          node tests/messung_listen.mjs 3000 5
 
   # Was wirklich an die KI geht, bleibende Eingaben, Prüfkern: im echten Browser, Anfragen abgefangen, nur erfundene Angaben (22.12.2026).
   browser:
@@ -57,6 +65,7 @@ jobs:
           export NODE_PATH=windows/node_modules
           node tests/smoke_ki_maske.mjs
           node tests/smoke_ki_richter.mjs
+          node tests/smoke_ki_wege.mjs
           node tests/smoke_eingaben.mjs
           node tests/smoke_pruefkern.mjs
           node tests/smoke_belege.mjs
@@ -97,6 +106,7 @@ jobs:
           node tests/smoke_bankcsv.mjs
           node tests/messung_auszug.mjs 3000
           HART=1 node tests/messung_auszug.mjs 3000
+          for s in 21 22 23; do node tests/messung_verlesen.mjs 100000 $s; NUR=rabatt node tests/messung_verlesen.mjs 100000 $s; NUR=schluss node tests/messung_verlesen.mjs 100000 $s; NUR=fuss node tests/messung_verlesen.mjs 100000 $s; done
           node tests/smoke_netz_schalter.mjs
           node tests/smoke_netzbrief.mjs
           for s in 11 12 13; do node tests/vergleich_betrag.mjs 20000 $s; done
@@ -104,7 +114,6 @@ jobs:
         run: |
           export NODE_PATH=windows/node_modules
           node tests/gegenprobe_suche_wahl.mjs
-          node tests/gegenprobe_betrag.mjs
           node tests/gegenprobe_netz.mjs
   # Leeres Gerät: jeder Knopf in jeder Ansicht, jeder Abruf nach draußen wird mitgeschrieben (28.12.2026)
   abrufe:
@@ -125,9 +134,14 @@ jobs:
           node tests/smoke_abrufe.mjs
           node tests/gegenprobe_abrufe.mjs
   # Eigener Job, läuft gleichzeitig: zusammen mit den Browser-Proben waren es am 23.12.2026 schon 25 von 30 Minuten
+  # Seit 0.1.39 in drei Teilen nebeneinander (rund 310 Fälle): jeder Teil nimmt jeden dritten Fall, zusammen sind es alle.
   gegenproben:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: ['1/3', '2/3', '3/3']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -139,5 +153,7 @@ jobs:
           npx --prefix windows playwright-core install --with-deps chromium
       - name: Gegenprobe (jeder eingebaute Fehler muss rot werden)
         run: |
+          export HAELFTE=${{ matrix.teil }}   # nicht TEIL: so heißt schon die Aufteilung einzelner Proben
           NODE_PATH=windows/node_modules node tests/gegenprobe_uebertrag.mjs
-          NODE_PATH=windows/node_modules node tests/gegenprobe_handyraender.mjs
+          NODE_PATH=windows/node_modules node tests/gegenprobe_betrag.mjs
+          if [ "$HAELFTE" = 1/3 ]; then NODE_PATH=windows/node_modules node tests/gegenprobe_handyraender.mjs; fi

@@ -24,12 +24,12 @@ const FAELLE = [
     { datei: K23, alt: 'if (net !== netzBeimStart) return;          // vor dem Verpacken', neu: '' }, { datei: K23, alt: 'if (net !== netzBeimStart) return;          // unmittelbar vor dem Senden', neu: '' }] },
   { name: 'Netzwechsel lässt das Antworten stehen und sagt nichts', datei: NETZ, erwartet: /D das Antworten hat aufgehört/, alt: '  const lief = _an; antwortenAus();\n  if (lief)', neu: '  if (false)' },
   { name: 'eigenes Netz entfernt: lauscht öffentlich weiter', datei: INIT, erwartet: /D eigenes Netz entfernt/, alt: 'if (s == null && (r._meta || {}).network !== "oeffentlich") netzSchalten(false);', neu: '' },
-  { name: 'erstes Verbinden lädt das Sprachmodell ungefragt', datei: INIT, erwartet: /B erstes Verbinden/, alt: 'if (!window.confirm(MODELL_FRAGE)) throw', neu: 'if (false) throw' },
+  { name: 'erstes Verbinden lädt das Sprachmodell ungefragt', datei: INIT, erwartet: /B erstes Verbinden/, alt: 'return fragen.call(E, MODELL_FRAGE).then(function (ja) { if (!ja)', neu: 'return danach(echt.call(E, { nurVomGeraet: false })).then(function (ja) { if (false)' },
   { name: 'Neubau des Belegbestands darf herunterladen', datei: NETZ, erwartet: /C geladen werden darf nur/, alt: 'await emb.init({ nurVomGeraet: !laden });', neu: 'await emb.init({ nurVomGeraet: false });' },
   { name: 'Ausschalten trennt nicht', datei: INIT, erwartet: /D ausgeschaltet: getrennt/, alt: 'try { if (window.SbkimNostrRelay) SbkimNostrRelay.close(); } catch (e) {}\n    netzMerken(false);', neu: 'netzMerken(false);' },
-  { name: 'Lesen wartet nicht auf die Anlage einer Ablage (Stand 921c02f)', datei: INIT, erwartet: /A Speicher des Netzes/, alt: '  speicherTor();\n\n', neu: '\n' },
-  { name: 'zwei Bausteine legen je einen Schlüssel an (Stand 921c02f)', datei: INIT, erwartet: /A Kennung gleichzeitig/, alt: '  kennungTor();\n', neu: '' },
-  { name: 'zerrissene Kennung bleibt', datei: INIT, erwartet: /A schon zerrissene/, alt: '        await kennungHeilen();\n', neu: '' },
+  { name: 'Lesen wartet nicht auf die Anlage einer Ablage (Stand 921c02f)', erwartet: /A Speicher des Netzes/, teile: [{ datei: 'sbkim/01_storage.js', alt: '    dbPromise = waiting;\n', neu: '    dbPromise = null;\n' }, { datei: 'sbkim/01_storage.js', alt: 'if (!isVersionRace(err) || nr >= MAX_VERSUCHE) throw err;', neu: 'throw err;' }] },
+  { name: 'zwei Bausteine legen je einen Schlüssel an (Stand 921c02f)', erwartet: /A Kennung gleichzeitig/, teile: [{ datei: 'sbkim/02_spore.js', alt: 'var running = creating.get(slotKey);', neu: 'var running = null;' }, { datei: 'sbkim/02_spore.js', alt: 'return there ? undefined : row;', neu: 'return row;' }] },
+  { name: 'zerrissene Kennung bleibt', datei: 'sbkim/02_spore.js', erwartet: /A schon zerrissene/, alt: 'return await matchSporeToKey(slotKey, stored.sporeJson);', neu: 'return stored.sporeJson;' },
   { name: 'Bestand mit eigenem Netz geht aus', datei: INIT, erwartet: /E Bestand/, alt: '=== null && eigenesNetzGespeichert()) window', neu: '=== null && false) window' },
 ];
 const teile = (f) => [...(f.teile || [{ datei: f.datei, alt: f.alt, neu: f.neu }]), ...(f.zusatz ? [f.zusatz] : [])];

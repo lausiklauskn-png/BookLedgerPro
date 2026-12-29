@@ -45,7 +45,7 @@ async function antwortenStarten(meldung, mitAusschnitt) {
     return { belege, buchungen, texte: mitAusschnitt ? await belegTexte(belege) : null };
   };
   const r = await antwortenAn({ laden, onStatus: (art, i, n) => { meldung.textContent = art === 'korpus' ? t('net.antwortenBaut').replace('{i}', String(i)).replace('{n}', String(n)) : t('net.antwortenMeldet'); } });
-  _antwortMeldung = r.ok ? t(mitAusschnitt ? 'net.ausschnittAnText' : 'net.antwortenAnText').replace('{n}', String(r.anzahl || 0)).replace('{a}', String(r.abschnitte || 0)) : t('net.antwortenFehler').replace('{r}', r.reason || '');
+  _antwortMeldung = r.ok && r.ohneModell ? t('net.antwortenOhneModell') : r.ok ? t(mitAusschnitt ? 'net.ausschnittAnText' : 'net.antwortenAnText').replace('{n}', String(r.anzahl || 0)).replace('{a}', String(r.abschnitte || 0)) : t('net.antwortenFehler').replace('{r}', r.reason || '');
   return r;
 }
 

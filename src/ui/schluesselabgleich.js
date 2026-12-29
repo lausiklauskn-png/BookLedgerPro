@@ -11,8 +11,9 @@
 
 import { el } from './dom.js';
 import { t } from './i18n.js';
-import { ladeAnker } from '../ai/anker.js';
-import { tokenize, maskierungsBericht } from '../ai/pseudonym.js';
+import { verdeckeText } from '../ai/kiTor.js';
+import { istFremdsprachig } from '../ai/fremdsprache.js';
+import { maskierungsBericht } from '../ai/pseudonym.js';
 import {
   serialisiereSchluessel, parseSchluessel, gleicheAb, abgleichBericht,
 } from '../ai/schluesselabgleich.js';
@@ -80,15 +81,15 @@ function exportPanel() {
   const runBtn = el('button', { class: 'btn btn-sm btn-primary', text: t('schluessel.run'), onClick: async () => {
     const klartext = ta.value || '';
     if (!klartext.trim()) { setBereit(false); status.textContent = ''; return; }
-    // Anker aus den Stammdaten (+ optional NER), unabhängig vom Live-Sendemodus.
-    const anker = await ladeAnker(klartext);
-    if (!anker || !anker.length) { setBereit(false); status.textContent = t('schluessel.noAnchors'); return; }
-    const { text: pseudo, map } = tokenize(klartext, anker, { wortgrenze: true });
+    // Dieselbe Maske wie vor der KI, unabhängig vom Live-Sendemodus (bis 0.1.38 nur Stammdaten und Muster: ein Name in einer Liste oder hinter „Kontoinhaber“ blieb lesbar).
+    let pseudo, map; setBereit(false);
+    try { ({ text: pseudo, map } = await verdeckeText(klartext, { immer: true })); } catch (e) { status.textContent = e?.name === 'KiSperre' ? e.message : t('schluessel.fehler'); return; }
+    if (!map.length) { status.textContent = t('schluessel.noAnchors'); return; }
     letztesPseudo = pseudo;
     letzterSchlusselJson = serialisiereSchluessel(map, { titel: '' });
     const bericht = maskierungsBericht(map);
     setBereit(bericht.gesamt > 0);
-    status.textContent = t('schluessel.masked').replace('{n}', String(bericht.gesamt));
+    status.textContent = t('schluessel.masked').replace('{n}', String(bericht.gesamt)) + (istFremdsprachig(klartext) ? ' ' + t('schluessel.fremd') : '');
   } });
 
   return el('div', { class: 'setting' }, [

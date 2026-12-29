@@ -98,8 +98,8 @@ export function handAnker(settings = {}) {
 export async function ladeAnker(text) {
   const exakt = await stammAnker(), { getSettings } = await import('../state.js');
   if (!text) return exakt;
-  const [ner, muster] = await Promise.all([import('./ner.js'), import('./namensmuster.js')]);
-  return textAnkerMit(exakt, text, getSettings() || {}, { ...ner, ...muster });
+  const [ner, muster, liste] = await Promise.all([import('./ner.js'), import('./namensmuster.js'), import('../vendor/maskenliste/maske.mjs')]);
+  return textAnkerMit(exakt, text, getSettings() || {}, { ...ner, ...muster, listeMitTrenner: liste.listeMitTrenner });
 }
 
 /** Nur das Gespeicherte: Hand-Listen, Kunden, Mitarbeiter, Firma. */
@@ -127,8 +127,8 @@ export async function stammAnker() {
   return exakt;
 }
 
-/** Dazu, was der Text selbst verrät (rein; bausteine = ner.js + namensmuster.js). */
-export function textAnkerMit(exakt, text, settings, { kombiniereAnker, musterAnker, EXTERN_SCOPE }) {
+/** Dazu, was der Text selbst verrät (rein; bausteine = ner.js + namensmuster.js + listeMitTrenner aus vendor/maskenliste). */
+export function textAnkerMit(exakt, text, settings, { kombiniereAnker, musterAnker, listeMitTrenner, EXTERN_SCOPE }) {
   const scope = settings.briefkastenScopes === true ? EXTERN_SCOPE : undefined;
   let liste = exakt;
   // Im Briefkasten-Modus tragen die exakten Anker Hierarchie-Scopes → die Fremd-PII
@@ -138,6 +138,9 @@ export function textAnkerMit(exakt, text, settings, { kombiniereAnker, musterAnk
   // Namen nach Muster (Klaus 2026-10-26, ai/namensmuster.js): Anrede, z. Hd./Ansprechpartner, Vor- + Nachname,
   // Firma mit Rechtsform. „Nie verdecken" schirmt ab; was schon exakt bekannt ist, bleibt beim exakten Anker.
   if (settings.namensmuster !== false) liste = [...liste, ...musterAnker(text, { schutz: handListe(settings.kiNieVerdecken), bekannt: liste.map((a) => a.wert), scope })];
+  // Listen mit Überschrift („Name – Klasse“, „Nachname, Vorname | Betrag“): Namen, die kein Muster kennt, stehen unter der Personenspalte (0.1.39).
+  const nie = new Set(handListe(settings.kiNieVerdecken).map((x) => x.toLocaleLowerCase('de')));
+  if (settings.namensmuster !== false) liste = [...liste, ...listeMitTrenner(text).filter((x) => !nie.has(x.toLocaleLowerCase('de'))).map((wert) => ({ wert, typ: scope ? `${scope}_PERSON` : ANKER_TYP.PERSON, grund: 'liste' }))];
   return liste;
 }
 

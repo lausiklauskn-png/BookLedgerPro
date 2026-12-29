@@ -33,13 +33,14 @@ async function modul25() {
 }
 
 /**
+ * @param {{immer?:boolean}} [wahl]  immer = auch bei Datenschutz „Aus“ verdecken (Dokument zum Weitergeben, ui/schluesselabgleich.js)
  * @param {{role:string, content:string, teile?:object[]}[]} nachrichten  gebaut mit ki`…` (ai/maske.js); ohne teile gilt der ganze Text als Angabe
  * @returns {Promise<{nachrichten:object[], daten:string[], map:object[]}>} daten = die Angaben in Reihenfolge, so wie sie hinausgingen
  */
-export async function vorbereiten(nachrichten) {
+export async function vorbereiten(nachrichten, { immer = false } = {}) {
   const { getSettings } = await import('../state.js');
   let v;
-  if ((getSettings() || {}).datenschutzModus === 'aus') {
+  if (!immer && (getSettings() || {}).datenschutzModus === 'aus') {
     // Eigene Wahl in den Einstellungen („Aus“): der Text geht, wie er ist.
     const angaben = [];
     v = { nachrichten: nachrichten.map((n) => ({ role: n.role, content: teileVon(n).map((x) => { const t = x.max ? x.text.slice(0, x.max) : x.text; if (!istFest(x)) angaben.push(t); return t; }).join('') })), daten: angaben, map: [] };
@@ -62,8 +63,8 @@ export async function vorbereiten(nachrichten) {
 }
 
 /** Ein einzelner Text, wie er hinausginge (Vorschau, Konto-Vorschlag). @returns {Promise<{text:string, map:object[]}>} */
-export async function verdeckeText(text) {
-  const v = await vorbereiten([{ role: 'user', ...ki`${String(text ?? '')}` }]);
+export async function verdeckeText(text, wahl) {
+  const v = await vorbereiten([{ role: 'user', ...ki`${String(text ?? '')}` }], wahl);
   return { text: v.daten[0] ?? '', map: v.map };
 }
 

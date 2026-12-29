@@ -48,7 +48,7 @@ await probe('KI-Richter der Netz-Fenster', KOPF, SEITE, async ({ page, ok, start
     ok(`${wo}: Mycel-Fenster offen, KI-Richter-Zeile nicht zu sehen`, zeile.vorhanden > 0 && zeile.sichtbar === 0 && zeile.n > 5, JSON.stringify(zeile));
     const text = await ziel.evaluate(async () => {
       const t = window.SbkimRendezvousUI._test, m = window.SbkimMatch, k = [{ label: 'Miete Lena Kowalzik', text: 'Miete Lena Kowalzik' }]; let aus = '';
-      const vec = new Float32Array(384); vec[0] = 1; window.SbkimEmbedding = { ...window.SbkimEmbedding, isReady: () => true, embedQuery: async () => vec };   // gestellt, das Modell lädt hier nicht
+      const vec = new Float32Array(384); vec[0] = 1; window.SbkimEmbedding = { ...window.SbkimEmbedding, isReady: () => true, init: async () => {}, ladeVomGeraet: async () => true, embedQuery: async () => vec };   // gestellt, das Modell lädt hier nicht
       const corpus = [{ label: 'Miete Lena Kowalzik', text: 'Miete Lena Kowalzik', passageVec: vec }]; let finalisten = 0;
       for (const provider of ['', 'anthropic', 'openai', 'mistral', 'gemini', 'openrouter']) {
         t.setKi({ on: true, key: 'alter-schluessel', provider });

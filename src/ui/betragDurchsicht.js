@@ -15,7 +15,8 @@ import { belegPositionen } from '../domain/belegPositionen.js';
 import { betragBefund } from '../domain/betragPruefung.js';
 import { belegVorschau } from './belegVorschau.js';
 
-const MERKER = 'betragDurchsicht', ZEIGEN = 20;
+// Neuer Name mit 0.1.39: Der Leser findet jetzt auch verlesene Summen und Bargeld, darum wird jeder Beleg noch einmal durchgesehen.
+const MERKER = 'betragDurchsicht-0.1.39', ZEIGEN = 20;
 let _lauf = 0;
 
 async function erledigt(id) {

@@ -1,5 +1,25 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## In Arbeit: 0.1.39 (Entwurf, Zweig `claude/fassung-0.1.39`, nicht veröffentlicht)
+
+Android Code 40, Windows gleich, `sw.js` v337. Geprüft und ausgegeben wird durch die Hauptsitzung Workflow PDF Pro.
+**Was ist neu in 0.1.39 (Text für Klaus):**
+- Ist die Summe auf einem Beleg schlecht zu lesen („5.077 39“), nimmt die App nicht mehr still den größten Posten. Sie sagt, was sie nicht lesen kann.
+- Zwischensumme, Rabatt, Gutschein, Leergut und Steuerzeilen: Als Betrag gilt nur noch die Endsumme. Bis 0.1.38 konnte die Zwischensumme vor dem Rabatt als sicher gelten. Steht unter der Summe noch ein Abzug, ein Zuschlag, ein Posten oder ein anderer Betrag, fragt die App nach, egal wie das letzte Wort heißt.
+- Stehen mehrere Beträge ohne Summe auf dem Beleg, ist ein Trinkgeld nicht in der Summe enthalten oder nennt die Kartenzahlung etwas anderes, fragt die App nach.
+- Bar gegeben und Rückgeld: Das gegebene Geld gilt nie mehr als Rechnungsbetrag. Die App rechnet gegeben minus Rückgeld nach.
+- Kontoauszug als Text (Leser ab Werk aus): „1,200.00“ wird als 1.200,00 gelesen und nicht mehr als 200,00. Das Einlesen bricht bei „1 409,46 Haben“ nicht mehr ab. Fehlt an einer Zahl das Zeichen, gilt das Plus nur als angenommen.
+- „Beträge bitte prüfen“ sieht jeden Beleg noch einmal durch, auch die schon geprüften. Geändert wird dabei nichts.
+- Bedarfsanalyse, „Bauauftrag“: Die Datei ist für eine KI-Sitzung gedacht. Darin sind jetzt auch Namen und Anschriften im freien Text verdeckt, nicht nur die Kundenfelder, und zwar immer, auch wenn der Datenschutz vor der KI auf „Aus“ steht. Im eigenen Fenster entsteht kein Bauauftrag mehr, dort fehlen die Stammdaten.
+- Einstellungen, „Pseudonymisieren“: verdeckt jetzt genauso gründlich wie vor jeder Anfrage an die KI.
+- Namen in Listen werden jetzt auch dann verdeckt, wenn nur eine Spalte Personen nennt, zum Beispiel „Nachname, Vorname – Klasse“ oder „Name – Beitrag“. Vorher konnte ein unbekannter Name dort lesbar an die KI gehen.
+- Eigenes Netz (Test): Der Fehler mit der falschen Kennung beim ersten Verbinden ist jetzt an der Quelle behoben, auch im Angebotsplaner und in der Bedarfsanalyse.
+- Liegt das Sprachmodell schon auf dem Gerät, finden Angebotsplaner und Bedarfsanalyse es jetzt auch ohne Internet.
+- „Anderen antworten“ sagt jetzt, wenn dafür noch das Sprachmodell fehlt.
+- „Ausgezahlt“ und „gutgeschrieben“ im Beleg zählen als Erstattung: Der Betrag gilt dann nicht als sicher.
+**Benannte Grenzen:** In Listen bleibt der Vorname oder Name lesbar bei der Überschrift „Vorname Nachname“ vor mehreren Leerzeichen und bei Kommas als Trennzeichen neben Beträgen mit Komma (an die Quelle der Maske gemeldet). Eine falsch gelesene Ziffer („5“ statt „6“) kann niemand erkennen. Kontoauszug als Text: Geht die Rechnung auch mit einem falschen Vorzeichen auf, fällt das nicht auf. Leerraum oder Komma als Tausenderzeichen gilt meist als unsicher. Belege mit mehreren Beträgen ohne Summe fragen jetzt immer nach. Nicht am Gerät, kein echtes Sprachmodell, kein echtes Relais.
+**Weiter offen:** `pro-pdf-rein` Fassung 10; `FASSUNG_JAHR` 2027 bei der ersten Fassung, die im neuen Jahr gebaut wird (bis dahin zählt die Geräteuhr).
+
 ## Stand: 0.1.38 veröffentlicht, 28. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
 **BookLedgerPro 0.1.38** (Android Code 39, Windows gleich, `sw.js` v336), Inhalt #538, beide aus main `90f3188`.
@@ -12,7 +32,7 @@
 
 **Nicht erneut auslösen, nächste Fassung 0.1.39.**
 
-**Vorgemerkt für 0.1.39 (nur notiert, von der Hauptsitzung):**
+**War vorgemerkt für 0.1.39 (Stand oben):**
 - `extract.js`: „ausgezahlt“ fehlt in `KOMMT_ZURUECK`; ein ausgezahltes Kartenguthaben gilt sonst nicht als Erstattung.
 - `kennungHeilen()` in `sbkim/sbkim-init.js` meldet „neu geschrieben“, bevor es geschehen ist.
 - Angebotsplaner und Bedarfsanalyse: liegt die Kopie des Sprachmodells von family-projekt.de auf dem Gerät und der Server antwortet nicht, halten sie es für nicht vorhanden.

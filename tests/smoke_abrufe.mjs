@@ -49,18 +49,19 @@ async function app(g) {
 const AUSLASSEN = /sperren|abmelden|neu laden$|zur anmeldung|löschen|tests? öffnen|zurücksetzen|An BookLedgerPro/i;   // „An BookLedgerPro“ verlässt im eigenen Fenster die Seite (im Rahmen fängt es die Brücke ab)
 /** Drückt jeden sichtbaren Knopf unter `wo` einmal; `stellen` stellt davor jedes Mal den Ausgang her. Felder für Text werden vorher gefüllt. */
 async function alleKnoepfe(g, f, name, wo, stellen, takt = 90) {
-  await stellen();
   const zahl = async () => f().evaluate((wo) => [...document.querySelectorAll(wo)].flatMap((w) => [...w.querySelectorAll('button, [role=button], [role=switch], summary, input[type=checkbox]')]).length, wo);
-  for (let i = 0, n = await zahl(); i < Math.min(n, 140); i++) {
-    if (i) await stellen();
+  // Teile einer Ansicht erscheinen später (Belege, Einstellungen): erst drücken, wenn die Zahl der Knöpfe steht. Auf einem langsamen Rechner blieben sonst welche ungedrückt.
+  const steht = async () => { await stellen(); let vor = -1, gleich = 0; for (let k = 0; k < 50 && gleich < 3; k++) { const n = await zahl().catch(() => -1); gleich = n === vor ? gleich + 1 : 0; vor = n; await warte(25); } return vor; };
+  for (let i = 0, n = await steht(); i < Math.min(n, 140); i++) {
+    if (i) await steht();
     const was = await f().evaluate(([wo, i, raus]) => {
       const alle = [...document.querySelectorAll(wo)].flatMap((w) => [...w.querySelectorAll('button, [role=button], [role=switch], summary, input[type=checkbox]')]), b = alle[i]; if (!b || !b.getClientRects().length || b.disabled || b.matches('[data-net-an]')) return '';   // „Netz verwenden“ ist Teil B
       const text = (b.textContent || b.title || b.getAttribute('aria-label') || b.type || '').trim().replace(/\s+/g, ' ').slice(0, 50); if (new RegExp(raus, 'i').test(text + ' ' + (b.title || ''))) return '';
       for (const w of document.querySelectorAll(wo)) for (const x of w.querySelectorAll('input:not([type]), input[type=text], input[type=search], textarea')) if (!x.value && x.getClientRects().length) { x.value = 'Diesel'; x.dispatchEvent(new Event('input', { bubbles: true })); }
-      return text || '(ohne Namen)'; }, [wo, i, AUSLASSEN.source]).catch(() => '');
+      window.__knopf = b; return text || '(ohne Namen)'; }, [wo, i, AUSLASSEN.source]).catch(() => '');
     if (!was) continue;
     g.knopf = name + ' · ' + was; g.knoepfe++;
-    await f().evaluate(([wo, i]) => { const b = [...document.querySelectorAll(wo)].flatMap((w) => [...w.querySelectorAll('button, [role=button], [role=switch], summary, input[type=checkbox]')])[i]; b && b.click(); }, [wo, i]).catch(() => {});
+    await f().evaluate(([wo, i]) => { const b = window.__knopf && window.__knopf.isConnected ? window.__knopf : [...document.querySelectorAll(wo)].flatMap((w) => [...w.querySelectorAll('button, [role=button], [role=switch], summary, input[type=checkbox]')])[i]; b && b.click(); }, [wo, i]).catch(() => {});
     await warte(takt);
   }
 }
@@ -81,7 +82,7 @@ try {
     await g.ctx.close();
   }
   /** Legt eine (leere) Kopie des Sprachmodells hin, wie die Belegsuche sie hinterlässt. */
-  const kopieHin = (p) => p.evaluate(async () => { const c = await caches.open('transformers-cache'); for (const d of ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model_quantized.onnx']) await c.put('https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/' + d, new Response('{}')); });
+  const kopieHin = (p, basis = 'https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/') => p.evaluate(async (basis) => { const c = await caches.open('transformers-cache'); for (const d of ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model_quantized.onnx']) await c.put(basis + d, new Response('{}')); }, basis);
   const antwortHolen = (p) => p.evaluate(() => { document.getElementById('sbkim-rdv-q').value = 'Diesel ' + Date.now(); [...document.querySelectorAll('#sbkim-rdv-panel button')].find((b) => /Antwort holen/.test(b.textContent)).click(); });
   const fenster = async (p) => { await p.evaluate(() => { const b = document.getElementById('sbkim-rdv-btn'), x = document.getElementById('sbkim-rdv-panel'); document.querySelectorAll('dialog[open]').forEach((d) => d.close()); if (!x || !x.getClientRects().length) b.click(); }).catch(() => {}); await warte(60); };
   const siegel = async (p) => { await p.evaluate(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); const m = window.SbkimSiegel._meta; if (!m.modalOpen) (document.getElementById(m.badgeId) || document.querySelector(m.badgeSelector || m.defaultSelector)).click(); }).catch(() => {}); await warte(60); };
@@ -137,6 +138,12 @@ try {
     await kopieHin(h.page); const nimmt = await h.page.evaluate(() => { return window.SbkimEmbedding.embedQuery('Probe').then(() => 'ging', (e) => e.message); }).catch((e) => e.message); await warte(500);
     ok('D Modell aus der Belegsuche ist da: der Angebotsplaner nimmt es ohne Frage und lädt es nicht noch einmal', !h.fragen.length && !h.draussen.some((x) => /family-projekt|huggingface/.test(x)) && h.draussen.some((x) => /jsdelivr/.test(x)), nimmt + ' ' + eindeutig([...h.draussen, ...h.fragen]));
     await h.ctx.close();
+    // Die Kopie von family-projekt.de ist da, der Server antwortet nicht (hier wird jeder Abruf abgebrochen): Sie zählt trotzdem (0.1.39)
+    for (const [ordner, name, bereit] of [['calculate', 'Angebotsplaner', () => window.WC_KNOTEN_BEREIT], ['needs', 'Bedarfsanalyse', () => window.WN_KNOTEN_BEREIT]]) {
+      const k = await geraet(); await k.page.goto(url + 'apps/' + ordner + '/index.html'); await k.page.waitForFunction(bereit, null, { timeout: 40000 }); await kopieHin(k.page, 'https://family-projekt.de/models/Xenova/multilingual-e5-small/');
+      const da = await k.page.evaluate(() => window.SbkimEmbedding.embedQuery('Probe').then(() => 'ging', (e) => e.message)).catch((e) => e.message); await warte(500);
+      ok(`D ${name}: Kopie von family-projekt.de ohne Server: wird genommen, ohne Frage und ohne Abruf des Modells`, !k.fragen.length && !k.draussen.some((x) => /family-projekt|huggingface/.test(x)) && k.draussen.some((x) => /jsdelivr/.test(x)), da + ' ' + eindeutig([...k.draussen, ...k.fragen])); await k.ctx.close();
+    }
     const c = await geraet(); await c.page.goto(url + 'apps/calculate/index.html'); await c.page.waitForFunction(() => window.WC_KNOTEN_BEREIT, null, { timeout: 40000 });
     await c.page.fill('#inhalt input', 'Schild').catch(() => {}); c.ja = true; c.knopf = 'Angebotsplaner nach Bedeutung'; await c.page.click('#bed-an', { timeout: 8000 }); await warte(1500);
     ok('D Angebotsplaner „nach Bedeutung“: fragt genau einmal, das Ja gilt', c.fragen.length === 1 && c.draussen.some((x) => MODELL.test(x)), eindeutig([...c.fragen, ...c.draussen])); await c.ctx.close(); await g.ctx.close();

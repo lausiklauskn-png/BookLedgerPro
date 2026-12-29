@@ -2,7 +2,7 @@
 // Node-getestet (tests/run.mjs); die Oberfläche steht in src/ui/views/apps.js.
 import { parseUebernahmeParam } from './uebernahmeExtern.js';
 
-export const APPS_VORRAT = 'blpr-apps';   // Cache-Name in sw.js (BLEIBT): die App-Dateien, getrennt von der BLP-Schale
+export const APPS_VORRAT = 'blpr-apps-2';   // Cache-Name in sw.js (BLEIBT): die App-Dateien, getrennt von der BLP-Schale
 export const APP_FARBEN = ['blau', 'graphit', 'petrol'];
 
 /** Thema-Nachricht an einen App-Rahmen: hell/dunkel kennen die Apps selbst (data-theme), die Farbe setzt apps/blp-thema.css. */
