@@ -27,14 +27,25 @@ const ZUSCHLAGSWORT = /zuschlag|aufschlag|aufpreis|mahn|gebühr|pfand|versand|po
 const FUSSZEILE = /stammkapital|grundkapital|enthalten|^\s*mindest(?:bestell|umsatz)|kredit(?:limit|rahmen|linie)|verfügungsrahmen|jahresumsatz|gespart|sie\s+spar/iu, FUSSZEILE_OHNE_EURO = /verbrauch|zähler|gewicht|kwh|(?<!\p{L})menge(?!\p{L})|postfach|nummer|nr\.|vertragskonto|uhrzeit|datum/iu;
 const EINHEITSWORT = /(?<!\p{L})(?:kwh|kg|gramm|km|m²|m³|qm|cbm|ltr|liter|stk|stück)(?!\p{L})/iu;
 const UHRZEITEN = /(?<!\d)(?:[01]?\d|2[0-4])(?:[.:][0-5]\d)?\s?(?:-|–|bis)\s?(?:[01]?\d|2[0-4])(?:[.:][0-5]\d)?(?!\d|[.,]\d)/g, EURO = /€|(?<!\p{L})eur/iu, STEUERWORT = /mwst|(?<!\p{L})ust(?!\p{L})|steuer|netto|brutto|(?<![\d,.])(?:19|16|7|5|0|10[.,]7|5[.,]5)(?:[.,]0+)?\s?%/iu;
+/** Eine Zeile, die nur vom nächsten Einkauf oder von einem Skonto redet, das noch keiner abgezogen hat (0.1.40). Tage, Daten, Prozente und „ab 30,00 EUR“ zählen nicht als Betrag. */
+const NAECHSTER_EINKAUF = /(?<!\p{L})(?:auf|für|bei|beim|zum|zur)\s+(?:\p{L}+\s+){0,2}?nächste[nrms]?\s+(?:einkauf|bestellung|besuch|auftrag)(?!\p{L})/iu, SCHON_VERRECHNET = /einlös|eingelöst|verrechn|abgezogen|berücksichtigt|angerechnet/i;
+const ohneFristen = (z) => z.replace(/\d{1,2}(?:[.,]\d{1,2})?\s?%/g, ' ').replace(/(?<![\d.,])\d{1,2}\.\s?\d{1,2}\.(?:\s?\d{4}|\s?\d{2})?(?![\d,])/g, ' ').replace(/(?<![\d.,])\d{1,3}\s?(?:werk|kalender|bank)?tagen?(?!\p{L})/giu, ' ');
+function nurWerbungOderFrist(z) {
+  const rest = ohneFristen(z);
+  if (SCHON_VERRECHNET.test(z) || ZUSCHLAGSWORT.test(z) || /[-−–]\s?\d|\d\s?[-−–]/.test(rest)) return false;
+  const naechster = NAECHSTER_EINKAUF.exec(rest);   // der Betrag steht davor („Gutschein 5 EUR beim nächsten Einkauf“) oder heißt „ab 30,00 EUR“, nie als letzte Spalte dahinter
+  if (naechster) return !/abzüglich|abzgl/i.test(z) && !/\d/.test(rest.slice(naechster.index + naechster[0].length).replace(/(?<!\p{L})ab\s+(?:\p{L}+\s+){0,3}?\d+(?:[.,]\d{2})?\s?(?:€|eur(?:o)?)?/iu, ''));
+  return /skonto/i.test(z) && /(?<!\p{L})(?:innerhalb|binnen|bis|tagen?|werktagen?)(?!\p{L})/iu.test(z) && !/\d/.test(rest);
+}
 /** @param {object|null} x gelesener Betrag der Zeile  @param {number} summe */
 function istFusszeile(z, x, summe) {
   const ohneZeiten = z.replace(UHRZEITEN, ' ');   // „Zuschlag So 10 - 18 Uhr 7,25“ nennt noch einen Betrag
   if (ohneZeiten !== z && !/\d[.,]\d/.test(ohneZeiten) && /uhr|geöffnet|öffnung|(?<!\p{L})(?:mo|di|mi|do|fr|sa|so)(?!\p{L})/iu.test(z) && !EURO.test(z)) return true;
   if (x && mitMinuszeichen(x)) return false;
   if (/sammeln|gesammelt|punktestand|punkte(?!\p{L})/iu.test(z) && !EURO.test(z) && !/einlös|eingelöst|[-−–]\s?\d|\d\s?[-−–]|\d,\d{2}(?!\d)/i.test(z)) return true;   // „Sie sammeln 12 Bonuspunkte“
+  if (nurWerbungOderFrist(z)) return true;
   // „Bei Zahlung innerhalb von 10 Tagen 2 % Skonto: 116,62“: die Bedingung, nicht der Abzug. Der Betrag ist der Skonto selbst oder die Summe ohne ihn.
-  if (zeilenart(z) === 'abzug') return /skonto/i.test(z) && (NUR_HINWEIS.test(z) || /bis|tag|binnen/i.test(z)) && !!x && x.cent != null && (x.cent <= summe * 0.05 || (x.cent >= summe * 0.95 && x.cent <= summe));
+  if (zeilenart(z) === 'abzug') return /skonto/i.test(z) && !SCHON_VERRECHNET.test(z) && (NUR_HINWEIS.test(z) || /bis|tag|binnen/i.test(z)) && !!x && x.cent != null && (x.cent <= summe * 0.05 || (x.cent >= summe * 0.95 && x.cent <= summe));
   if (KARTENGUTHABEN.test(z) && /guthaben|rest/i.test(z) && !KOMMT_ZURUECK.test(z)) return true;   // „Geschenkkarte Restguthaben 12,50“
   if (/^\s*(?:davon|darin|hiervon)(?!\p{L})/iu.test(z)) return true;
   if (ZUSCHLAGSWORT.test(z)) return /(?:versand|liefer)\p{L}*frei/iu.test(z);

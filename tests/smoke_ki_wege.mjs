@@ -57,6 +57,7 @@ try {
   let f = null; for (let i = 0; i < 100 && !f; i++) { f = page.frames().find((x) => /\/apps\/needs\//.test(x.url())); await page.waitForTimeout(100); }
   await f.waitForFunction(() => window.WN && WN.bauauftrag && WN.fassungen, null, { timeout: 30000 });
   await warte(() => typeof window.BLP_APP_MASKE === 'function' && !window.BLP_APP_MASKE('Probe', []).fehler);
+  if (await f.evaluate(() => !!document.querySelector('script[src*="maske-laden"]'))) await f.waitForFunction(() => typeof WN.maske === 'function', null, { timeout: 30000 });   // die Maske der App ist ein Modul und kommt nach den anderen Skripten
   const bauen = (fr) => fr.evaluate(() => {
     const v = WN.fassungen.neuerVorgang(1, {}, '2026-12-28'), a = v.fassungen[0], F = WN.KUNDENFELDER.map((x) => x.id);
     v.titel = 'Belege per Foto erfassen'; v.kunde[F[0]] = 'Werkstatt Mooskamp'; if (F.includes('ansprechpartner')) v.kunde.ansprechpartner = 'Frau Ayşe Demirkök';

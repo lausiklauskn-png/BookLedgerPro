@@ -73,11 +73,12 @@
       if (window.parent === window) return { fehler: EIGEN };
       var maske = null; try { maske = window.parent.BLP_APP_MASKE; } catch (_e) { maske = null; }
       if (typeof maske !== "function") return { fehler: "Die Maske von BookLedgerPro ist nicht geladen. Es geht nichts hinaus." };
-      var namen = [an.absender && an.absender.name, an.kunde && an.kunde.kunde && an.kunde.kunde.name].concat((kunden || []).map(function (k) { return k.name; }), (opt && opt.namen) || []).filter(Boolean);
+      var auch = opt && opt.auch && KI.angaben ? KI.angaben(opt.auch) : [];   // das Feld „Diese Angaben auch verdecken“ (0.1.40): erst die Maske, was sie nicht nimmt, verdeckt danach die App
+      var namen = [an.absender && an.absender.name, an.kunde && an.kunde.kunde && an.kunde.kunde.name].concat((kunden || []).map(function (k) { return k.name; }), (opt && opt.namen) || [], auch).filter(Boolean);
       var m = maske([an.betreff ? "Betreff: " + an.betreff : "", an.text || ""].filter(Boolean).join("\n\n"), namen, warenWoerter());
       if (m && m.aus) { var a = vorher(roh, an, kunden, opt); return a.fehler ? a : merken(a); }   // Datenschutz „Aus“ in den Einstellungen: wie in der einzelnen App
       if (!m || m.fehler || typeof m.text !== "string") return { fehler: (m && m.fehler) || "Der Text ließ sich nicht sicher verdecken. Es geht nichts hinaus." };
-      var v = vorher(roh, { betreff: "", text: m.text, absender: { name: "" }, kunde: null }, [], {});
+      var v = vorher(roh, { betreff: "", text: m.text, absender: { name: "" }, kunde: null }, [], { auch: auch.join("\n") });
       if (v.fehler) return v;
       Object.keys(m.map).forEach(function (k) { v.map[k] = m.map[k]; });
       merken(v);

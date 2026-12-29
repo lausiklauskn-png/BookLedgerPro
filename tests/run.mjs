@@ -7287,6 +7287,10 @@ await section('Eingebettete Apps (Klaus 2026-10-26): Patch, Pins, Helfer, Verdra
   ok('istGepatcht erkennt die ungepatchte Quelle als nicht gepatcht', !istGepatcht(muster));
   // Pins: jede Datei unter apps/<app>/ steht mit ihrer SHA-256 in HERKUNFT.json — nicht mehr, nicht weniger
   const herkunft = JSON.parse(_readSpore(new URL('../apps/HERKUNFT.json', import.meta.url), 'utf8'));
+  { const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path'), { dateien } = await import('../tools/apps-nachziehen.mjs'), d = mkdtempSync(join(tmpdir(), 'blp-apps-'));
+    for (const n of ['.git', '.gitignore', 'index.html', 'package.json']) writeFileSync(join(d, n), 'x');
+    const l = dateien(d); rmSync(d, { recursive: true, force: true });
+    ok('Nachziehen nimmt keine Verwaltungsdateien mit, auch nicht „.git“ als Datei (0.1.40)', l.join() === 'index.html' && !Object.values(herkunft.apps).some((a) => Object.keys(a.dateien).some((n) => /(?:^|\/)\.git/.test(n))), l.join()); }
   const SAGE = await import('../tools/sage-nachziehen.mjs'), sagePin = JSON.parse(_readSpore(new URL('../sbkim/HERKUNFT.json', import.meta.url), 'utf8'));
   ok('SBKIM-Module: an allen drei Stellen gleich dem Pin (Commit aus Sage-Protokol), index.html lädt sie, Modul 01 und 02 kommen zusammen', SAGE.pruefen().length === 0 && /^[0-9a-f]{40}$/.test(sagePin.commit) && Object.keys(sagePin.dateien).join() === Object.keys(SAGE.MODULE).join()
     && /update: update/.test(_readSpore(new URL('../sbkim/01_storage.js', import.meta.url), 'utf8')) && /storage\.update\(/.test(_readSpore(new URL('../sbkim/02_spore.js', import.meta.url), 'utf8')));
@@ -7580,6 +7584,8 @@ await section('Beträge lesen, 0.1.39: Zwischensumme, Rabatt, Steuerzeilen, Pfan
   nieFalsch('Steuer, die noch dazukommt, und Bargeld unter der Summe', [['Lampe 50,00\nSumme 50,00\nzzgl. 19 % MwSt 9,50'], ['Lampe 50,00\nSumme 50,00\nMwSt 19 % 9,50'], ['Lampe 50,00\nSumme 50,00\nBar 45,00'], ['Lampe 50,00\nSumme 50,00\nBar 45,00\nRückgeld 0,00'], ['Lampe 50,00\nSumme 50,00\nPunktestand 5,00\nMacht 45,00']]);
   const FUSS = ['Vielen Dank für Ihren Einkauf!', 'Geöffnet Mo-Sa 8.00 - 20.00 Uhr', 'Mo - Fr 8.00-18.30, Sa 9.00-13.00 Uhr', 'Sie sammeln 12 Bonuspunkte', 'Punktestand 1.250', 'Stammkapital 25.000,00 €', 'davon Speisen 30,00\ndavon Getränke 20,00', 'darin Pfand 0,25', 'enthaltene MwSt 19 % 7,98', 'A 19 % 42,02 7,98 50,00', '2 % Skonto bis 12.12.2026: 49,00', 'Bar 50,00', 'VISA 50,00', 'Gegeben 60,00\nRückgeld 10,00', 'Ab 50,00 € liefern wir versandkostenfrei', 'Sie haben 5,00 gespart', 'Zählerstand 45.321', 'Geschenkkarte Restguthaben 12,50', 'Zahlbar bis 28.12.2026 auf DE00 1234', 'Terminal 54321678'];
   pruef('echte Fußzeilen unter der Summe stören nicht', FUSS.map((z) => [`Lampe 30,00\nKabel 20,00\nSumme 50,00\n${z}`, 5000]));
+  pruef('Skonto-Satz ohne Betrag und Werbung für den nächsten Einkauf stören nicht (0.1.40)', ['Bei Zahlung innerhalb von 10 Tagen 2 % Skonto', '2 % Skonto bei Zahlung binnen 8 Tagen, 30 Tage netto', '2 % Skonto bis 12.12.2026', 'Abzüglich 3 % Skonto bei Zahlung innerhalb 7 Tagen', '10 % auf Ihren nächsten Einkauf ab 30,00 EUR', 'Gutschein 5 EUR beim nächsten Einkauf', 'Gutschein 5 EUR beim nächsten Einkauf ab 40 EUR bis 31.01.2027', '5,00 € Rabatt auf Ihre nächste Bestellung'].flatMap((z) => ['Summe 50,00', 'Gesamtbetrag:\n50,00'].map((s) => [`Lampe 30,00\nKabel 20,00\n${s}\n${z}`, 5000])));
+  nieFalsch('… aber ein Abzug, der schon gerechnet ist, oder ein Betrag in der letzten Spalte schon', ['Skonto 2 % 1,00', '2 % Skonto innerhalb 10 Tagen abgezogen 1,00', '2 % Skonto innerhalb 10 Tagen abgezogen', 'Skonto 10 Tage 5,00', 'Gutschein für nächsten Einkauf 5,00', 'Gutschein nächster Einkauf 5,00', 'Gutschein vom letzten Einkauf 5,00', 'Gutschein 5 EUR beim nächsten Einkauf -5,00', 'Rabatt 5,00 für nächsten Einkauf eingelöst', 'Pfand 5,00 beim nächsten Einkauf', 'Bei Zahlung innerhalb von 10 Tagen 2 % Skonto\n49,00', 'Gutschein 5 EUR beim nächsten Einkauf\nAusgleich 45,00', '2 % Skonto 10 Tage\nAusgleich 49,00'].map((z) => [`Lampe 30,00\nKabel 20,00\nSumme 50,00\n${z}`]));
   nieFalsch('ein Minus an der Summe', [['Ware 10,00\nGesamtbetrag -10,00 EUR'], ['Ware 10,00\nGesamtbetrag 10,00- EUR']]);
   nieFalsch('„448 08,59“ und „Gesamtbetrag 1950“ sind verlesen', [['Endbetrag 448 08,59\nEC-Karte 4480 8,59'], ['Teil A 12,00\nTeil B 7,50\nGesamtbetrag 1950'], ['Teil A 19,50\nGesamtbetrag 1950']]);
   nieFalsch('nur ein Skonto-Satz nennt einen Betrag', [['Muster GmbH\nBei Zahlung innerhalb von 10 Tagen 2 % Skonto: 116,62 €']]);
@@ -7972,7 +7978,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.39 · Code 40 (Android), Windows gleich', /versionCode 40\b/.test(gr) && /versionName "0\.1\.39"/.test(gr) && tc.version === '0.1.39');
+    ok('Version 0.1.40 · Code 41 (Android), Windows gleich', /versionCode 41\b/.test(gr) && /versionName "0\.1\.40"/.test(gr) && tc.version === '0.1.40');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];

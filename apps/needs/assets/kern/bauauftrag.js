@@ -10,12 +10,30 @@
    IBAN, einen Schlüssel oder eine Beleg-Nummer, geht NICHTS hinaus.
    Fehlt Modul 25, geht ebenfalls nichts hinaus.
 
+   Seit 29.12.2026 läuft jeder Text zuerst durch die Maske der Familienakte (vendor/maske/, assets/maske-laden.mjs):
+   Modul 25 kennt nur Kundenfelder und „Weitere Namen“, Personen und Anschriften im freien Text blieben sonst lesbar,
+   obwohl der Kopf „verdeckt: ja“ sagt. Der Auftrag wird zweimal gebaut: Was in einem Text als Name erkannt ist, wird
+   auch in allen anderen verdeckt. Fehlt die Maske, geht nichts hinaus.
+
    Der Stundensatz steht NIE in der Datei, auch nicht mit „Euro mitnehmen". */
 (function (g) {
   "use strict";
   var WN = g.WN = g.WN || {};
   var AKTIONEN = ["NEU BAUEN", "ANPASSEN", "ENTFERNEN", "UNVERÄNDERT", "NOCH NICHT GESCHÄTZT"];
   var PRUEF_SORTEN = ["SCHLUESSEL", "MAIL", "IBAN", "TELEFON", "RECHNUNG"];
+
+  /* Was die Maske in einem Text gefunden hat, wird in allen anderen auch verdeckt. Gelernt wird nur, was eindeutig ist: mehrere Wörter, eine Zahl
+     darin oder ein Name hinter „Frau“, „Herr“ … Hält sie „Klasse“, „Keine Live-Abfrage“ oder „Mein Mixarium“ einmal für einen Namen, bleibt das dort
+     verdeckt – sonst wäre jede „Klasse“ und jedes „Keine“ im Auftrag weg. */
+  var KEIN_NAME = /^(?:kein|mein|dein|sein|ihr|unser|euer|ein|jed|dies|all|viel|manch|welch|der|die|das|dem|den|des)(?:e|en|em|er|es)?(?![\p{L}])/iu;
+
+  function eindeutig(map, bisher, roh) {
+    return Object.keys(map).filter(function (k) { return !(k in bisher); }).map(function (k) { return { value: map[k], type: /^⟦(\w+)-/.exec(k)[1] }; }).filter(function (x) {
+      if (KEIN_NAME.test(x.value)) return false;
+      if (/\s|\d/.test(x.value)) return true;
+      return new RegExp("(?:Herrn?|Frau|Familie|Dr\\.|Prof\\.)\\s+" + x.value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\p{L}])", "u").test(roh);
+    });
+  }
 
   function namenListe(roh) {
     return String(roh || "").split(/\n/).map(function (n) { return n.trim(); }).filter(function (n) { return n.length >= 2; });
@@ -60,18 +78,80 @@
 
   /* Verdeckt alle Inhaltstexte. Gibt eine Funktion zurück, die einen Text
      verdeckt, und am Ende die gewachsene Zuordnung. */
-  function verdecker(v, P) {
+  function verdecker(v, P, maske, gelernt) {
     var b = bekannte(v);
-    var map = zuordnungVon(v);
+    var map = zuordnungVon(v), texte = [], roheTexte = [], fertig = {};
+    /* Steht „⟦NAME-1⟧“ schon wörtlich in einem Eintrag und gehört zu niemandem hier, ist die Nummer vergeben: Sonst bekäme ein echter Name dieselbe. */
+    var vergeben = {}; if (maske) (JSON.stringify([v.fassungen, v.titel]).match(/⟦[A-Z][A-Z0-9_]*-\d+⟧/g) || []).forEach(function (k) { if (!(k in map)) vergeben[k] = map[k] = "\u2063" + k + "\u2063"; });
+    gelernt = gelernt || [];
+    var personen = gelernt.filter(function (x) { return x.type === "NAME" || x.type === "PERSON"; }).map(function (x) { return x.value; });
+    var werte = b.values.concat(gelernt);
+    /* Fertige Platzhalter gehen als ‹aa› durch die Maske, auch die, die dieses Gerät nicht kennt (eingelesener Auftrag): Einen Text mit mehreren
+       Platzhaltern hält sie sonst für schon verdeckt und ließe alles andere stehen. */
+    function mitMaske(t) {
+      /* Einzelne Wörter, die nur einmal für einen Namen gehalten wurden, sieht die Maske nicht: sie verdeckte sie sonst überall. Auch die
+         Kundenfelder nicht, die setzt Modul 25 ein; sonst bliebe bei gleichem Vornamen („⟦KUNDE-2⟧ Moorkamp“) der Nachname stehen. Der Platz bleibt belegt. */
+      var sicht = {}; Object.keys(map).forEach(function (k) {
+        sicht[k] = /^⟦KUNDE-/.test(k) || (/^⟦(?:NAME|PERSON)-/.test(k) && !/\s/.test(map[k]) && !werte.some(function (x) { return x.value === map[k]; })) ? "\u2063" + k + "\u2063" : map[k];
+      });
+      if (/‹[a-z]{2}›/.test(t)) throw new Error("Zeichen vergeben");
+      var fremd = [], r = maske(P, t.replace(/⟦[^⟦⟧]*⟧/g, function (x) {
+        var i = fremd.indexOf(x); if (i < 0) i = fremd.push(x) - 1;
+        if (i > 675) throw new Error("zu viele Platzhalter");
+        return "‹" + String.fromCharCode(97 + Math.floor(i / 26), 97 + i % 26) + "›";
+      }), personen, sicht), text = r.text;
+      Object.keys(r.map).forEach(function (k) {
+        if (k in map) return;
+        var da = Object.keys(map).filter(function (x) { return map[x] === r.map[k] && x.split("-")[0] === k.split("-")[0]; })[0];
+        if (da) text = text.split(k).join(da); else map[k] = r.map[k];
+      });
+      return text.replace(/‹([a-z])([a-z])›/g, function (x, c, d) { return fremd[(c.charCodeAt(0) - 97) * 26 + d.charCodeAt(0) - 97] || x; });
+    }
+    /* Heißt der Kunde „Otto“ und steht im Text „Herr Otto Quendelin“, ist das eine andere Person: erst der ganze Name, sonst bliebe „⟦KUNDE-1⟧ Quendelin“ stehen. */
+    function laengereNamen(t) {
+      if (!b.values.some(function (x) { return t.toLowerCase().indexOf(x.value.toLowerCase()) >= 0; })) return;
+      var m = maske(P, t.replace(/⟦[^⟧]*⟧/g, " "), personen, {}).map;
+      Object.keys(m).forEach(function (k) {
+        var n = m[k]; if (!/^⟦(?:NAME|PERSON)-/.test(k) || !/\s/.test(n) || werte.some(function (x) { return x.value === n; })) return;
+        if (b.values.some(function (x) { return n.length > x.value.length && (" " + n.toLowerCase() + " ").indexOf(" " + x.value.toLowerCase() + " ") >= 0; })) werte.push({ value: n, type: "NAME" });
+      });
+    }
+    function einsetzen(t, sorten) {
+      var r = P.pseudonymize(t, sorten ? { values: werte, map: map, types: sorten } : { values: werte, map: map });
+      Object.keys(r.map).forEach(function (k) { map[k] = r.map[k]; });
+      return r.text;
+    }
     return {
       text: function (t) {
         t = String(t == null ? "" : t);
         if (!t || v.eigenesVorhaben) return t;
-        var r = P.pseudonymize(t, { values: b.values, map: map });
-        Object.keys(r.map).forEach(function (k) { map[k] = r.map[k]; });
-        return teileErsetzen(r.text, b.teile);
+        if (Object.prototype.hasOwnProperty.call(fertig, t)) return fertig[t];   // derselbe Text steht mehrmals im Auftrag
+        var roh = t;
+        if (maske) { laengereNamen(t); t = mitMaske(einsetzen(t, ["MAIL"])); }   // erst Kundenfelder und „Weitere Namen“, damit sie ihre Platzhalter behalten
+        t = teileErsetzen(einsetzen(t), b.teile);
+        texte.push(t); roheTexte.push(roh);
+        return fertig[roh] = t;
       },
-      map: function () { return map; },
+      /* „klärt: Zoraya Quendelin“ – im eigenen Feld fehlt der Maske der Zusammenhang, darum bekommt sie ihn. „Kunde“ oder „Chef“ bleiben. */
+      wer: function (t) {
+        t = String(t == null ? "" : t);
+        if (maske && /^\s*\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’-]+)+\s*$/u.test(t)) this.text("Ansprechpartner: " + t);
+        return this.text(t);
+      },
+      /* Letzte Sicherung für das, was die Maske gefunden hat: als ganzes Wort, denn „Klasse“ steckt auch in „Klassenbuch“. */
+      leck: function () {
+        if (!maske || !maske.leck) return null;
+        var m = {}; eindeutig(map, {}, roheTexte.join("\n")).forEach(function (x, i) { m["⟦" + x.type + "-" + (i + 1) + "⟧"] = x.value; });
+        return maske.leck(texte.join("\n"), m);
+      },
+      gelernt: function () { return eindeutig(map, zuordnungVon({ kunde: v.kunde, weitereNamen: v.weitereNamen }), roheTexte.join("\n")); },
+      /* Was Modul 25 als Teilzeichenkette sucht: nur eigene Sorten und eingetragene Namen, wie bisher. */
+      strenge: function () {
+        var s = {}, eigene = b.values.map(function (x) { return x.value; });
+        Object.keys(map).forEach(function (k) { if (/^⟦(?:KUNDE|SCHLUESSEL|MAIL|IBAN|BETRAG|RECHNUNG|TELEFON|DATUM)-/.test(k) || eigene.indexOf(map[k]) >= 0) s[k] = map[k]; });
+        return s;
+      },
+      map: function () { var m = {}; Object.keys(map).forEach(function (k) { if (!(k in vergeben)) m[k] = map[k]; }); return m; },
       values: b.values,
     };
   }
@@ -93,9 +173,17 @@
   /* opts: { stunden: bool, euro: bool, datum } · tabellen: Katalog
      alt: vorige Fassung oder null (dann ist alles NEU BAUEN) */
   function erzeuge(v, alt, neu, opts, P, tabellen) {
-    opts = { stunden: opts && opts.stunden !== false, euro: !!(opts && opts.euro), datum: (opts && opts.datum) || neu.datum };
     if (!P || typeof P.pseudonymize !== "function") return { ok: false, grund: "modul25" };
-    var V = verdecker(v, P);
+    if (v.eigenesVorhaben) return bauen(v, alt, neu, opts, P, tabellen, verdecker(v, P));
+    if (typeof WN.maske !== "function") return { ok: false, grund: "maske" };
+    try {
+      var erst = verdecker(v, P, WN.maske), probe = bauen(v, alt, neu, opts, P, tabellen, erst);
+      if (!probe.ok && probe.grund !== "sicherung") return probe;   // was im ersten Durchgang noch lesbar ist, kann der zweite verdecken
+      return bauen(v, alt, neu, opts, P, tabellen, verdecker(v, P, WN.maske, erst.gelernt()));
+    } catch (_e) { return { ok: false, grund: "maske" }; }   // die Meldung könnte den Text nennen
+  }
+  function bauen(v, alt, neu, opts, P, tabellen, V) {
+    opts = { stunden: opts && opts.stunden !== false, euro: !!(opts && opts.euro), datum: (opts && opts.datum) || neu.datum };
     var R = WN.rechnen;
     var leer = WN.fassungen.kopie(neu);
     leer.protokoll = WN.bedarf.leeresProtokoll(); leer.umfang = WN.fassungen.kopie(neu.umfang); leer.umfang.bausteine = [];
@@ -227,7 +315,7 @@
     var off = alleO.filter(function (e) { return !e.geklaert; }), klar = alleO.filter(function (e) { return !!e.geklaert; });
     if (!off.length) L.push("- keine");
     off.forEach(function (e) {
-      var wer = [e.wer ? "klärt " + V.text(e.wer) : "", e.bis ? "bis " + e.bis : ""].filter(Boolean).join(" ");
+      var wer = [e.wer ? "klärt " + V.wer(e.wer) : "", e.bis ? "bis " + e.bis : ""].filter(Boolean).join(" ");
       L.push("- " + e.id + ": " + V.text(e.text) + (wer ? " (" + wer + ")" : ""));
     });
     vg.bausteine.forEach(function (x) { if (x.aktion === "NOCH NICHT GESCHÄTZT") L.push("- " + x.id + " " + name(x.neu) + ": noch nicht geschätzt — offene Frage an Klaus"); });
@@ -275,7 +363,7 @@
       if (e.anzahl !== undefined) o.anzahl = e.anzahl;
       if (e.prio !== undefined) o.prio = e.prio;
       if (e.nutzen) { o.nutzen = { stundenMonat: e.nutzen.stundenMonat, text: V.text(e.nutzen.text || "") }; if (opts.euro) o.nutzen.euroMonat = e.nutzen.euroMonat; }
-      if (e.wer !== undefined) { o.wer = V.text(e.wer); o.bis = e.bis; }
+      if (e.wer !== undefined) { o.wer = V.wer(e.wer); o.bis = e.bis; }
       if (e.geklaert) { o.geklaert = e.geklaert; if (e.antwort) o.antwort = V.text(e.antwort); }
       if (e.handeln) o.handeln = e.handeln;
       stand.bedarf.push(o);
@@ -295,7 +383,7 @@
     var md = L.join("\n");
 
     if (!v.eigenesVorhaben) {
-      var leck = P.findLeak(md, V.map());
+      var leck = P.findLeak(md, V.strenge()) || V.leck();
       var funde = P.find(md, { values: V.values, types: PRUEF_SORTEN });
       if (leck || funde.length) {
         var f0 = funde[0];

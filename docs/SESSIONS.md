@@ -1,5 +1,11 @@
 # Sitzungs-Log
 
+## 2026-12-29 — 0.1.40: Skonto-Satz und Werbung fragen nicht mehr nach, Apps nachgezogen (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** Skonto-Satz ohne eigenen Betrag und Werbung für den nächsten Einkauf unter der Summe gelten als Fußzeile (Probe, drei Gegenproben, Zufallsreihen). Maskenliste auf Familienakte `338b7246`. Angebotsplaner und Bedarfsanalyse nachgezogen; das neue Feld „Diese Angaben auch verdecken“ wirkte über die Brücke erst nicht, behoben. `smoke_ki_wege` wartet auf die Maske der App. PseudoDoc 0.2.3 Nachweis (#24), Workflow-Calculate #39 nachgebessert.
+**Stand:** Entwurf, geprüft und ausgegeben wird durch die Hauptsitzung. **Nächstes:** nach der Veröffentlichung Nachweis, Kartendaten und BookLedger Basic.
+**Offene Grenzen:** nichts am Gerät, keine echten Belege, keine echte Antwort einer KI.
+
 ## 2026-12-29 — 0.1.39 geprüft und veröffentlicht, Maske in Angebotsplaner, Bedarfsanalyse und PseudoDoc (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** 0.1.39 nach mehreren unabhängigen Prüfungen veröffentlicht (Beträge unter der Endsumme, enge Ausnahme für Fußzeilen). Zwei veraltete Gegenproben und die zu früh nachsehende Probe `smoke_abrufe` berichtigt. In den Web-Apps Workflow-Needs und Workflow-Calculate läuft jeder Text an eine KI durch die Maske der Familienakte (#42, #38 online; #43, #39 Entwurf); PseudoDoc 0.2.3 (#23) Entwurf. Maskenstände der Familienakte gemessen, Funde an die Quelle.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- SBKIM: die eigene Schublade MUSS stehen, bevor irgendein Modul lädt (Modul 01 liest sie beim Laden). Nie ändern. -->
 <script>window.SBKIM_DB_SUFFIX = "workflowcalculate";</script>
-<script src="../blp-bruecke.js?v=8"></script>
+<script src="../blp-bruecke.js?v=9"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Workflow Calculate</title>
 <meta name="description" content="Angebote kalkulieren — Material, Arbeitszeit, Verpackung und Versand, offline. Die Kalkulation bleibt intern.">
@@ -67,7 +67,8 @@
 <script src="assets/kern/anfrage.js?v=4"></script>
 <script src="modules/25_pseudonym.js?v=1"></script>
 <script src="assets/kern/pruefer-mail.js?v=1"></script>
-<script src="assets/kern/ki-anfrage.js?v=1"></script>
+<script src="assets/kern/ki-anfrage.js?v=3"></script>
+<script type="module" src="assets/maske-laden.mjs?v=2"></script>
 <script src="assets/wfpdf/suche.js?v=1"></script>
 <script src="assets/wfpdf/bedeutung.js?v=1"></script>
 <script src="assets/wfpdf/sprechen.js?v=1"></script>
@@ -81,8 +82,8 @@
 <script src="assets/daten/beispiel-angebote.js?v=2"></script>
 <script src="assets/daten/bilder.js?v=3"></script>
 <script src="assets/daten/beispiel-fragen.js?v=1"></script>
-<script src="assets/app.js?v=20"></script>
-<script src="assets/sbkim-init.js?v=1"></script>
+<script src="assets/app.js?v=22"></script>
+<script src="assets/sbkim-init.js?v=2"></script>
 <script src="assets/installieren.js?v=4" data-in="#inhalt[data-reiter=einstellungen]" data-klasse="btn" data-name="Workflow Calculate" data-vor="thema"></script>
 <!-- BookLedgerPro: kein eigener Service Worker in der Einbettung — der Vorrat kommt von BLP (apps/HERKUNFT.json) -->
 </body>
