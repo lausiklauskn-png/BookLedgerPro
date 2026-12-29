@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Schublade des SBKIM-Knotens: steht VOR jedem Skript, weil Modul 01 den Wert beim Laden liest. Nie ändern. -->
 <script>window.SBKIM_DB_SUFFIX = "workflowneeds";</script>
-<script src="../blp-bruecke.js?v=8"></script>
+<script src="../blp-bruecke.js?v=9"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Workflow Bedarfsanalyse</title>
 <meta name="description" content="Bedarfsprotokoll, Schätzung, Fassungen und Angebot — offline, ohne Server. Kundendaten gehen nie hinaus.">
@@ -58,7 +58,8 @@
 <script src="assets/kern/rechnen.js?v=4"></script>
 <script src="assets/kern/fassungen.js?v=3"></script>
 <script src="assets/kern/aussen.js?v=5"></script>
-<script src="assets/kern/bauauftrag.js?v=5"></script>
+<script src="assets/kern/bauauftrag.js?v=9"></script>
+<script type="module" src="assets/maske-laden.mjs?v=3"></script>
 <script src="assets/schluesseltresor.js?v=1"></script>
 <script src="assets/kern/sicherung.js?v=1"></script>
 <script src="assets/kern/uebergabe.js?v=3"></script>
@@ -85,10 +86,10 @@
 <script src="assets/daten/beispiel-needs.js?v=1"></script>
 <script src="assets/daten/beispiel-toolpoint.js?v=1"></script>
 <script src="assets/daten/beispiel-rahmen.js?v=3"></script>
-<script src="assets/texte.js?v=14"></script>
-<script src="assets/app.js?v=18"></script>
+<script src="assets/texte.js?v=15"></script>
+<script src="assets/app.js?v=19"></script>
 <script src="assets/installieren.js?v=4" data-in="#inhalt[data-reiter=einstellungen]" data-klasse="btn" data-name="Workflow Bedarfsanalyse" data-vor="sprache"></script>
-<script src="assets/sbkim-init.js?v=1"></script>
+<script src="assets/sbkim-init.js?v=2"></script>
 <!-- BookLedgerPro: kein eigener Service Worker in der Einbettung — der Vorrat kommt von BLP (apps/HERKUNFT.json) -->
 </body>
 </html>

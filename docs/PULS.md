@@ -1,5 +1,15 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## In Arbeit: 0.1.40 (Entwurf, Zweig `claude/fassung-0.1.40`, nicht veröffentlicht)
+
+Android Code 41, Windows gleich, `sw.js` v338. Geprüft und ausgegeben wird durch die Hauptsitzung Workflow PDF Pro.
+**Was ist neu in 0.1.40 (Text für Klaus):**
+- Der Satz „Bei Zahlung innerhalb von 10 Tagen 2 % Skonto“ und Werbung für den nächsten Einkauf („Gutschein 5 EUR beim nächsten Einkauf“) unter der Summe lösen keine Nachfrage mehr aus. Steht dort ein Betrag, der abgezogen wird, fragt die App weiter nach.
+- Angebotsplaner: Listen mit Namen werden vor der KI verdeckt, zum Beispiel „Namen für den Druck“. Neu ist das Feld „Diese Angaben auch verdecken“ für alles, was in der Vorschau noch lesbar ist.
+- Bedarfsanalyse: Im „Bauauftrag“ bleiben gewöhnliche Sätze besser lesbar, Namen und Anschriften sind weiter verdeckt.
+**Benannte Grenzen:** „Gutschein für nächsten Einkauf 5,00“ mit dem Betrag in der letzten Spalte fragt weiter nach. „Skonto 10 Tage 3,86“ (höchstens 5 % der Summe) gilt als Angebot, nicht als Abzug. „Sie sparen 5,00“ ohne Schlussbetrag bleibt sicher mit der Summe. „Diagnose: I10.90 G, E11.9“ lässt den zweiten Code lesbar.
+**Weiter offen:** Baustein „Lämpchen + Diskette“ erst nach Workflow PDF Pro 1.0.40; `pro-pdf-rein` Fassung 10; `FASSUNG_JAHR` 2027 bei der ersten Fassung, die im neuen Jahr gebaut wird (bis dahin zählt die Geräteuhr).
+
 ## Stand: 0.1.39 veröffentlicht, 29. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
 **BookLedgerPro 0.1.39** (Android Code 40, Windows gleich, `sw.js` v337), Inhalt #540, beide aus main `b20b10e`.
@@ -11,13 +21,6 @@
 - **Nicht geprüft:** nicht am Gerät, nicht am eigenen Windows-PC, kein echtes Sprachmodell, kein echtes Relais, keine echten Belege; `family-projekt.de` ist aus der Sitzung gesperrt.
 
 **Nicht erneut auslösen, nächste Fassung 0.1.40.**
-
-**Vorgemerkt für 0.1.40 (Reihenfolge der Hauptsitzung):**
-- **Zuerst: zu strenge Fußzeilen.** Diese Zeilen unter der Summe fragen unnötig nach, 0.1.38 war dort richtig: „Bei Zahlung innerhalb von 10 Tagen 2 % Skonto“ (steht auf sehr vielen Rechnungen), „10 % auf Ihren nächsten Einkauf ab 30,00 EUR“, „Gutschein 5 EUR beim nächsten Einkauf“. Eine Skonto-Zeile ohne eigenen Betrag und Werbung mit „nächsten Einkauf“ nicht mitzählen; Abzüge und Zuschläge bleiben streng (`istFusszeile`, Reihe `NUR=fuss`).
-- Weitere Grenze: „Sie sparen 5,00“ ohne Schlussbetrag bleibt sicher mit der Summe.
-- Angebotsplaner und Bedarfsanalyse nachziehen, sobald ihre Entwürfe (Workflow-Calculate #39, Workflow-Needs #43) auf main sind. `tests/smoke_ki_wege.mjs` muss dann warten, bis die Maske der App geladen ist (`WN.maske`, ein Modul).
-- Neuer Maskenstand der Familienakte (`338b7246`): In BookLedgerPro nur messen, dann entscheiden. Bekannt: „Diagnose: I10.90 G, E11.9“ lässt den zweiten Code lesbar.
-- `pro-pdf-rein` Fassung 10; `FASSUNG_JAHR` 2027 bei der ersten Fassung, die im neuen Jahr gebaut wird (bis dahin zählt die Geräteuhr).
 
 **Was ist neu in 0.1.39 (Text für Klaus):**
 - Ist die Summe auf einem Beleg schlecht zu lesen („5.077 39“), nimmt die App nicht mehr still den größten Posten. Sie sagt, was sie nicht lesen kann.

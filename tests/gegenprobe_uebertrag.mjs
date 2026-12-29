@@ -81,6 +81,7 @@ const ALLE = [
   [A, 'Angebotsplaner: Platzhalter im gespeicherten Angebot', 'apps/calculate/assets/kern/anfrage.js', 'a.notiz = "Aus Anfrage"', 'a.notiz = "⟦B_NAME-1⟧ Aus Anfrage"'],
   [A, 'Angebotsplaner: „unklar“ zeigt den Platzhalter', 'apps/blp-bruecke.js', 'unklar: (e.unklar || []).map(function (u) { return echt(u, map); })', 'unklar: e.unklar || []'],
   [A, 'Angebotsplaner: verworfene Zeile zeigt den Platzhalter', 'apps/blp-bruecke.js', '{ zeile: echt(x.zeile, map) }', '{}'],
+  [A, 'Angebotsplaner: Feld „auch verdecken“ wird übergangen', 'apps/blp-bruecke.js', 'KI.angaben ? KI.angaben(opt.auch) : [];', 'KI.angaben ? [] : [];'],
   [A, 'Angebotsplaner: fremde Sprache hält nicht an', 'apps/blp-bruecke.js', 'if (m.fremd) {', 'if (false) {'],
   [V, 'Zufallsvergleich: neue Beschriftungsregel fehlt', 'src/ai/maske.js', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') {', 'export function beschriftungVerdecken(t, merke, bekannt = null, artVon = () => \'NAME\') { return t;'],
   [V, 'Zufallsvergleich: Vorauswahl lässt Namen weg', 'src/ai/maske.js', '(x.length > 2 || zerlegt || k.includes(klein(w)) || worte.some((y) => y.startsWith(x) && y.length <= x.length + 2))', '(zerlegt || k.includes(klein(w)))'],

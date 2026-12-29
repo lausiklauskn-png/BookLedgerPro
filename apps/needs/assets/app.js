@@ -337,7 +337,7 @@
     k.append(h("label", { class: "feld", style: "margin-top:10px" }, t("Weitere Namen und Begriffe (eine Zeile je Eintrag, Komma erlaubt)"),
       h("textarea", { value: v.weitereNamen || "", id: "weitere-namen", "data-key": "weitere-namen",
         oninput: function (e) { v.weitereNamen = e.target.value; merken(v); }, onchange: function () { zeichne(); } })));
-    k.append(h("p", { class: "gedaempft klein", text: t("Was Modul 25 nicht von selbst erkennt (ein Name, „der einzige Bäcker in X“), bleibt im Klartext — bis es hier eingetragen ist. Dann wird es in allen Fassungen verdeckt. Platzhalter sind keine Verschlüsselung: der Klartext geht gar nicht erst hinaus.") }));
+    k.append(h("p", { class: "gedaempft klein", text: t("Personen, Anschriften und Nummern im Text werden erkannt und verdeckt. Was die Erkennung nicht findet (ein Name ohne Zusammenhang, „der einzige Bäcker in X“), bleibt im Klartext — bis es hier eingetragen ist. Dann wird es in allen Fassungen verdeckt. Platzhalter sind keine Verschlüsselung: der Klartext geht gar nicht erst hinaus.") }));
     /* Namensvorschläge — verdecken nichts */
     var vs = vorschlaege(v);
     var box = h("div", { "data-namen-vorschlag": "", "data-anzahl": String(vs.length) });
@@ -1383,6 +1383,7 @@
     var r = WN.bauauftrag.erzeuge(v, alt, akt, { stunden: S.mdOpts.stunden, euro: S.mdOpts.euro, datum: F.heute() }, P, S.tabellen);
     if (!r.ok) {
       if (r.grund === "modul25") melde(t("Modul 25 fehlt — nichts geht hinaus."), "bad");
+      else if (r.grund === "maske") melde(t("Das Verdecken ist nicht bereit — nichts geht hinaus. Bitte die Seite neu laden."), "bad");
       else melde(t("Letzte Sicherung: nach dem Verdecken steht noch etwas im Klartext — nichts geht hinaus.") + " " + t("Fundstelle") + ": „" + r.fund + "“" + (r.zeile ? " (" + t("Zeile") + " " + r.zeile + ")" : ""), "bad");
       return null;
     }
