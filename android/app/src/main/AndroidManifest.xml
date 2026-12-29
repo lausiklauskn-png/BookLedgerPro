@@ -68,6 +68,8 @@
     <!-- Updates vom eigenen Server: nur nach Tipp, Android fragt vor dem Installieren selbst nach (BlpUpdatesPlugin). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Hintergrundaufgabe (Vordergrund-Dienst „dataSync“) und ihre Mitteilung. -->
+    <!-- Hintergrundaufgabe ab Fassung 9 des Bausteins: hält den Prozessor wach, solange eine Aufgabe läuft (Private Brain Pro). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
