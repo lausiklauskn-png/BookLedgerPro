@@ -1,5 +1,27 @@
 # PULS.md — Lückenloser Nachfolge-Brief (Stand-Schnappschuss)
 
+## Stand: 0.1.41 veröffentlicht, 29. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
+
+**BookLedgerPro 0.1.41** (Android Code 42, Windows gleich, `sw.js` v339), Inhalt #544, beide aus main `d0c3fda`. Freigabe: Klaus' Dauerregel vom 29.12.2026; Datenschutztexte sind seit demselben Tag mit genehmigt.
+- **Android:** Lauf 52599470301, Release `v0.1.41`, `BookLedgerPro-0.1.41.apk`, 106 658 778 B, SHA-256
+  `1259c678eb6649ecb375f3ed677858fcf3ac9ac96948ea2cb9ea814207521554` (mit der Angabe von GitHub verglichen), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-0.1.41.apk`.
+- **Windows:** Lauf 52599493176, `BookLedgerPro-Windows-0.1.41-x64-setup.exe`, 118 587 887 B, SHA-256
+  `0256218af28046695d1b4e3d68c7b681c4e78dc0c77d6584d79b7182b600c0c1` (von der Hauptsitzung gemeldet), eigener Server `https://family-projekt.de/updates/bookledgerpro/BookLedgerPro-Windows-0.1.41-x64-setup.exe`.
+- **BookLedger Basic:** Entwurf #73 (`b8bc64a`), gemergt wird durch die Hauptsitzung.
+- **Nicht geprüft:** nicht am Gerät, nicht am eigenen Windows-PC, Portemonnaie nicht gegen den echten Server, keine echten Belege.
+
+**Nicht erneut auslösen, nächste Fassung 0.1.42.**
+
+**Vorgemerkt für 0.1.42 (29.12.2026):**
+- 34 Proben `smoke_*` stehen in keiner CI (auch `smoke_eingang`, `smoke_belegsuche`, `smoke_steuer`, `smoke_stapel`): aufnehmen, vorher die veralteten richten. `smoke_ohne_web` ist seit 0.1.41 drin; ihr nachgestellter Tresor nannte Kennung, Größe, SHA-256 und Absender nicht.
+- Portemonnaie: Nach einem Storno lässt sich der berichtigte Betrag nicht neu übernehmen (nur von Hand). Mehrere gleich hohe Abhebungen binnen drei Tagen ohne gemeinsame Kennung können falsch gepaart werden. Einnahmen ohne erkennbare Art landen als Vorschlag auf 4980.
+- Monatsübergabe mit Bon-PDFs aus dem Portemonnaie (Eingang im Pro-Tresor, `gid` und `beleg.sha256` je Posten; bei „Privat oder Firma“ eigene Art `portemonnaie-firma`, damit ältere Fassungen sie abweisen statt den vollen Betrag zu buchen).
+
+**Was ist neu in 0.1.41 (Text für Klaus):**
+- Neue Ansicht „Portemonnaie“: BookLedgerPro liest auf Wunsch beim Portemonnaie der Privatakte oder Familienakte mit. Ab Werk ist das aus. Übernommen wird nur, was du antippst, als Entwurf und nie doppelt.
+- Steht derselbe Betrag schon in den Büchern, fragt die App vorher nach, auch beim Bankauszug.
+- Kein Absturz mehr, wenn die App während einer längeren Arbeit geschlossen wird.
+
 ## Stand: 0.1.40 veröffentlicht, 29. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)
 
 **BookLedgerPro 0.1.40** (Android Code 41, Windows gleich, `sw.js` v338), Inhalt #542, beide aus main `e586f5c`. Freigabe: Klaus' Dauerregel vom 29.12.2026 („Wenn etwas fertig ist, kann es veröffentlicht werden.“).
@@ -11,12 +33,7 @@
 - **BookLedger Basic:** Entwurf #72 (`8891d8d`), gemergt wird durch die Hauptsitzung.
 - **Nicht geprüft:** nicht am Gerät, nicht am eigenen Windows-PC, keine echten Belege, keine echte Antwort einer KI; `family-projekt.de` ist aus der Sitzung gesperrt.
 
-**Nicht erneut auslösen, nächste Fassung 0.1.41.** Begonnen wird sie erst auf Auftrag der Hauptsitzung.
-
-**Vorgemerkt für 0.1.42 (29.12.2026):**
-- 34 Proben `smoke_*` stehen in keiner CI (auch `smoke_eingang`, `smoke_belegsuche`, `smoke_steuer`, `smoke_stapel`): aufnehmen, vorher die veralteten richten. `smoke_ohne_web` ist seit 0.1.41 drin; ihr nachgestellter Tresor nannte Kennung, Größe, SHA-256 und Absender nicht.
-- Portemonnaie: Nach einem Storno lässt sich der berichtigte Betrag nicht neu übernehmen (nur von Hand). Mehrere gleich hohe Abhebungen binnen drei Tagen ohne gemeinsame Kennung können falsch gepaart werden. Einnahmen ohne erkennbare Art landen als Vorschlag auf 4980.
-- Monatsübergabe mit Bon-PDFs aus dem Portemonnaie (Eingang im Pro-Tresor, `gid` und `beleg.sha256` je Posten; bei „Privat oder Firma“ eigene Art `portemonnaie-firma`, damit ältere Fassungen sie abweisen statt den vollen Betrag zu buchen).
+**Nicht erneut auslösen.**
 
 **Vorgemerkt für 0.1.41:**
 - „Skonto 3 % gezogen/gekürzt/genutzt“ und „Gutschein … angewendet“ in `SCHON_VERRECHNET` (`extract.js`).
