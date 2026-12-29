@@ -19,6 +19,8 @@ const KARTENGUTHABEN = /(?:geschenk|gutschein|prepaid|guthaben)[- ]?karte|prepai
 /** Zeilen, die nur etwas erklären: „Bei Zahlung innerhalb von 10 Tagen 2 % Skonto: 116,62“, „Sie haben 5,00 gespart“. */
 const NUR_HINWEIS = /gespart|ersparnis|(?:bei|zahlung|zahlbar)[^\n]{0,30}(?:innerhalb|binnen|tagen|bis\s+zum)/i;
 const VERLESENES_ENDE = /\p{L}[^\d]*\s(\d{1,3}(?:[.,' ]?\d{3})*(?:(?:\s?[,.:;·]{1,3}\s?|\s)\d{2}|,\d{3})(?:\s?(?:€|eur))?)\s*[A-Z]?\s*$/iu;
+/** Hier steht derselbe Betrag noch einmal, es ist kein zweiter Posten („Betrag 19,46“, „Bezahlt 19,46“). */
+const NOCHMAL = /betrag|bezahlt|zahlung|zahlen|lastschrift|überweis|abgebucht|rechnung|quittung|(?<!\p{L})(?:bar|preis|euro?)(?!\p{L})|erhalten/iu;
 const EURO_ENDE = /\d\s?[-−]?\s?(?:€|eur(?:o)?)\s*[A-Z]?\s*$/i, KEIN_POSTEN = /bon|beleg|kasse|uhr|zeit|datum|stra(?:ß|ss)e|str\.|tisch|zimmer|weg|platz|seite|tel\.|telefon|fax|mobil|nummer|nr\.|iban|konto|blz|steuer|hrb/i;
 /** „Bohrer 80357992“, „Teile 24-15“, „Kabel 1935 A“: ein Wort und am Ende eine Zahl ab drei Ziffern, kein Tag, keine Nummer. */
 const postenArtig = (z) => /^\s*\p{L}.*?\s\d[^\p{L}]*\d\s*[A-Z]?\s*$/u.test(z) && z.replace(/^\s*\p{L}.*?\s(?=\d)/u, '').replace(/\D/g, '').length > 2 && !KEIN_POSTEN.test(z) && !/\d{1,2}\.\s?\d{1,2}\.(?:\s?\d{2,4})?\s*$/.test(z);
@@ -95,14 +97,14 @@ function findeBrutto(text) {
   if (rest) return fertig(f.cent, viaKeyword, `im Beleg steht auch ein offener Rest ${nennen(rest)}`);
   if (angezahlt) return fertig(f.cent, viaKeyword, `im Beleg steht ${/einbehalt/i.test(angezahlt.zeilentext) ? 'ein Einbehalt' : /teilbetrag|teilrechnung/i.test(angezahlt.zeilentext) ? 'ein Teilbetrag' : 'eine Vorauszahlung'} ${nennen(angezahlt)}`);
   // Keine Endsumme, aber eine Zwischensumme oder ein Abzug: Der größte Betrag ist dann meist nicht der Rechnungsbetrag. Nur die Kartenzahlung kann ihn bestätigen.
-  const davor = alle.find((x) => !NUR_HINWEIS.test(x.zeilentext) && ['zwischen', 'netto', 'abzug'].includes(zeilenart(x.zeilentext)) || mitMinuszeichen(x)), einzelner = !alle.some((x) => (x.cent ?? x.moeglich) !== f.cent && zeilenart(x.zeilentext) === '' && !KARTE.test(x.zeilentext) && !beiBar(x) && !NUR_HINWEIS.test(x.zeilentext));
+  const davor = alle.find((x) => !NUR_HINWEIS.test(x.zeilentext) && ['zwischen', 'netto', 'abzug'].includes(zeilenart(x.zeilentext) || zeilenart(wortDavor(x.zeile))) || mitMinuszeichen(x)), einzelner = !alle.some((x) => ((x.cent ?? x.moeglich) !== f.cent || (x.zeile !== f.zeile && !NOCHMAL.test(x.zeilentext) && !NOCHMAL.test(f.zeilentext) && !NOCHMAL.test(wortDavor(x.zeile)))) && zeilenart(x.zeilentext) === '' && !KARTE.test(x.zeilentext) && !beiBar(x) && !NUR_HINWEIS.test(x.zeilentext));
   const bestaetigt = karte.includes(f.cent) || klar.some((x) => x.cent === f.cent && zeilenart(wortDavor(x.zeile)) === 'ende') || (probe && !probe.lose && probe.brutto === f.cent);   // auch „Rechnungsbetrag:“ in der Zeile darüber
   // Ohne Endsumme zählt auch eine Zeile, deren Zahl niemand lesen kann: „Rabatt 788,325- €“, „Regal 345 EUR“, gleich neben dem Betrag auch „Bohrer 80357992“
   const ohneBetrag = (z, nr) => /\d/.test(z) && !NUR_HINWEIS.test(z) && !klar.some((x) => x.zeile === nr), abzugKaputt = zeilen.find((z, nr) => ohneBetrag(z, nr) && ['zwischen', 'netto', 'abzug'].includes(zeilenart(z)) && /\d/.test(ohneSatz(z)));
   const nebenan = (nr) => zeilen.slice(Math.min(nr, f.zeile) + 1, Math.max(nr, f.zeile)).every((z) => !z.trim()), postenKaputt = zeilen.some((z, nr) => ohneBetrag(z, nr) && zeilenart(z) === '' && (EURO_ENDE.test(z) || (nebenan(nr) && postenArtig(z))));
   if (!viaKeyword && NUR_HINWEIS.test(f.zeilentext) && !bestaetigt) return fertig(f.cent, false, `„${f.zeilentext.trim().slice(0, 40)}“ ist vielleicht nicht der Rechnungsbetrag`);
   if (!viaKeyword && abzugKaputt && !bestaetigt) return fertig(f.cent, false, `im Beleg steht „${abzugKaputt.trim().slice(0, 40)}“, aber keine Endsumme`);
-  if (!viaKeyword && davor && !bestaetigt) return fertig(karte.length === 1 ? karte[0] : f.cent, false, `im Beleg steht „${davor.zeilentext.trim().slice(0, 40)}“, aber keine Endsumme`);
+  if (!viaKeyword && davor && !bestaetigt) return fertig(karte.length === 1 ? karte[0] : f.cent, false, `im Beleg steht „${(zeilenart(davor.zeilentext) ? davor.zeilentext : `${wortDavor(davor.zeile)} ${davor.zeilentext}`).trim().slice(0, 40)}“, aber keine Endsumme`);
   if (!viaKeyword && (!einzelner || kaputt || postenKaputt) && !bestaetigt) return fertig(karte.length === 1 ? karte[0] : f.cent, false, 'im Beleg stehen mehrere Beträge, aber keine Summe');
   // Nennen zwei Summenzeilen verschiedene klare Beträge, ist nichts sicher – außer die Rechnung erklärt es: Teilsummen ergeben die Summe, oder Versand, Pfand, Trinkgeld kommt dazu.
   const enden = [...new Set(jeZeile(klar.filter((x) => inSumme(x) && !x.ganzeEuro)).values())];
@@ -113,7 +115,7 @@ function findeBrutto(text) {
   }
   // Trinkgeld, das in keiner Summe steckt: Wer die Summe bucht, bucht zu wenig.
   const trinkgeld = klar.find((x) => /trinkgeld|(?<!\p{L})tip(?!\p{L})/iu.test(x.zeilentext) && !inSumme(x));
-  if (trinkgeld && !klar.some((x) => trinkgeld.zeile < f.zeile && x.zeile < f.zeile && x.cent === f.cent - trinkgeld.cent)) return fertig(f.cent, viaKeyword, `im Beleg steht ein Trinkgeld von ${betragText(trinkgeld.cent)}`);
+  if (trinkgeld && !klar.some((x) => (viaKeyword || zeilenart(wortDavor(f.zeile)) === 'ende') && trinkgeld.zeile < f.zeile && x.zeile < f.zeile && x.cent === f.cent - trinkgeld.cent)) return fertig(f.cent, viaKeyword, `im Beleg steht ein Trinkgeld von ${betragText(trinkgeld.cent)}`);
   if (karte.length && !karte.includes(f.cent)) return fertig(f.cent, viaKeyword, `mit Karte bezahlt wurden ${betragText(karte[0])}, gelesen wurde ${betragText(f.cent)}`);
   const mitAbzug = viaKeyword && bewiesen(f);   // der größere Betrag, den der alte Leser nahm, ist damit erklärt
   // Gegenprobe mit dem Leser von 0.1.36: Kam dort ein anderer Betrag heraus, ist nichts sicher, auch wenn der gewählte mehrmals dasteht oder Netto + Steuer ihn
