@@ -7287,6 +7287,10 @@ await section('Eingebettete Apps (Klaus 2026-10-26): Patch, Pins, Helfer, Verdra
   ok('istGepatcht erkennt die ungepatchte Quelle als nicht gepatcht', !istGepatcht(muster));
   // Pins: jede Datei unter apps/<app>/ steht mit ihrer SHA-256 in HERKUNFT.json — nicht mehr, nicht weniger
   const herkunft = JSON.parse(_readSpore(new URL('../apps/HERKUNFT.json', import.meta.url), 'utf8'));
+  { const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path'), { dateien } = await import('../tools/apps-nachziehen.mjs'), d = mkdtempSync(join(tmpdir(), 'blp-apps-'));
+    for (const n of ['.git', '.gitignore', 'index.html', 'package.json']) writeFileSync(join(d, n), 'x');
+    const l = dateien(d); rmSync(d, { recursive: true, force: true });
+    ok('Nachziehen nimmt keine Verwaltungsdateien mit, auch nicht „.git“ als Datei (0.1.40)', l.join() === 'index.html' && !Object.values(herkunft.apps).some((a) => Object.keys(a.dateien).some((n) => /(?:^|\/)\.git/.test(n))), l.join()); }
   const SAGE = await import('../tools/sage-nachziehen.mjs'), sagePin = JSON.parse(_readSpore(new URL('../sbkim/HERKUNFT.json', import.meta.url), 'utf8'));
   ok('SBKIM-Module: an allen drei Stellen gleich dem Pin (Commit aus Sage-Protokol), index.html lädt sie, Modul 01 und 02 kommen zusammen', SAGE.pruefen().length === 0 && /^[0-9a-f]{40}$/.test(sagePin.commit) && Object.keys(sagePin.dateien).join() === Object.keys(SAGE.MODULE).join()
     && /update: update/.test(_readSpore(new URL('../sbkim/01_storage.js', import.meta.url), 'utf8')) && /storage\.update\(/.test(_readSpore(new URL('../sbkim/02_spore.js', import.meta.url), 'utf8')));

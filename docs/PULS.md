@@ -8,6 +8,7 @@ Android Code 41, Windows gleich, `sw.js` v338. Geprüft und ausgegeben wird durc
 - Angebotsplaner: Listen mit Namen werden vor der KI verdeckt, zum Beispiel „Namen für den Druck“. Neu ist das Feld „Diese Angaben auch verdecken“ für alles, was in der Vorschau noch lesbar ist.
 - Bedarfsanalyse: Im „Bauauftrag“ bleiben gewöhnliche Sätze besser lesbar, Namen und Anschriften sind weiter verdeckt.
 **Benannte Grenzen:** „Gutschein für nächsten Einkauf 5,00“ mit dem Betrag in der letzten Spalte fragt weiter nach. „Skonto 10 Tage 3,86“ (höchstens 5 % der Summe) gilt als Angebot, nicht als Abzug. „Sie sparen 5,00“ ohne Schlussbetrag bleibt sicher mit der Summe. „Diagnose: I10.90 G, E11.9“ lässt den zweiten Code lesbar.
+**Vorgemerkt für 0.1.41:** „Skonto 3 % gezogen/gekürzt/genutzt“ und „Gutschein … angewendet“ in `SCHON_VERRECHNET` (`extract.js`).
 **Weiter offen:** Baustein „Lämpchen + Diskette“ erst nach Workflow PDF Pro 1.0.40; `pro-pdf-rein` Fassung 10; `FASSUNG_JAHR` 2027 bei der ersten Fassung, die im neuen Jahr gebaut wird (bis dahin zählt die Geräteuhr).
 
 ## Stand: 0.1.39 veröffentlicht, 29. Dezember 2026 (ausgelöst von der Hauptsitzung Workflow PDF Pro)

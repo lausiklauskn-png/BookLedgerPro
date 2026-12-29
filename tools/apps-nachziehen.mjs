@@ -24,13 +24,14 @@ export const APPS = {
 // Nicht kopiert: Entwicklung (tests, tools, docs, .github, package*), Repo-Papiere, der eigene Service Worker.
 // Seit 2026-11-15 tragen Needs/Calculate eigene Pro-Apps (Android/Windows): deren Hüllen gehören nicht in BLP.
 const AUSGENOMMEN_ORDNER = new Set(['.git', 'node_modules', 'tests', 'tools', 'docs', '.github', 'android', 'windows', 'native', 'signing', 'www']);
-const AUSGENOMMEN_DATEI = new Set(['package.json', 'package-lock.json', 'README.md', 'CLAUDE.md', 'AGENTS.md', 'sw.js', '.gitignore', '.gitattributes', 'capacitor.config.json']);
+// In einem zweiten Arbeitsbaum (git worktree) ist „.git“ eine Datei, kein Ordner (29.12.2026: stand deshalb in HERKUNFT.json, „Offline bereitlegen“ fand sie nicht).
+const AUSGENOMMEN_DATEI = new Set(['.git', 'package.json', 'package-lock.json', 'README.md', 'CLAUDE.md', 'AGENTS.md', 'sw.js', '.gitignore', '.gitattributes', 'capacitor.config.json']);
 
 // Die gemeinsamen SBKIM-Module kommen aus Sage (tools/sage-nachziehen.mjs, Pin sbkim/HERKUNFT.json), solange die App selbst noch ältere Fassungen hat
 // (28.12.2026): sonst nähme ein Nachziehen den Schutz wieder weg.
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
-function dateien(dir, basis = dir) {
+export function dateien(dir, basis = dir) {
   const out = [];
   for (const n of readdirSync(dir).sort()) {
     const p = join(dir, n);

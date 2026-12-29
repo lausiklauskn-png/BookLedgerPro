@@ -6,7 +6,6 @@
       "commit": "bb6e19fad1778ba159dd42abcd9aab93c87ba2c9",
       "ordner": "apps/calculate",
       "dateien": {
-        ".git": "5fde8cbb8ddecec9cca7e14d87ba7f4c38aa399ebbe336317058fc4f4c1496af",
         "assets/app.css": "69bcd7c25d39e1608f098c36d7d7218fd6356d0f8734281c5ddf3c3deffa4d95",
         "assets/app.js": "2aafe69bacc1713398f1bc0f75f4d27060da262c2caefb64afecebe5af35b8f0",
         "assets/daten/beispiel-angebote.js": "8061fc9c76f9a71af87e15705822011fbbc1b7bf6c4ae48235629702f10f073e",
@@ -140,7 +139,6 @@
       "commit": "c5513b2d2ac16f119533760971ba982b362946bc",
       "ordner": "apps/needs",
       "dateien": {
-        ".git": "39d62be2a06661274e740bb8d4fe01df26e523bca521c010918c4a081048bd4e",
         "THIRD_PARTY.md": "c8fa26cec873ef228282608bf61ed573f91e6ff4fdde39947e7ee38c0d23ada4",
         "assets/app.css": "ddba5617e316408a5acdb3ea3e4b5032547821d204f3efc25a4e53c3fbb5aaf9",
         "assets/app.js": "a4540040c8511f601e834162db0626c76d2135df3de4333450c3dcffadb80223",
