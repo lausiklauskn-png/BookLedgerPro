@@ -139,7 +139,7 @@ ok('Vollbild: Inhalt nutzt die ganze Breite (keine 1200-px-Grenze)', await page.
 console.log('— Seitenleiste: Gruppen, Ein-/Ausklappen, Teilbild —');
 // Ausmisten (Klaus 2026-11-09, J3): ohne „Profi-Funktionen“ fällt die Gruppe Team (Mitarbeiter, Lohn) weg, ebenso die Nachkalkulation.
 ok('Gruppen mit Überschriften stehen (ohne Profi: fünf, Team fehlt)', await page.evaluate(() => document.querySelectorAll('.nav-gruppe-titel').length === 5 && ![...document.querySelectorAll('.nav-gruppe-titel')].some((e) => e.textContent === 'Team')));
-ok('22 Ansichten im Modus Selbstständig ohne Profi (25 − Mitarbeiter, Lohn, Nachkalkulation; Calculate/Needs statt BLP-Angebote)', await page.evaluate(() => document.querySelectorAll('.nav-item').length === 22 && !document.querySelector('.nav-item[data-nav="lohn"]') && !document.querySelector('.nav-item[data-nav="angebote"]') && !!document.querySelector('.nav-item[data-nav="calculate"] img.ic-img')));
+ok('23 Ansichten im Modus Selbstständig ohne Profi (26 − Mitarbeiter, Lohn, Nachkalkulation; Calculate/Needs statt BLP-Angebote)', await page.evaluate(() => document.querySelectorAll('.nav-item').length === 23 && !document.querySelector('.nav-item[data-nav="lohn"]') && !document.querySelector('.nav-item[data-nav="angebote"]') && !!document.querySelector('.nav-item[data-nav="calculate"] img.ic-img')));
 ok('Breit: Leiste aufgeklappt, Namen sichtbar', await page.evaluate(() => !document.querySelector('.app').classList.contains('nav-zu') && getComputedStyle(document.querySelector('.nav-item .ic-text')).display !== 'none'));
 await page.click('.nav-klapp');
 await page.waitForTimeout(100);
@@ -234,7 +234,7 @@ await page.waitForTimeout(200);
 ok('Kleinunternehmer: ohne Mitarbeiter/Lohn, mit Aufträgen', await page.evaluate(() => !document.querySelector('.nav-item[data-nav="employees"]') && !document.querySelector('.nav-item[data-nav="lohn"]') && !!document.querySelector('.nav-item[data-nav="orders"]')));
 await page.evaluate(async () => { await window.__probe.updateSettings({ nutzungsmodus: 'berater' }); });
 await page.waitForTimeout(200);
-ok('Berater: alle 26 Ansichten, § 19-Schalter sichtbar, Daten/Einstellung erhalten', await page.evaluate(() => document.querySelectorAll('.nav-item').length === 26 && document.body.textContent.replace(/\u00ad/g, '').includes('Kleinunternehmer (§19 UStG)') && window.__probe.getSettings().kleinunternehmer === true));
+ok('Berater: alle 27 Ansichten, § 19-Schalter sichtbar, Daten/Einstellung erhalten', await page.evaluate(() => document.querySelectorAll('.nav-item').length === 27 && document.body.textContent.replace(/\u00ad/g, '').includes('Kleinunternehmer (§19 UStG)') && window.__probe.getSettings().kleinunternehmer === true));
 await page.evaluate(async () => { await window.__probe.updateSettings({ nutzungsmodus: 'selbststaendig', kleinunternehmer: false }); });
 await page.waitForTimeout(200);
 
@@ -265,7 +265,7 @@ await schrift('');
 for (const w of [700, 1024]) {
   await breite(w);
   const hoch = {};
-  for (const a of [...ANSICHTEN, 'anlagen', 'orders', 'payables', 'customers', 'accounts', 'kassenbuch']) {
+  for (const a of [...ANSICHTEN, 'anlagen', 'orders', 'payables', 'customers', 'accounts', 'kassenbuch', 'portemonnaie']) {
     await gehe(a); await page.waitForTimeout(250);
     const h = await page.evaluate(() => [...document.querySelectorAll('#content input:not([type=checkbox]):not([type=radio]):not([type=file]), #content select, #content .btn')]
       .filter((e) => e.getClientRects().length && !e.closest('.modal,[data-kein-schlank]')).map((e) => [Math.round(e.getBoundingClientRect().height), (e.textContent || e.placeholder || e.tagName).trim().slice(0, 24)])
