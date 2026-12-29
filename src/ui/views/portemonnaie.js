@@ -88,6 +88,7 @@ function liste(stand) {
   const doppelt = stand.zeilen.filter((z) => z.doppelt.length), aus = [];
   if (doppelt.length) aus.push(el('p', { class: 'hint-error small pmo-oben', role: 'status', 'data-pmo-doppelt': String(doppelt.length), text: t('pmo.doppeltOben').replace('{n}', String(doppelt.length)).replace('{monat}', monatName(monatVon(doppelt[0].am))) }));
   const karte = el('div', { class: 'card pmo-karte' }, [
+    el('p', { class: 'small muted pmo-nur', 'data-pmo-nur': '', text: t('pmo.nurAnsicht') }),
     el('div', { class: 'pmo-summen' }, [
       el('span', {}, [el('small', { class: 'muted', text: t('pmo.ein') }), el('b', { 'data-pmo-ein': String(s.ein), text: formatEuro(s.ein) })]),
       el('span', {}, [el('small', { class: 'muted', text: t('pmo.aus') }), el('b', { 'data-pmo-aus': String(s.aus), text: formatEuro(s.aus) })]),

@@ -99,12 +99,16 @@ export function herausgenommen(gelesen, vermerke, buchungen) {
 
 const GELDKONTO = { bar: /^10\d\d$/, bank: /^1[12]\d\d$/ };
 /**
- * Steht derselbe Betrag an dem Tag schon auf dem Geldkonto (Monatsdatei, Kontoauszug, von Hand)? Die Monatsdatei nennt die Kennung nicht, also wird gewarnt statt verdoppelt.
+ * Steht derselbe Betrag schon auf dem Geldkonto (Monatsdatei, Kontoauszug, von Hand)? Die Kennung steht dort nicht, also wird gefragt statt verdoppelt. Bargeld: derselbe Tag.
+ * Bankkonto: bis zu fünf Tage Abstand, denn die Akte merkt sich den Buchungstag, der Auszug hier bucht auf die Wertstellung (0.1.41, Fund der unabhängigen Prüfung).
  * @param {{tage:string[], cent:number, bank:boolean}} was  @param {Set<string>} [ohne] Buchungen, die sicher zu einer anderen Buchung im Portemonnaie gehören
  */
+export const BANK_TAGE = 5;
 export function schonGebucht(was, buchungen, ohne = new Set()) {
   const seite = was.cent > 0 ? 'S' : 'H', betrag = Math.abs(was.cent), konto = was.bank ? GELDKONTO.bank : GELDKONTO.bar;
-  return buchungen.find((b) => b.status !== 'storniert' && !b.stornoVon && !ohne.has(b.id) && was.tage.includes(b.datum) && (b.zeilen || []).some((z) => z.seite === seite && z.betrag === betrag && konto.test(String(z.konto)))) || null;
+  const abstand = (b) => Math.min(...was.tage.filter(istTag).map((tag) => (istTag(b.datum) ? Math.abs(tageZwischen(tag, b.datum)) : Infinity)), Infinity), nah = (b) => abstand(b) <= (was.bank ? BANK_TAGE : 0);
+  return buchungen.filter((b) => b.status !== 'storniert' && !b.stornoVon && !ohne.has(b.id) && nah(b) && (b.zeilen || []).some((z) => z.seite === seite && z.betrag === betrag && konto.test(String(z.konto))))
+    .sort((a, b) => abstand(a) - abstand(b))[0] || null;
 }
 
 /** Eine Zeile auf dem vorhandenen Weg der Monatsdatei: genau ein Entwurf, die Abhebung als Umbuchung Kasse an Bank. */

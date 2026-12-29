@@ -182,6 +182,26 @@ try {
     await auf(P);
   }
 
+  // ---------- L: Kontoauszug und Portemonnaie nennen verschiedene Tage (Buchungstag, Wertstellung) ----------
+  if (dran('L')) {
+    const T = (n) => `${tag(n).slice(8)}.${tag(n).slice(5, 7)}.${tag(n).slice(0, 4)}`, geld = (c) => (c / 100).toFixed(2).replace('.', ',');
+    const csv = (reihen) => 'Buchungstag;Wertstellung;Buchungstext;Verwendungszweck;Betrag\n' + reihen.map(([b, w, wer, c]) => `${T(b)};${T(w)};Lastschrift;${wer};-${geld(c)}`).join('\n') + '\n';
+    const text = (reihen) => `Kontoauszug Nr. 12\nBuchungstag Wertstellung Vorgang Betrag\nAlter Kontostand vom ${T(1)} 1000,00 H\n${reihen.map(([b, w, wer, c]) => `${T(b)} ${T(w)} Lastschrift ${wer} ${geld(c)} S`).join('\n')}\nNeuer Kontostand vom ${T(9)} ${geld(100000 - reihen.reduce((s, x) => s + x[3], 0))} H\n`;
+    const lies = async (name, inhalt) => { await P.evaluate(() => B.navigate('journal')); await P.waitForTimeout(150); await P.evaluate(() => B.navigate('documents')); await P.waitForSelector('[data-werkzeug="bank"]'); await P.waitForTimeout(300); const w = P.waitForEvent('filechooser'); await P.click(await P.$('[data-werkzeug-fenster="bank"]') ? '[data-werkzeug-fenster="bank"] [data-werkzeug-datei]' : '[data-werkzeug="bank"]'); await (await w).setFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(inhalt) });
+      if (/csv$/.test(name)) { await P.waitForSelector('[data-csv-einlesen]'); await P.click('[data-csv-einlesen]'); } await P.waitForSelector('.bank-row'); await P.waitForTimeout(500); return P.$$eval('.bank-row', (l) => l.map((x) => [x.innerText.match(/[\d.]+,\d\d/g)?.find((y) => y) || '', !!x.querySelector('[data-pm-schon]')])); };
+    // Erst der Auszug (bucht auf die Wertstellung), dann das Portemonnaie (kennt den Buchungstag)
+    await lies('umsaetze.csv', csv([[7, 4, 'Bueromaterial Beispiel', 4321]])); await P.click('.bank-row button'); await P.waitForSelector('.vorschlag .btn-primary'); await P.click('.vorschlag .btn-primary'); await bis(P, async () => (await B.store.listBuchungen()).some((b) => b.zeilen.some((z) => z.betrag === 4321)));
+    gleich('L der Auszug bucht auf die Wertstellung', (await journal(P)).filter((b) => b.betrag === 4321).map((b) => b.datum), [tag(4)]);
+    const [l1, l2, l3, l4] = await A.evaluate((t) => [zahlung({ title: 'Bueromaterial Beispiel', amountCents: 4321, am: t[7], konto: 'K1', stand: 'bestaetigt' }), zahlung({ title: 'Tanke Beispiel', amountCents: 5432, am: t[7], konto: 'K1', stand: 'bestaetigt' }), zahlung({ title: 'Werkzeug Beispiel', amountCents: 6543, am: t[7], konto: 'K1', stand: 'bestaetigt' }), zahlung({ title: 'Kiosk bar', amountCents: 4321, am: t[7] })], Object.fromEntries([7].map((n) => [n, tag(n)])));
+    await holen(P, A); await auf(P); await bis(P, (i) => !!document.querySelector(`[data-pmo-haken="${i}"]`), l4); gleich('L Buchungstag und Wertstellung verschieden: gefragt, nicht verdoppelt', [await nehmen(P, l1), await zahl(4321)], [0, 1]);
+    ok('L … und es steht da, welche Buchung es ist', await P.evaluate((i) => /Bueromaterial/.test(document.querySelector(`[data-pmo-zeile="${i}"] [data-pmo-hinweis=gleich]`)?.textContent || ''), l1)); gleich('L bar bezahlt, gleicher Betrag: keine Frage', await nehmen(P, l4), 1);
+    // Andersherum: erst übernommen, dann kommt der Auszug
+    gleich('L zwei übernommen', await nehmen(P, l2, l3), 2);
+    gleich('L CSV danach: die zwei schon übernommenen Zeilen fragen, die dritte nicht', await lies('umsaetze.csv', csv([[7, 4, 'Tanke Beispiel', 5432], [7, 3, 'Werkzeug Beispiel', 6543], [7, 4, 'Neu Beispiel', 7654]])), [['54,32', true], ['65,43', true], ['76,54', false]]);
+    await P.evaluate(() => localStorage.setItem('blpr_vorschau_auszugText', 'an')); gleich('L Auszug als Text danach: dasselbe', await lies('auszug.txt', text([[7, 4, 'Tanke Beispiel', 5432], [7, 3, 'Werkzeug Beispiel', 6543], [7, 4, 'Neu Beispiel', 7654]])), [['54,32', true], ['65,43', true], ['76,54', false]]); await foto(P, 'auszug-1180'); await auf(P);
+    ok('L über der Liste steht, dass das noch keine Buchführung ist', /keine Buchführung/.test(await P.innerText('[data-pmo-nur]')));
+  }
+
   // ---------- H: zwei BookLedgerPro-Geräte ----------
   if (dran('H')) {
     const [d1, d2, d3, d4] = await A.evaluate((T) => [zahlung({ title: 'Beide nehmen', amountCents: 611, am: T }), zahlung({ gid: '202612-cccccccc', title: 'Doppelt eins', amountCents: 622, am: T }), zahlung({ gid: '202612-dddddddd', title: 'Doppelt zwei', amountCents: 622, am: T, geraet: 'anderes' }), zahlung({ title: 'Nur eines', amountCents: 633, am: T })], tag(7));

@@ -152,6 +152,7 @@ jobs:
         run: |
           export NODE_PATH=windows/node_modules
           node tests/smoke_portemonnaie.mjs
+          node tests/smoke_ohne_web.mjs
           node tests/gegenprobe_portemonnaie.mjs
   # Eigener Job, läuft gleichzeitig: zusammen mit den Browser-Proben waren es am 23.12.2026 schon 25 von 30 Minuten
   # Seit 0.1.39 in drei Teilen nebeneinander (rund 310 Fälle): jeder Teil nimmt jeden dritten Fall, zusammen sind es alle.

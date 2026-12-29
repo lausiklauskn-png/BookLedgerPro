@@ -626,8 +626,16 @@ async function auszugZeigen(out, parsed, schema, nochmal = null) {
     for (const u of umsaetze) out.appendChild(umsatzRow(u, posten, { nurZeigen: true }));
     return;
   }
-  for (const u of umsaetze) out.appendChild(umsatzRow(u, posten));
+  // Kam dieselbe Zahlung schon über das Portemonnaie, die Monatsdatei oder einen früheren Auszug: fragen, nicht sperren (0.1.41).
+  const journal = listBuchungen().catch(() => []);
+  for (const u of umsaetze) schonDaZeigen(out.appendChild(umsatzRow(u, posten)), journal, { tage: [u.valuta, u.buchung], cent: u.richtung === 'einnahme' ? u.betragCent : -u.betragCent, bank: true });
 }
+
+/** Steht derselbe Betrag schon auf dem Geldkonto, sagt es die Zeile. Gesperrt wird nichts. */
+const schonDaZeigen = (reihe, journal, was) => void journal.then((alle) => {
+  const b = was.cent ? schonGebucht(was, alle) : null;
+  if (b) reihe.insertBefore(el('p', { class: 'hint-error small', 'data-pm-schon': '', text: t('docs.pmSchonDa').replace('{was}', `${b.datum.slice(8)}.${b.datum.slice(5, 7)}. ${b.beschreibung || ''}`.trim() + (b.seq ? ` (Nr. ${b.seq})` : '')) }), reihe.firstChild);
+});
 
 // „Am Kontostand fehlt das Minus“: eine Lesart zum Bestätigen oder mehrere zur Wahl. Gebucht oder geändert wird dabei nichts.
 function vorzeichenFrage(parsed, antworten) {
@@ -710,10 +718,7 @@ function portemonnaieKarte(out, text) {
   const liste = el('div', { 'data-pm-liste': '' });
   // Die Datei kennt die Kennungen des Abgleichs nicht (29.12.2026): Steht derselbe Betrag an dem Tag schon auf dem Geldkonto (abgeglichenes Portemonnaie, dieselbe Datei noch einmal), wird gewarnt.
   const journal = listBuchungen().catch(() => []);
-  const schonDa = (reihe, e) => void journal.then((alle) => {
-    const b = schonGebucht({ tage: [e.datum], cent: e.posten.richtung === 'ein' ? e.posten.cent : -e.posten.cent, bank: e.geldkonto === PM_BANK }, alle);
-    if (b) reihe.insertBefore(el('p', { class: 'hint-error small', 'data-pm-schon': '', text: t('docs.pmSchonDa').replace('{was}', `${b.datum.slice(8)}.${b.datum.slice(5, 7)}. ${b.beschreibung || ''}`.trim() + (b.seq ? ` (Nr. ${b.seq})` : '')) }), reihe.firstChild);
-  });
+  const schonDa = (reihe, e) => schonDaZeigen(reihe, journal, { tage: [e.datum], cent: e.posten.richtung === 'ein' ? e.posten.cent : -e.posten.cent, bank: e.geldkonto === PM_BANK });
   const zeichnen = () => {
     liste.replaceChildren();
     const { entwuerfe, uebersprungen } = monatsEntwuerfe(g, { faecher: [...gewaehlt] });
