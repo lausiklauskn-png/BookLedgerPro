@@ -1,5 +1,11 @@
 # Sitzungs-Log
 
+## 2026-12-29 — 0.1.39 geprüft und veröffentlicht, Maske in Angebotsplaner, Bedarfsanalyse und PseudoDoc (Bausitzung BLP, geleitet von HS-WPP)
+
+**Was getan:** 0.1.39 nach mehreren unabhängigen Prüfungen veröffentlicht (Beträge unter der Endsumme, enge Ausnahme für Fußzeilen). Zwei veraltete Gegenproben und die zu früh nachsehende Probe `smoke_abrufe` berichtigt. In den Web-Apps Workflow-Needs und Workflow-Calculate läuft jeder Text an eine KI durch die Maske der Familienakte (#42, #38 online; #43, #39 Entwurf); PseudoDoc 0.2.3 (#23) Entwurf. Maskenstände der Familienakte gemessen, Funde an die Quelle.
+**Stand:** veröffentlicht aus `b20b10e`, Nachweis in `docs/PULS.md`; BookLedger Basic #71 gemergt. **Nächstes:** 0.1.40 mit den Vormerkungen in `docs/PULS.md`, zuerst die zu strengen Fußzeilen.
+**Offene Grenzen:** nichts am Gerät, keine echten Belege, keine echte Antwort einer KI.
+
 ## 2026-12-28 — 0.1.39 begonnen: Module aus Sage, Namen in Listen (Bausitzung BLP, geleitet von HS-WPP)
 
 **Was getan:** Die zwei Wettläufe in den Modulen 01 und 02 sind an der Quelle behoben (Sage-Protokol #1240); neun Module an drei Stellen byte-gleich nachgezogen (`tools/sage-nachziehen.mjs`, Pin `sbkim/HERKUNFT.json`), die Umwege in `sbkim/sbkim-init.js` entfallen.
