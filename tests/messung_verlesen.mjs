@@ -40,6 +40,7 @@ function beleg() {
     zeilen.push(...(zahlart === 'bar' ? [`${g} ${geld(summe + mehr)}`, `${r} ${geld(mehr)}`] : [g, geld(summe + mehr), r, geld(mehr)]));
   }
   if (zahlart === 'karte') zeilen.push(`EC-Karte ${geld(summe)}${eur}`);
+  if (mal(0.3)) for (let i = ganz(1, 2); i--;) zeilen.push(eins(FUSS));
   return { text: zeilen.join('\n'), summe, sauber: fall === 'sauber', fall: `beleg ${fall}${allein ? ' · Wort allein' : ''}${zahlart ? ' · ' + zahlart : ''}` };
 }
 // Belege, auf denen mehr als eine Summe steht: Zwischensumme, Rabatt, Gutschein, Leergut, Steuertabelle, Trinkgeld, Anzahlung, Übertrag, Skonto, Teilsummen (28.12.2026)
@@ -64,7 +65,23 @@ function rabattbeleg() {
   // Steuertabelle: manchmal rechnet sie vom Betrag vor dem Leergut
   if (mal(0.35)) { const b = mal(0.3) ? vorher : ende, n = Math.round(b / (1 + steuerSatz / 100)); arten.push('Steuertabelle'); zeilen.push(eins([`B ${steuerSatz}% Netto ${geld(n)} MwSt ${geld(b - n)} Brutto ${geld(b)}`, `A ${steuerSatz} % ${geld(n)} ${geld(b - n)} ${geld(b)}`, `enthaltene MwSt ${steuerSatz} % ${geld(b - n)}`, `Brutto ${steuerSatz} % ${geld(b)}`])); }
   if (abzuege.length && mal(0.15)) zeilen.push(eins([`Sie haben ${geld(abzuege.reduce((x, y) => x + y, 0))} gespart`, `Ersparnis gesamt ${geld(abzuege.reduce((x, y) => x + y, 0))}`]));
+  if (mal(0.3)) for (let i = ganz(1, 2); i--;) zeilen.push(eins(FUSS));
   return { text: zeilen.join('\n'), summe: offen ? null : ende, normal: !stoer && mitEnde && !offen, fall: `rabatt ${stoer || 'klar'} · ${[...new Set(arten)].join(' + ') || 'schlicht'}`, gruppe: [...new Set(arten)].join(' + ') || 'schlicht' };
+}
+// Ein Zwischenstand heißt „Gesamt“, danach kommt noch ein Abzug oder Posten, und das Schlusswort kann alles sein, auch eines, das niemand kennt (29.12.2026)
+const STAND = ['Gesamt', 'Summe', 'Gesamtpreis', 'Total', 'Gesamtbetrag', 'Summe Speisen', 'Summe Material', 'Summe EUR'], SCHLUSS = ['Zu bezahlen', 'Endpreis', 'Betrag', 'Fälliger Betrag', 'Zu begleichen', 'Zu zahlen', 'Zahlbetrag', 'Offen', 'Offener Betrag', 'Restbetrag', 'Noch zu zahlen'];
+const SILBE = ['schluss', 'aus', 'end', 'ab', 'fer', 'kas', 'lie', 'mor', 'tal', 'wert', 'geld', 'zins', 'preis', 'stand', 'satz', 'ver', 'gleich'], unbekannt = () => { const w = eins(SILBE) + eins(SILBE) + (mal(0.3) ? eins(SILBE) : ''); return w[0].toUpperCase() + w.slice(1); };
+const FUSS = ['Vielen Dank für Ihren Einkauf!', 'Geöffnet Mo-Sa 8.00 - 20.00 Uhr', 'Sie sammeln 12 Bonuspunkte', 'Bei Zahlungsverzug berechnen wir 5,00 € Mahngebühr', 'Ab 50,00 € liefern wir versandkostenfrei', 'Es bediente Sie Frau Muster', 'Steuer-Nr. 12/345/67890', 'Bon 4711 Kasse 2', '5,00 € Gutschein für den nächsten Einkauf', 'Umtausch innerhalb von 14 Tagen', 'www.laden.example', 'Stammkapital 25.000,00 €', 'Terminal 54321678', 'Beleg 0815 vom 03.12.2026 14:26'];
+function schlussbeleg() {
+  const posten = Array.from({ length: ganz(1, 4) }, () => ganz(50, 9000)), eur = eins(['', ' €', ' EUR']), stoer = mal(0.2) ? eins(Object.keys(STOERUNG)) : '', schreib = (x) => (stoer && mal(0.4) ? STOERUNG[stoer](x) : geld(x));
+  let lauf = posten.reduce((x, y) => x + y, 0); const arten = [], zeilen = [eins(['Muster GmbH', 'Laden am Eck']), ...posten.map((x) => `${eins(WARE)} ${schreib(x)}${eur}`)], stand = eins(STAND), paar = (w, x) => zeilen.push(...(mal(0.12) ? [w + ':', schreib(x) + eur] : [`${w}${eins([' ', ': '])}${schreib(x)}${eur}`]));
+  paar(stand, lauf);
+  for (let i = ganz(1, 2); i--;) {
+    if (mal(0.6)) { const x = Math.max(1, Math.floor(lauf * ganz(1, 40) / 100)); arten.push('Abzug'); zeilen.push(`${eins(ABZUGWORT)} ${eins([(b) => '-' + b, (b) => b + '-', (b) => b])(schreib(x))}${eur}`); lauf -= x; } else { const x = ganz(50, 6000); arten.push('Posten'); zeilen.push(`${eins([...WARE, 'Getränke', 'Versand', 'Service'])} ${schreib(x)}${eur}`); lauf += x; }
+  }
+  const fremd = mal(0.5); if (mal(0.93)) paar(fremd ? unbekannt() : eins(SCHLUSS), lauf); else arten.push('ohne Schluss');
+  if (mal(0.2)) zeilen.push(`${eins(['EC-Karte', 'VISA'])} ${geld(lauf)}${eur}`); if (mal(0.4)) zeilen.push(eins(FUSS));
+  return { text: zeilen.join('\n'), summe: lauf, fall: `schluss ${stoer || 'klar'} · ${fremd ? 'unbekanntes Wort' : 'bekanntes Wort'} · ${[...new Set(arten)].join(' + ')}` };
 }
 const EIN = ['Gutschrift', 'Zahlungseingang', 'Lohn'], AUS = ['Lastschrift', 'Überweisung', 'Dauerauftrag', 'Kartenzahlung'], NAMEN = ['Muster', 'Probe AG', 'Beispiel GmbH', 'Stadtwerke Nordheim', 'Kornfeld', 'Quandel'];
 function auszug() {
@@ -80,7 +97,7 @@ function auszug() {
   return { text: zeilen.join('\n'), soll, start, ende: stand, fall: `auszug ${fall} ·${stil[1]}${stil[2] ? ' vorn' : ''}` };
 }
 for (let n = 0; n < ANZAHL; n++) {
-  const f = NUR === 'rabatt' ? rabattbeleg() : NUR === 'beleg' ? beleg() : NUR === 'auszug' ? auszug() : [auszug, beleg, rabattbeleg][n % 3](); if (gesehen.has(f.text)) { zahl.doppelt++; continue; } gesehen.add(f.text);
+  const f = NUR === 'schluss' ? schlussbeleg() : NUR === 'rabatt' ? rabattbeleg() : NUR === 'beleg' ? beleg() : NUR === 'auszug' ? auszug() : [auszug, beleg, rabattbeleg, schlussbeleg][n % 4](); if (gesehen.has(f.text)) { zahl.doppelt++; continue; } gesehen.add(f.text);
   if (f.soll) {
     let r; zahl.auszug++; try { r = leseAuszugText(f.text); } catch (e) { rot('absturz', f.fall, f.text, e.message); continue; }
     const passt = r.umsaetze.length === f.soll.length;

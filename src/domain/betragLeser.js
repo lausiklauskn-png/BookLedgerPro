@@ -26,7 +26,9 @@ const ALS_ZIFFER = { O: 0, o: 0, l: 1, I: 1, S: 5, B: 8, Z: 2, G: 6 };   // so v
 const FREMDE = '(?:usd|chf|gbp|pln|czk|dkk|sek|nok|huf|ron|try|jpy|cny|us\\s?\\$|us-?\\s?dollar|dollar|[$£¥]|z\u0142|k\u010d|sfr\\.?|fr\\.)', FREMD_NACH = new RegExp(`^\\s?${FREMDE}(?!\\p{L})`, 'iu'), FREMD_VOR = new RegExp(`(?<!\\p{L})${FREMDE}\\s?[-−–]?\\s?$`, 'iu');
 const WAEHRUNG_NACH = /^\s?(?:€|eur(?:o)?(?!\p{L}))/iu, WAEHRUNG_VOR = /(?:€|(?<!\p{L})eur(?:o)?)\s?[-−–]?\s?$/iu;
 /** Wörter, hinter denen eine Summe steht (keine Menge davor). */
-export const SUMMENWORT = /(gesamt|summe|rechnungsbetrag|zu\s*zahlen|zahlbetrag|brutto|endbetrag|total)/i;
+export const SUMMENWORT = /(gesamt|summe|rechnungsbetrag|zu\s*(?:zahlen|bezahlen|begleichen|entrichten)|zahlbetrag|brutto|endbetrag|endpreis|schlussbetrag|total|restbetrag|fälliger?\s+betrag|offener\s+(?:betrag|posten)|(?<!\p{L})(?:betrag|offen)(?=\s*(?:[:\d€*]|EUR|in\s|$)))/iu;
+// Die Wörter bis 0.1.38: Der Leser von 0.1.36 rechnet damit gegen, sie bleiben, wie sie sind.
+const SUMMENWORT_ALT = /(gesamt|summe|rechnungsbetrag|zu\s*zahlen|zahlbetrag|brutto|endbetrag|total)/i;
 const ZWISCHEN = /zwischen[- ]?summe|(?<!\p{L})zw\.?[- ]?summe|sub[- ]?total|teilsumme|warenwert|(?:waren|artikel|positions|posten)[- ]?summe|übertrag(?!ung)|(?<!\p{L})vor\s+(?:abzug|abzügen|\p{L}*rabatt|\p{L}*nachlass|skonto|gutschein|coupon|steuer|mwst)/iu;
 // „Vertragskonto“, „Betreuer“, „Dunstabzugshaube“ und „ohne Abzug“ sind kein Abzug
 const ABZUG = /rabatt|nachlass|gutschein|coupon|voucher|(?<!\p{L})(?:bar|lieferanten)?skonto|leergut|pfand(?:rück|bon|gut)|(?<!\p{L})(?:treue|bonus)|(?<!ohne\s)(?<!ohne\sjeden\s)abzug(?!s\p{L})|abzgl|abzüglich|storno|retoure|ersparnis/iu, NACH_ABZUG = /(?<!\p{L})(?:nach|abzgl\.?|abzüglich|minus|inkl\.?|einschl\.?)\s+(?:\p{L}+\s+){0,2}\p{L}*(?:rabatt|nachlass|gutschein|coupon|skonto|abzug|abzüge|leergut)/iu;
@@ -213,7 +215,7 @@ export function betraegeImText(text) {
 export function altBrutto(text) {
   const alle = [];
   String(text || '').split(/\r?\n/).forEach((zeile, nr) => {
-    for (const m of zeile.matchAll(/\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g)) { const cent = Number(ziffern(m[0])); if (cent > 0) alle.push({ cent, zeile: nr, start: m.index, ende: m.index + m[0].length, nach: zeile.slice(m.index + m[0].length), summe: SUMMENWORT.test(zeile) }); }
+    for (const m of zeile.matchAll(/\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g)) { const cent = Number(ziffern(m[0])); if (cent > 0) alle.push({ cent, zeile: nr, start: m.index, ende: m.index + m[0].length, nach: zeile.slice(m.index + m[0].length), summe: SUMMENWORT_ALT.test(zeile) }); }
   });
   const summen = alle.filter((a) => a.summe), wahl = summen.length ? summen : alle;
   if (!wahl.length) return null;

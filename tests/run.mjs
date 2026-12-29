@@ -7389,9 +7389,8 @@ await section('Positionen aus dem Belegtext (Steuer-Plan S1, Klaus 2026-10-26)',
 
 await section('Beträge lesen: Einheit vor dem Betrag, wiederholte Beträge (Nachprüfung 28.12.2026)', async () => {
   const { extractFromText } = await import('../src/ai/extract.js'), { belegPositionen } = await import('../src/domain/belegPositionen.js'), { betragBefund } = await import('../src/domain/betragPruefung.js');
-  const FLAECHE = 'Fläche gesamt 80 qm 640,00\nNebenkosten 60,00\nMüll 60,00';
   const gut = [['Tisch 1 x 24,16 24,16\nNetto 24,16\nzzgl. 19% USt 4,59\nGesamt 1 Stk 28,75', 2875], ['Stuhl 83,33\nStuhl 83,33\nStuhl 83,33\nGesamt 3 Stk 249,99', 24999],
-    [FLAECHE, 64000], ['Montage 20,00\nFahrt 20,00\nGesamt 100 km 40,00', 4000], ['Gesamt 3 Stk 249,99', 24999], ['Reinigung 2 Stück 30,00', 3000], ['Paket 2 kg 7,49', 749]];
+    ['Montage 20,00\nFahrt 20,00\nGesamt 100 km 40,00', 4000], ['Gesamt 3 Stk 249,99', 24999], ['Reinigung 2 Stück 30,00', 3000], ['Paket 2 kg 7,49', 749]];
   const f1 = gut.filter(([x, soll]) => { const r = extractFromText(x); return r.betragBrutto !== soll || r.betragHinweis; });
   ok('Menge mit Einheit vor dem Betrag („3 Stk 249,99“): der Betrag bleibt, wie 0.1.36 ihn las', !f1.length, JSON.stringify(f1));
   // Seit 0.1.39: Mehrere Posten ohne Summe – der größte bleibt vorgeschlagen, gilt aber nicht mehr als sicher (zusammen wären es 1.465,00).
@@ -7555,6 +7554,7 @@ await section('Beträge lesen, 0.1.39: verlesene Summe, Bargeld, Komma als Tause
 });
 
 await section('Beträge lesen, 0.1.39: Zwischensumme, Rabatt, Steuerzeilen, Pfand, Trinkgeld', async () => {
+  const FLAECHE = 'Fläche gesamt 80 qm 640,00\nNebenkosten 60,00\nMüll 60,00';
   const { extractFromText } = await import('../src/ai/extract.js'), { zeilenart } = await import('../src/domain/betragLeser.js');
   const lies = (t) => { const r = extractFromText(t); return r.betragHinweis ? 'unsicher' : r.betragBrutto; }, zeigen = (l) => l.map((x) => JSON.stringify(x[0]) + ' → ' + lies(x[0])).join(' | ');
   const pruef = (name, l) => { const x = l.filter(([t, soll]) => lies(t) !== soll); ok(name, !x.length, zeigen(x)); }, nieFalsch = (name, l) => { const x = l.filter(([t]) => lies(t) !== 'unsicher'); ok(name, !x.length, zeigen(x)); };
@@ -7568,12 +7568,17 @@ await section('Beträge lesen, 0.1.39: Zwischensumme, Rabatt, Steuerzeilen, Pfan
   nieFalsch('Trinkgeld, das in keiner Summe steckt', [['Essen 45,00\nSumme 45,00\nTrinkgeld 5,00\nVISA 50,00'], ['Bohrer 20,63\nSchrauben 4.436,32\nÜbertrag 4.456,95\nReinigung 0,97\nPfand 2,02\nSumme netto 4.168,17\nUSt 7 % 291,77\nTrinkgeld 2,99\nB 7% Netto 4.168,17 MwSt 291,77 Brutto 4.459,94']]);
   nieFalsch('Anzahlung und Rest, auch wenn beide gleich hoch sind', [['Rechnungsbetrag 100,00\nAnzahlung 30,00\nzu zahlen 70,00'], ['Papier 3. 76787 EUR\nbereits bezahlt 1.884,84 EUR\nzu zahlen 1.884,84 EUR']]);
   nieFalsch('zwei verschiedene Summen ohne Erklärung', [['Summe 45,00\nGesamtbetrag 47,00'], ['Kabel 45,00\nSumme 45,00\nEC-Karte 50,00']]);
+  nieFalsch('unter der Summe kommt noch ein Abzug oder Posten: nachfragen, egal wie das letzte Wort heißt', ['Gesamt', 'Summe', 'Gesamtpreis', 'Total', 'Gesamtbetrag'].flatMap((z) => ['Rabatt 5,00-', 'Gutschein -5,00', 'Nachlass 5,00', 'Leergut 5,00-', 'abzgl. Coupon 5,00'].flatMap((a) => ['Zu bezahlen', 'Endpreis', 'Betrag', 'Fälliger Betrag', 'Offener Betrag', 'Noch zu zahlen', 'Ausgleich', 'Kassenwert'].map((e) => [`Lampe 50,00\n${z} 50,00\n${a}\n${e} 45,00`]))));
+  nieFalsch('… auch ohne Rabatt, mit dem Betrag darunter, verlesen oder ganz ohne letzte Zeile', [['Summe Speisen 50,00\nGetränke 20,00\nZu bezahlen 70,00'], ['Summe Speisen 50,00\nGetränke 20,00\nMacht 70,00'], ['Lampe 50,00\nGesamt:\n50,00\nRabatt 5,00-\nAusgleich 45,00'], ['Lampe 50,00\nGesamt 50,00\nRabatt -5:00'], ['Lampe 50,00\nGesamt 50,00\nKabel 1617'], [FLAECHE]]);
+  pruef('… Schlusswörter „Zu bezahlen“, „Endpreis“, „Betrag“, „Offen“ nennen die Summe, Fußzeilen stören nicht', [['Lampe 20,00\nKabel 25,00\nZu bezahlen 45,00', 4500], ['Lampe 20,00\nKabel 25,00\nEndpreis: 45,00 €', 4500], ['Lampe 20,00\nKabel 25,00\nFälliger Betrag 45,00', 4500], ['Lampe 20,00\nKabel 25,00\nOffen 45,00', 4500], ['Lampe 20,00\nKabel 25,00\nBetrag 45,00\nEC-Karte 45,00', 4500],
+    ['Lampe 45,00\nSumme 45,00\nMastercard Debit 45,00\nTerminal 54321678\nVielen Dank für Ihren Einkauf!\nGeöffnet Mo-Sa 8.00 - 20.00 Uhr\nSie sammeln 12 Bonuspunkte\n5,00 € Gutschein für den nächsten Einkauf\nBon 4711 Kasse 2\nStammkapital 25.000,00 €', 4500], ['Gesamt 45,00\ndavon 7 % 15,00\ndavon 19 % 30,00', 4500], ['Käse 50,00\nZwischensumme 50,00\nRabatt 5,00-\nZu bezahlen 45,00\nSie haben 5,00 gespart', 4500], ['Strom 45,00\nGesamtbetrag 45,00\nZählerstand gesamt 45.321\nVerbrauch 2026 kWh 450,12', 4500], ['Gesamtbetrag 45,00\nBitte überweisen Sie 45,00 EUR', 4500]]);
   nieFalsch('ein Minus an der Summe', [['Ware 10,00\nGesamtbetrag -10,00 EUR'], ['Ware 10,00\nGesamtbetrag 10,00- EUR']]);
   nieFalsch('„448 08,59“ und „Gesamtbetrag 1950“ sind verlesen', [['Endbetrag 448 08,59\nEC-Karte 4480 8,59'], ['Teil A 12,00\nTeil B 7,50\nGesamtbetrag 1950'], ['Teil A 19,50\nGesamtbetrag 1950']]);
   nieFalsch('nur ein Skonto-Satz nennt einen Betrag', [['Muster GmbH\nBei Zahlung innerhalb von 10 Tagen 2 % Skonto: 116,62 €']]);
   ok('nie stumm leer, auch bei „Farbe weiß 18-86“', ['Laden am Eck\nFarbe weiß 18-86', 'Papier 1  76 €\nAktionsrabatt 10 % 0-51- €'].every((t) => { const r = extractFromText(t); return r.betragBrutto != null || !!r.betragHinweis; }) && !extractFromText('Muster GmbH\nIBAN DE00 1234 5678\nTelefon 04321-98765').betragHinweis);
   ok('Zeilenarten: Vertragskonto, Betreuer, Dunstabzugshaube, Übertragung und „ohne Abzug“ sind kein Abzug', ['Vertragskonto 45,00', 'Betreuer 45,00', 'Dunstabzugshaube 45,00', 'Übertragung 45,00', 'zahlbar ohne Abzug 45,00'].every((z) => zeilenart(z) === '') && zeilenart('Treuerabatt 5,00') === 'abzug' && zeilenart('Übertrag 5,00') === 'zwischen');
-  const { spawnSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url'), m = spawnSync(process.execPath, [fileURLToPath(new URL('./messung_verlesen.mjs', import.meta.url)), '20000', '41'], { encoding: 'utf8', timeout: 60000, env: { ...process.env, NUR: 'rabatt' } });
+  const { spawnSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url'), m = spawnSync(process.execPath, [fileURLToPath(new URL('./messung_verlesen.mjs', import.meta.url)), '20000', '41'], { encoding: 'utf8', timeout: 60000, env: { ...process.env, NUR: 'rabatt' } }), k = spawnSync(process.execPath, [fileURLToPath(new URL('./messung_verlesen.mjs', import.meta.url)), '20000', '42'], { encoding: 'utf8', timeout: 60000, env: { ...process.env, NUR: 'schluss' } });
+  ok('20 000 verschiedene Belege mit Zwischenstand und bekannten wie unbekannten Schlusswörtern: nichts Falsches gilt als sicher', k.status === 0, (k.stdout || k.stderr || '').slice(0, 900));
   ok('20 000 verschiedene Belege mit Rabatt, Zwischensumme, Pfand und Steuerzeilen: nichts Falsches gilt als sicher', m.status === 0, (m.stdout || m.stderr || '').slice(0, 900));
 });
 
