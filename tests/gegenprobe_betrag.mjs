@@ -65,7 +65,7 @@ const FAELLE = [
   ['ZS: nicht lesbarer Abzug fällt nicht auf', 'src/ai/extract.js', 'if (!viaKeyword && abzugKaputt && !bestaetigt)', 'if (false)', 'run', 'wenn der Abzug nicht zu lesen ist'],
   ['ZS: mehrere Posten ohne Summe gelten als sicher', 'src/ai/extract.js', '(!einzelner || kaputt || postenKaputt)', '(false)', 'run', 'mehrere Posten ohne Summe'],
   ['ZS: Trinkgeld außerhalb der Summe fällt nicht auf', 'src/ai/extract.js', 'if (trinkgeld && ', 'if (false && ', 'run', 'Trinkgeld, das in keiner Summe', [['src/ai/extract.js', 'if (karte.length && !karte.includes(f.cent)) return', 'if (false) return']]],
-  ['ZS: Anzahlung gleich Rest gilt als sicher', 'src/ai/extract.js', ' || /bereits|erhalten|geleistet|abzgl|abzüglich/i.test(x.zeilentext))', ')', 'run', 'auch wenn beide gleich hoch', [['src/ai/extract.js', ' || (x.zeile < f.zeile && /zahlen|bleib|offen/i.test(f.zeilentext))', '']]],
+  ['ZS: Anzahlung gleich Rest gilt als sicher', 'src/ai/extract.js', ' || /bereits|erhalten|geleistet|abzgl|abzüglich/i.test(x.zeilentext))', ')', 'run', 'auch wenn beide gleich hoch', [['src/ai/extract.js', ' || (x.zeile < f.zeile && /zahlen|bleib|offen|rest/i.test(f.zeilentext))', '']]],
   ['ZS: Karte und Summe widersprechen sich', 'src/ai/extract.js', 'if (karte.length && !karte.includes(f.cent)) return', 'if (false) return', 'run', 'zwei verschiedene Summen'],
   ['ZS: zwei Summen ohne Erklärung', 'src/ai/extract.js', 'if (enden.length > 1) {', 'if (false) {', 'run', 'zwei verschiedene Summen'],
   ['ZS: Minus an der Summe fällt nicht auf', 'src/ai/extract.js', 'if (mitMinuszeichen(f)) return', 'if (false) return', 'run', 'ein Minus an der Summe'],
