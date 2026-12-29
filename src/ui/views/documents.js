@@ -13,7 +13,7 @@ import { leseAuszugText } from '../../domain/auszugText.js';
 import { validiereBankauszug } from '../../domain/bankschema.js';
 import { errateCsv, leseBankCsv, passtEinstellung, pruefeZuordnung, textAusBytes, istCsvText, DATUMSFORMEN } from '../../domain/bankCsv.js';
 import { xlsxZeilen } from '../../domain/xlsxZeilen.js';
-import { istPortemonnaieMonat, lesePortemonnaieMonat, monatsEntwuerfe } from '../../domain/portemonnaieImport.js';
+import { PM_BANK, istPortemonnaieMonat, lesePortemonnaieMonat, monatsEntwuerfe } from '../../domain/portemonnaieImport.js';
 import { istSteuermappe } from '../../domain/steuermappe.js';
 import { steuermappeAnnehmen, ergebnisText } from './steuer.js';
 import { offenePosten, findeOffenePosten, findeKandidaten, zahlungsBuchungZeilen, findeSammelzuordnung, verteileSammelzahlung, sammelBuchungZeilen } from '../../domain/zahlungsabgleich.js';
@@ -22,6 +22,7 @@ import { offeneVerbindlichkeiten, eingangsrechnungZeilen, extraktionZuEingangsre
 import { saveEingangsrechnung, listEingangsrechnungen, zahlungHinzufuegen } from '../../domain/payables-store.js';
 import { listAuftraege, listKunden, auftragZahlungHinzufuegen } from '../../domain/crm-store.js';
 import { loadAccounts, saveEntwurf } from '../../domain/store.js';
+import { schonGebucht } from '../../domain/portemonnaie.js';
 import { extractFromText } from '../../ai/extract.js';
 import { categorize as categorizeAI, sendeVorbereitet } from '../../ai/mistral.js';
 import { vorbereiten, verdeckeText, zurueck } from '../../ai/kiTor.js';
@@ -625,8 +626,16 @@ async function auszugZeigen(out, parsed, schema, nochmal = null) {
     for (const u of umsaetze) out.appendChild(umsatzRow(u, posten, { nurZeigen: true }));
     return;
   }
-  for (const u of umsaetze) out.appendChild(umsatzRow(u, posten));
+  // Kam dieselbe Zahlung schon über das Portemonnaie, die Monatsdatei oder einen früheren Auszug: fragen, nicht sperren (0.1.41).
+  const journal = listBuchungen().catch(() => []);
+  for (const u of umsaetze) schonDaZeigen(out.appendChild(umsatzRow(u, posten)), journal, { tage: [u.valuta, u.buchung], cent: u.richtung === 'einnahme' ? u.betragCent : -u.betragCent, bank: true });
 }
+
+/** Steht derselbe Betrag schon auf dem Geldkonto, sagt es die Zeile. Gesperrt wird nichts. */
+const schonDaZeigen = (reihe, journal, was) => void journal.then((alle) => {
+  const b = was.cent ? schonGebucht(was, alle) : null;
+  if (b) reihe.insertBefore(el('p', { class: 'hint-error small', 'data-pm-schon': '', text: t('docs.pmSchonDa').replace('{was}', `${b.datum.slice(8)}.${b.datum.slice(5, 7)}. ${b.beschreibung || ''}`.trim() + (b.seq ? ` (Nr. ${b.seq})` : '')) }), reihe.firstChild);
+});
 
 // „Am Kontostand fehlt das Minus“: eine Lesart zum Bestätigen oder mehrere zur Wahl. Gebucht oder geändert wird dabei nichts.
 function vorzeichenFrage(parsed, antworten) {
@@ -707,21 +716,24 @@ function portemonnaieKarte(out, text) {
   const mitPosten = g.faecher.filter((f) => f.posten.length);
   const gewaehlt = new Set(mitPosten.map((f) => f.name));
   const liste = el('div', { 'data-pm-liste': '' });
+  // Die Datei kennt die Kennungen des Abgleichs nicht (29.12.2026): Steht derselbe Betrag an dem Tag schon auf dem Geldkonto (abgeglichenes Portemonnaie, dieselbe Datei noch einmal), wird gewarnt.
+  const journal = listBuchungen().catch(() => []);
+  const schonDa = (reihe, e) => schonDaZeigen(reihe, journal, { tage: [e.datum], cent: e.posten.richtung === 'ein' ? e.posten.cent : -e.posten.cent, bank: e.geldkonto === PM_BANK });
   const zeichnen = () => {
     liste.replaceChildren();
     const { entwuerfe, uebersprungen } = monatsEntwuerfe(g, { faecher: [...gewaehlt] });
     if (uebersprungen.length) liste.appendChild(el('p', { class: 'muted small', text: t('docs.pmUmbuchungDoppelt').replace('{anzahl}', String(uebersprungen.length)) }));
     for (const e of entwuerfe) {
-      if (e.art === 'umsatz') { liste.appendChild(umsatzRow(e.umsatz, [], { gegenkonto: e.geldkonto, fach: e.fach })); continue; }
+      if (e.art === 'umsatz') { schonDa(liste.appendChild(umsatzRow(e.umsatz, [], { gegenkonto: e.geldkonto, fach: e.fach })), e); continue; }
       const slot = el('div', {});
-      liste.appendChild(el('div', { class: 'bank-row', 'data-pm-umbuchung': '' }, [el('div', { class: 'btn-row' }, [
+      schonDa(liste.appendChild(el('div', { class: 'bank-row', 'data-pm-umbuchung': '' }, [el('div', { class: 'btn-row' }, [
         el('span', { class: 'mono small', text: `${e.datum} · ${e.fach} · ${formatEuro(e.posten.cent)} · ${e.beschreibung} (${e.zeilen[0].konto} ${t('docs.pmAn')} ${e.zeilen[1].konto})` }),
         el('button', { class: 'btn btn-sm', type: 'button', text: t('docs.bankDraft'), onClick: async () => {
           slot.replaceChildren();
           try { await saveEntwurf({ datum: e.datum, beschreibung: e.beschreibung, zeilen: e.zeilen }); slot.appendChild(el('p', { class: 'muted small', text: t('docs.pmUmbuchungDone') })); }
           catch (x) { slot.appendChild(el('p', { class: 'form-error', text: String(x.message || x) })); }
         } }),
-      ]), slot]));
+      ]), slot])), e);
     }
   };
   if (mitPosten.length > 1) {

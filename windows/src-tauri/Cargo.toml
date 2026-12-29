@@ -1,6 +1,6 @@
 [package]
 name = "bookledgerpro"
-version = "0.1.40"
+version = "0.1.41"
 description = "BookLedgerPro für Windows"
 edition = "2021"
 publish = false

@@ -13,9 +13,14 @@
 
 **Nicht erneut auslösen, nächste Fassung 0.1.41.** Begonnen wird sie erst auf Auftrag der Hauptsitzung.
 
+**Vorgemerkt für 0.1.42 (29.12.2026):**
+- 34 Proben `smoke_*` stehen in keiner CI (auch `smoke_eingang`, `smoke_belegsuche`, `smoke_steuer`, `smoke_stapel`): aufnehmen, vorher die veralteten richten. `smoke_ohne_web` ist seit 0.1.41 drin; ihr nachgestellter Tresor nannte Kennung, Größe, SHA-256 und Absender nicht.
+- Portemonnaie: Nach einem Storno lässt sich der berichtigte Betrag nicht neu übernehmen (nur von Hand). Mehrere gleich hohe Abhebungen binnen drei Tagen ohne gemeinsame Kennung können falsch gepaart werden. Einnahmen ohne erkennbare Art landen als Vorschlag auf 4980.
+- Monatsübergabe mit Bon-PDFs aus dem Portemonnaie (Eingang im Pro-Tresor, `gid` und `beleg.sha256` je Posten; bei „Privat oder Firma“ eigene Art `portemonnaie-firma`, damit ältere Fassungen sie abweisen statt den vollen Betrag zu buchen).
+
 **Vorgemerkt für 0.1.41:**
 - „Skonto 3 % gezogen/gekürzt/genutzt“ und „Gutschein … angewendet“ in `SCHON_VERRECHNET` (`extract.js`).
-- `ProHintergrundPlugin.vorrang` (gemeinsamer Baustein, Quelle Private Brain Pro): Beim Schließen der App kann die WebView schon weg sein, dann stürzt der Aufruf ab (NullPointerException, Job „umstellungen“ auf main `e586f5c`, 29.12.2026). Älter als 0.1.40. Behoben wird an der Quelle, danach hier mit `tools/native/bedienung-nachziehen.mjs` nachziehen.
+- **Erledigt auf `claude/blp-141-portemonnaie`:** `ProHintergrundPlugin.vorrang` (gemeinsamer Baustein, Quelle Private Brain Pro): Beim Schließen der App kann die WebView schon weg sein, dann stürzt der Aufruf ab (NullPointerException, Job „umstellungen“ auf main `e586f5c`, 29.12.2026). Älter als 0.1.40. Behoben wird an der Quelle, danach hier mit `tools/native/bedienung-nachziehen.mjs` nachziehen.
 **Weiter offen:** Baustein „Lämpchen + Diskette“ erst nach Workflow PDF Pro 1.0.40; `pro-pdf-rein` Fassung 10; `FASSUNG_JAHR` 2027 bei der ersten Fassung, die im neuen Jahr gebaut wird (bis dahin zählt die Geräteuhr).
 
 **Was ist neu in 0.1.40 (Text für Klaus):**

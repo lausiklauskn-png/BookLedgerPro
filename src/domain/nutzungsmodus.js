@@ -88,7 +88,8 @@ export function moduswechsel(settings, neu) {
 // ---- NAV-Ansichten-Gating --------------------------------------------------
 // Allowlist-Komplement: je Modus die NAV-Schlüssel, die AUSGEBLENDET werden. Berater blendet nichts aus.
 // Unbekannte Schlüssel werden NICHT ausgeblendet (sicher additiv).
-const UNTERNEHMERISCH = ['journal', 'kassenbuch', 'accounts', 'anlagen', 'payables', 'orders', 'angebote', 'calculate', 'needs', 'shopbuchung',
+// 'portemonnaie' (29.12.2026): daraus werden Entwürfe unter „Buchungen“; ohne diese Ansicht führte es ins Leere.
+const UNTERNEHMERISCH = ['journal', 'kassenbuch', 'portemonnaie', 'accounts', 'anlagen', 'payables', 'orders', 'angebote', 'calculate', 'needs', 'shopbuchung',
   'nachkalkulation', 'customers', 'employees', 'lohn', 'reports', 'berichte'];
 const ANSICHT_AUSGEBLENDET = Object.freeze({
   // Privat (F, Tabelle): alles Unternehmerische weg — Journal/Soll-Haben, Kontenrahmen, Aufträge, Kunden,

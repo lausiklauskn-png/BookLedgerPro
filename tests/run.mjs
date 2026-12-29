@@ -7176,7 +7176,7 @@ await section('Design-Grundlage: Strichsymbole (PBP-Satz byte-1:1, BLP-Fachsymbo
     .forEach((id) => ok('Fachsymbol ' + id, blpIds.includes(id)));
   const sh = readFileSync(new URL('../src/ui/shell.js', import.meta.url), 'utf8');
   const nav = [...sh.matchAll(/\['([a-z]+)', 'nav\.[a-z]+', '((?:pb|blp)-[a-z-]+)'\]/g)].map((m) => [m[1], m[2]]);
-  ok('jede der 26 Ansichten trägt ein vorhandenes Symbol', nav.length === 26 && nav.every(([, ic]) => pbIds.includes(ic) || blpIds.includes(ic)), nav.filter(([, ic]) => !pbIds.includes(ic) && !blpIds.includes(ic)).join(','));
+  ok('jede der 27 Ansichten trägt ein vorhandenes Symbol', nav.length === 27 && nav.every(([, ic]) => pbIds.includes(ic) || blpIds.includes(ic)), nav.filter(([, ic]) => !pbIds.includes(ic) && !blpIds.includes(ic)).join(','));
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   ok('Sprites und icons.js im Vorrat, Cache ≥ v256', ['./assets/pb-icons.svg', './assets/blp-icons.svg', './src/ui/icons.js'].every((f) => sw.includes(`'${f}'`)) && Number(sw.match(/CACHE_VERSION = 'v(\d+)'/)[1]) >= 256);
 });
@@ -7978,7 +7978,7 @@ await section('Pro-Umbau 13 (Klaus 2026-10-30): Chefcode-Ausschnitt nur im eigen
     ok('App-Paket lädt pro-ueberall.css/.js und pro-chefcode.js', ['pro-ueberall.js', 'pro-ueberall.css', 'pro-chefcode.js'].every((n) => pw.includes("'" + n + "'")));
     const gr = _readSpore(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
     const tc = JSON.parse(_readSpore(new URL('../windows/src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-    ok('Version 0.1.40 · Code 41 (Android), Windows gleich', /versionCode 41\b/.test(gr) && /versionName "0\.1\.40"/.test(gr) && tc.version === '0.1.40');
+    ok('Version 0.1.41 · Code 42 (Android), Windows gleich', /versionCode 42\b/.test(gr) && /versionName "0\.1\.41"/.test(gr) && tc.version === '0.1.41');
   }
   const i18 = _readSpore(new URL('../src/ui/i18n.js', import.meta.url), 'utf8');
   const keys = [...new Set([...nw.matchAll(/t\('(net\.ausschnitt[A-Za-z]*)'\)/g)].map((x) => x[1]))];
@@ -8433,6 +8433,59 @@ await section('Excel (.xlsx) → Zeilen → Bank-CSV-Leser (erfundene Mappe)', a
   try { await X.xlsxZeilen(new TextEncoder().encode('kein zip')); } catch (e) { kaputt = e.message; }
   ok('alte .xls und Nicht-ZIP werden benannt abgelehnt', alt === 'alte-xls' && kaputt === 'keine-xlsx-datei');
   ok('Excel-Seriennummer: 45658 = 2025-01-01, 1904-System', X.excelDatum(45658) === '2025-01-01' && X.excelDatum(0) === '' && X.excelDatum(1, true) === '1904-01-02');
+});
+
+await section('Portemonnaie: mitlesen und übernehmen, reine Rechnung (29.12.2026, alles erfunden)', async () => {
+  const lies = (p) => _readSpore(new URL('../' + p, import.meta.url), 'utf8'), { readdirSync } = await import('node:fs');
+  const W = await import('../tools/portemonnaie-nachziehen.mjs'), pin = JSON.parse(lies('src/vendor/portemonnaiekern/HERKUNFT.json'));
+  ok('Kern wie gepinnt (Private Akte), nichts Ungepinntes daneben', W.pruefen().length === 0 && pin.quelle === 'lausiklauskn-png/Private-Akte' && /^[0-9a-f]{40}$/.test(pin.commit), W.pruefen().join(' | '));
+  const wirft = (f) => { try { f(); return false; } catch { return true; } };
+  ok('Ersetzung bricht ab, wenn eine Stelle fehlt oder öfter vorkommt', wirft(() => W.ersetzen('abc', [['x', 'y']], 'Probe')) && wirft(() => W.ersetzen('aa', [['a', 'b']], 'Probe')) && W.ersetzen('aa', [['a', 'b', 2]], 'Probe') === 'bb');
+  const kern = lies(W.KERN), pa = lies(W.PA_KERN), format = (t) => /FORMAT = "([^"]+)"/.exec(t)[1];
+  ok('Format der Leitung wie in der Quelle, Datenbank, Sperre und Ereignis eigene', format(kern) === format(pa) && format(kern) === 'private-akte-abgleich-1' && !/PrivateAkteAbgleich1|"pa-abgleich"|privateakte:abgeglichen|__paAbgleichServer/.test(kern) && kern.includes('"blpr_portemonnaie_bookledgerpro"'));
+  const P = await import('../src/domain/portemonnaie.js');
+  const feld = (o, zeit = 1000) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [v, zeit, 'akte']])), z = (o) => feld({ currency: 'EUR', richtung: 'raus', portemonnaie: true, _geraet: 'akte', _seit: '2026-12-01T08:00:00.000Z', ...o }), bank = (o) => { const x = z({ bank: true, konto: 'K1', ...o }); delete x.portemonnaie; return x; };
+  const heft = { 'k:K1': feld({ kontoname: 'Girokonto Muster', bankkonto: true }), 'k:K2': feld({ kontoname: 'Altes Konto', _weg: 1 }), 'g:x': feld({ name: 'Handy' }),
+    'z:202612-a': z({ title: 'Kiosk', amountCents: 199, am: '2026-12-03' }), 'z:202612-b': bank({ title: 'Papier', amountCents: 100001, am: '2026-12-03', stand: 'bestaetigt' }), 'z:202612-c': bank({ title: 'Vorgemerkt', amountCents: 500, am: '2026-12-04', stand: 'vorgemerkt' }),
+    'z:202612-d': bank({ title: 'Altes Konto', konto: 'K2', amountCents: 500, am: '2026-12-04' }), 'z:202612-e': z({ title: 'Halbe Cent', amountCents: 12.5, am: '2026-12-05' }), 'z:202612-f': z({ title: 'Franken', amountCents: 700, currency: 'CHF', am: '2026-12-05' }), 'z:202612-g': z({ title: 'Kein Tag', amountCents: 700, am: '2026-02-31' }),
+    'z:202612-h': z({ title: 'Frage', amountCents: 199, am: '2026-12-08', vielleicht: 'z:202612-a' }), 'z:202612-i': z({ title: 'Neuer Stand', amountCents: 700, am: '2026-12-09', stand: 'spaeter' }),
+    'z:202612-j': z({ title: 'Geld abgehoben', richtung: 'rein', amountCents: 5000, am: '2026-12-10', vomKonto: true }), 'z:202612-k': bank({ title: 'Automat', amountCents: 5000, am: '2026-12-11', zurKasse: true, stand: 'bestaetigt' }),
+    'r:m': feld({ name: 'Miete', cent: -60000, takt: 1, tag: 2, wo: 'K1', ab: '2026-10-15' }), 'b:weg': feld({ 'm:2026-11': 1 }) };
+  const vorher = JSON.stringify(heft), l = P.portemonnaieLesen(heft, '2026-12-15'), von = (t) => l.zeilen.find((x) => x.titel === t);
+  ok('Lesen ändert das Heft nicht', JSON.stringify(heft) === vorher);
+  ok('Beträge zeichengleich, Vorzeichen aus der Richtung', von('Kiosk').cent === -199 && von('Papier').cent === -100001 && von('Geld abgehoben').cent === 5000);
+  ok('Vorgemerktes, Unlesbares, andere Währung, offene Frage und ein unbekannter Stand lassen sich nicht übernehmen', [['Kiosk', ''], ['Papier', ''], ['Vorgemerkt', 'vorgemerkt'], ['Halbe Cent', 'unlesbar'], ['Franken', 'waehrung'], ['Kein Tag', 'unlesbar'], ['Frage', 'frage'], ['Neuer Stand', 'unlesbar']].every(([t, s]) => von(t).sperre === s), JSON.stringify(l.zeilen.map((x) => [x.titel, x.sperre])));
+  ok('ein aufgelöstes Konto zeigt nichts', !von('Altes Konto'));
+  ok('Abhebung ohne gemeinsame Kennung: Betrag, Richtung und höchstens drei Tage führen beide Hälften zusammen', von('Geld abgehoben').gids.join() === '202612-j,202612-k' && !von('Automat') && von('Geld abgehoben').sperre === '');
+  { const h2 = structuredClone(heft); h2['z:202612-k'].am[0] = '2026-12-20'; const l2 = P.portemonnaieLesen(h2, '2026-12-21'); ok('zu weit auseinander: zwei Zeilen', l2.zeilen.filter((x) => x.umbuchung).length === 2); }
+  ok('Geschätztes nur zur Ansicht, Weggenommenes fehlt', l.zeilen.filter((x) => x.titel === 'Miete').map((x) => [x.am, x.sperre, x.gid].join()).join(' ') === '2026-12-02,geschaetzt,', JSON.stringify(l.zeilen.filter((x) => x.titel === 'Miete')));
+  const s = P.monatsSummen(l, '2026-12'); ok('Summen ohne Umbuchung', s.ein === 0 && s.aus === 199 + 100001 + 500 + 700 + 199 + 700 + 60000, JSON.stringify(s));
+  const e1 = P.entwurfAusZeile(von('Kiosk')), e2 = P.entwurfAusZeile(von('Papier')), e3 = P.entwurfAusZeile(von('Geld abgehoben'));
+  ok('Entwurf auf dem Weg der Monatsdatei: Kasse, Bank, Abhebung einmal als Umbuchung', e1.geldkonto === '1000' && e1.umsatz.betragCent === 199 && e2.geldkonto === '1200' && e3.art === 'umbuchung' && JSON.stringify(e3.zeilen) === JSON.stringify([{ konto: '1000', seite: 'S', betrag: 5000 }, { konto: '1200', seite: 'H', betrag: 5000 }]));
+  ok('Gesperrtes wird auch hier kein Entwurf', ['Vorgemerkt', 'Frage', 'Halbe Cent'].every((t) => wirft(() => P.entwurfAusZeile(von(t)))));
+  const b = { id: 'x1', status: 'entwurf', datum: '2026-12-03', zeilen: [{ konto: '4980', seite: 'S', betrag: 199 }, { konto: '1000', seite: 'H', betrag: 199 }] }, frage = { tage: ['2026-12-03'], cent: -199, bank: false };
+  ok('Schon gebucht? Tag, Betrag, Geldkonto und Seite entscheiden', P.schonGebucht(frage, [b]) === b && !P.schonGebucht({ ...frage, tage: ['2026-12-04'] }, [b]) && !P.schonGebucht({ ...frage, cent: -198 }, [b]) && !P.schonGebucht({ ...frage, cent: 199 }, [b]) && !P.schonGebucht({ ...frage, bank: true }, [b]) && !P.schonGebucht(frage, [{ ...b, status: 'storniert' }]) && !P.schonGebucht(frage, [b], new Set(['x1'])));
+  { const k = { ...b, zeilen: [{ konto: '4980', seite: 'S', betrag: 199 }, { konto: '1200', seite: 'H', betrag: 199 }] }, am = (...tage) => !!P.schonGebucht({ tage, cent: -199, bank: true }, [k]);
+    ok('Bankkonto: Buchungstag und Wertstellung dürfen fünf Tage auseinanderliegen, mehr nicht; der nächste Tag gilt', am('2026-12-08') && am('2026-11-28') && !am('2026-12-09') && !am('2026-11-27') && am(null, '2026-12-05') && !am(null) && P.schonGebucht({ tage: ['2026-12-07'], cent: -199, bank: true }, [k, { ...k, id: 'x2', datum: '2026-12-06' }]).id === 'x2'); }
+  const v = [{ ...P.vermerkFuer(von('Kiosk'), '202612-a', 'x1') }], mit = (x, buch) => P.mitZustand(x, v, buch).find((y) => y.titel === 'Kiosk');
+  ok('Zustände: Entwurf, festgeschrieben, storniert, gelöscht', ['entwurf', 'festgeschrieben', 'storniert'].map((st) => mit(l.zeilen, [{ ...b, status: st }]).uebernommen).join() === 'entwurf,fest,storniert' && mit(l.zeilen, []).uebernommen === 'geloescht');
+  ok('Geändert im Portemonnaie: der alte Betrag wird genannt', mit(l.zeilen.map((x) => (x.titel === 'Kiosk' ? { ...x, cent: -299 } : x)), [b]).geaendert.cent === -199 && mit(l.zeilen, [b]).geaendert === null);
+  const h3 = await P.NUR_ZUHOEREN.abgleichen(heft, 'ich', [{ 'z:202612-a': feld({ title: 'Kiosk neu' }, 2000) }]);
+  ok('Der Anschluss führt nur zusammen: jedes Feld kommt aus einem der beiden Hefte', JSON.stringify(heft) === vorher && h3.heft['z:202612-a'].title[0] === 'Kiosk neu' && Object.entries(h3.heft).every(([id, d]) => Object.entries(d).every(([f, x]) => JSON.stringify(x) === JSON.stringify(heft[id][f]) || (id === 'z:202612-a' && f === 'title'))));
+  // Privates kommt nie von selbst in andere Teile der App
+  const js = (o) => readdirSync(new URL('../' + o, import.meta.url), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? js(o + e.name + '/') : /\.m?js$/.test(e.name) ? [o + e.name] : [])), wer = (re) => js('src/').filter((d) => !d.startsWith('src/vendor/') && re.test(lies(d))).sort().join();
+  ok('nur die Ansicht, „Alle Daten löschen“ und das Löschen eines Test-Tresors kennen die Verbindung', wer(/domain\/portemonnaie-store\.js'/) === 'src/core/sandboxStore.js,src/ui/views/legal.js,src/ui/views/portemonnaie.js', wer(/domain\/portemonnaie-store\.js'/));
+  ok('nur dort und in der reinen Rechnung wird der Kern gelesen', wer(/portemonnaiekern/) === 'src/domain/portemonnaie-store.js,src/domain/portemonnaie.js,src/ui/views/portemonnaie.js', wer(/portemonnaiekern/));
+  const st = lies('src/domain/portemonnaie-store.js'); ok('die Übernahme ordnet nur auf dem Gerät zu, nie über eine KI', /import \{ categorize \}/.test(st) && !/categorizeAI|fetch\(|mistral|modellHolen/.test(st) && !/categorizeAI|fetch\(/.test(lies('src/ui/views/portemonnaie.js')));
+  ok('kein Weg, für alle zu beenden, einzuladen oder ein Portemonnaie anzulegen', /beenden\(false\)/.test(st) && !/beenden\(true\)|einladen|beginnen|codeSetzen/.test(st + lies('src/ui/views/portemonnaie.js')));
+  const i18n = lies('src/ui/i18n.js'), i = i18n.indexOf('  en: {'), de = i18n.slice(0, i), en = i18n.slice(i), view = lies('src/ui/views/portemonnaie.js');
+  const benutzt = [...new Set([...view.matchAll(/'(pmo\.[\w.-]+[\w])'/g)].map((m) => m[1]))], satzKeys = [...view.matchAll(/\/, '([a-z]+)'\]/g)].map((m) => 'pmo.s.' + m[1]), alle = [...benutzt, ...satzKeys, 'nav.portemonnaie', 'docs.pmSchonDa'];
+  ok('alle Texte in Deutsch und Englisch', satzKeys.length > 15 && benutzt.length > 40 && alle.every((k) => de.includes(`'${k}':`) && en.includes(`'${k}':`)), alle.filter((k) => !de.includes(`'${k}':`) || !en.includes(`'${k}':`)).join(','));
+  // Jeder Satz des Kerns, der hier vorkommen kann, hat einen in der Sprache der App
+  const re = [...view.matchAll(/\[(\/[^/]+\/), '[a-z]+'\]/g)].map((m) => new RegExp(m[1].slice(1, -1))), saetze = [...kern.matchAll(/new Satz\("([^"]+)"/g)].map((m) => m[1]).filter((t) => !/Einladung ist nicht vollständig|nicht eingerichtet/.test(t));
+  ok('jeder Satz des Kerns ist übersetzt', saetze.length > 10 && saetze.every((t) => re.some((r) => r.test(t))), saetze.filter((t) => !re.some((r) => r.test(t))).join(' | '));
+  const sw = lies('sw.js'); ok('im Vorrat', ['./src/domain/portemonnaie.js', './src/domain/portemonnaie-store.js', './src/vendor/portemonnaiekern/portemonnaiekern.mjs', './src/ui/views/portemonnaie.js'].every((d) => sw.includes(`'${d}'`)));
+  const { zeigeAnsicht } = await import('../src/domain/nutzungsmodus.js'); ok('im Modus Privat nicht im Menü (dort gibt es keine Buchungen)', !zeigeAnsicht({ nutzungsmodus: 'privat' }, 'portemonnaie') && zeigeAnsicht({ nutzungsmodus: 'kleinunternehmer' }, 'portemonnaie'));
 });
 
 await section('Portemonnaie-Monat Fassung 1: schreiben, lesen, Entwürfe (erfunden)', async () => {

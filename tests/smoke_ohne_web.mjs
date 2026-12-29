@@ -9,6 +9,7 @@
 // Dazu: Kasten „Tresor & Ablage“ (● Zustand, ganzer Pfad, „In Dateien öffnen“, ein farbiger Knopf), Version unter „Über“,
 // Startseite ohne „Willkommen“, „Geschäftsjahr“ in der Kopfleiste. Rückgabe: 0 grün · 1 ROT · 2 nicht lauffähig.
 
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -25,12 +26,14 @@ const CHROMIUM = ['/opt/pw-browsers/chromium/chrome', '/opt/pw-browsers/chromium
 let gruen = 0, rot = 0;
 const ok = (name, cond, info) => { if (cond) { gruen++; console.log('  ✓ ' + name); } else { rot++; console.log('  ✗ ROT: ' + name + (info ? '  — ' + info : '')); } };
 
+// Wie der echte Tresor (BlpTresorPlugin): er nennt seine Kennung, das Verzeichnis Größe und SHA-256 jeder Datei (proUebergabe.js prüft beides).
+const INHALT = (id) => '%PDF-1.4 probe ' + id, PRUEF = Object.fromEntries(['Rechnung-Strom', 'Rechnung-Gas', 'Quittung', 'Notiz', 'Sicherung-1'].map((id) => [id, { groesse: INHALT(id).length, sha256: createHash('sha256').update(INHALT(id)).digest('hex') }]));
 const BRUECKE = `
 window.__log = [];
 (function () {
-  const z = window.__z = { gewaehlt: true, vorhanden: true, offen: false, gemerkt: true, erreichbar: true, ordner: 'Privat Brain Pro Hauptablageordner', pfad: 'Privat Brain Pro Hauptablageordner', speicher: 'karte' };
+  const z = window.__z = { gewaehlt: true, vorhanden: true, offen: false, gemerkt: true, erreichbar: true, ordner: 'Privat Brain Pro Hauptablageordner', pfad: 'Privat Brain Pro Hauptablageordner', speicher: 'karte', kennung: 'probe-tresor' };
   const log = (m, a) => window.__log.push([m, JSON.parse(JSON.stringify(a || {}))]);
-  const E = (id, verweis, extra = {}) => ({ id, name: id + '.pdf', art: 'application/pdf', verweis, verschluesselung: 'fpt1', datum: 1761650000000 + id.length, groesse: 9, auszug: 'Rechnung ' + id, ...extra });
+  const E = (id, verweis, extra = {}) => ({ id, name: id + '.pdf', art: 'application/pdf', verweis, verschluesselung: 'fpt1', datum: 1761650000000 + id.length, ...${JSON.stringify(PRUEF)}[id], auszug: 'Rechnung ' + id, schreiber: 'private-brain', ...extra });
   window.__marken = {};
   window.__fach = { 'eingang-bookledgerpro': [E('Rechnung-Strom', 'Mails/r1.fpt'), E('Rechnung-Gas', 'Mails/r2.fpt'), E('Quittung', 'q.fpt')],
     'private-brain': [E('Notiz', 'Katalog/n1', { verschluesselung: 'pbv1', schreiber: 'private-brain' })], 'bookledgerpro': [E('Sicherung-1', 'Sicherung/s1.fpt')] };
@@ -45,8 +48,8 @@ window.__log = [];
     verzeichnis: async (a) => { if (!z.offen) throw new Error('TRESOR_GESPERRT'); return { eintraege: window.__fach[a.fach] || [], marken: [...(window.__marken[a.fach] || [])] }; },
     appOeffnen: async (a) => { log('appOeffnen', a); return {}; },
     ablegenBeginnen: async () => { throw new Error('TRESOR_GESPERRT'); }, ablegenTeil: async () => ({}), ablegenFertig: async () => ({}), ablegenAbbrechen: async () => ({}),
-    lesenOeffnen: async (a) => { log('lesenOeffnen', a); const e = (window.__fach[a.fach] || []).find((x) => x.id === a.id); if (!e || e.verschluesselung !== 'fpt1') throw new Error('TRESOR_NUR_IN_DER_APP'); return { ticket: 'l' + a.id, name: e.name, art: 'application/pdf', groesse: 9 }; },
-    lesenTeil: async () => ({ data: btoa('%PDF-1.4 probe'), fertig: true }),
+    lesenOeffnen: async (a) => { log('lesenOeffnen', a); const e = (window.__fach[a.fach] || []).find((x) => x.id === a.id); if (!e || e.verschluesselung !== 'fpt1') throw new Error('TRESOR_NUR_IN_DER_APP'); return { ticket: 'l' + a.id, name: e.name, art: 'application/pdf', groesse: e.groesse }; },
+    lesenTeil: async (a) => ({ data: btoa('%PDF-1.4 probe ' + a.ticket.slice(1)), fertig: true }),
     markieren: async (a) => { log('markieren', a); (window.__marken[a.fach] = window.__marken[a.fach] || new Set()).add(a.id); },
     passwortAendern: async () => ({}), ersatzErstellen: async () => ({ teile: [] }), wiederherstellen: async () => zustand(),
   };

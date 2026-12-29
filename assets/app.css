@@ -1278,3 +1278,35 @@ body:has([data-rechtsseite]) :is(#sbkim-widget, #sbkim-rdv-btn) { visibility: hi
 .verbund-overlay { padding: var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); }
 /* Scanner-Auswahl der Pro-Apps (native/pro-scanner.css ist byte-gleich aus Workflow PDF Pro, darum hier). */
 body .pros { inset: var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); max-height: min(92vh, 760px, calc(100vh - var(--sicher-oben) - var(--sicher-unten))); max-height: min(92vh, 760px, calc(100dvh - var(--sicher-oben) - var(--sicher-unten))); }
+
+/* Portemonnaie (29.12.2026): Monat, zwei Summen, eine Zeile je Buchung; nichts über den Rand, auch nicht bei 360 px und großer Schrift. */
+.pmo { max-width: 60rem; }
+.pmo-kopf { display: flex; align-items: center; gap: .25rem; margin-bottom: .5rem; }
+.pmo-kopf b { flex: 1 1 auto; min-width: 0; text-align: center; }
+.pmo-kopf .pmo-zurueck { transform: scaleX(-1); }
+.pmo-stoert { color: var(--error); }
+.pmo-karte { padding: .6rem .75rem; }
+.pmo-summen { display: flex; flex-wrap: wrap; gap: .3rem 1.75rem; padding-bottom: .5rem; }
+.pmo-summen span { display: flex; flex-direction: column; min-width: 0; }
+.pmo-summen b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.pmo-zeile { border-top: 1px solid var(--border); }
+.pmo-zeile-kopf { display: grid; grid-template-columns: 1.4rem 3.1rem minmax(0, 1fr) auto; column-gap: .4rem; align-items: center; min-height: 40px; padding: .25rem 0; }
+label.pmo-zeile-kopf { cursor: pointer; }
+.pmo-haken { display: grid; place-items: center; color: var(--success); }
+.pmo-haken input { width: 18px; height: 18px; margin: 0; }
+.pmo-haken .ic { width: 16px; height: 16px; }
+.pmo-tag { font-size: .85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pmo-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.pmo-titel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pmo-text small { overflow-wrap: anywhere; }
+.pmo-betrag { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pmo-zu .pmo-titel, .pmo-zu .pmo-betrag { color: var(--text-muted); }
+.pmo-hinweis { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; padding: 0 0 .45rem 1.8rem; color: var(--warn-text); }
+.pmo-hinweis span { min-width: 0; overflow-wrap: anywhere; }
+.pmo-leer { margin: 0; padding-top: .4rem; border-top: 1px solid var(--border); color: var(--text-muted); }
+.pmo-fuss { position: sticky; bottom: calc(var(--leisten-platz) * .9); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; width: fit-content; max-width: 100%; margin-top: .6rem; padding: .4rem .6rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.pmo-oben { margin: 0 0 .5rem; }
+.pmo-form { display: grid; gap: .6rem; max-width: 26rem; }
+.pmo-form p { margin: 0; }
+.pmo-zahl { margin: .2rem 0 .6rem; font-size: 2rem; letter-spacing: .25em; font-variant-numeric: tabular-nums; }
+[data-pmo-druck] { touch-action: manipulation; user-select: none; -webkit-user-select: none; }

@@ -2,3 +2,7 @@
 assets/lesekern/** -text
 # Maskenkern: byte-gleich mit Workflow PDF Pro (Pin src/vendor/maskenkern/HERKUNFT.json) – nie Zeilenenden umschreiben
 src/vendor/maskenkern/** -text
+# Portemonnaie-Kern und Briefkasten der Proben: Prüfsummen in src/vendor/portemonnaiekern/HERKUNFT.json
+src/vendor/portemonnaiekern/** -text
+tests/portemonnaie/** -text
+tests/briefkasten/** -text

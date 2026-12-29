@@ -38,7 +38,8 @@ export function deleteDatabase(name) {
     let req;
     try { req = indexedDB.deleteDatabase(name); }
     catch (e) { reject(e); return; }
-    req.onsuccess = () => resolve();
+    // Der Zugang zum Portemonnaie liegt in einer eigenen Datenbank (portemonnaie-store.js): er geht mit dem Tresor.
+    req.onsuccess = () => { import('../domain/portemonnaie-store.js').then((m) => m.verbindungVergessen(name)).catch(() => {}); resolve(); };
     req.onerror = () => reject(req.error);
     req.onblocked = () => resolve();
   });

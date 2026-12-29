@@ -127,6 +127,18 @@ export async function recDel(id) {
   geaendert();
   return wrap((await tx(STORES.RECORDS, 'readwrite')).delete(id));
 }
+/** Mehrere NEUE Einträge in einem Zug, ganz oder gar nicht: Steht eine ihrer Kennungen (oder eine aus `auchFrei`) schon da, wird nichts geschrieben. Zwei Fenster zugleich: eines gewinnt. */
+export async function recNeuZusammen(records, auchFrei = [], expectedDb = getActiveDbName()) {
+  const db = await openDb();
+  if (db.name !== expectedDb || getActiveDbName() !== expectedDb) throw new Error('Der aktive Mandant hat gewechselt.');
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORES.RECORDS, 'readwrite'), store = transaction.objectStore(STORES.RECORDS), ids = [...new Set([...records.map((r) => r.id), ...auchFrei])];
+    let belegt = false, offen = ids.length;
+    transaction.oncomplete = () => { if (!belegt) geaendert(); resolve(!belegt); };
+    transaction.onabort = () => reject(transaction.error || new Error('Speichern abgebrochen'));
+    for (const id of ids) store.getKey(id).onsuccess = (e) => { if (e.target.result !== undefined) belegt = true; if (--offen === 0 && !belegt) for (const r of records) store.add(r); };
+  });
+}
 export async function recAll(type) {
   const store = await tx(STORES.RECORDS, 'readonly');
   if (!type) return wrap(store.getAll());

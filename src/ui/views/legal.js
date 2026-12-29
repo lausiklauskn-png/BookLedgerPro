@@ -5,6 +5,7 @@ import { el, mount } from '../dom.js';
 import { t, istProApp } from '../i18n.js';
 import { exportBackupFile } from '../../core/backup.js';
 import { wipeAll } from '../../core/db.js';
+import { verbindungVergessen } from '../../domain/portemonnaie-store.js';
 import { lockVault } from '../../core/vault.js';
 import { siegel } from '../intro.js';
 import { getSettings } from '../../state.js';
@@ -151,6 +152,7 @@ function rightsCard() {
       if (!confirm(t('legal.confirmDelete'))) return;
       if (!confirm(t('legal.confirmDelete'))) return; // bewusst doppelt
       await wipeAll();
+      await verbindungVergessen().catch(() => {});   // auch der Zugang zum Portemonnaie
       lockVault();
       location.reload();
     },

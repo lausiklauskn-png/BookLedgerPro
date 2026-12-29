@@ -34,12 +34,14 @@ jobs:
         run: node tools/pdf-rein-nachziehen.mjs --pruefen
       - name: Stapel-Kern gleich dem Pin (nur Typen entfernt, aus der Familienakte)
         run: node tools/stapelkern-nachziehen.mjs --pruefen
+      - name: Portemonnaie-Kern gleich dem Pin (aus der Privaten Akte)
+        run: node tools/portemonnaie-nachziehen.mjs --pruefen
       - name: Alltagswörter der Suche gleich dem Pin (aus der Familienakte)
         run: node tools/alltagswoerter-nachziehen.mjs --pruefen
       - name: Herkunftsprobe Lesekern – Gegenprobe (ein Byte geändert → muss rot werden)
         run: node tests/gegenprobe_lesekern.mjs
       - name: Gegenproben, jede Stelle noch da (Sekunden; die Gegenproben selbst laufen in eigenen Jobs)
-        run: for g in uebertrag handyraender betrag suche_wahl netz abrufe; do NUR_ANKER=1 node tests/gegenprobe_$g.mjs || exit 1; done
+        run: for g in uebertrag handyraender betrag suche_wahl netz abrufe portemonnaie; do NUR_ANKER=1 node tests/gegenprobe_$g.mjs || exit 1; done
       - name: Logik-Smoke-Test (Krypto + Shamir)
         run: node tests/run.mjs
       - name: KI-Maske im Zufallsvergleich mit 0.1.31 (nie mehr lesbar als dort)
@@ -133,6 +135,25 @@ jobs:
           export NODE_PATH=windows/node_modules
           node tests/smoke_abrufe.mjs
           node tests/gegenprobe_abrufe.mjs
+  # Portemonnaie mitlesen und übernehmen, mit dem echten Briefkasten (tests/briefkasten/), nie mit dem Server im Netz (29.12.2026)
+  portemonnaie:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Browser bereitstellen
+        run: |
+          npm ci --ignore-scripts --prefix windows
+          npx --prefix windows playwright-core install --with-deps chromium
+      - name: Portemonnaie, dazu Gegenprobe
+        run: |
+          export NODE_PATH=windows/node_modules
+          node tests/smoke_portemonnaie.mjs
+          node tests/smoke_ohne_web.mjs
+          node tests/gegenprobe_portemonnaie.mjs
   # Eigener Job, läuft gleichzeitig: zusammen mit den Browser-Proben waren es am 23.12.2026 schon 25 von 30 Minuten
   # Seit 0.1.39 in drei Teilen nebeneinander (rund 310 Fälle): jeder Teil nimmt jeden dritten Fall, zusammen sind es alle.
   gegenproben:
