@@ -71,7 +71,16 @@ function rabattbeleg() {
 // Ein Zwischenstand heißt „Gesamt“, danach kommt noch ein Abzug oder Posten, und das Schlusswort kann alles sein, auch eines, das niemand kennt (29.12.2026)
 const STAND = ['Gesamt', 'Summe', 'Gesamtpreis', 'Total', 'Gesamtbetrag', 'Summe Speisen', 'Summe Material', 'Summe EUR'], SCHLUSS = ['Zu bezahlen', 'Endpreis', 'Betrag', 'Fälliger Betrag', 'Zu begleichen', 'Zu zahlen', 'Zahlbetrag', 'Offen', 'Offener Betrag', 'Restbetrag', 'Noch zu zahlen'];
 const SILBE = ['schluss', 'aus', 'end', 'ab', 'fer', 'kas', 'lie', 'mor', 'tal', 'wert', 'geld', 'zins', 'preis', 'stand', 'satz', 'ver', 'gleich'], unbekannt = () => { const w = eins(SILBE) + eins(SILBE) + (mal(0.3) ? eins(SILBE) : ''); return w[0].toUpperCase() + w.slice(1); };
-const FUSS = ['Vielen Dank für Ihren Einkauf!', 'Geöffnet Mo-Sa 8.00 - 20.00 Uhr', 'Sie sammeln 12 Bonuspunkte', 'Bei Zahlungsverzug berechnen wir 5,00 € Mahngebühr', 'Ab 50,00 € liefern wir versandkostenfrei', 'Es bediente Sie Frau Muster', 'Steuer-Nr. 12/345/67890', 'Bon 4711 Kasse 2', '5,00 € Gutschein für den nächsten Einkauf', 'Umtausch innerhalb von 14 Tagen', 'www.laden.example', 'Stammkapital 25.000,00 €', 'Terminal 54321678', 'Beleg 0815 vom 03.12.2026 14:26'];
+const FUSS = ['Vielen Dank für Ihren Einkauf!', 'Geöffnet Mo-Sa 8.00 - 20.00 Uhr', 'Mo - Fr 8.00-18.30, Sa 9.00-13.00 Uhr', 'Sie sammeln 12 Bonuspunkte', 'Punktestand 1.250', 'Neuer Punktestand: 12.345', 'Ab 50,00 € liefern wir versandkostenfrei', 'Es bediente Sie Frau Muster', 'Steuer-Nr. 12/345/67890', 'Bon 4711 Kasse 2', 'Umtausch innerhalb von 14 Tagen', 'www.laden.example', 'Stammkapital 25.000,00 €', 'Terminal 54321678', 'Beleg 0815 vom 03.12.2026 14:26', 'Zählerstand 45.321', 'Tel. 04321 987654'];
+// Unter der Summe geht noch etwas ab oder kommt dazu, in Wörtern, die auch in Fußzeilen stehen; mit und ohne letzte Zeile (Prüfung vom 29.12.2026)
+const AB_FUSS = ['Treuebonus', 'Mengenrabatt', 'Rabatt ab 50 EUR', 'Gutschrift Vormonat', 'Punkte eingelöst', 'Einkaufsgutschein', 'Bonus', 'Rabatt je Artikel', 'Gutschein gültig bis 31.12.', 'Nächstes Mal sparen', 'Stempelkarte voll', 'Mindestmengenrabatt', 'Gewinnspiel', 'Bonuspunkte eingelöst'], ZU_FUSS = ['Mahngebühr', 'Nachtzuschlag ab 22 Uhr', 'Aufpreis pro Person', 'Pfand je Flasche', 'Versand', 'Trinkgeld', 'Servicegebühr 10 %', 'Bedienung 10 %', 'Mindermengenzuschlag', 'Lieferung', 'Expresszuschlag je Paket', 'Kaution', 'zzgl. 10 % Service', 'Verzugszinsen', 'Zuschlag So 10 - 18 Uhr'];
+function fussbeleg() {
+  const posten = Array.from({ length: ganz(1, 4) }, () => ganz(200, 9000)), eur = eins(['', ' €', ' EUR']); let lauf = posten.reduce((x, y) => x + y, 0);
+  const zeilen = [eins(['Muster GmbH', 'Laden am Eck']), ...posten.map((x) => `${eins(WARE)} ${geld(x)}${eur}`)], w = eins(STAND); zeilen.push(...(mal(0.15) ? [w + ':', geld(lauf) + eur] : [`${w}${eins([' ', ': '])}${geld(lauf)}${eur}`]));
+  const ab = mal(0.5), x = Math.max(1, Math.floor(lauf * ganz(1, 30) / 100)), wort = eins(ab ? AB_FUSS : ZU_FUSS); zeilen.push(`${wort} ${ab ? eins(['-' + geld(x), geld(x) + '-', geld(x)]) : geld(x)}${eur}`); lauf += ab ? -x : x;
+  if (mal(0.3)) zeilen.push(eins(FUSS)); const schluss = eins(['', 'Bar', 'EC-Karte', 'Zahlbar ab sofort', 'Zu bezahlen', 'Wir buchen ab', 'VISA', 'neu']); if (schluss) zeilen.push(`${schluss === 'neu' ? unbekannt() : schluss} ${geld(lauf)}${eur}`); if (mal(0.3)) zeilen.push(eins(FUSS));
+  return { text: zeilen.join('\n'), summe: lauf, fall: `fuss · ${wort} · ${schluss || 'ohne letzte Zeile'}` };
+}
 function schlussbeleg() {
   const posten = Array.from({ length: ganz(1, 4) }, () => ganz(50, 9000)), eur = eins(['', ' €', ' EUR']), stoer = mal(0.2) ? eins(Object.keys(STOERUNG)) : '', schreib = (x) => (stoer && mal(0.4) ? STOERUNG[stoer](x) : geld(x));
   let lauf = posten.reduce((x, y) => x + y, 0); const arten = [], zeilen = [eins(['Muster GmbH', 'Laden am Eck']), ...posten.map((x) => `${eins(WARE)} ${schreib(x)}${eur}`)], stand = eins(STAND), paar = (w, x) => zeilen.push(...(mal(0.12) ? [w + ':', schreib(x) + eur] : [`${w}${eins([' ', ': '])}${schreib(x)}${eur}`]));
@@ -97,7 +106,7 @@ function auszug() {
   return { text: zeilen.join('\n'), soll, start, ende: stand, fall: `auszug ${fall} ·${stil[1]}${stil[2] ? ' vorn' : ''}` };
 }
 for (let n = 0; n < ANZAHL; n++) {
-  const f = NUR === 'schluss' ? schlussbeleg() : NUR === 'rabatt' ? rabattbeleg() : NUR === 'beleg' ? beleg() : NUR === 'auszug' ? auszug() : [auszug, beleg, rabattbeleg, schlussbeleg][n % 4](); if (gesehen.has(f.text)) { zahl.doppelt++; continue; } gesehen.add(f.text);
+  const f = NUR === 'fuss' ? fussbeleg() : NUR === 'schluss' ? schlussbeleg() : NUR === 'rabatt' ? rabattbeleg() : NUR === 'beleg' ? beleg() : NUR === 'auszug' ? auszug() : [auszug, beleg, rabattbeleg, schlussbeleg, fussbeleg][n % 5](); if (gesehen.has(f.text)) { zahl.doppelt++; continue; } gesehen.add(f.text);
   if (f.soll) {
     let r; zahl.auszug++; try { r = leseAuszugText(f.text); } catch (e) { rot('absturz', f.fall, f.text, e.message); continue; }
     const passt = r.umsaetze.length === f.soll.length;

@@ -5,7 +5,7 @@
 Android Code 40, Windows gleich, `sw.js` v337. Geprüft und ausgegeben wird durch die Hauptsitzung Workflow PDF Pro.
 **Was ist neu in 0.1.39 (Text für Klaus):**
 - Ist die Summe auf einem Beleg schlecht zu lesen („5.077 39“), nimmt die App nicht mehr still den größten Posten. Sie sagt, was sie nicht lesen kann.
-- Zwischensumme, Rabatt, Gutschein, Leergut und Steuerzeilen: Als Betrag gilt nur noch die Endsumme. Bis 0.1.38 konnte die Zwischensumme vor dem Rabatt als sicher gelten. Steht unter der Summe noch ein Abzug, ein Posten oder ein anderer Betrag, fragt die App nach, egal wie das letzte Wort heißt.
+- Zwischensumme, Rabatt, Gutschein, Leergut und Steuerzeilen: Als Betrag gilt nur noch die Endsumme. Bis 0.1.38 konnte die Zwischensumme vor dem Rabatt als sicher gelten. Steht unter der Summe noch ein Abzug, ein Zuschlag, ein Posten oder ein anderer Betrag, fragt die App nach, egal wie das letzte Wort heißt.
 - Stehen mehrere Beträge ohne Summe auf dem Beleg, ist ein Trinkgeld nicht in der Summe enthalten oder nennt die Kartenzahlung etwas anderes, fragt die App nach.
 - Bar gegeben und Rückgeld: Das gegebene Geld gilt nie mehr als Rechnungsbetrag. Die App rechnet gegeben minus Rückgeld nach.
 - Kontoauszug als Text (Leser ab Werk aus): „1,200.00“ wird als 1.200,00 gelesen und nicht mehr als 200,00. Das Einlesen bricht bei „1 409,46 Haben“ nicht mehr ab. Fehlt an einer Zahl das Zeichen, gilt das Plus nur als angenommen.

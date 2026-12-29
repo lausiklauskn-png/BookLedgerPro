@@ -49,18 +49,19 @@ async function app(g) {
 const AUSLASSEN = /sperren|abmelden|neu laden$|zur anmeldung|löschen|tests? öffnen|zurücksetzen|An BookLedgerPro/i;   // „An BookLedgerPro“ verlässt im eigenen Fenster die Seite (im Rahmen fängt es die Brücke ab)
 /** Drückt jeden sichtbaren Knopf unter `wo` einmal; `stellen` stellt davor jedes Mal den Ausgang her. Felder für Text werden vorher gefüllt. */
 async function alleKnoepfe(g, f, name, wo, stellen, takt = 90) {
-  await stellen();
   const zahl = async () => f().evaluate((wo) => [...document.querySelectorAll(wo)].flatMap((w) => [...w.querySelectorAll('button, [role=button], [role=switch], summary, input[type=checkbox]')]).length, wo);
-  for (let i = 0, n = await zahl(); i < Math.min(n, 140); i++) {
-    if (i) await stellen();
+  // Teile einer Ansicht erscheinen später (Belege, Einstellungen): erst drücken, wenn die Zahl der Knöpfe steht. Auf einem langsamen Rechner blieben sonst welche ungedrückt.
+  const steht = async () => { await stellen(); let vor = -1, gleich = 0; for (let k = 0; k < 50 && gleich < 3; k++) { const n = await zahl().catch(() => -1); gleich = n === vor ? gleich + 1 : 0; vor = n; await warte(25); } return vor; };
+  for (let i = 0, n = await steht(); i < Math.min(n, 140); i++) {
+    if (i) await steht();
     const was = await f().evaluate(([wo, i, raus]) => {
       const alle = [...document.querySelectorAll(wo)].flatMap((w) => [...w.querySelectorAll('button, [role=button], [role=switch], summary, input[type=checkbox]')]), b = alle[i]; if (!b || !b.getClientRects().length || b.disabled || b.matches('[data-net-an]')) return '';   // „Netz verwenden“ ist Teil B
       const text = (b.textContent || b.title || b.getAttribute('aria-label') || b.type || '').trim().replace(/\s+/g, ' ').slice(0, 50); if (new RegExp(raus, 'i').test(text + ' ' + (b.title || ''))) return '';
       for (const w of document.querySelectorAll(wo)) for (const x of w.querySelectorAll('input:not([type]), input[type=text], input[type=search], textarea')) if (!x.value && x.getClientRects().length) { x.value = 'Diesel'; x.dispatchEvent(new Event('input', { bubbles: true })); }
-      return text || '(ohne Namen)'; }, [wo, i, AUSLASSEN.source]).catch(() => '');
+      window.__knopf = b; return text || '(ohne Namen)'; }, [wo, i, AUSLASSEN.source]).catch(() => '');
     if (!was) continue;
     g.knopf = name + ' · ' + was; g.knoepfe++;
-    await f().evaluate(([wo, i]) => { const b = [...document.querySelectorAll(wo)].flatMap((w) => [...w.querySelectorAll('button, [role=button], [role=switch], summary, input[type=checkbox]')])[i]; b && b.click(); }, [wo, i]).catch(() => {});
+    await f().evaluate(([wo, i]) => { const b = window.__knopf && window.__knopf.isConnected ? window.__knopf : [...document.querySelectorAll(wo)].flatMap((w) => [...w.querySelectorAll('button, [role=button], [role=switch], summary, input[type=checkbox]')])[i]; b && b.click(); }, [wo, i]).catch(() => {});
     await warte(takt);
   }
 }
