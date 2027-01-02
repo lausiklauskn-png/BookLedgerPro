@@ -1,0 +1,37 @@
+// tests/auszug_minus.mjs — Minus HINTER dem Betrag und laufender Kontostand (02.01.2027, Fund von Klaus). Alles erfunden.
+//   node tests/auszug_minus.mjs [Anzahl] [Startzahl]      BLP_WURZEL=<anderer Stand> zum Vergleichen: der Stand 0.1.41 ist rot.
+// Feste Fälle: jede Schreibweise des Zeichens, verlesene Zeichen, Betrag in eigener Zeile, Kontostand neben dem Betrag. Dazu Zufallsauszüge mit Kontostand hinter jeder Zeile:
+// Etwas Falsches darf nie als sicher dastehen, auch nicht, wenn überall das Minus fehlt (Konto im Minus).
+import { resolve, dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const WURZEL = resolve(process.env.BLP_WURZEL || join(dirname(fileURLToPath(import.meta.url)), '..'));
+const { leseAuszugText } = await import(pathToFileURL(join(WURZEL, 'src/domain/auszugText.js')).href);
+let gut = 0; const rot = [], soll = (was, ok, mehr = '') => { if (ok) gut++; else { rot.push(was); console.log('  ✗', was, mehr); } };
+const KOPF = 'Kontoauszug 3/2026\nIBAN DE00 1234 5678 9012 3456 78\n', kurz = (r) => r.umsaetze.map((u) => `${u.richtung === 'einnahme' ? '+' : '-'}${u.betragCent}${u.unsicher ? '?' : ''}`).join(' ');
+const auszug = (m, p = '') => `${KOPF}Buchung  Wert  Vorgang  Betrag EUR\nKontostand alt 01.03.2026   1.000,00${p}\n02.03. 02.03. Dauerauftrag Miete Beispiel  500,00${m}\n05.03. 05.03. Kartenzahlung Markt Beispiel  80,50${m}\n15.03. 15.03. Gehalt Probe AG  1.200,00${p}\n20.03. 20.03. Zeitung Nordblatt  12,99${m}\nKontostand neu 31.03.2026   1.606,51${p}\n`;
+const SICHER = '-50000 -8050 +120000 -1299';
+for (const [n, m, p] of [['direkt', '-', ''], ['mit Abstand', ' -', ''], ['eigene Spalte', '      -', ''], ['Gedankenstrich', '–', ''], ['Geviertstrich', '—', ''], ['Bindestrich U+2010', '\u2010', ''], ['U+2011', '\u2011', ''], ['Minuszeichen', '−', ''], ['weiches Trennzeichen', '\u00ad', ''],
+  ['hinter EUR', ' EUR-', ' EUR'], ['hinter EUR mit Abstand', ' EUR -', ' EUR'], ['hinter €', ' €-', ' €'], ['vor EUR', '- EUR', ' EUR'], ['Punkt dahinter', '-.', ''], ['Tabellenstrich', '- |', ' |'], ['Plus gedruckt', '-', '+'], ['S und H', ' S', ' H'], ['Soll und Haben', ' Soll', ' Haben']]) { const r = leseAuszugText(auszug(m, p)); soll(`Zeichen ${n}: richtig und sicher`, r.saldoStimmt && kurz(r) === SICHER, kurz(r)); }
+{ const r = leseAuszugText(auszug('').replace(/(500,00|80,50|12,99)/g, '($1)')); soll('Betrag in Klammern ist ein Minus', r.saldoStimmt && kurz(r) === SICHER, kurz(r)); }
+for (const m of ['_', '~', ' _', '=', '¬', '·', ',', ' *', '']) { const r = leseAuszugText(auszug(m)); soll(`verlesenes Zeichen „${m}“: aus dem Kontostand gerechnet, bleibt zum Prüfen gelb`, r.saldoStimmt && kurz(r).replace(/\?/g, '') === SICHER && r.umsaetze[0].unsicher, kurz(r)); }
+{ const r = leseAuszugText(auszug('_').replace(/Kontostand.*\n/g, '')); soll('verlesenes Zeichen ohne Kontostand: nie still ein Plus', r.umsaetze.length === 4 && r.umsaetze.every((u) => u.unsicher) && r.umsaetze[3].richtung === 'ausgabe', kurz(r)); }
+{ const r = leseAuszugText(auszug('-').replace(/(Beispiel|AG|Nordblatt) {2}(?=[\d.]+,\d\d)/g, '$1\n')); soll('Betrag allein in der nächsten Zeile gehört zum Umsatz darüber', r.saldoStimmt && kurz(r) === SICHER, kurz(r)); }
+const lauf = (kopf, zeilen, fuss = '') => leseAuszugText(KOPF + kopf + zeilen.join('\n') + '\n' + fuss), Z = ['02.03.2026 Miete Beispiel 500,00 500,00', '15.03.2026 Gehalt Probe AG 1.200,00 1.700,00', '18.03.2026 Strom Probe 80,50 1.619,50'], M = ['02.03.2026 Nordblatt Verlag 500,00- 500,00', '15.03.2026 Probe AG 1.200,00 1.700,00', '18.03.2026 Beispiel Strom 80,50- 1.619,50'];
+{ const r = lauf('', Z); soll('Kontostand hinter jeder Zeile, ohne Überschrift: ab der zweiten steht die Richtung fest, die erste wird gefragt', kurz(r) === '-50000? +120000 -8050', kurz(r)); }
+{ const r = lauf('', Z.slice().reverse()); soll('dasselbe mit der jüngsten Zeile oben', kurz(r) === '-50000? +120000 -8050', kurz(r)); }
+for (const [n, k, f] of [['mit Überschrift „Saldo“', 'Datum Vorgang Betrag Saldo\nKontostand alt 1.000,00\n', 'Kontostand neu 1.619,50\n'], ['ohne Überschrift', 'Kontostand alt 1.000,00\n', 'Kontostand neu 1.619,50\n'], ['ohne alles', '', '']]) { const r = lauf(k, M, f); soll(`Minus hinter dem Betrag, Kontostand daneben, ${n}: das Minus gehört zum Betrag`, r.saldoStimmt && r.saldoStartCent === 100000 && r.saldoEndeCent === 161950 && kurz(r) === '-50000 +120000 -8050', `${r.saldoStartCent} ${kurz(r)}`); }
+{ const r = lauf('', ['02.03.2026 Dauerauftrag Miete 500,00 1.000,00', '05.03.2026 Kartenzahlung Markt 80,50 1.080,50', '18.03.2026 Lastschrift Strom 100,00 1.180,50']); soll('Konto im Minus, überall fehlt das Zeichen: Ausgaben, aber nichts gilt als sicher', r.umsaetze.every((u) => u.richtung === 'ausgabe' && u.unsicher) && r.saldoEndeCent === -118050, kurz(r)); }
+{ const r = lauf('', ['02.03.2026 Karte 12 500,00 400,00', '15.03.2026 Gehalt Probe 1.200,00 1.000,00', '18.03.2026 Strom 80,50 70,00']); soll('zwei Zahlen ohne Zusammenhang sind kein Kontostand', !r.saldoStimmt && r.umsaetze.every((u) => u.unsicher), kurz(r)); }
+
+const ANZAHL = Number(process.argv[2]) || 3000; let saat = Number(process.argv[3]) || 1;
+const z = () => { saat = (saat + 0x6d2b79f5) | 0; let t = Math.imul(saat ^ (saat >>> 15), 1 | saat); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, ganz = (a, b) => a + Math.floor(z() * (b - a + 1)), eins = (l) => l[ganz(0, l.length - 1)];
+const geld = (c) => String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+$)/g, '.') + ',' + String(c % 100).padStart(2, '0'); let zeilen = 0, richtig = 0, still = 0, erster = '';
+for (let n = 0; n < ANZAHL; n++) {
+  const wieviele = ganz(1, 9), mitWort = z() < 0.6, zeichen = eins(['-', '-', ' -', '', '_', ' S']), standMinus = z() < 0.5, kopf = z() < 0.3, rahmen = z() < 0.5, oben = z() < 0.2 && !rahmen; let stand = ganz(1000, 400000) * (z() < 0.3 ? -1 : 1), tag = 1; const anfang = stand, l = [], st = (v) => geld(Math.abs(v)) + (v < 0 && standMinus ? eins(['-', ' S']) : '');
+  for (let i = 0; i < wieviele; i++) { const ein = z() < 0.35, cent = ganz(150, 250000); stand += ein ? cent : -cent; tag = Math.min(28, tag + ganz(0, 3)); l.push({ ein, cent, t: `${String(tag).padStart(2, '0')}.04.2026 ${mitWort ? eins(ein ? ['Gutschrift', 'Gehalt'] : ['Lastschrift', 'Dauerauftrag']) + ' ' : ''}${eins(['Muster AG', 'Nordblatt Verlag', 'Probe Laden 24'])}   ${geld(cent)}${ein ? zeichen === ' S' ? ' H' : '' : zeichen} ${st(stand)}` }); }
+  const folge = oben ? l.slice().reverse() : l, r = leseAuszugText(`${KOPF}${kopf ? 'Datum Vorgang Betrag Saldo\n' : ''}${rahmen ? `Kontostand alt ${st(anfang)}\n` : ''}${folge.map((x) => x.t).join('\n')}\n${rahmen ? `Kontostand neu ${st(stand)}\n` : ''}`);
+  const frei = r.umsaetze.slice(); for (const x of l) { zeilen++; const i = frei.findIndex((u) => u.betragCent === x.cent && (u.richtung === 'einnahme') === x.ein); if (i >= 0) { richtig++; frei.splice(i, 1); } } const s = frei.filter((u) => !u.unsicher).length; if (s && !erster) erster = `${folge.map((x) => x.t).join(' / ')} → ${kurz(r)}`; still += s;
+}
+console.log(`  ${ANZAHL} Zufallsauszüge mit laufendem Kontostand, ${zeilen} Umsätze · Betrag und Richtung richtig ${(richtig / zeilen * 100).toFixed(1)} % · falsch und als sicher gezeigt ${still}`);
+soll('Zufallsauszüge: nichts Falsches steht als sicher da', !still, erster);
+console.log(`Auszug, Minus hinter dem Betrag: ${gut} bestanden, ${rot.length} fehlgeschlagen`); process.exit(rot.length ? 1 : 0);
