@@ -108,6 +108,7 @@ jobs:
           node tests/smoke_bankcsv.mjs
           node tests/messung_auszug.mjs 3000
           HART=1 node tests/messung_auszug.mjs 3000
+          for s in 1 2 3; do node tests/auszug_minus.mjs 5000 $s; done
           for s in 21 22 23; do node tests/messung_verlesen.mjs 100000 $s; NUR=rabatt node tests/messung_verlesen.mjs 100000 $s; NUR=schluss node tests/messung_verlesen.mjs 100000 $s; NUR=fuss node tests/messung_verlesen.mjs 100000 $s; done
           node tests/smoke_netz_schalter.mjs
           node tests/smoke_netzbrief.mjs
